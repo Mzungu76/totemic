@@ -1,6 +1,6 @@
 # TOTEM — Audit matematico delle regole e bilanciamento
 
-> Report generato automaticamente da `npm run audit:rules` (scripts/rulesAudit.ts) il 2026-11-23. Tutti i numeri provengono da questa esecuzione: verifiche esaustive su tutte le 46.656 posizioni (6⁶ orientamenti) e simulazioni con seed fissi. Tempo di calcolo: 6.8 s.
+> Report generato automaticamente da `npm run audit:rules` (scripts/rulesAudit.ts) il 2026-11-23. Tutti i numeri provengono da questa esecuzione: verifiche esaustive su tutte le 46.656 posizioni (6⁶ orientamenti) e simulazioni con seed fissi. Tempo di calcolo: 6.0 s.
 
 ## Sintesi
 
@@ -94,6 +94,8 @@ Probabilità di vittoria per posizione nell’ordine di turno, mediata su tutte 
 | 6 | 100% / 0% / 0% / 0% / 0% / 0% | 0% / 3% / 15% / 33% / 35% / 14% |
 
 Con più giocatori il risultato dipende molto da come gli sconfitti «scelgono» chi far vincere (kingmaking): lo spareggio uniforme è un modello neutro, non una previsione.
+
+**Limite strutturale con molti giocatori.** Una partita dura al massimo 6 mosse (in media 4.62 con gioco perfetto nella variante), quindi con N giocatori ognuno muove al più ⌈6/N⌉ volte: a 5-6 giocatori quasi tutti muovono una volta sola e l’esito dipende soprattutto dall’ordine di turno. Con 6 giocatori il primo può vincere solo alla prima mossa (vittoria immediata: 0.2% delle posizioni nella variante). Il benchmark dei bot conferma che a 5-6 giocatori l’abilità conta poco (docs/bot-benchmark.md). Possibile correttivo da sperimentare: partite «al meglio di N round» con punteggio, oppure più blocchi per partite con molti giocatori.
 
 ## 6. Variante `mustCreateLockPerMove = false` (solo simulatore)
 

@@ -303,6 +303,8 @@ for (const n of [3, 4, 5, 6]) out(`| ${n} | ${base.maxn[n].map((x) => pct(x, 0))
 out();
 out('Con più giocatori il risultato dipende molto da come gli sconfitti «scelgono» chi far vincere (kingmaking): lo spareggio uniforme è un modello neutro, non una previsione.');
 out();
+out(`**Limite strutturale con molti giocatori.** Una partita dura al massimo 6 mosse (in media ${single.avgPerfectLength.toFixed(2)} con gioco perfetto nella variante), quindi con N giocatori ognuno muove al più ⌈6/N⌉ volte: a 5-6 giocatori quasi tutti muovono una volta sola e l’esito dipende soprattutto dall’ordine di turno. Con 6 giocatori il primo può vincere solo alla prima mossa (vittoria immediata: ${pct(single.immediate / single.states)} delle posizioni nella variante). Il benchmark dei bot conferma che a 5-6 giocatori l’abilità conta poco (docs/bot-benchmark.md). Possibile correttivo da sperimentare: partite «al meglio di N round» con punteggio, oppure più blocchi per partite con molti giocatori.`);
+out();
 out('## 6. Variante `mustCreateLockPerMove = false` (solo simulatore)');
 out();
 out('Senza obbligo di progresso sono ammesse anche rotazioni che non creano collegamenti. Ci si aspettava la comparsa di cicli: **i dati e una dimostrazione mostrano il contrario.**');

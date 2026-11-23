@@ -91,4 +91,20 @@ describe('bot', () => {
     }
     expect(checked).toBeGreaterThan(5);
   });
+
+  it('i livelli superiori non sono peggiori di quelli inferiori (mini-torneo, variante)', () => {
+    const duel = (a: BotLevel, b: BotLevel, games: number) => {
+      let winsA = 0;
+      for (let g = 0; g < games; g++) {
+        const levels: BotLevel[] = g % 2 ? [b, a] : [a, b];
+        const s = playOut(5000 + g, bots(2, levels), SINGLE);
+        if (s.players.find((p) => p.id === s.winnerId)!.botLevel === a) winsA++;
+      }
+      return winsA / games;
+    };
+    expect(duel(5, 1, 200)).toBeGreaterThan(0.65);
+    expect(duel(4, 2, 200)).toBeGreaterThan(0.6);
+    expect(duel(3, 1, 200)).toBeGreaterThan(0.6);
+    expect(duel(5, 4, 200)).toBeGreaterThan(0.4);
+  });
 });

@@ -105,6 +105,40 @@ function solveN(code: number, n: number, rules: CompactRules, memo: Map<number, 
   return res;
 }
 
+/**
+ * Probabilità esatta che la radice vinca se la radice massimizza e gli avversari
+ * scelgono uniformemente a caso tra le mosse distinte. Usata dal livello 5 come
+ * criterio secondario: tra mosse equivalenti per Max-n, preferisce quelle che
+ * vincono più spesso contro avversari imperfetti.
+ * @param offset distanza (in turni) di chi muove dalla radice: 0 = radice.
+ */
+export function rootWinVsRandom(code: number, players: number, offset: number, rules: CompactRules): number {
+  const key = `${players}:${rules.maxStepsPerMove}:${rules.stopOnFirstLock ? 1 : 0}`;
+  let memo = randomCache.get(key);
+  if (!memo) randomCache.set(key, (memo = new Map()));
+  return rwr(code, players, offset, rules, memo);
+}
+
+const randomCache = new Map<string, Map<number, number>>();
+
+function rwr(code: number, n: number, offset: number, rules: CompactRules, memo: Map<number, number>): number {
+  const k = code * 8 + offset;
+  const hit = memo.get(k);
+  if (hit !== undefined) return hit;
+  const kids = childrenOf(code, rules);
+  let v: number;
+  if (offset === 0) {
+    v = 0;
+    for (const c of kids) v = Math.max(v, c.child === WIN_CODE ? 1 : rwr(c.child, n, 1 % n, rules, memo));
+  } else {
+    v = 0;
+    for (const c of kids) v += c.child === WIN_CODE ? 0 : rwr(c.child, n, (offset + 1) % n, rules, memo);
+    v /= Math.max(1, kids.length);
+  }
+  memo.set(k, v);
+  return v;
+}
+
 export type RetroOutcome = 'win' | 'loss' | 'draw';
 
 /**
@@ -148,4 +182,5 @@ export function retrogradeTwoPlayer(rules: CompactRules): RetroOutcome[] {
 export function clearSolverCache(): void {
   twoCache.clear();
   maxNCache.clear();
+  randomCache.clear();
 }

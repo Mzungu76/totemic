@@ -5,7 +5,8 @@
  *  1 Cucciolo    — sceglie un gruppo a caso, poi un numero di scatti legale a caso.
  *  2 Esploratore — vittoria immediata se c'è; altrimenti euristica a 1 ply che evita
  *                  di lasciare una vittoria immediata al giocatore successivo.
- *  3 Stratega    — look-ahead di 3 semimosse: negamax (2 giocatori) o Max-n (3-6)
+ *  3 Stratega    — look-ahead di 2 semimosse (propria mossa + risposta) con valutazione
+ *                  che riconosce le vittorie immediate: negamax (2 giocatori) o Max-n (3-6)
  *                  con stima della probabilità di vittoria alle foglie.
  *  4 Sciamano    — iterative deepening alpha-beta con tabella di trasposizione e
  *                  ordinamento delle mosse; per 3-6 giocatori ricerca "paranoid".
@@ -23,7 +24,7 @@ import { getLegalMoves } from '../rules/legalMoves';
 import { validateMove } from '../rules/applyMove';
 import { WIN_CODE, childrenOf, hasImmediateWin, stateCode, toCompactRules, type Child, type CompactRules } from './compact';
 import { classify, estimateMoverWin, features, type PositionClass } from './evaluation';
-import { MAXN_EPS, retrogradeTwoPlayer, solveMaxN, solveTwoPlayer, shiftFromChild, winVector, type RetroOutcome } from './exactSolver';
+import { MAXN_EPS, retrogradeTwoPlayer, rootWinVsRandom, solveMaxN, solveTwoPlayer, shiftFromChild, winVector, type RetroOutcome } from './exactSolver';
 import { maxNSearch } from './maxN';
 import { teamSearch } from './minimax';
 
@@ -36,7 +37,7 @@ export interface BotLevelInfo {
 export const BOT_LEVELS: readonly BotLevelInfo[] = [
   { level: 1, name: 'Cucciolo', description: 'Gioca d’istinto: sceglie un gruppo a caso.' },
   { level: 2, name: 'Esploratore', description: 'Coglie le vittorie e evita di regalarle subito.' },
-  { level: 3, name: 'Stratega', description: 'Guarda avanti di tre mosse.' },
+  { level: 3, name: 'Stratega', description: 'Prevede la risposta dell’avversario.' },
   { level: 4, name: 'Sciamano', description: 'Ricerca profonda con potatura e memoria.' },
   { level: 5, name: 'Maestro del Totem', description: 'Calcola la partita fino alla fine.' },
 ];
@@ -134,39 +135,52 @@ function level1(state: GameState, rng: Rng): MoveInput | null {
 function level2(code: number, kids: Child[], n: number, rules: CompactRules, rng: Rng) {
   const win = kids.find((k) => k.child === WIN_CODE);
   if (win) return { child: win, nodes: kids.length, assessment: 'immediate-win' as const, reason: 'Vittoria immediata.' };
-  let best: Child = kids[0];
+  const best = heuristicPick(kids, rules, rng);
+  const p = estimateMoverWin(code, n, rules);
+  return { child: best, nodes: kids.length, assessment: classify(p, n, false), reason: 'Euristica con controllo della risposta.' };
+}
+
+/**
+ * Euristica del livello 2, usata anche come spareggio dai livelli 3-4:
+ * evita di lasciare una vittoria immediata al successivo, preferisce molti gruppi
+ * mobili, gruppi piccoli e poche opportunità di fusione multipla per l'avversario.
+ */
+function heuristicScore(k: Child, rules: CompactRules): number {
+  const gives = hasImmediateWin(k.child, rules);
+  const f = features(k.child);
+  const fusions = childrenOf(k.child, rules).filter((c) => c.newLocks >= 2).length;
+  return (gives ? -10 : 0) + 0.3 * f.movableGroups - 0.1 * f.largestMovable - 0.05 * fusions;
+}
+
+function heuristicPick(kids: Child[], rules: CompactRules, rng: Rng, jitter = 0.5): Child {
+  let best = kids[0];
   let bestScore = -Infinity;
-  let nodes = 0;
   for (const k of kids) {
-    nodes++;
-    const gives = hasImmediateWin(k.child, rules);
-    const f = features(k.child);
-    // Opportunità di fusione lasciate al successivo: mosse che creano ≥2 collegamenti.
-    const fusions = childrenOf(k.child, rules).filter((c) => c.newLocks >= 2).length;
-    const score = (gives ? -10 : 0) + 0.3 * f.movableGroups - 0.1 * f.largestMovable - 0.05 * fusions + rng.next() * 0.5;
+    const score = heuristicScore(k, rules) + rng.next() * jitter;
     if (score > bestScore) {
       bestScore = score;
       best = k;
     }
   }
-  const p = estimateMoverWin(code, n, rules);
-  return { child: best, nodes, assessment: classify(p, n, false), reason: 'Euristica con controllo della risposta.' };
+  return best;
 }
 
 // ── Livello 3 ────────────────────────────────────────────────────────────────
+/** Look-ahead del livello 3: la propria mossa e la risposta dell'avversario. */
+const L3_DEPTH = 2;
 function level3(code: number, kids: Child[], n: number, rules: CompactRules, rng: Rng) {
   const win = kids.find((k) => k.child === WIN_CODE);
   if (win) return { child: win, nodes: 1, assessment: 'immediate-win' as const, reason: 'Vittoria immediata.' };
   if (n === 2) {
-    const r = teamSearch(code, 2, rules, { maxDepth: 3, maxNodes: Number.POSITIVE_INFINITY });
+    const r = teamSearch(code, 2, rules, { maxDepth: L3_DEPTH, maxNodes: Number.POSITIVE_INFINITY });
     // Valore [-1,1] → probabilità stimata.
-    const child = pickTie(kids, r.rootValues, r.value, rng) ?? r.best!;
-    return { child, nodes: r.nodes, assessment: classify((r.value + 1) / 2, 2, false), reason: 'Look-ahead di 3 semimosse.' };
+    const child = pickTie(kids, r.rootValues, r.value, rng, rules) ?? r.best!;
+    return { child, nodes: r.nodes, assessment: classify((r.value + 1) / 2, 2, false), reason: 'Look-ahead di 2 semimosse.' };
   }
-  const r = maxNSearch(code, n, rules, 3);
+  const r = maxNSearch(code, n, rules, L3_DEPTH);
   const values = new Map([...r.rootVectors].map(([c, v]) => [c, v[0]]));
-  const child = pickTie(kids, values, r.vector[0], rng) ?? r.best!;
-  return { child, nodes: r.nodes, assessment: classify(r.vector[0], n, false), reason: 'Max-n a 3 semimosse.' };
+  const child = pickTie(kids, values, r.vector[0], rng, rules) ?? r.best!;
+  return { child, nodes: r.nodes, assessment: classify(r.vector[0], n, false), reason: 'Max-n a 2 semimosse.' };
 }
 
 // ── Livello 4 ────────────────────────────────────────────────────────────────
@@ -177,7 +191,7 @@ function level4(code: number, n: number, rules: CompactRules, rng: Rng, options:
     maxNodes: options.maxNodes ?? 60_000,
     deadline: Date.now() + (options.timeBudgetMs ?? 1500),
   });
-  const child = pickTie(kids, r.rootValues, r.value, rng) ?? r.best ?? kids[0];
+  const child = pickTie(kids, r.rootValues, r.value, rng, rules) ?? r.best ?? kids[0];
   const immediate = child.child === WIN_CODE;
   return {
     child,
@@ -218,7 +232,8 @@ function level5(code: number, kids: Child[], n: number, rules: CompactRules, rng
       else {
         const replies = childrenOf(k.child, rules);
         const mistakes = replies.filter((r) => r.child !== WIN_CODE && solveTwoPlayer(r.child, rules).win).length;
-        key = v.distance * 10 + mistakes / Math.max(1, replies.length);
+        // Priorità: probabilità che l'avversario sbagli, poi la sconfitta più lontana.
+        key = (mistakes / Math.max(1, replies.length)) * 100 + v.distance;
       }
       key += rng.next() * 1e-6;
       if (key > bestKey) {
@@ -238,20 +253,31 @@ function level5(code: number, kids: Child[], n: number, rules: CompactRules, rng
   const vectors = kids.map((k) => (k.child === WIN_CODE ? winVector(n) : shiftFromChild(solveMaxN(k.child, n, rules))));
   const bestVal = Math.max(...vectors.map((v) => v[0]));
   const tied = kids.filter((_, i) => vectors[i][0] >= bestVal - MAXN_EPS);
+  // Spareggio esatto: probabilità di vittoria contro avversari imperfetti (casuali).
+  let best = tied[0];
+  let bestRobust = -1;
+  for (const k of tied) {
+    const r = rootWinVsRandom(k.child, n, 1 % n, rules) + rng.next() * 1e-9;
+    if (r > bestRobust) {
+      bestRobust = r;
+      best = k;
+    }
+  }
   return {
-    child: tied[rng.int(tied.length)],
+    child: best,
     nodes: kids.length,
     assessment: classify(bestVal, n, false),
-    reason: 'Max-n esatto con spareggio uniforme.',
+    reason: 'Max-n esatto; spareggio sulla vittoria contro avversari imperfetti.',
   };
 }
 
-function pickTie(kids: Child[], values: Map<number, number>, best: number, rng: Rng): Child | null {
+/** Tra le mosse con valore di ricerca pari al migliore, spareggia con l'euristica tattica. */
+function pickTie(kids: Child[], values: Map<number, number>, best: number, rng: Rng, rules: CompactRules): Child | null {
   const tied = kids.filter((k) => {
     const v = values.get(k.child);
     return v !== undefined && v >= best - 1e-9;
   });
-  return tied.length ? tied[rng.int(tied.length)] : null;
+  return tied.length ? heuristicPick(tied, rules, rng, 0.2) : null;
 }
 
 function now(): number {
