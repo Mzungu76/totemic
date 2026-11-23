@@ -105,6 +105,31 @@ export function CardsSetupScreen() {
             ))}
           </div>
         </section>
+        <section className="panel">
+          <span className="label" id="lay">
+            Disposizione dello schermo
+          </span>
+          <div className="segmented" role="group" aria-labelledby="lay">
+            {(
+              [
+                ['0', 'Attuale'],
+                ['a', 'A'],
+                ['b', 'B'],
+                ['c', 'C'],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={cfg.layout === k} onClick={() => set({ layout: k })} data-testid={`layout-${k}`}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <p className="note">
+            {cfg.layout === '0' && 'Come la versione precedente: la torre è piccola.'}
+            {cfg.layout === 'a' && 'A · Compatta: barra unica in alto, stato sopra il Totem, mano in basso con nomi.'}
+            {cfg.layout === 'b' && 'B · Mini-mano: carte piccole senza nomi, vista nel menù: il Totem è il più alto.'}
+            {cfg.layout === 'c' && 'C · Mano laterale: le carte in colonna a destra, il Totem a sinistra a tutta altezza.'}
+          </p>
+        </section>
         <Button variant="primary" block xl onClick={start} data-testid="cards-start">
           Gioca
         </Button>

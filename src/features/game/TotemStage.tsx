@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TotemRenderer, type RenderBlock } from '../../rendering/components/TotemRenderer';
 import { ViewSelector } from '../../components/ViewSelector';
+import { getAvailableViews } from '../../domain';
 import { useOrbit } from './useOrbit';
 
 interface Props {
@@ -14,6 +15,10 @@ interface Props {
   onSelect: (stackIndex: number) => void;
   showRuler: boolean;
   reducedMotion: boolean;
+  /** Elementi sovrapposti al Totem (stato del turno, collegamenti…). */
+  overlay?: ReactNode;
+  /** 'row': riga di preset sotto il Totem; 'menu': un pulsante «Vista» che apre i preset (più spazio al Totem). */
+  viewMode?: 'row' | 'menu';
 }
 
 /** Soglia (px) oltre la quale un tocco diventa trascinamento e non seleziona più. */
@@ -32,6 +37,8 @@ export function TotemStage(props: Props) {
   const start = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number; dragging: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [hint, setHint] = useState(true);
+  const [viewMenu, setViewMenu] = useState(false);
+  const menuMode = props.viewMode === 'menu';
 
   useEffect(() => {
     const t = setTimeout(() => setHint(false), 9000);
@@ -149,13 +156,32 @@ export function TotemStage(props: Props) {
             </svg>
           </button>
         </div>
+        {props.overlay}
+        {menuMode && (
+          <div className="view-menu">
+            <button type="button" className="view-menu__btn" aria-expanded={viewMenu} onClick={() => setViewMenu((v) => !v)} data-testid="view-menu">
+              {view === 'free' ? 'Libera' : getAvailableViews().find((v) => v.id === view)?.shortLabel} ▾
+            </button>
+            {viewMenu && (
+              <div className="view-menu__pop">
+                <ViewSelector
+                  value={view}
+                  onChange={(v) => {
+                    orbit.preset(v);
+                    setViewMenu(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
         {hint && (
           <div className="orbit-hint" aria-hidden>
             Trascina per girare il Totem
           </div>
         )}
       </section>
-      <ViewSelector value={view} onChange={orbit.preset} />
+      {!menuMode && <ViewSelector value={view} onChange={orbit.preset} />}
     </>
   );
 }

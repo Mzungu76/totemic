@@ -228,3 +228,408 @@
 .cards-screen .turn-bar {
   padding: 4px 10px;
 }
+
+/* ═══ Disposizioni dello schermo di gioco (A compatta · B mini-mano · C mano laterale) ═══ */
+.cards-screen.cl-a,
+.cards-screen.cl-b,
+.cards-screen.cl-c {
+  gap: 4px;
+  padding-top: calc(var(--safe-top) + 4px);
+  padding-bottom: calc(var(--safe-bottom) + 6px);
+  padding-left: calc(var(--safe-left) + 8px);
+  padding-right: calc(var(--safe-right) + 8px);
+}
+
+/* Barra unica in alto: casa, giocatori, dado, aiuto, impostazioni */
+.cards-bar {
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 42px;
+}
+
+.cards-bar .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.cards-bar .cards-players {
+  flex-wrap: nowrap;
+}
+
+.cards-bar .cp {
+  padding: 2px 9px 2px 2px;
+  gap: 3px;
+}
+
+.cards-bar .cp__name,
+.cards-bar .cards-die__name {
+  display: none;
+}
+
+.cards-bar .cards-die {
+  padding: 2px 9px 2px 3px;
+  gap: 3px;
+}
+
+/* Stato del turno e collegamenti sopra il Totem */
+.stage-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.stage-status,
+.stage-overlay .links {
+  background: rgba(251, 241, 220, 0.93);
+  border: 3px solid var(--c-ink);
+  border-radius: 14px;
+  padding: 3px 10px;
+}
+
+.stage-status {
+  max-width: 64%;
+}
+
+.stage-status .turn-bar__status {
+  flex: none;
+  font-size: 0.86rem;
+}
+
+.stage-log {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 1px;
+}
+
+.stage-overlay .links {
+  padding: 2px 8px;
+}
+
+/* Pulsanti del piatto rotante più piccoli */
+.cl-a .orbit-btn,
+.cl-b .orbit-btn,
+.cl-c .orbit-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.cl-a .orbit-btn svg,
+.cl-b .orbit-btn svg,
+.cl-c .orbit-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cl-a .orbit-hint,
+.cl-b .orbit-hint,
+.cl-c .orbit-hint {
+  top: auto;
+  bottom: 50px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  max-width: none;
+  width: max-content;
+  font-size: 0.74rem;
+}
+
+/* Menu «Vista» (disposizioni B e C) */
+.view-menu {
+  position: absolute;
+  right: 0;
+  top: 58px;
+  z-index: 3;
+}
+
+.view-menu__btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  background: var(--c-turquoise);
+  color: var(--c-cream-light);
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 0 var(--c-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.view-menu__pop {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  width: 210px;
+  background: var(--c-cream);
+  border: 3px solid var(--c-ink);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 4px 0 var(--c-ink);
+}
+
+.view-menu__pop .view-selector {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+}
+
+.view-menu__pop .view-chip {
+  flex: 1 0 28%;
+  min-height: 38px;
+}
+
+.view-menu__pop .view-chip__long {
+  display: none;
+}
+
+.view-menu__pop .view-chip__short {
+  display: inline;
+}
+
+/* ── A · Compatta ── */
+.cl-a .view-chip {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 0.82rem;
+}
+
+.cl-a .cards-panel,
+.cl-b .cards-panel {
+  padding: 4px 6px 6px;
+  gap: 3px;
+}
+
+.cl-a .cards-tray,
+.cl-b .cards-tray {
+  min-height: 28px;
+  font-size: 0.78rem;
+}
+
+.cl-a .mini-toggle,
+.cl-b .mini-toggle,
+.cl-c .mini-toggle {
+  width: 34px;
+  height: 34px;
+}
+
+.cl-a .hcard {
+  flex-basis: 54px;
+}
+
+.cl-a .hcard__name {
+  font-size: 0.56rem;
+  padding-bottom: 2px;
+}
+
+.cl-a .cards-hand {
+  min-height: 72px;
+}
+
+.cl-a .cards-actions .btn,
+.cl-b .cards-actions .btn,
+.cl-c .cards-actions .btn,
+.cl-a .cards-mode button,
+.cl-b .cards-mode button,
+.cl-c .cards-mode button {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+/* ── B · Mini-mano ── */
+.cl-b .hcard {
+  flex-basis: 46px;
+  border-top-width: 6px;
+  border-radius: 9px;
+}
+
+.cl-b .hcard__name {
+  display: none;
+}
+
+.cl-b .hcard svg {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+.cl-b .cards-hand {
+  min-height: 56px;
+  gap: 5px;
+}
+
+/* ── C · Mano laterale ── */
+.cards-screen.cl-c {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  column-gap: 6px;
+  row-gap: 4px;
+}
+
+.game-screen.cl-c > *:not(.camp-bg):not(.modal-backdrop) {
+  max-width: none;
+  margin: 0;
+}
+
+.cl-c .cards-bar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.cl-c .totem-stage {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.cl-c .cards-panel {
+  display: contents;
+}
+
+.cl-c .cards-hand {
+  grid-column: 2;
+  grid-row: 2;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+  min-height: 0;
+  background: rgba(244, 227, 193, 0.92);
+  border: 3px solid var(--c-ink);
+  border-radius: 16px;
+  padding: 6px 6px 6px 8px;
+  box-shadow: 0 4px 0 var(--c-ink);
+}
+
+.cl-c .hcard {
+  flex: 1 1 0;
+  max-height: 66px;
+  min-height: 0;
+  aspect-ratio: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-top: 3px solid var(--c-ink);
+  border-left: 8px solid var(--cc, var(--c-ink));
+}
+
+.cl-c .hcard svg {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.cl-c .hcard__name {
+  flex: 1;
+  font-size: 0.6rem;
+  padding: 0;
+  text-align: left;
+}
+
+.cl-c .hcard--sel {
+  transform: translateX(-10px);
+}
+
+.cl-c .hcard__order {
+  top: -9px;
+  right: -7px;
+}
+
+.cl-c .hcard__die {
+  bottom: -4px;
+  left: -14px;
+}
+
+.cl-c .cards-tray {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-height: 30px;
+  font-size: 0.78rem;
+  background: var(--c-cream);
+  border: 3px solid var(--c-ink);
+  border-radius: 14px;
+  padding: 2px 6px;
+}
+
+.cl-c .cards-actions {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+.cl-c .view-menu {
+  top: 54px;
+}
+
+/* ── Correzioni dopo la prima prova su 360×650 ── */
+.cards-bar .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.cards-bar .avatar {
+  width: 24px;
+  height: 24px;
+}
+
+.cards-bar .cp {
+  font-size: 0.78rem;
+  padding: 2px 7px 2px 2px;
+}
+
+.cards-bar .cards-die {
+  font-size: 0.78rem;
+  padding: 2px 7px 2px 3px;
+}
+
+.cards-bar .cards-die svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* I riquadri di stato stanno sopra il Totem, non sopra la sua cima */
+.cl-a .totem-stage,
+.cl-b .totem-stage,
+.cl-c .totem-stage {
+  padding-top: 48px;
+}
+
+.cl-a .orbit-hint,
+.cl-b .orbit-hint,
+.cl-c .orbit-hint {
+  display: none;
+}
+
+.cl-b .view-menu,
+.cl-c .view-menu {
+  top: 52px;
+}
+
+/* In C le righe in basso non sono più figlie dirette dello schermo: servono livello proprio */
+.cl-c .cards-tray,
+.cl-c .cards-actions,
+.cl-c .cards-hand {
+  position: relative;
+  z-index: 1;
+}
+
+.cl-c .hcard__name {
+  display: none;
+}
+
+.cl-c .hcard {
+  justify-content: center;
+}
+
+.cl-c .hcard svg {
+  height: 92%;
+}

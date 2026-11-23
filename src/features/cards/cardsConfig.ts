@@ -11,9 +11,11 @@ export interface CardsConfig {
   swap: boolean;
   handSize: number;
   taxKind: 'any' | 'same';
+  /** Disposizione dello schermo di gioco: '0' attuale, 'a' compatta, 'b' mini-mano, 'c' mano laterale. */
+  layout: '0' | 'a' | 'b' | 'c';
 }
 
-export const DEFAULT_CARDS_CONFIG: CardsConfig = { opponents: 1, level: 3, die: 'round', swap: true, handSize: 5, taxKind: 'any' };
+export const DEFAULT_CARDS_CONFIG: CardsConfig = { opponents: 1, level: 3, die: 'round', swap: true, handSize: 5, taxKind: 'any', layout: 'a' };
 
 const KEY = 'totem.cardsConfig.v1';
 

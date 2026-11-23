@@ -61,67 +61,91 @@ function CardsGameView({ cfg, seed, onRematch }: { cfg: ReturnType<typeof loadCa
           : 'Tocca a te'
         : `${c.names[game.current]} sta giocando…`;
 
-  return (
-    <main className="screen game-screen cards-screen" data-testid="cards-screen">
-      <CampBackground />
-      <header className="game-top">
-        <IconButton icon="home" label="Home" onClick={() => go('home')} />
-        <div className="game-top__title">TOTEM</div>
-        <span className="variant-tag">Carte</span>
-        <IconButton icon="help" label="Regole delle carte" onClick={() => setHelp(true)} />
-        <IconButton icon="gear" label="Impostazioni" onClick={() => go('settings')} />
-      </header>
+  const layout = cfg.layout;
+  const compact = layout !== '0';
 
-      <section className="cards-top" aria-label="Giocatori e dado">
-        <div className="cards-players">
-          {game.hands.map((h, p) => (
-            <div key={p} className={`cp ${game.current === p && !game.over ? 'cp--on' : ''}`} data-testid={`player-${p}`}>
-              <Avatar avatarKey={p === me ? 'sun' : BOT_AVATAR[cfg.level]} color={PLAYER_COLORS[p % PLAYER_COLORS.length]} bot={p !== me} size={30} />
-              <span className="cp__name">{c.names[p]}</span>
-              <span className="cp__cards" title="Carte in mano">
-                🂠 {handTotal(h)}
-              </span>
-            </div>
-          ))}
+  const players = (
+    <div className="cards-players">
+      {game.hands.map((h, p) => (
+        <div key={p} className={`cp ${game.current === p && !game.over ? 'cp--on' : ''}`} data-testid={`player-${p}`} title={c.names[p]} aria-label={`${c.names[p]}, ${handTotal(h)} carte`}>
+          <Avatar avatarKey={p === me ? 'sun' : BOT_AVATAR[cfg.level]} color={PLAYER_COLORS[p % PLAYER_COLORS.length]} bot={p !== me} size={30} />
+          <span className="cp__name">{c.names[p]}</span>
+          <span className="cp__cards">🂠 {handTotal(h)}</span>
         </div>
-        <div className="cards-die" data-testid="die" title={dieHead === null ? 'Dado spento' : `Il dado: ${headName(dieHead)} costa una carta in più`}>
-          {dieHead === null ? (
-            <span className="cards-die__off">Senza dado</span>
-          ) : (
-            <>
-              <svg viewBox="0 0 100 100" width={30} height={30} aria-hidden>
-                <AnimalEmblem animal={ANIMAL_IDS[dieHead]} ring="#1d130d" />
-              </svg>
-              <span className="cards-die__text">
-                <strong>{headName(dieHead)}</strong> +1
-              </span>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="turn-bar" aria-live="polite">
-        <div className="turn-bar__status" data-testid="cards-status">
-          {status}
-          <small className="cards-deck" title="Carte nel mazzo e negli scarti">
-            mazzo {game.deck.length} · scarti {game.discard.reduce((a, b) => a + b, 0)}
-          </small>
-        </div>
-        <div className="links" role="img" aria-label={`Collegamenti ${lockedCount} su 6`} data-testid="link-progress" data-locked={lockedCount}>
-          <div className="links__pips">
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={i} className={`pip ${i < lockedCount ? 'pip--on' : ''}`} />
-            ))}
-          </div>
-          <span className="links__text">
-            {lockedCount}/6 <small>collegati</small>
+      ))}
+    </div>
+  );
+  const die = (
+    <div className="cards-die" data-testid="die" title={dieHead === null ? 'Dado spento' : `Il dado: ${headName(dieHead)} costa una carta in più`}>
+      {dieHead === null ? (
+        <span className="cards-die__off">Senza dado</span>
+      ) : (
+        <>
+          <svg viewBox="0 0 100 100" width={28} height={28} aria-hidden>
+            <AnimalEmblem animal={ANIMAL_IDS[dieHead]} ring="#1d130d" />
+          </svg>
+          <span className="cards-die__text">
+            <strong className="cards-die__name">{headName(dieHead)}</strong> +1
           </span>
-        </div>
-      </section>
-      {c.log[0] && (
-        <div className="last-move" data-testid="cards-log">
-          {c.log[0]}
-        </div>
+        </>
+      )}
+    </div>
+  );
+  const statusBlock = (
+    <div className="turn-bar__status" data-testid="cards-status">
+      {status}
+      <small className="cards-deck" title="Carte nel mazzo e negli scarti">
+        mazzo {game.deck.length} · scarti {game.discard.reduce((a, b) => a + b, 0)}
+      </small>
+    </div>
+  );
+  const links = (
+    <div className="links" role="img" aria-label={`Collegamenti ${lockedCount} su 6`} data-testid="link-progress" data-locked={lockedCount}>
+      <div className="links__pips">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} className={`pip ${i < lockedCount ? 'pip--on' : ''}`} />
+        ))}
+      </div>
+      <span className="links__text">
+        {lockedCount}/6 <small>collegati</small>
+      </span>
+    </div>
+  );
+
+  return (
+    <main className={`screen game-screen cards-screen cl-${layout}`} data-testid="cards-screen" data-layout={layout}>
+      <CampBackground />
+      {compact ? (
+        <header className="game-top cards-bar">
+          <IconButton icon="home" label="Home" onClick={() => go('home')} />
+          {players}
+          {die}
+          <IconButton icon="help" label="Regole delle carte" onClick={() => setHelp(true)} />
+          <IconButton icon="gear" label="Impostazioni" onClick={() => go('settings')} />
+        </header>
+      ) : (
+        <>
+          <header className="game-top">
+            <IconButton icon="home" label="Home" onClick={() => go('home')} />
+            <div className="game-top__title">TOTEM</div>
+            <span className="variant-tag">Carte</span>
+            <IconButton icon="help" label="Regole delle carte" onClick={() => setHelp(true)} />
+            <IconButton icon="gear" label="Impostazioni" onClick={() => go('settings')} />
+          </header>
+          <section className="cards-top" aria-label="Giocatori e dado">
+            {players}
+            {die}
+          </section>
+          <section className="turn-bar" aria-live="polite">
+            {statusBlock}
+            {links}
+          </section>
+          {c.log[0] && (
+            <div className="last-move" data-testid="cards-log">
+              {c.log[0]}
+            </div>
+          )}
+        </>
       )}
 
       <TotemStage
@@ -133,8 +157,24 @@ function CardsGameView({ cfg, seed, onRematch }: { cfg: ReturnType<typeof loadCa
         fireLit={game.over === 'won'}
         interactive={c.humanTurn}
         onSelect={c.tapBlock}
-        showRuler={settings.showRuler}
+        showRuler={settings.showRuler && layout !== 'c'}
         reducedMotion={settings.reducedMotion ?? systemPrefersReducedMotion()}
+        viewMode={layout === 'b' || layout === 'c' ? 'menu' : 'row'}
+        overlay={
+          compact ? (
+            <div className="stage-overlay" aria-live="polite">
+              <div className="stage-status">
+                {statusBlock}
+                {c.log[0] && (
+                  <small className="stage-log" data-testid="cards-log">
+                    {c.log[0]}
+                  </small>
+                )}
+              </div>
+              {links}
+            </div>
+          ) : null
+        }
       />
 
       {game.over ? (
