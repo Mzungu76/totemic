@@ -26,6 +26,15 @@ export interface Plan {
   problem: string;
   /** Per lo scambio: direzioni consentite. */
   swapDirs: (1 | -1)[];
+  /** Stato sintetico della mossa, per i comandi contestuali sul Totem. */
+  state: 'none' | 'anchored' | 'need' | 'max' | 'ok';
+  /** Carte che mancano per completare la mossa (quando state = 'need'). */
+  missing: number;
+  /**
+   * Tris giocabile come spostamento verticale con le carte scelte (senza modalità separata):
+   * dirs = direzioni consentite; missing = carte che mancano (tassa del dado).
+   */
+  trio: { dirs: (1 | -1)[]; missing: number } | null;
 }
 
 interface Anim {
@@ -65,31 +74,34 @@ export function useCardsGame(cfg: CardsConfig, humanName: string, stepMs: number
   const legal = useMemo(() => (game.current === 0 ? legalActions(game) : []), [game]);
 
   const plan: Plan = useMemo(() => {
-    const none: Plan = { action: null, head: null, steps: 0, tax: 0, maxSteps: null, problem: '', swapDirs: [] };
-    if (selection.length === 0) return { ...none, problem: mode === 'move' ? 'Scegli una carta: la testa del blocco da ruotare.' : 'Scegli la testa di cui hai un tris.' };
+    const none: Plan = { action: null, head: null, steps: 0, tax: 0, maxSteps: null, problem: '', swapDirs: [], state: 'none', missing: 0, trio: null };
+    if (selection.length === 0) return { ...none, state: 'none', problem: mode === 'move' ? 'Scegli una carta: la testa del blocco da ruotare.' : 'Scegli la testa di cui hai un tris.' };
     const cards = selection.map((i) => handList[i]);
     const head = cards[0];
     const pos = game.order.indexOf(head);
     const [lo] = groupBounds(locked, pos);
     const anchored = isAnchoredBounds(locked, lo);
     const tax = taxFor(game, head);
+    const set = game.rules.swapSetSize;
+    const sameCount = cards.filter((h) => h === head).length;
+    const swapDirsLegal = legal.flatMap((a) => (a.kind === 'swap' && a.head === head ? [a.dir] : []));
+    const trio = set > 0 && sameCount >= set && swapDirsLegal.length > 0 ? { dirs: swapDirsLegal, missing: Math.max(0, set + tax - cards.length) } : null;
     if (mode === 'swap') {
-      const dirs = legal.flatMap((a) => (a.kind === 'swap' && a.head === head ? [a.dir] : []));
-      return { ...none, head, tax, swapDirs: dirs, problem: dirs.length ? '' : `Non puoi spostare ${headName(head)}: servono un tris e blocchi non collegati.` };
+      return { ...none, head, tax, swapDirs: swapDirsLegal, trio, state: swapDirsLegal.length ? 'ok' : 'none', problem: swapDirsLegal.length ? '' : `Non puoi spostare ${headName(head)}: servono un tris e blocchi non collegati.` };
     }
-    if (anchored) return { ...none, head, problem: `${headName(head)} è bloccato sul Fuoco Sacro: non si muove più.` };
+    if (anchored) return { ...none, head, trio, state: 'anchored', problem: `${headName(head)} è bloccato sul Fuoco Sacro: non si muove più.` };
     const maxSteps = stepsToAlignment(game.o, locked, pos);
     const rest = cards.slice(1);
     const steps = rest.length - tax;
-    const base = { ...none, head, tax, steps, maxSteps };
+    const base = { ...none, head, tax, steps, maxSteps, trio };
     if (game.rules.taxKind === 'same' && tax > 0 && rest.filter((h) => h === head).length < tax) {
-      return { ...base, problem: `Il dado: serve un'altra carta ${headName(head)} in più.` };
+      return { ...base, state: 'need' as const, missing: tax - rest.filter((h) => h === head).length, problem: `Il dado: serve un'altra carta ${headName(head)} in più.` };
     }
-    if (steps < 1) return { ...base, problem: tax > 0 ? `Dado su ${headName(head)}: servono ${tax + 1} carte oltre alla testa.` : 'Aggiungi almeno una carta: ogni carta è uno scatto.' };
-    if (steps > maxSteps) return { ...base, problem: `Il blocco si allinea dopo ${maxSteps} ${maxSteps === 1 ? 'scatto' : 'scatti'}: togli delle carte.` };
+    if (steps < 1) return { ...base, state: 'need' as const, missing: 1 - steps, problem: tax > 0 ? `Dado su ${headName(head)}: servono ${tax + 1} carte oltre alla testa.` : 'Aggiungi almeno una carta: ogni carta è uno scatto.' };
+    if (steps > maxSteps) return { ...base, state: 'max' as const, missing: steps - maxSteps, problem: `Il blocco si allinea dopo ${maxSteps} ${maxSteps === 1 ? 'scatto' : 'scatti'}: togli delle carte.` };
     const spend = new Array<number>(NUM_HEADS).fill(0);
     for (const h of rest) spend[h]++;
-    return { ...base, action: { kind: 'move', head, steps, spend }, problem: '' };
+    return { ...base, state: 'ok' as const, action: { kind: 'move', head, steps, spend }, problem: '' };
   }, [selection, handList, mode, game, locked, legal]);
 
   const describe = useCallback((before: CState, a: Action, after: CState, who: string): string => {
@@ -209,6 +221,23 @@ export function useCardsGame(cfg: CardsConfig, humanName: string, stepMs: number
     else setMessage(plan.problem);
   }, [humanTurn, plan, act]);
 
+  /** Scambio verticale con le carte scelte: il tris (e l'eventuale carta del dado) sono già selezionati. */
+  const swapSelected = useCallback(
+    (dir: 1 | -1) => {
+      if (!humanTurn || plan.head === null || !plan.trio || plan.trio.missing > 0) return;
+      const set = game.rules.swapSetSize;
+      const cards = selection.map((i) => handList[i]);
+      const spend = new Array<number>(NUM_HEADS).fill(0);
+      let skipped = 0;
+      for (const h of cards) {
+        if (h === plan.head && skipped < set) skipped++;
+        else spend[h]++;
+      }
+      act({ kind: 'swap', head: plan.head, dir, spend });
+    },
+    [humanTurn, plan, game.rules.swapSetSize, selection, handList, act],
+  );
+
   const swap = useCallback(
     (dir: 1 | -1) => {
       if (!humanTurn || plan.head === null) return;
@@ -244,6 +273,7 @@ export function useCardsGame(cfg: CardsConfig, humanName: string, stepMs: number
     clearSelection: () => setSelection([]),
     play,
     swap,
+    swapSelected,
     draw: () => humanTurn && act({ kind: 'draw' }),
     endTurn: () => humanTurn && act({ kind: 'end' }),
     mulligan: () => humanTurn && act({ kind: 'mulligan' }),

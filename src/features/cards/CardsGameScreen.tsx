@@ -15,11 +15,14 @@ import { TotemStage } from '../game/TotemStage';
 import { CardView } from './CardView';
 import { loadCardsConfig, takeTestSeed } from './cardsConfig';
 import { headName, useCardsGame } from './useCardsGame';
+import { CardsSceneScreen } from './CardsSceneScreen';
 
 export function CardsGameScreen() {
   const [seed, setSeed] = useState(() => takeTestSeed() ?? Math.floor(Math.random() * 2 ** 31));
   const cfg = useMemo(() => loadCardsConfig(), []);
-  return <CardsGameView key={seed} cfg={cfg} seed={seed} onRematch={() => setSeed(Math.floor(Math.random() * 2 ** 31))} />;
+  const again = () => setSeed(Math.floor(Math.random() * 2 ** 31));
+  if (cfg.layout === 'd1' || cfg.layout === 'd2' || cfg.layout === 'd3') return <CardsSceneScreen key={seed} cfg={{ ...cfg, layout: cfg.layout }} seed={seed} onRematch={again} />;
+  return <CardsGameView key={seed} cfg={cfg} seed={seed} onRematch={again} />;
 }
 
 function CardsGameView({ cfg, seed, onRematch }: { cfg: ReturnType<typeof loadCardsConfig>; seed: number; onRematch: () => void }) {

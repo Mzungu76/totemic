@@ -4,7 +4,7 @@
  * lo stato di gioco. Preset, trascinamento, tasti e rotazione automatica
  * condividono la stessa camera.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewId } from '../../domain';
 import { CAMERA_PRESETS, clampPitch, shortestYawDelta, wrapYaw, type Camera } from '../../rendering/geometry/cameraPresets';
 
@@ -13,9 +13,10 @@ export type OrbitView = ViewId | 'free';
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const SPIN_DEG_PER_S = 22;
 
-export function useOrbit(reducedMotion: boolean) {
+export function useOrbit(reducedMotion: boolean, home?: Camera) {
+  const presets = useMemo(() => ({ ...CAMERA_PRESETS, front: home ?? CAMERA_PRESETS.front }), [home]);
   const [view, setView] = useState<OrbitView>('front');
-  const [cam, setCam] = useState<Camera>(CAMERA_PRESETS.front);
+  const [cam, setCam] = useState<Camera>(presets.front);
   const [spinning, setSpinning] = useState(false);
   const camRef = useRef(cam);
   const viewRef = useRef<OrbitView>('front');
@@ -65,10 +66,10 @@ export function useOrbit(reducedMotion: boolean) {
       if (v === 'top') return cancel();
       if (wasTop) {
         cancel();
-        apply(CAMERA_PRESETS[v]);
-      } else tweenTo(CAMERA_PRESETS[v]);
+        apply(presets[v]);
+      } else tweenTo(presets[v]);
     },
-    [apply, cancel, setViewBoth, tweenTo],
+    [apply, cancel, presets, setViewBoth, tweenTo],
   );
 
   /** Porta in navigazione libera; dalla vista Alto parte da un'inclinazione leggibile. */

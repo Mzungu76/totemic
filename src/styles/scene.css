@@ -1,0 +1,712 @@
+/* ── Fuoco sacro animato ── */
+.fire .flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.fire .flame--c {
+  animation: flame-c 1.35s ease-in-out infinite alternate;
+}
+
+.fire .flame--b {
+  animation: flame-b 0.95s ease-in-out infinite alternate;
+}
+
+.fire .flame--a {
+  animation: flame-a 0.62s ease-in-out infinite alternate;
+}
+
+@keyframes flame-c {
+  0% {
+    transform: scale(1, 1) skewX(-2deg);
+  }
+  50% {
+    transform: scale(1.06, 0.93) skewX(3deg);
+  }
+  100% {
+    transform: scale(0.95, 1.08) skewX(-3deg);
+  }
+}
+
+@keyframes flame-b {
+  0% {
+    transform: scale(1, 1.02) skewX(3deg);
+  }
+  100% {
+    transform: scale(0.92, 1.1) skewX(-4deg);
+  }
+}
+
+@keyframes flame-a {
+  0% {
+    transform: scale(1, 1);
+  }
+  100% {
+    transform: scale(0.86, 1.14) skewX(5deg);
+  }
+}
+
+.fire .spark {
+  transform-box: fill-box;
+  animation: spark 2.6s ease-out infinite;
+  opacity: 0;
+}
+
+@keyframes spark {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--sx, 10px), -96px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.fire .fire-glow,
+.fire-ground {
+  animation: glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fire--lit .flame {
+  filter: drop-shadow(0 0 10px #ffd36b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fire .flame,
+  .fire .spark,
+  .fire .fire-glow,
+  .fire-ground {
+    animation: none;
+  }
+  .fire .spark {
+    opacity: 0;
+  }
+}
+
+.reduce-motion .fire .flame,
+.reduce-motion .fire .spark,
+.reduce-motion .fire .fire-glow,
+.reduce-motion .fire-ground {
+  animation: none;
+}
+
+/* ── Sfondo dell'accampamento ── */
+.camp-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.camp-scene svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.camp-smoke {
+  animation: smoke 5s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes smoke {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-38px) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.camp-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.camp-window {
+  animation: glow 2.2s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camp-smoke,
+  .camp-twinkle,
+  .camp-window {
+    animation: none;
+  }
+}
+
+/* Pulsante «Fronte»: compare solo quando la camera è lontana dalla vista frontale */
+.reset-view {
+  position: absolute;
+  left: 4px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  background: var(--c-cream);
+  box-shadow: 0 3px 0 var(--c-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  animation: pop-in var(--dur-med) var(--ease-out);
+}
+
+.reset-view svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ═══ Schermo «scena» ═══ */
+.scene {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #123a42;
+  touch-action: none;
+}
+
+.scene-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  bottom: calc(var(--safe-bottom) + 50px);
+  z-index: 1;
+  display: flex;
+}
+
+.scene-stage .totem-stage {
+  flex: 1;
+  height: 100%;
+  padding: 0;
+}
+
+.scene-stage .totem-svg {
+  overflow: visible;
+}
+
+/* barra minima */
+.scene-hud {
+  position: absolute;
+  top: calc(var(--safe-top) + 6px);
+  left: calc(var(--safe-left) + 8px);
+  right: calc(var(--safe-right) + 8px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.scene-hud > * {
+  pointer-events: auto;
+}
+
+.scene-hud .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.scene-opps {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.opp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.opp--on {
+  filter: drop-shadow(0 0 7px #ffe27a);
+}
+
+.opp--on .avatar {
+  animation: pulse-ring 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-ring {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.opp__n {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--c-cream);
+  border: 2.5px solid var(--c-ink);
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.opp__think {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-coral);
+  border: 2.5px solid var(--c-ink);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+.scene-menu {
+  position: absolute;
+  top: calc(var(--safe-top) + 52px);
+  right: calc(var(--safe-right) + 8px);
+  z-index: 8;
+  width: 236px;
+  background: var(--c-cream);
+  border: var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-hard);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: pop-in var(--dur-med) var(--ease-out);
+}
+
+.scene-menu__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.scene-menu__views .view-chip {
+  flex: 1 0 28%;
+  min-height: 38px;
+}
+
+.scene-menu__views .view-chip__long {
+  display: none;
+}
+
+.scene-menu__item {
+  min-height: 42px;
+  border: 3px solid var(--c-ink);
+  border-radius: 12px;
+  background: var(--c-cream-light);
+  font-weight: 800;
+  text-align: left;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.scene-caption {
+  position: absolute;
+  top: calc(var(--safe-top) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 88%;
+  background: rgba(251, 241, 220, 0.94);
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: caption 4s ease-out forwards;
+}
+
+@keyframes caption {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  8%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.scene-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 112px);
+  transform: translateX(-50%);
+  z-index: 7;
+  background: var(--c-cream-light);
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  pointer-events: none;
+  animation: hint-bob 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes hint-bob {
+  to {
+    transform: translate(-50%, -5px);
+  }
+}
+
+/* ── Ventaglio di carte, tenuto appena sotto lo schermo ── */
+.fan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.fan__inner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) - 66px);
+  width: 0;
+  height: 0;
+  transition: bottom var(--dur-med) var(--ease-out);
+}
+
+.fan--active .fan__inner {
+  bottom: calc(var(--safe-bottom) - 50px);
+}
+
+.fcard {
+  --w: 74px;
+  position: absolute;
+  left: calc(var(--w) / -2);
+  bottom: 0;
+  width: var(--w);
+  height: calc(var(--w) * 1.42);
+  padding: 4px 3px 0;
+  border: 3.5px solid var(--c-ink);
+  border-top: 9px solid var(--cc, var(--c-ink));
+  border-radius: 12px;
+  background: var(--c-cream-light);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform-origin: 50% 235%;
+  transform: rotate(var(--a, 0deg));
+  transition: transform var(--dur-med) var(--ease-out);
+  font: inherit;
+}
+
+.fcard svg {
+  width: 100%;
+  flex: none;
+}
+
+.fcard__name {
+  margin-top: 2px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.fcard--sel {
+  transform: rotate(var(--a, 0deg)) translateY(-58px);
+  box-shadow: 0 0 0 3px var(--c-glow), 0 8px 0 rgba(0, 0, 0, 0.3);
+}
+
+.fcard--dim {
+  opacity: 0.6;
+}
+
+.fcard__order {
+  position: absolute;
+  top: -14px;
+  right: -9px;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-gold);
+  border: 3px solid var(--c-ink);
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.fcard__die {
+  position: absolute;
+  bottom: 22px;
+  left: -8px;
+  font-size: 0.95rem;
+}
+
+.fan--tight .fcard {
+  --w: 70px;
+}
+
+.fan--split .fcard {
+  --w: 80px;
+}
+
+/* mazzo e fine turno */
+.pile {
+  position: absolute;
+  left: calc(var(--safe-left) + 10px);
+  bottom: calc(var(--safe-bottom) + 6px);
+  z-index: 9;
+  width: 52px;
+  height: 70px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.8;
+  touch-action: manipulation;
+}
+
+.pile__back {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.35));
+}
+
+.pile__n {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 11px;
+  background: var(--c-cream);
+  border: 2.5px solid var(--c-ink);
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.pile--on {
+  opacity: 1;
+  animation: pile-pulse 1s ease-in-out infinite alternate;
+}
+
+.pile--on .pile__back {
+  filter: drop-shadow(0 0 8px #ffe27a) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.35));
+}
+
+.pile__label {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  transform: translateX(-50%);
+  background: var(--c-gold);
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes pile-pulse {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.end-chip {
+  position: absolute;
+  right: calc(var(--safe-right) + 10px);
+  bottom: calc(var(--safe-bottom) + 10px);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--c-gold);
+  box-shadow: var(--shadow-hard);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  cursor: pointer;
+  animation: pop-in var(--dur-med) var(--ease-out);
+}
+
+.scene-victory {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: min(92%, 380px);
+  text-align: center;
+  background: var(--c-cream);
+  border: var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-hard-lg);
+  padding: 14px;
+  animation: pop-in var(--dur-med) var(--ease-out);
+}
+
+.scene-victory h2 {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+}
+
+/* ── Comandi contestuali sul Totem ── */
+.ctx-pop {
+  animation: ctx-in 0.22s var(--ease-out);
+}
+
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.ctx-btn {
+  cursor: pointer;
+}
+
+.ctx-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ctx-arc__flow {
+  animation: arc-flow 0.9s linear infinite;
+}
+
+@keyframes arc-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.ctx-die {
+  animation: die-bob 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes die-bob {
+  to {
+    transform-box: fill-box;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx-arc__flow,
+  .ctx-die,
+  .pile--on,
+  .scene-hint,
+  .opp--on .avatar {
+    animation: none;
+  }
+}
+
+.orbit-controls[hidden] {
+  display: none;
+}
+
+.scene-stage {
+  top: 52px;
+}
+
+.scene-caption {
+  font-size: 0.74rem;
+  padding: 2px 12px;
+  top: calc(var(--safe-top) + 50px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-stage {
+  top: 56px;
+  bottom: calc(var(--safe-bottom) + 84px);
+}
+
+/* Il badge dell'ordine sta a sinistra: è la parte della carta sempre visibile nel ventaglio */
+.fcard__order {
+  right: auto;
+  left: -9px;
+}
+
+.fan--nudge .fcard {
+  animation: card-nudge 1.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.12s);
+}
+
+@keyframes card-nudge {
+  0%,
+  100% {
+    transform: rotate(var(--a, 0deg));
+  }
+  50% {
+    transform: rotate(var(--a, 0deg)) translateY(-9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fan--nudge .fcard {
+    animation: none;
+  }
+}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { TotemRenderer, type RenderBlock } from '../../rendering/components/TotemRenderer';
+import { TotemRenderer, type RenderBlock, type SceneProps } from '../../rendering/components/TotemRenderer';
+import type { Camera } from '../../rendering/geometry/cameraPresets';
+import type { ViewId } from '../../domain';
 import { ViewSelector } from '../../components/ViewSelector';
 import { getAvailableViews } from '../../domain';
 import { useOrbit } from './useOrbit';
@@ -19,6 +21,18 @@ interface Props {
   overlay?: ReactNode;
   /** 'row': riga di preset sotto il Totem; 'menu': un pulsante «Vista» che apre i preset (più spazio al Totem). */
   viewMode?: 'row' | 'menu';
+  /** Accampamento 3D con fuoco sacro esterno (modalità «scena»). */
+  scene?: SceneProps;
+  /** Niente pulsanti fissi: i comandi compaiono solo quando servono. */
+  minimal?: boolean;
+  /** Camera «di casa» (inclinazione e rotazione iniziali). */
+  home?: Camera;
+  /** Permette a chi sta fuori di cambiare vista (menu). */
+  onApi?: (api: StageApi) => void;
+}
+
+export interface StageApi {
+  preset: (v: ViewId) => void;
 }
 
 /** Soglia (px) oltre la quale un tocco diventa trascinamento e non seleziona più. */
@@ -31,14 +45,21 @@ const DRAG_THRESHOLD = 6;
  * il blocco come sempre.
  */
 export function TotemStage(props: Props) {
-  const orbit = useOrbit(props.reducedMotion);
+  const orbit = useOrbit(props.reducedMotion, props.home);
   const { cam, view } = orbit;
   const stageRef = useRef<HTMLElement>(null);
   const start = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number; dragging: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [hint, setHint] = useState(true);
   const [viewMenu, setViewMenu] = useState(false);
-  const menuMode = props.viewMode === 'menu';
+  const menuMode = props.viewMode === 'menu' && !props.minimal;
+  const minimal = !!props.minimal;
+  const { preset: presetView } = orbit;
+  const { onApi } = props;
+  useEffect(() => {
+    onApi?.({ preset: presetView });
+  }, [onApi, presetView]);
+  const awayFromFront = view !== 'front' && (view !== 'free' || Math.abs(cam.yawDeg) > 8 || Math.abs(cam.pitchDeg - (props.home?.pitchDeg ?? 14)) > 8);
 
   useEffect(() => {
     const t = setTimeout(() => setHint(false), 9000);
@@ -125,12 +146,22 @@ export function TotemStage(props: Props) {
           selectable={props.selectable}
           flashLinks={props.flashLinks}
           fireLit={props.fireLit}
+          scene={props.scene}
           interactive={props.interactive}
           onSelect={props.onSelect}
           showRuler={props.showRuler}
           title="Totem: tocca un blocco per selezionarlo, trascina per farlo girare"
         />
-        <div className="orbit-controls">
+        {minimal && awayFromFront && (
+          <button type="button" className="reset-view" onClick={() => orbit.preset('front')} data-testid="reset-view" aria-label="Torna alla vista frontale">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 3 L12 9 M12 3 L9 6 M12 3 L15 6" />
+              <circle cx="12" cy="15" r="6" />
+            </svg>
+            <span>Fronte</span>
+          </button>
+        )}
+        <div className="orbit-controls" hidden={minimal}>
           <button type="button" className="orbit-btn orbit-btn--left" aria-label="Ruota il piatto a sinistra" data-testid="orbit-left" onClick={() => orbit.nudge(60)}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M19 12 A7 7 0 1 0 12 19 M12 19 L15.5 15.5 M12 19 L8.5 15.5" />
@@ -175,13 +206,13 @@ export function TotemStage(props: Props) {
             )}
           </div>
         )}
-        {hint && (
+        {hint && !minimal && (
           <div className="orbit-hint" aria-hidden>
             Trascina per girare il Totem
           </div>
         )}
       </section>
-      {!menuMode && <ViewSelector value={view} onChange={orbit.preset} />}
+      {!menuMode && !minimal && <ViewSelector value={view} onChange={orbit.preset} />}
     </>
   );
 }

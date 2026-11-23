@@ -3,7 +3,7 @@
  * riceve angoli (in scatti, anche frazionari durante l'animazione), collegamenti
  * e selezione, e proietta lo stesso modello 3D con il preset di camera scelto.
  */
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { BlockDefinition } from '../../domain/model/types';
 import type { ViewId } from '../../domain/model/views';
 import { ANIMAL_NAMES_IT, NUM_BLOCKS } from '../../domain/model/constants';
@@ -26,7 +26,9 @@ import {
   type FaceGeometry,
   type PrismGeometry,
 } from '../geometry/hexPrism';
-import { cameraBasis, project } from '../geometry/projections';
+import { cameraBasis, project, type Vec3 } from '../geometry/projections';
+import type { AnimalId } from '../../domain/model/types';
+import { SceneDefs, SceneGround, SceneObjects, sceneViewBox, DEFAULT_SCENE, type SceneOptions } from '../scene/worldScene';
 import { shade } from './color';
 
 export interface RenderBlock {
@@ -34,6 +36,32 @@ export interface RenderBlock {
   /** Rotazione in scatti (orientamento, frazionario durante l'animazione). */
   angle: number;
   stackIndex: number;
+}
+
+/** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */
+export interface OverlayBlock {
+  pos: number;
+  animal: AnimalId;
+  hull: { x: number; y: number }[];
+  center: { x: number; y: number };
+  minX: number;
+  maxX: number;
+  topY: number;
+  bottomY: number;
+}
+
+export interface OverlayCtx {
+  cam: Camera;
+  blocks: OverlayBlock[];
+  project: (p: Vec3) => { x: number; y: number; depth: number };
+  towerRadius: number;
+  blockHeight: number;
+  blockBaseY: (pos: number) => number;
+}
+
+/** Modalità «scena»: accampamento 3D, fuoco sacro esterno, nessun righello. */
+export interface SceneProps extends Partial<SceneOptions> {
+  overlay?: (ctx: OverlayCtx) => ReactNode;
 }
 
 export interface TotemRendererProps {
@@ -50,6 +78,8 @@ export interface TotemRendererProps {
   /** Collegamenti appena creati da evidenziare. */
   flashLinks?: readonly number[];
   fireLit?: boolean;
+  /** Se presente, il Totem è disegnato dentro un accampamento (vedi worldScene). */
+  scene?: SceneProps;
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
   /** Mostra il righello laterale con i numeri dei blocchi. */
@@ -113,18 +143,28 @@ function viewBoxFor(cam: Camera, top: boolean): string {
 }
 
 function TotemRendererImpl(props: TotemRendererProps) {
-  const { view } = props;
-  const cam = props.camera ?? CAMERA_PRESETS[view === 'free' ? 'front' : view];
+  const { view, scene } = props;
+  let cam = props.camera ?? CAMERA_PRESETS[view === 'free' ? 'front' : view];
+  // In scena la vista «Alto» è una camera molto alta (la pianta a griglia non ha il fuoco).
+  if (scene && view === 'top') cam = { yawDeg: 0, pitchDeg: 76 };
+  const useTop = view === 'top' && !scene;
+  const sceneOpts: SceneOptions | null = scene ? { ...DEFAULT_SCENE, ...scene } : null;
+  let vb = viewBoxFor(cam, useTop);
+  if (sceneOpts) {
+    const b = sceneViewBox(cam, sceneOpts, totalHeight(), BLOCK_RADIUS);
+    vb = `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`;
+  }
   return (
     <svg
       className="totem-svg"
-      viewBox={viewBoxFor(cam, view === 'top')}
+      viewBox={vb}
       preserveAspectRatio="xMidYMid meet"
       role="group"
       aria-label={props.title ?? `Totem, vista ${view}`}
       data-view={view}
     >
       <defs>
+        {sceneOpts && <SceneDefs time={sceneOpts.time} />}
         <radialGradient id="fireGlow" cx="50%" cy="55%" r="50%">
           <stop offset="0%" stopColor="#fff6c8" stopOpacity="0.9" />
           <stop offset="100%" stopColor="#F39A2E" stopOpacity="0" />
@@ -138,7 +178,7 @@ function TotemRendererImpl(props: TotemRendererProps) {
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      {view === 'top' ? <TopView {...props} /> : <LateralView {...props} cam={cam} />}
+      {useTop ? <TopView {...props} /> : <LateralView {...props} cam={cam} sceneOpts={sceneOpts} />}
     </svg>
   );
 }
@@ -147,8 +187,9 @@ export const TotemRenderer = memo(TotemRendererImpl);
 
 // ── Viste laterali e assonometrica ───────────────────────────────────────────
 
-function LateralView(props: TotemRendererProps & { cam: Camera }) {
-  const { cam, blocks, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, showRuler = true } = props;
+function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: SceneOptions | null }) {
+  const { cam, blocks, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
+  const showRuler = props.showRuler !== false && !sceneOpts;
   const basis = useMemo(() => cameraBasis(cam), [cam]);
   const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, BASE_HEIGHT, BASE_RADIUS), [cam]);
   const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
@@ -159,8 +200,26 @@ function LateralView(props: TotemRendererProps & { cam: Camera }) {
   const selSet = new Set(selected);
   const selectableSet = selectable ? new Set(selectable) : null;
 
+  const overlayCtx: OverlayCtx | null =
+    sceneOpts && props.scene?.overlay
+      ? {
+          cam,
+          project: (p) => project(p, basis),
+          towerRadius: BLOCK_RADIUS,
+          blockHeight: BLOCK_HEIGHT,
+          blockBaseY,
+          blocks: ordered.map((b, i) => {
+            const g = geoms[i];
+            const xs = g.hull.map((p) => p.x);
+            return { pos: b.stackIndex, animal: b.def.animal, hull: g.hull, center: g.center, minX: Math.min(...xs), maxX: Math.max(...xs), topY: g.topY, bottomY: g.bottomY };
+          }),
+        }
+      : null;
+
   return (
     <g>
+      {sceneOpts && <SceneGround cam={cam} opts={sceneOpts} />}
+      {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="behind" />}
       {/* ombra a terra */}
       <ellipse cx={ground.x} cy={ground.y + 10} rx={BASE_RADIUS * 1.25} ry={20 + 30 * Math.sin((cam.pitchDeg * Math.PI) / 180)} fill={INK} opacity={0.28} />
       {fireLit && (
@@ -175,7 +234,7 @@ function LateralView(props: TotemRendererProps & { cam: Camera }) {
       )}
       {/* asse centrale visibile negli spazi tra i blocchi */}
       <line x1={ground.x} y1={ground.y - BASE_HEIGHT} x2={topCenter.x} y2={topCenter.y} stroke="#3b2414" strokeWidth={26} />
-      <BasePrism geom={baseGeom} lit={!!fireLit} />
+      <BasePrism geom={baseGeom} lit={!!fireLit} plain={!!sceneOpts} />
       {ordered.map((b, i) => {
         const g = geoms[i];
         const linkBelowLocked = locks[b.stackIndex];
@@ -204,6 +263,8 @@ function LateralView(props: TotemRendererProps & { cam: Camera }) {
           onSelect={onSelect}
         />
       )}
+      {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="front" />}
+      {overlayCtx && props.scene?.overlay?.(overlayCtx)}
     </g>
   );
 }
@@ -215,7 +276,7 @@ export function anchoredTop(locks: readonly boolean[]): number {
   return k;
 }
 
-function BasePrism({ geom, lit }: { geom: PrismGeometry; lit: boolean }) {
+function BasePrism({ geom, lit, plain }: { geom: PrismGeometry; lit: boolean; plain?: boolean }) {
   const body = '#7a4526';
   return (
     <g className={lit ? 'base base--lit' : 'base'}>
@@ -225,7 +286,10 @@ function BasePrism({ geom, lit }: { geom: PrismGeometry; lit: boolean }) {
           <g transform={`matrix(${f.matrix.join(' ')})`}>
             <rect x={0} y={0} width={FACE_ART_W} height={9} fill="#D9A13B" />
             <path d={`M0 9 H100`} stroke={INK} strokeWidth={2} />
-            {f.faceIndex === 0 ? (
+            {f.faceIndex === 0 && plain ? (
+              // Con il fuoco fuori dalla torre, la faccia verso il fuoco porta solo un segno di direzione.
+              <path d="M50 20 L66 44 L58 44 L58 54 L42 54 L42 44 L34 44 Z" fill="#F6C445" stroke={INK} strokeWidth={2.6} strokeLinejoin="round" transform="rotate(180 50 37)" />
+            ) : f.faceIndex === 0 ? (
               <g transform={`translate(${FACE_ART_W / 2 - 27} ${FACE_ART_H / 2 - 22}) scale(0.54)`}>
                 <SacredFireSymbol lit={lit} />
               </g>
