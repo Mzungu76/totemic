@@ -60,7 +60,7 @@ export interface TotemDims {
 }
 
 export const LEGACY_DIMS: TotemDims = { radius: BLOCK_RADIUS, height: BLOCK_HEIGHT, gap: BLOCK_GAP, baseRadius: BASE_RADIUS, baseHeight: BASE_HEIGHT };
-export const SLIM_DIMS: TotemDims = { radius: 48, height: 72, gap: 4, baseRadius: 68, baseHeight: 34 };
+export const SLIM_DIMS: TotemDims = { radius: 40, height: 108, gap: 0, baseRadius: 60, baseHeight: 30 };
 
 export function blockBaseYOf(d: TotemDims, stackIndex: number): number {
   return d.baseHeight + stackIndex * (d.height + d.gap) + d.gap;

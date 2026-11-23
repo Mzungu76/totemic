@@ -131,7 +131,7 @@ export function SceneObjects({ cam, opts, lit, where }: { cam: Camera; opts: Sce
 
 export function sceneViewBox(cam: Camera, opts: SceneOptions, totalHeightUnits: number, towerRadius: number): { x: number; y: number; w: number; h: number } {
   const p = (Math.min(cam.pitchDeg, 85) * Math.PI) / 180;
-  const half = 168;
+  const half = 120;
   const minY = -(totalHeightUnits * Math.cos(p) + towerRadius * Math.sin(p)) - 14;
   const maxY = Math.max(opts.fireDistance * Math.sin(p), 40) + 30;
   return { x: -half, y: minY, w: half * 2, h: maxY - minY };

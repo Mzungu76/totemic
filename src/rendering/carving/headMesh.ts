@@ -13,8 +13,8 @@ import { shade } from '../components/color';
 import type { Vec3 } from '../geometry/projections';
 import { v, type Poly3 } from './solids';
 
-export const HEAD_R = 48;
-export const HEAD_H = 72;
+export const HEAD_R = 40;
+export const HEAD_H = 108;
 export const HEAD_A = HEAD_R * Math.cos(Math.PI / 6);
 const RINGS = 9;
 /** Profilo radiale: la testa si stringe in alto e in basso (spigoli smussati). */
