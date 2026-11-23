@@ -32,7 +32,7 @@ import {
 } from '../geometry/hexPrism';
 import { cameraBasis, project, type Vec3 } from '../geometry/projections';
 import type { AnimalId } from '../../domain/model/types';
-import { EAGLE_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_W } from '../sprites/eagleSprites';
+import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_W } from '../sprites/blockSprites';
 import { headMesh } from '../carving/headMesh';
 import { animalParts } from '../carving/animalParts';
 import { drawPolys, INK as CARVE_INK } from '../carving/solids';
@@ -415,7 +415,8 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
  */
 function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number; dims: TotemDims }) {
   const basis = cameraBasis(cam);
-  if (def.animal === 'eagle') return <SpriteBody cam={cam} angle={angle} y0={y0} height={dims.height} basis={basis} />;
+  const sprites = BLOCK_SPRITES[def.animal];
+  if (sprites) return <SpriteBody sprites={sprites} cam={cam} angle={angle} y0={y0} height={dims.height} basis={basis} />;
   const theta = (angle * 60 * Math.PI) / 180;
   const mesh = headMesh(def.animal, def.colorPalette);
   const parts = animalParts(def.animal);
@@ -435,7 +436,7 @@ function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: B
 }
 
 /** Blocco illustrato: sceglie l'immagine più vicina all'angolo di rotazione rispetto alla camera. */
-function SpriteBody({ cam, angle, y0, height, basis }: { cam: Camera; angle: number; y0: number; height: number; basis: ReturnType<typeof cameraBasis> }) {
+function SpriteBody({ sprites, cam, angle, y0, height, basis }: { sprites: string[]; cam: Camera; angle: number; y0: number; height: number; basis: ReturnType<typeof cameraBasis> }) {
   const bottom = project({ x: 0, y: y0, z: 0 }, basis);
   const top = project({ x: 0, y: y0 + height, z: 0 }, basis);
   const k = (bottom.y - top.y) / SPRITE_H;
@@ -443,7 +444,7 @@ function SpriteBody({ cam, angle, y0, height, basis }: { cam: Camera; angle: num
   const idx = (((-Math.round(rel)) % 6) + 6) % 6;
   return (
     <g className="carved carved--sprite">
-      <image href={EAGLE_SPRITES[idx]} x={bottom.x - SPRITE_CX * k} y={top.y} width={SPRITE_W * k} height={SPRITE_H * k} preserveAspectRatio="none" />
+      <image href={sprites[idx]} x={bottom.x - SPRITE_CX * k} y={top.y} width={SPRITE_W * k} height={SPRITE_H * k} preserveAspectRatio="none" />
     </g>
   );
 }
