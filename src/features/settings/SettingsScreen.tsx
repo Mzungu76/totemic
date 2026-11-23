@@ -4,14 +4,14 @@ import { CampBackground } from '../../components/CampBackground';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
 
 export function SettingsScreen() {
-  const { go, settings, updateSettings, toast } = useApp();
+  const { back, settings, updateSettings, toast } = useApp();
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();
   return (
     <main className="screen" data-testid="settings">
       <CampBackground />
       <div className="screen__content">
         <header className="topbar">
-          <IconButton icon="back" label="Indietro" onClick={() => window.history.length > 1 ? window.history.back() : go('home')} />
+          <IconButton icon="back" label="Indietro" onClick={back} />
           <h1 className="topbar__title">Impostazioni</h1>
         </header>
         <section className="panel">

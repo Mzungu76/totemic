@@ -34,3 +34,4 @@ dist-ssr
 # test e2e
 test-results
 playwright-report
+dist-preview

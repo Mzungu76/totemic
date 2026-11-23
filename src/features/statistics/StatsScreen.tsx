@@ -9,6 +9,7 @@ import { clearStats, loadStats, summarize } from '../../services/statistics';
 export function StatsScreen() {
   const { go } = useApp();
   const [stats, setStats] = useState(loadStats);
+  const [confirmClear, setConfirmClear] = useState(false);
   const sum = useMemo(() => summarize(stats), [stats]);
   return (
     <main className="screen" data-testid="stats">
@@ -100,16 +101,26 @@ export function StatsScreen() {
                 })}
               </ul>
             </section>
-            <Button
-              onClick={() => {
-                if (window.confirm('Cancellare tutte le statistiche salvate su questo dispositivo?')) {
-                  clearStats();
-                  setStats(loadStats());
-                }
-              }}
-            >
-              Cancella statistiche
-            </Button>
+            {confirmClear ? (
+              <section className="panel">
+                <p>Cancellare tutte le statistiche salvate su questo dispositivo?</p>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      clearStats();
+                      setStats(loadStats());
+                      setConfirmClear(false);
+                    }}
+                  >
+                    Cancella statistiche
+                  </Button>
+                  <Button onClick={() => setConfirmClear(false)}>Annulla</Button>
+                </div>
+              </section>
+            ) : (
+              <Button onClick={() => setConfirmClear(true)}>Cancella statistiche</Button>
+            )}
           </>
         )}
       </div>

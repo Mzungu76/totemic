@@ -17,13 +17,13 @@ const SECTIONS = [
 ] as const;
 
 export function RulesScreen() {
-  const { go } = useApp();
+  const { back } = useApp();
   return (
     <main className="screen rules" data-testid="rules">
       <CampBackground />
       <div className="screen__content">
         <header className="topbar">
-          <IconButton icon="back" label="Indietro" onClick={() => (window.history.length > 1 ? window.history.back() : go('home'))} />
+          <IconButton icon="back" label="Indietro" onClick={back} />
           <h1 className="topbar__title">Regole</h1>
         </header>
         <nav className="rules-toc" aria-label="Sezioni del regolamento">

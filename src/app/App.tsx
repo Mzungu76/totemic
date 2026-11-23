@@ -12,7 +12,7 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { BotLab } from '../features/lab/BotLab';
 
 export function App() {
-  const [route, go] = useHashRoute();
+  const [route, go, back] = useHashRoute();
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [updateApply, setUpdateApply] = useState<(() => void) | null>(null);
@@ -39,7 +39,7 @@ export function App() {
     document.documentElement.classList.toggle('reduce-motion', !!settings.reducedMotion);
   }, [settings.reducedMotion, reduced]);
 
-  const ctx: AppContextValue = useMemo(() => ({ settings, updateSettings, go, toast }), [settings, updateSettings, go, toast]);
+  const ctx: AppContextValue = useMemo(() => ({ settings, updateSettings, go, back, toast }), [settings, updateSettings, go, back, toast]);
 
   let screen: React.ReactElement;
   switch (route) {

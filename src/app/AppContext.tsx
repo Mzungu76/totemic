@@ -6,6 +6,7 @@ export interface AppContextValue {
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   go: (r: Route) => void;
+  back: () => void;
   toast: (message: string) => void;
 }
 

@@ -16,7 +16,8 @@
     "audit:rules": "tsx scripts/rulesAudit.ts",
     "bench:bots": "tsx scripts/botBenchmark.ts",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "build:preview": "vite build --config vite.preview.config.ts && node scripts/preview/inline.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.0",
