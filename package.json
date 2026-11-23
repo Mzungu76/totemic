@@ -17,7 +17,8 @@
     "bench:bots": "tsx scripts/botBenchmark.ts",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
-    "build:preview": "vite build --config vite.preview.config.ts && node scripts/preview/inline.mjs"
+    "build:preview": "vite build --config vite.preview.config.ts && node scripts/preview/inline.mjs",
+    "sim:cards": "tsx scripts/cardSim.ts"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.0",
