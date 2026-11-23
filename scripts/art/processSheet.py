@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Taglia un foglio di rotazione 3x2 (0°,60°,120° / 180°,240°,300°) in 6 sprite WebP trasparenti.
-Uso: python3 scripts/art/processSheet.py <foglio.png> <animale> [altezza_taglio=300]
+Uso: python3 scripts/art/processSheet.py <foglio.png> <animale> [altezza_taglio=300] [mid]
+"mid" = foglio con le viste intermedie 30°,90°,150°,210°,270°,330°.
 Scrive src/assets/art/<animale>-<angolo>.webp."""
 import sys
 import numpy as np
@@ -16,6 +17,9 @@ cw, ch = W / 3, H / 2
 # coerente (60° 3/4 destro → 120° profilo destro → 180° → 240° profilo sinistro → 300° 3/4 sinistro)
 # le due celle vanno scambiate.
 names = [0, 60, 240, 180, 120, 300]
+if len(sys.argv) > 4 and sys.argv[4] == 'mid':
+    # Foglio delle viste intermedie, già in ordine di rotazione (nessuno scambio).
+    names = [30, 90, 150, 210, 270, 330]
 OUT_W = 469
 for i, n in enumerate(names):
     cx, cy = (i % 3) * cw, (i // 3) * ch

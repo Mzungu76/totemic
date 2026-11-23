@@ -446,13 +446,16 @@ function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: n
   const bottom = project({ x: 0, y: y0, z: 0 }, basis);
   const top = project({ x: 0, y: y0 + SPRITE_UNITS, z: 0 }, basis);
   const k = (bottom.y - top.y) / SPRITE_H;
-  const f = Math.floor(angle);
-  const t = angle - f;
-  const idx = (n: number) => (((-n) % 6) + 6) % 6;
+  // `sprites` contiene n viste equidistanti su 360°: la vista cambia ogni 6/n scatti di gioco.
+  const n = sprites.length;
+  const pos = (angle * n) / 6;
+  const f = Math.floor(pos);
+  const t = pos - f;
+  const idx = (m: number) => (((-m) % n) + n) % n;
   // Tra due scatti: la vista successiva sfuma sopra la precedente (che resta opaca, senza buchi),
   // mentre il blocco si stringe appena, come se girasse.
   const w = SPRITE_W * k;
-  const squash = 1 - 0.28 * Math.sin(Math.PI * t) ** 2;
+  const squash = 1 - (0.28 * 6 / n) * Math.sin(Math.PI * t) ** 2;
   const img = (n: number, opacity: number) => (
     <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k * squash} y={top.y} width={w * squash} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
   );

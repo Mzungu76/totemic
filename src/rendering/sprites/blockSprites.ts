@@ -6,14 +6,21 @@ import type { AnimalId } from '../../domain/model/types';
 
 const FILES = import.meta.glob('../../assets/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
-const ANGLES = [0, 60, 120, 180, 240, 300];
+const ANGLES_6 = [0, 60, 120, 180, 240, 300];
+const ANGLES_12 = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 const NAMES: Record<string, AnimalId> = { eagle: 'eagle', wolf: 'wolf', bear: 'bear', owl: 'owl', bison: 'bison', puma: 'puma' };
 
 function build(): Partial<Record<AnimalId, string[]>> {
   const out: Partial<Record<AnimalId, string[]>> = {};
   for (const [name, animal] of Object.entries(NAMES)) {
-    const list = ANGLES.map((a) => FILES[`../../assets/art/${name}-${a}.webp`]);
-    if (list.every(Boolean)) out[animal] = list;
+    // Se ci sono le viste intermedie, si ruota a passi di 30°; altrimenti a passi di 60°.
+    for (const angles of [ANGLES_12, ANGLES_6]) {
+      const list = angles.map((a) => FILES[`../../assets/art/${name}-${a}.webp`]);
+      if (list.every(Boolean)) {
+        out[animal] = list;
+        break;
+      }
+    }
   }
   return out;
 }
