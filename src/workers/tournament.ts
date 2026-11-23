@@ -3,7 +3,7 @@ import { applyMove, chooseBotMove, createInitialGame, makeRulesConfig, type Play
 import type { TournamentConfig, TournamentResult } from './protocol';
 
 export function runTournament(cfg: TournamentConfig, onProgress?: (done: number) => void): TournamentResult {
-  const rules = makeRulesConfig({ stopOnFirstLock: cfg.variant === 'single' });
+  const rules = makeRulesConfig();
   const n = cfg.levels.length;
   const wins = new Array<number>(n).fill(0);
   let moves = 0;

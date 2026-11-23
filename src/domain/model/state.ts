@@ -35,7 +35,7 @@ export function buildState(params: {
   const locks: LockState[] = buildLocks(params.stackOrder, params.locks);
   const groups = deriveGroupsFrom(params.stackOrder, locks);
   const base: GameState = {
-    version: 1,
+    version: 2,
     seed: params.seed,
     blockDefs: params.blockDefs,
     blocks,
@@ -111,7 +111,7 @@ export function deserializeGame(raw: string): GameState {
   const parsed = JSON.parse(raw) as { kind?: string; data?: GameState };
   if (parsed?.kind !== SERIAL_KIND || !parsed.data) throw new Error('Dati di partita non riconosciuti');
   const s = parsed.data;
-  if (s.version !== 1) throw new Error(`Versione di salvataggio non supportata: ${String(s.version)}`);
+  if (s.version !== 2) throw new Error(`Versione di salvataggio non supportata: ${String(s.version)}`);
   if (!Array.isArray(s.blocks) || s.blocks.length !== NUM_BLOCKS) throw new Error('Blocchi non validi');
   if (!Array.isArray(s.locks) || s.locks.length !== NUM_BLOCKS) throw new Error('Collegamenti non validi');
   if (!Array.isArray(s.players) || s.players.length < MIN_PLAYERS) throw new Error('Giocatori non validi');

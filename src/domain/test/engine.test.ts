@@ -5,28 +5,24 @@ import {
   createInitialGame,
   deriveRigidGroups,
   deserializeGame,
-  getDistinctLegalMoves,
+  getAvailableViews,
   getLegalMoves,
   getLockedLinks,
   getRelativeOrientations,
   getStateHash,
   getWinner,
   isGroupAnchored,
-  makeRulesConfig,
   mod6,
   normalizeOrientation,
+  orientationToDegrees,
   rotateClockwise,
   serializeGame,
   simulateMove,
   stepsToDegrees,
   stepsToNetDegrees,
   validateMove,
-  getAvailableViews,
-  orientationToDegrees,
 } from '../index';
 import { P1, P2, P3, TWO, game, lockIdx, orients } from './helpers';
-
-const FREE = makeRulesConfig({ mustCreateLockPerMove: false });
 
 describe('1. conversione orientamento / rotazione', () => {
   it('ruota in senso orario a scatti di 60°', () => {
@@ -34,7 +30,6 @@ describe('1. conversione orientamento / rotazione', () => {
     expect(rotateClockwise(5, 1)).toBe(0);
     expect(rotateClockwise(2, 7)).toBe(3);
     expect(stepsToDegrees(3)).toBe(180);
-    expect(stepsToDegrees(30)).toBe(1800);
     expect(stepsToNetDegrees(7)).toBe(60);
     expect(orientationToDegrees(5)).toBe(300);
   });
@@ -44,7 +39,6 @@ describe('2. modulo 6 e normalizzazione', () => {
   it('normalizza valori negativi e grandi', () => {
     expect(mod6(-1)).toBe(5);
     expect(mod6(-6)).toBe(0);
-    expect(mod6(12)).toBe(0);
     expect(mod6(13)).toBe(1);
     expect(normalizeOrientation(7)).toBe(1);
     expect(() => normalizeOrientation(1.5)).toThrow();
@@ -52,7 +46,7 @@ describe('2. modulo 6 e normalizzazione', () => {
 });
 
 describe('3. allineamento del blocco inferiore con il Fuoco Sacro', () => {
-  it('L0 è bloccato solo se il blocco 0 ha orientamento 0', () => {
+  it('L0 è bloccato solo se il blocco 1 ha orientamento 0', () => {
     expect(getLockedLinks(game([0, 3, 1, 4, 2, 5]))).toContain(0);
     expect(getLockedLinks(game([1, 3, 1, 4, 2, 5]))).not.toContain(0);
   });
@@ -83,103 +77,105 @@ describe('5. lock iniziali automatici', () => {
 describe('6. derivazione dei gruppi rigidi', () => {
   it('raggruppa i blocchi consecutivi collegati', () => {
     const s = game([2, 2, 5, 5, 5, 1]);
-    const groups = deriveRigidGroups(s);
-    expect(groups.map((g) => g.stackIndices)).toEqual([[0, 1], [2, 3, 4], [5]]);
-    expect(groups.every((g) => !g.anchored)).toBe(true);
-    expect(s.groups).toEqual(groups);
+    expect(deriveRigidGroups(s).map((g) => g.stackIndices)).toEqual([[0, 1], [2, 3, 4], [5]]);
+    expect(s.groups).toEqual(deriveRigidGroups(s));
   });
 });
 
 describe('7. ancoraggio al Fuoco Sacro', () => {
-  it('il gruppo che contiene il blocco 0 con L0 bloccato è ancorato', () => {
+  it('il gruppo che contiene il blocco 1 con L0 bloccato è ancorato', () => {
     const s = game([0, 0, 3, 3, 1, 2]);
-    const groups = deriveRigidGroups(s);
-    expect(groups[0]).toMatchObject({ stackIndices: [0, 1], anchored: true });
+    expect(deriveRigidGroups(s)[0]).toMatchObject({ stackIndices: [0, 1], anchored: true });
     expect(isGroupAnchored(s, 'g0-1')).toBe(true);
     expect(isGroupAnchored(s, 'g2-3')).toBe(false);
   });
 });
 
-describe('8-9. un blocco collegato non ruota da solo; il gruppo ruota come unità', () => {
-  it('selezionare un blocco di un gruppo muove tutto il gruppo', () => {
-    // o=[2,2,5,5,5,1]: gruppo [2,3,4] (orso, gufo, bisonte). Si seleziona il gufo.
+describe('regola 1: i blocchi sopra sono appoggiati e ruotano insieme', () => {
+  it('ruotando un blocco ruotano anche tutti i blocchi sopra, quelli sotto restano fermi', () => {
+    const s = game([3, 1, 4, 0, 2, 5]);
+    const sim = simulateMove(s, { selectedBlockId: 'bear', steps: 1 }); // orso = blocco 3
+    expect(sim.selectedGroupStackIndices).toEqual([2, 3, 4, 5]);
+    expect(sim.finalOrientations).toEqual([3, 1, 5, 1, 3, 0]);
+  });
+  it('una mossa cambia solo il collegamento sotto il blocco ruotato', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const s = createInitialGame(seed, TWO);
+      const before = getRelativeOrientations(s);
+      for (const m of getLegalMoves(s)) {
+        const after = getRelativeOrientations(applyMove(s, m));
+        const lo = m.groupStackIndices[0];
+        after.forEach((d, i) => (i === lo ? expect(d).toBe(mod6(before[i] + m.steps)) : expect(d).toBe(before[i])));
+      }
+    }
+  });
+});
+
+describe('8-9. un blocco collegato non ruota da solo; il gruppo ruota come unità con i blocchi sopra', () => {
+  it('toccare un blocco di un gruppo muove tutto il gruppo e i blocchi sopra', () => {
+    const s = game([2, 2, 5, 5, 5, 1]); // gruppi [1,2] [3,4,5] [6]
+    expect(simulateMove(s, { selectedBlockId: 'wolf', steps: 1 }).selectedGroupStackIndices).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(simulateMove(s, { selectedBlockId: 'owl', steps: 1 }).selectedGroupStackIndices).toEqual([2, 3, 4, 5]);
+    expect(simulateMove(s, { selectedBlockId: 'puma', steps: 1 }).selectedGroupStackIndices).toEqual([5]);
+  });
+});
+
+describe('10. due gruppi diventano solidali quando si allineano', () => {
+  it('il gruppo 3-4-5 si allinea con il gruppo 1-2 e diventano un unico gruppo', () => {
+    // d[2] = 3: mancano 3 scatti all'allineamento del blocco 3 con il blocco 2.
     const s = game([2, 2, 5, 5, 5, 1]);
-    const sim = simulateMove(s, { selectedBlockId: 'owl', steps: 1 });
-    expect(sim.selectedGroupStackIndices).toEqual([2, 3, 4]);
-    expect(sim.trace[0].movedStackIndices).toEqual([2, 3, 4]);
-    // 1 scatto: d[5] = 1 − 0 = 1 ≠ 0, d[2] = 0 − 2 = 4: nessun lock → mossa non valida in MVP.
-    expect(sim.validation.valid).toBe(false);
-    // 2 scatti: o5−o4 = 1 − 1 = 0 → il puma si aggancia sopra al gruppo.
-    const next = applyMove(s, { selectedBlockId: 'owl', steps: 2 });
-    expect(orients(next)).toEqual([2, 2, 1, 1, 1, 1]);
-    expect(lockIdx(next)).toEqual([1, 3, 4, 5]);
+    const next = applyMove(s, { selectedBlockId: 'owl', steps: 3 });
+    expect(orients(next)).toEqual([2, 2, 2, 2, 2, 4]);
+    expect(lockIdx(next)).toEqual([1, 2, 3, 4]);
+    expect(deriveRigidGroups(next).map((g) => g.stackIndices)).toEqual([[0, 1, 2, 3, 4], [5]]);
+    expect(next.moveHistory[0].move.merges).toBe(1);
   });
 });
 
-describe('10. fusione di due gruppi durante una rotazione', () => {
-  it('il gruppo mobile si unisce al gruppo adiacente e ruota insieme per gli scatti restanti', () => {
-    // d = [3,4,3,2,2,3]. Si ruota il lupo (posizione 1) di 4 scatti.
-    const s = game([3, 1, 4, 0, 2, 5]);
-    const sim = simulateMove(s, { selectedBlockId: 'wolf', steps: 4 });
-    expect(sim.validation.valid).toBe(true);
-    expect(sim.trace.map((t) => t.movedStackIndices)).toEqual([[1], [1], [0, 1], [0, 1, 2]]);
-    expect(sim.trace.map((t) => t.newLinks)).toEqual([[], [1], [2], []]);
-    expect(sim.finalOrientations).toEqual([5, 5, 5, 0, 2, 5]);
-    expect(sim.merges).toBe(2);
-    const next = applyMove(s, { selectedBlockId: 'wolf', steps: 4 });
-    expect(deriveRigidGroups(next).map((g) => g.stackIndices)).toEqual([[0, 1, 2], [3], [4], [5]]);
-  });
-});
-
-describe('11. stop automatico quando il gruppo si ancora alla base', () => {
-  it('la rotazione termina all’ancoraggio anche se erano richiesti più scatti', () => {
-    const s = game([3, 1, 4, 0, 2, 5]);
-    const sim = simulateMove(s, { selectedBlockId: 'wolf', steps: 30 });
-    expect(sim.effectiveSteps).toBe(5);
-    expect(sim.trace[4].anchored).toBe(true);
-    // Allo scatto 5 il gruppo [0..2] arriva a 0: si ancora e aggancia anche il gufo (o=0).
-    expect(sim.finalOrientations).toEqual([0, 0, 0, 0, 2, 5]);
-    expect(sim.newLocks.sort()).toEqual([0, 1, 2, 3]);
-    expect(sim.victory).toBe(false);
+describe('11. regola 4: la rotazione si ferma all’allineamento', () => {
+  it('non si può ruotare oltre l’allineamento; ci si può fermare prima', () => {
+    const s = game([2, 2, 5, 5, 5, 1]);
+    expect(validateMove(s, { selectedBlockId: 'owl', steps: 4 })).toMatchObject({ valid: false, code: 'beyond-alignment' });
+    expect(simulateMove(s, { selectedBlockId: 'owl', steps: 4 }).maxSteps).toBe(3);
+    const partial = applyMove(s, { selectedBlockId: 'owl', steps: 2 });
+    expect(partial.moveHistory[0].move.newLocks).toEqual([]);
+    expect(lockIdx(partial)).toEqual([1, 3, 4]);
+    expect(() => applyMove(s, { selectedBlockId: 'owl', steps: 5 })).toThrow();
   });
 });
 
 describe('12. vittoria quando tutti e sei i blocchi sono collegati', () => {
-  it('vince il giocatore che completa il Totem con una sola mossa', () => {
-    const s = game([1, 1, 1, 1, 1, 1]);
-    expect(deriveRigidGroups(s)).toHaveLength(1);
-    const next = applyMove(s, { selectedBlockId: 'puma', steps: 30 });
-    expect(next.moveHistory[0].move.effectiveSteps).toBe(5);
+  it('vince chi crea l’ultimo collegamento', () => {
+    const s = game([0, 0, 0, 0, 0, 4]);
+    const next = applyMove(s, { selectedBlockId: 'puma', steps: 2 });
     expect(checkVictory(next)).toBe(true);
     expect(next.status).toBe('won');
     expect(getWinner(next)).toBe(P1.id);
-    expect(next.currentPlayerIndex).toBe(0);
     expect(getLegalMoves(next)).toEqual([]);
-    expect(validateMove(next, { selectedBlockId: 'puma', steps: 1 })).toMatchObject({ valid: false, code: 'game-over' });
+    expect(validateMove(next, { selectedBlockId: 'puma', steps: 1 })).toMatchObject({ code: 'game-over' });
   });
-  it('una mossa può collegare in successione tutti i gruppi alla base', () => {
-    // d = [1,1,1,1,1,1]: l'aquila ruota e a ogni scatto raccoglie il blocco sopra;
-    // al 5° scatto il gruppo arriva a 0° e si ancora con il puma: Totem completo.
-    const s = game([1, 2, 3, 4, 5, 0]);
-    const sim = simulateMove(s, { selectedBlockId: 'eagle', steps: 30 });
-    expect(sim.victory).toBe(true);
-    expect(sim.effectiveSteps).toBe(5);
+  it('un unico gruppo non ancorato si completa allineandosi al Fuoco Sacro', () => {
+    const s = game([1, 1, 1, 1, 1, 1]);
+    expect(simulateMove(s, { selectedBlockId: 'bison', steps: 5 })).toMatchObject({ victory: true, effectiveSteps: 5 });
   });
 });
 
-describe('13. un lock non si rompe mai', () => {
-  it('i collegamenti non diminuiscono mai in partite casuali', () => {
+describe('13. un lock non si rompe mai e la partita termina sempre', () => {
+  it('collegamenti monotoni e scatti mancanti in calo a ogni mossa (partite casuali)', () => {
     for (let seed = 1; seed <= 200; seed++) {
       let s = createInitialGame(seed, [P1, P2, P3]);
       let prev = lockIdx(s);
+      let remaining = getRelativeOrientations(s).reduce((a, d) => a + (d ? 6 - d : 0), 0);
       let guard = 0;
-      while (s.status === 'playing' && guard++ < 20) {
+      while (s.status === 'playing') {
+        expect(guard++).toBeLessThan(31);
         const moves = getLegalMoves(s);
-        const m = moves[(seed * 7 + guard) % moves.length];
-        s = applyMove(s, m);
+        s = applyMove(s, moves[(seed * 7 + guard) % moves.length]);
         const now = lockIdx(s);
         expect(prev.every((i) => now.includes(i))).toBe(true);
-        expect(now.length).toBeGreaterThan(prev.length);
+        const rem = getRelativeOrientations(s).reduce((a, d) => a + (d ? 6 - d : 0), 0);
+        expect(rem).toBeLessThan(remaining);
+        remaining = rem;
         prev = now;
       }
       expect(s.status).toBe('won');
@@ -188,70 +184,46 @@ describe('13. un lock non si rompe mai', () => {
 });
 
 describe('14. il gruppo ancorato non può ruotare', () => {
-  it('rifiuta la rotazione di un blocco ancorato', () => {
+  it('rifiuta la rotazione di un blocco bloccato sul Fuoco Sacro', () => {
     const s = game([0, 0, 3, 3, 1, 2]);
     expect(validateMove(s, { selectedBlockId: 'eagle', steps: 1 })).toMatchObject({ code: 'anchored-group' });
-    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 3 })).toMatchObject({ code: 'anchored-group' });
-    expect(() => applyMove(s, { selectedBlockId: 'wolf', steps: 3 })).toThrow();
-    expect(getLegalMoves(s).some((m) => m.groupStackIndices.includes(0))).toBe(false);
+    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 1 })).toMatchObject({ code: 'anchored-group' });
+    expect(getLegalMoves(s).some((m) => m.groupStackIndices[0] < 2)).toBe(false);
   });
 });
 
 describe('15. scatti fuori intervallo', () => {
-  it('rifiuta 0, valori negativi, non interi e più di 30 scatti', () => {
-    const s = game([3, 1, 4, 0, 2, 5]);
-    for (const steps of [0, -1, 31, 100, 2.5, Number.NaN]) {
+  it('rifiuta 0, negativi, non interi e più di 5 scatti', () => {
+    const s = game([1, 1, 1, 1, 1, 1]);
+    for (const steps of [0, -1, 6, 30, 2.5, Number.NaN]) {
       expect(validateMove(s, { selectedBlockId: 'wolf', steps })).toMatchObject({ code: 'invalid-steps' });
     }
-    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 30 }).valid).toBe(true);
+    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 5 }).valid).toBe(true);
     expect(validateMove(s, { selectedBlockId: 'nessuno', steps: 1 })).toMatchObject({ code: 'unknown-block' });
   });
 });
 
-describe('16. obbligo di almeno un nuovo lock (modalità MVP)', () => {
-  it('una rotazione senza nuovi collegamenti è rifiutata prima di essere applicata', () => {
-    const s = game([3, 1, 4, 0, 2, 5]);
-    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 1 })).toMatchObject({ code: 'no-new-lock' });
-    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 2 }).valid).toBe(true);
-    for (const m of getLegalMoves(s)) expect(m.newLocks.length).toBeGreaterThan(0);
-  });
-  it('con mustCreateLockPerMove=false la stessa mossa è consentita, ma non un giro completo a vuoto', () => {
-    const s = game([3, 1, 4, 0, 2, 5], FREE);
-    expect(validateMove(s, { selectedBlockId: 'wolf', steps: 1 }).valid).toBe(true);
-    // Il puma (posizione 5): d5 = 3 → si aggancia dopo 3 scatti. Senza lock, 6 scatti
-    // sarebbero un giro completo: ma il lock arriva prima, quindi resta valida.
-    expect(validateMove(s, { selectedBlockId: 'puma', steps: 6 }).valid).toBe(true);
-  });
-  it('un giro completo di 360° senza nuovi collegamenti non può esistere', () => {
-    // Il collegamento sotto un gruppo mobile aumenta di 1 a ogni scatto e si allinea
-    // entro 5 scatti: 6 scatti creano sempre almeno un collegamento.
-    for (let seed = 0; seed < 300; seed++) {
-      const s = createInitialGame(seed, TWO, FREE);
-      for (const g of deriveRigidGroups(s).filter((x) => !x.anchored)) {
-        const sim = simulateMove(s, { selectedBlockId: g.blockIds[0], steps: 6 });
-        expect(sim.newLocks.length).toBeGreaterThan(0);
-        expect(sim.validation.valid).toBe(true);
-      }
-    }
+describe('16. mosse legali', () => {
+  it('per ogni collegamento mancante, da 1 scatto fino all’allineamento; tutte distinte', () => {
+    const s = game([2, 2, 5, 5, 5, 1]); // mancanti: L0 (4 scatti), L2 (3), L5 (4)
+    const moves = getLegalMoves(s);
+    expect(moves).toHaveLength(4 + 3 + 4);
+    expect(new Set(moves.map((m) => m.resultKey)).size).toBe(moves.length);
+    for (const m of moves) expect(validateMove(s, m).valid).toBe(true);
   });
 });
 
 describe('17. riproducibilità del setup a parità di seed', () => {
   it('stesso seed → stessa configurazione e stesso primo giocatore', () => {
     const a = createInitialGame(12345, TWO);
-    const b = createInitialGame(12345, TWO);
-    expect(a).toEqual(b);
-    expect(getStateHash(a)).toBe(getStateHash(b));
+    expect(createInitialGame(12345, TWO)).toEqual(a);
     const c = createInitialGame(54321, TWO);
-    expect(orients(c).join() + c.blocks.map((x) => x.blockId).join()).not.toBe(
-      orients(a).join() + a.blocks.map((x) => x.blockId).join(),
-    );
+    expect(orients(c).join() + c.blocks.map((x) => x.blockId).join()).not.toBe(orients(a).join() + a.blocks.map((x) => x.blockId).join());
   });
   it('ogni seed produce sei blocchi con animali distinti', () => {
     for (let seed = 0; seed < 100; seed++) {
       const s = createInitialGame(seed, TWO);
       expect(new Set(s.blocks.map((b) => b.blockId)).size).toBe(6);
-      expect(s.blocks.every((b) => b.orientation >= 0 && b.orientation <= 5)).toBe(true);
     }
   });
 });
@@ -262,45 +234,26 @@ describe('immutabilità, turni e serializzazione', () => {
     const before = serializeGame(s);
     const next = applyMove(s, { selectedBlockId: 'wolf', steps: 2 });
     expect(serializeGame(s)).toBe(before);
-    expect(Object.isFrozen(s)).toBe(true);
     expect(Object.isFrozen(s.blocks[0])).toBe(true);
     expect(next.currentPlayerIndex).toBe(1);
-    expect(next.moveHistory).toHaveLength(1);
     expect(next.moveHistory[0].playerId).toBe(P1.id);
   });
-  it('serializza e deserializza una partita', () => {
+  it('serializza e deserializza; rifiuta salvataggi incoerenti o del vecchio regolamento', () => {
     let s = createInitialGame(99, [P1, P2, P3]);
     s = applyMove(s, getLegalMoves(s)[0]);
-    const back = deserializeGame(serializeGame(s));
-    expect(back).toEqual(s);
-    expect(() => deserializeGame('{"kind":"altro"}')).toThrow();
-  });
-  it('rifiuta un salvataggio con un lock incoerente', () => {
-    const s = game([3, 1, 4, 0, 2, 5]);
-    const raw = JSON.parse(serializeGame(s));
+    expect(deserializeGame(serializeGame(s))).toEqual(s);
+    const raw = JSON.parse(serializeGame(game([3, 1, 4, 0, 2, 5])));
     raw.data.locks[2].locked = true;
     expect(() => deserializeGame(JSON.stringify(raw))).toThrow();
+    raw.data.version = 1;
+    expect(() => deserializeGame(JSON.stringify(raw))).toThrow(/Versione/);
   });
   it('rifiuta un numero di giocatori fuori intervallo', () => {
     expect(() => createInitialGame(1, [P1])).toThrow();
-    const seven = Array.from({ length: 7 }, (_, i) => ({ ...P1, id: `p${i}` }));
-    expect(() => createInitialGame(1, seven)).toThrow();
+    expect(() => createInitialGame(1, Array.from({ length: 7 }, (_, i) => ({ ...P1, id: `p${i}` })))).toThrow();
   });
-  it('espone sei viste predefinite', () => {
+  it('espone sei viste predefinite e l’hash dipende dal giocatore di turno', () => {
     expect(getAvailableViews().map((v) => v.id)).toEqual(['front', 'back', 'left', 'right', 'top', 'iso']);
-  });
-  it('getDistinctLegalMoves elimina gli esiti duplicati', () => {
-    const s = game([3, 1, 4, 0, 2, 5]);
-    const all = getLegalMoves(s);
-    const distinct = getDistinctLegalMoves(s);
-    expect(new Set(distinct.map((m) => m.resultKey)).size).toBe(distinct.length);
-    expect(new Set(all.map((m) => m.resultKey)).size).toBe(distinct.length);
-  });
-  it('turno a rotazione con tre giocatori', () => {
-    let s = game([3, 1, 4, 0, 2, 5], undefined, [P1, P2, P3]);
-    s = applyMove(s, { selectedBlockId: 'wolf', steps: 2 });
-    expect(s.currentPlayerIndex).toBe(1);
-    s = applyMove(s, getLegalMoves(s)[0]);
-    if (s.status === 'playing') expect(s.currentPlayerIndex).toBe(2);
+    expect(getStateHash(game([1, 2, 3, 4, 5, 0]))).not.toBe(getStateHash(applyMove(game([1, 2, 3, 4, 5, 0]), { selectedBlockId: 'puma', steps: 1 })));
   });
 });

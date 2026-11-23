@@ -7,7 +7,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   applyMove,
   deriveRigidGroups,
+  movingIndices,
   simulateMove,
+  stepsToAlignment,
   type GameState,
   type MoveInput,
   type StepTrace,
@@ -57,6 +59,13 @@ export function useGameController(initial: GameState, settings: Settings, onStor
 
   const groups = useMemo(() => deriveRigidGroups(game), [game]);
   const selectedGroup = selected === null ? null : (groups.find((g) => g.stackIndices.includes(selected)) ?? null);
+  // Blocchi che ruotano con la selezione: il gruppo e tutti quelli appoggiati sopra.
+  const movingSet = useMemo(() => (selected === null ? [] : movingIndices(game.locks.map((l) => l.locked), selected)), [game, selected]);
+  // Scatti consentiti: fino all'allineamento del blocco più basso che ruota.
+  const maxSteps = useMemo(
+    () => (selected === null ? 5 : Math.max(1, stepsToAlignment(game.blocks.map((b) => b.orientation), game.locks.map((l) => l.locked), selected))),
+    [game, selected],
+  );
   const current = game.players[game.currentPlayerIndex];
   const movable = useMemo(() => groups.filter((g) => !g.anchored).flatMap((g) => g.stackIndices), [groups]);
 
@@ -209,6 +218,12 @@ export function useGameController(initial: GameState, settings: Settings, onStor
       }
       setMessage(null);
       setSelected(stackIndex);
+      const max = stepsToAlignment(
+        gameRef.current.blocks.map((b) => b.orientation),
+        gameRef.current.locks.map((l) => l.locked),
+        stackIndex,
+      );
+      setSteps((s) => Math.min(s, max));
     },
     [busy, phase, current, groups],
   );
@@ -230,10 +245,12 @@ export function useGameController(initial: GameState, settings: Settings, onStor
     setView,
     selected,
     selectedGroup,
+    movingSet,
+    maxSteps,
     selectBlock,
     steps,
     setSteps: (v: number) => {
-      setSteps(v);
+      setSteps(Math.max(1, Math.min(maxSteps, v)));
       setMessage(null);
     },
     rotate,

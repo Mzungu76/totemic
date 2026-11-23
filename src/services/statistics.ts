@@ -9,7 +9,6 @@ export interface GameRecord {
   winnerType: 'human' | 'bot' | null;
   moves: number;
   rotations: number;
-  variant: 'base' | 'single';
 }
 
 export interface Statistics {
@@ -37,7 +36,6 @@ export function recordGame(state: GameState, matchId: string) {
     winnerType: winner?.type ?? null,
     moves: state.moveHistory.length,
     rotations: state.moveHistory.reduce((a, m) => a + m.move.effectiveSteps, 0),
-    variant: state.rulesConfig.stopOnFirstLock ? 'single' : 'base',
   };
   stats.games = [rec, ...stats.games].slice(0, MAX_RECORDS);
   return writeJSON(KEY, stats);

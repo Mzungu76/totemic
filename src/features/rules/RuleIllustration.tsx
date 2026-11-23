@@ -7,8 +7,8 @@ const DUMMY: Player[] = [
   { id: 'b', name: 'B', type: 'human', avatarKey: 'moon', color: '#2F8F9D' },
 ];
 
-export function exampleGame(orientations: number[], stopOnFirstLock = false): GameState {
-  return createGameFromOrientations({ orientations, players: DUMMY, rulesConfig: { mustCreateLockPerMove: true, maxStepsPerMove: 30, stopOnFirstLock, maxMovesSafety: 200 } });
+export function exampleGame(orientations: number[]): GameState {
+  return createGameFromOrientations({ orientations, players: DUMMY });
 }
 
 function toBlocks(g: GameState, angles?: number[]): RenderBlock[] {

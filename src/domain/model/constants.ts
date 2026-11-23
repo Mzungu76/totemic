@@ -9,8 +9,11 @@ export const NUM_ORIENTATIONS = 6;
 export const STEP_DEGREES = 60;
 /** Orientamento del Fuoco Sacro sulla base: è il riferimento 0°. */
 export const BASE_ORIENTATION = 0;
-/** Limite tecnico di sicurezza MVP sugli scatti per mossa (non tematico). */
-export const MAX_STEPS_PER_MOVE = 30;
+/**
+ * Massimo di scatti in una mossa: un blocco si allinea al più dopo 5 scatti
+ * (6 scatti sarebbero un giro completo) e non si può ruotare oltre l'allineamento.
+ */
+export const MAX_STEPS_PER_MOVE = 5;
 export const MIN_STEPS_PER_MOVE = 1;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;

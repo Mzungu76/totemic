@@ -3,26 +3,32 @@
  *
  * Notazione:
  *   o[i]  = orientamento del blocco in posizione i (0 = in basso), intero 0..5.
- *   d[0]  = o[0] − base           (mod 6)   collegamento L0: Fuoco Sacro ↔ blocco 0
- *   d[i]  = o[i] − o[i−1]         (mod 6)   collegamento Li: blocco i−1 ↔ blocco i
+ *   d[0]  = o[0] − base           (mod 6)   collegamento L0: Fuoco Sacro ↔ blocco 1
+ *   d[i]  = o[i] − o[i−1]         (mod 6)   collegamento Li: blocco i ↔ blocco i+1
  *   Un collegamento è allineato quando d[i] = 0.
  *
- * Ruotare di uno scatto il gruppo rigido [lo..hi] incrementa tutti gli o[k] del
- * gruppo. Effetto sui collegamenti:
- *   d[lo]   += 1   (collegamento sotto il gruppo)
- *   d[hi+1] −= 1   (collegamento sopra il gruppo, se esiste)
- * I collegamenti interni restano 0 e quelli esterni non cambiano. Per questo
- * solo i due collegamenti di confine possono allinearsi durante uno scatto.
+ * REGOLAMENTO (blocchi appoggiati):
+ *  1. Ruotando un blocco ruotano anche tutti i blocchi sopra, come se fossero
+ *     appoggiati: si muovono le posizioni [lo..5], dove lo è il blocco più basso
+ *     del gruppo rigido selezionato.
+ *  2. Due blocchi allineati diventano solidali (collegamento permanente) e
+ *     ruotano solo insieme.
+ *  3. Il blocco più basso si blocca sul Fuoco Sacro: il gruppo collegato alla
+ *     base non ruota più.
+ *  4. Quando un blocco si allinea la rotazione si ferma: non si può ruotare oltre
+ *     l'allineamento.
  *
- * Il collegamento sotto un gruppo non ancorato si allinea in al più 5 scatti
- * (d passa per tutti i residui), quindi ogni gruppo mobile può sempre creare un
- * nuovo collegamento: con la regola di progressione non esistono stalli.
+ * Conseguenza matematica: ruotare [lo..5] di uno scatto cambia SOLO d[lo] (+1),
+ * perché tutti i blocchi sopra ruotano insieme e i loro allineamenti reciproci
+ * restano uguali. Quindi ogni collegamento mancante i è un "mucchio" di
+ * h[i] = 6 − d[i] scatti (1..5): una mossa toglie da 1 a h[i] scatti da un solo
+ * mucchio e il collegamento si crea quando il mucchio arriva a 0. Vince chi crea
+ * l'ultimo collegamento: è esattamente il gioco del Nim (vedi
+ * docs/game-balance-report.md), che termina sempre in al più Σh ≤ 30 mosse.
  *
- * Invariante: in ogni stato raggiunto, locked[i] ⇔ d[i] = 0. I collegamenti
- * vengono creati appena l'allineamento si verifica (anche al setup), e un
- * collegamento bloccato resta a 0 perché i suoi due lati ruotano sempre insieme.
+ * Invariante: locked[i] ⇔ d[i] = 0 in ogni stato raggiunto.
  */
-import { BASE_ORIENTATION, NUM_BLOCKS } from '../model/constants';
+import { BASE_ORIENTATION, NUM_BLOCKS, NUM_ORIENTATIONS } from '../model/constants';
 import { mod6 } from '../model/orientation';
 
 export function relativeOrientations(o: readonly number[]): number[] {
@@ -54,6 +60,25 @@ export function isAnchoredBounds(locked: readonly boolean[], lo: number): boolea
   return lo === 0 && locked[0];
 }
 
+/** Posizioni che ruotano selezionando `index`: il suo gruppo e tutti i blocchi sopra. */
+export function movingIndices(locked: readonly boolean[], index: number): number[] {
+  const [lo] = groupBounds(locked, index);
+  const out: number[] = [];
+  for (let k = lo; k < NUM_BLOCKS; k++) out.push(k);
+  return out;
+}
+
+/**
+ * Scatti che mancano all'allineamento del blocco più basso che ruota
+ * (h = 6 − d[lo], da 1 a 5). 0 se il gruppo è ancorato al Fuoco Sacro.
+ */
+export function stepsToAlignment(o: readonly number[], locked: readonly boolean[], index: number): number {
+  const [lo] = groupBounds(locked, index);
+  if (isAnchoredBounds(locked, lo)) return 0;
+  const d = mod6(o[lo] - (lo === 0 ? BASE_ORIENTATION : o[lo - 1]));
+  return NUM_ORIENTATIONS - d;
+}
+
 export interface KernelStep {
   step: number;
   moved: number[];
@@ -69,68 +94,44 @@ export interface KernelResult {
   newLinks: number[];
   merges: number;
   anchoredDuringMove: boolean;
-  /** Scatti eseguiti (≤ richiesti: la rotazione si ferma all'ancoraggio). */
   effectiveSteps: number;
 }
 
 /**
- * Esegue fino a `steps` scatti orari del gruppo che contiene `index`.
- * Si assume che il gruppo di partenza non sia ancorato (verificato dal chiamante).
- * Ogni scatto: ruota, rileva nuovi allineamenti ai confini, fonde i gruppi,
- * e si ferma subito se il gruppo mobile si collega al Fuoco Sacro.
+ * Esegue fino a `steps` scatti orari delle posizioni [lo..5]. La rotazione si
+ * ferma all'allineamento (regola 4): il chiamante rifiuta richieste oltre.
+ * Si assume che il gruppo selezionato non sia ancorato (verificato dal chiamante).
  */
-export function runRotation(
-  orientations: readonly number[],
-  locked: readonly boolean[],
-  index: number,
-  steps: number,
-  stopOnFirstLock = false,
-): KernelResult {
+export function runRotation(orientations: readonly number[], locked: readonly boolean[], index: number, steps: number): KernelResult {
   const o = [...orientations];
   const L = [...locked];
-  let [lo, hi] = groupBounds(L, index);
+  const moved = movingIndices(L, index);
+  const lo = moved[0];
   const trace: KernelStep[] = [];
   const newLinks: number[] = [];
-  let merges = 0;
   let anchored = false;
   let s = 0;
   while (s < steps) {
     s++;
-    const moved: number[] = [];
-    for (let k = lo; k <= hi; k++) {
-      o[k] = mod6(o[k] + 1);
-      moved.push(k);
-    }
+    for (const k of moved) o[k] = mod6(o[k] + 1);
     const stepNew: number[] = [];
     const dLow = mod6(o[lo] - (lo === 0 ? BASE_ORIENTATION : o[lo - 1]));
     if (dLow === 0 && !L[lo]) {
       L[lo] = true;
       stepNew.push(lo);
+      anchored = lo === 0 || isAnchoredBounds(L, groupBounds(L, lo)[0]);
     }
-    if (hi < NUM_BLOCKS - 1) {
-      const dHigh = mod6(o[hi + 1] - o[hi]);
-      if (dHigh === 0 && !L[hi + 1]) {
-        L[hi + 1] = true;
-        stepNew.push(hi + 1);
-      }
-    }
-    [lo, hi] = groupBounds(L, index);
-    anchored = isAnchoredBounds(L, lo);
-    // Una fusione è un collegamento creato con un gruppo non ancorato:
-    // il gruppo mobile si allarga e continua a ruotare.
-    if (!anchored) merges += stepNew.length;
     newLinks.push(...stepNew);
-    trace.push({ step: s, moved, orientations: [...o], newLinks: stepNew, anchored });
-    if (anchored) break;
-    // Variante sperimentale: la rotazione termina al primo nuovo collegamento.
-    if (stopOnFirstLock && stepNew.length > 0) break;
+    trace.push({ step: s, moved, orientations: [...o], newLinks: stepNew, anchored: stepNew.length > 0 && anchored });
+    if (stepNew.length) break;
   }
   return {
     steps: trace,
     orientations: o,
     locked: L,
     newLinks,
-    merges,
+    // Unione con un gruppo sottostante che a sua volta può ancora ruotare.
+    merges: newLinks.length && !anchored ? 1 : 0,
     anchoredDuringMove: anchored,
     effectiveSteps: s,
   };

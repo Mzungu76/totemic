@@ -112,28 +112,6 @@ export function SetupScreen() {
           ))}
         </ul>
 
-        <section className="panel">
-          <span className="label" id="rules-label">
-            Regole della partita
-          </span>
-          <div className="segmented" role="group" aria-labelledby="rules-label">
-            <button type="button" aria-pressed={cfg.variant === 'base'} onClick={() => setCfg({ ...cfg, variant: 'base' })} data-testid="variant-base">
-              Regolamento base
-            </button>
-            <button type="button" aria-pressed={cfg.variant === 'single'} onClick={() => setCfg({ ...cfg, variant: 'single' })} data-testid="variant-single">
-              Aggancio singolo
-            </button>
-          </div>
-          {cfg.variant === 'base' ? (
-            <p className="note">
-              Nota di design: con il regolamento base chi muove può sempre completare il Totem in una sola mossa. Dettagli in <em>Regole › Note di design</em>.
-            </p>
-          ) : (
-            <p className="note">
-              <strong>Variante sperimentale:</strong> la rotazione si ferma al primo nuovo collegamento. Partite più lunghe e strategiche.
-            </p>
-          )}
-        </section>
 
         <Button variant="primary" block xl onClick={start} data-testid="start-game">
           Inizia partita

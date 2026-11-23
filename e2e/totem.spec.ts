@@ -36,7 +36,7 @@ test.describe('navigazione e setup', () => {
     await page.goto('/');
     await page.getByTestId('open-rules').click();
     await expect(page.getByTestId('rules')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Gruppi rigidi/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Blocchi solidali/ })).toBeVisible();
     await page.goto('/#/game');
     await page.getByRole('button', { name: 'Regole' }).click();
     await expect(page.getByTestId('rules')).toBeVisible();
@@ -46,42 +46,39 @@ test.describe('navigazione e setup', () => {
 });
 
 test.describe('partita', () => {
-  test('toccare un blocco seleziona tutto il suo gruppo rigido', async ({ page }) => {
+  test('toccare un blocco seleziona il suo gruppo e tutti i blocchi appoggiati sopra', async ({ page }) => {
     // Gruppi: [1,2] [3,4,5] [6]
     await prepare(page, { orientations: [2, 2, 5, 5, 5, 1], players: [HUMAN, BOT1] });
     await page.goto('/#/game');
     await page.getByTestId('block-4').click();
-    for (const i of [3, 4, 5]) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'true');
-    for (const i of [1, 2, 6]) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'false');
+    for (const i of [3, 4, 5, 6]) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'true');
+    for (const i of [1, 2]) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'false');
     await expect(page.getByTestId('selection-badge')).toContainText('Blocco 4');
-    await expect(page.getByTestId('selection-badge')).toContainText('si muovono 3 blocchi');
-    // L'alone evidenzia esattamente i blocchi che si muoveranno.
-    await expect(page.locator('.block-halo')).toHaveCount(3);
-    // Selezione di un altro gruppo.
+    await expect(page.getByTestId('selection-badge')).toContainText('si muovono 4 blocchi (3–6)');
+    await expect(page.getByTestId('selection-badge')).toContainText('massimo 3 scatti');
+    await expect(page.locator('.block-halo')).toHaveCount(4);
+    // Toccando il blocco 1 ruota tutto il Totem.
     await page.getByTestId('block-1').click();
-    await expect(page.getByTestId('block-2')).toHaveAttribute('data-selected', 'true');
-    await expect(page.getByTestId('block-3')).toHaveAttribute('data-selected', 'false');
+    for (let i = 1; i <= 6; i++) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'true');
   });
 
-  test('scelta degli scatti, mossa rifiutata prima di applicarla, poi mossa valida e passaggio del turno', async ({ page }) => {
-    // d = [3,4,3,2,2,3]: il lupo (blocco 2) si aggancia all'aquila al 2° scatto.
-    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, BOT1], variant: 'single' });
+  test('gli scatti si fermano all’allineamento; mossa senza allineamento e passaggio del turno', async ({ page }) => {
+    // d[1] = 4: il lupo (blocco 2) si allinea all'aquila dopo 2 scatti.
+    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, BOT1] });
     await page.goto('/#/game');
     await expect(page.getByTestId('turn-status')).toHaveText('Tocca a te');
     await page.getByTestId('block-2').click();
-    await expect(page.getByTestId('steps-value')).toHaveText('1');
-    await page.getByTestId('rotate-button').click();
-    await expect(page.getByTestId('move-message')).toContainText('nessun nuovo collegamento');
-    await expect(page.getByTestId('link-progress')).toHaveAttribute('data-locked', '0');
-    await page.getByRole('button', { name: 'Uno scatto in più' }).click();
+    const plus = page.getByRole('button', { name: 'Uno scatto in più' });
+    await plus.click();
     await expect(page.getByTestId('steps-value')).toHaveText('2');
     await expect(page.getByText('= 120°')).toBeVisible();
+    await expect(plus).toBeDisabled();
+    // Ci si può fermare prima dell'allineamento: 1 scatto, nessun collegamento.
+    await page.getByRole('button', { name: 'Uno scatto in meno' }).click();
     await page.getByTestId('rotate-button').click();
-    // Dopo l'animazione: un collegamento in più e turno al bot.
-    await expect(page.getByTestId('last-move')).toContainText('Anna: gruppo 2, 2 scatti');
-    await expect(page.getByTestId('link-progress')).not.toHaveAttribute('data-locked', '0');
+    await expect(page.getByTestId('last-move')).toContainText('Anna: gruppo 2–6, 1 scatto · +0 collegamenti');
+    await expect(page.getByTestId('link-progress')).toHaveAttribute('data-locked', '0');
     await expect(page.getByTestId('turn-status')).not.toHaveText('Tocca a te');
-    // Il bot gioca e il turno torna all'umano (o la partita finisce).
     await expect(page.getByTestId('last-move').or(page.getByTestId('victory-panel'))).toContainText(/Cucciolo|Vince/, { timeout: 15_000 });
   });
 
@@ -107,7 +104,7 @@ test.describe('partita', () => {
   });
 
   test('pass-and-play tra due umani', async ({ page }) => {
-    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, HUMAN2], variant: 'single' });
+    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, HUMAN2] });
     await page.goto('/#/game');
     await page.getByTestId('block-2').click();
     await page.getByRole('button', { name: 'Uno scatto in più' }).click();
@@ -126,7 +123,6 @@ test.describe('partita', () => {
       if (seat === 1) await page.getByTestId('seat-1').getByRole('button', { name: 'Bot' }).click();
       await page.getByTestId(`seat-${seat}-level-${seat + 2}`).click();
     }
-    await page.getByTestId('variant-single').click();
     await page.getByTestId('start-game').click();
     await expect(page.getByTestId('victory-panel')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByTestId('winner-name')).toContainText('Vince');

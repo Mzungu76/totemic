@@ -11,7 +11,7 @@
  * Valori nell'intervallo [-1, 1] dal punto di vista della radice.
  * Iterative deepening + tabella di trasposizione + ordinamento delle mosse.
  */
-import { WIN_CODE, childrenOf, type Child, type CompactRules } from './compact';
+import { WIN_CODE, childrenOf, type Child } from './compact';
 import { estimateMoverWin } from './evaluation';
 import { orderMoves } from './moveOrdering';
 
@@ -56,19 +56,19 @@ class Abort extends Error {}
  * players = numero di giocatori; ply 0 = radice. In paranoid, a ogni ply il
  * giocatore di turno è (ply mod players): 0 = radice (max), gli altri min.
  */
-export function teamSearch(rootCode: number, players: number, rules: CompactRules, limits: SearchLimits): SearchResult {
+export function teamSearch(rootCode: number, players: number, limits: SearchLimits): SearchResult {
   const tt = new Map<string, TTEntry>();
   const budget = new Budget(limits);
   let best: Child | null = null;
   let bestValue = -Infinity;
   let depthReached = 0;
   let rootValues = new Map<number, number>();
-  const rootKids = childrenOf(rootCode, rules);
+  const rootKids = childrenOf(rootCode);
   if (rootKids.length === 0) return { best: null, value: -1, depthReached: 0, nodes: 0, rootValues };
 
   const leaf = (code: number, ply: number): number => {
     // Stima per chi muove in `code`, convertita nel punto di vista della radice.
-    const p = estimateMoverWin(code, players, rules);
+    const p = estimateMoverWin(code, players);
     const moverIsRoot = ply % players === 0;
     if (players === 2) return moverIsRoot ? 2 * p - 1 : 1 - 2 * p;
     // Paranoid: per la radice conta solo la propria vittoria.
@@ -90,7 +90,7 @@ export function teamSearch(rootCode: number, players: number, rules: CompactRule
       if (e.flag === 1 && e.value >= beta) return e.value;
       if (e.flag === 2 && e.value <= alpha) return e.value;
     }
-    const kids = orderMoves(childrenOf(code, rules), rules, e?.best);
+    const kids = orderMoves(childrenOf(code), e?.best);
     if (kids.length === 0) return leaf(code, ply);
     const a0 = alpha;
     const b0 = beta;
@@ -122,7 +122,7 @@ export function teamSearch(rootCode: number, players: number, rules: CompactRule
       const values = new Map<number, number>();
       let iterBest: Child | null = null;
       let iterValue = -Infinity;
-      const ordered = orderMoves(rootKids, rules, best?.child);
+      const ordered = orderMoves(rootKids, best?.child);
       for (const k of ordered) {
         const v = k.child === WIN_CODE ? 1 : search(k.child, depth - 1, 1, -Infinity, Infinity);
         values.set(k.child, v);

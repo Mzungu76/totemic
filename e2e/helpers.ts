@@ -6,7 +6,7 @@ export const HUMAN2: Player = { id: 'p2', name: 'Bruno', type: 'human', avatarKe
 export const BOT1: Player = { id: 'p2', name: 'Cucciolo', type: 'bot', botLevel: 1, avatarKey: 'bear', color: '#2F8F9D' };
 
 /** Imposta impostazioni e (facoltativamente) una partita prima del caricamento dell'app. */
-export async function prepare(page: Page, opts: { orientations?: number[]; players?: Player[]; variant?: 'base' | 'single'; tutorial?: boolean } = {}) {
+export async function prepare(page: Page, opts: { orientations?: number[]; players?: Player[]; tutorial?: boolean } = {}) {
   const settings = { tutorialSeen: !opts.tutorial, animationSpeed: 'fast' };
   const game = opts.orientations
     ? JSON.stringify({
@@ -15,7 +15,7 @@ export async function prepare(page: Page, opts: { orientations?: number[]; playe
           createGameFromOrientations({
             orientations: opts.orientations,
             players: opts.players ?? [HUMAN, BOT1],
-            rulesConfig: makeRulesConfig({ stopOnFirstLock: opts.variant === 'single' }),
+            rulesConfig: makeRulesConfig(),
             seed: 4242,
           }),
         ),

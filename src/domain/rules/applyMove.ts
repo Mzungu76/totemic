@@ -1,8 +1,8 @@
-import { MIN_STEPS_PER_MOVE } from '../model/constants';
+import { MAX_STEPS_PER_MOVE, MIN_STEPS_PER_MOVE } from '../model/constants';
 import { buildState, getStateHash } from '../model/state';
 import type { GameState, Move, MoveInput, MoveValidation, StepTrace } from '../model/types';
 import { getOrientations, lockedFlags } from './alignment';
-import { allLocked, groupBounds, isAnchoredBounds, runRotation } from './kernel';
+import { allLocked, groupBounds, isAnchoredBounds, movingIndices, runRotation, stepsToAlignment } from './kernel';
 
 export interface MoveSimulation {
   validation: MoveValidation;
@@ -14,7 +14,10 @@ export interface MoveSimulation {
   finalOrientations: number[];
   finalLocks: boolean[];
   victory: boolean;
+  /** Posizioni che ruotano: gruppo selezionato + tutti i blocchi sopra. */
   selectedGroupStackIndices: number[];
+  /** Scatti che mancano all'allineamento (massimo consentito per questa mossa). */
+  maxSteps: number;
 }
 
 /**
@@ -24,7 +27,7 @@ export interface MoveSimulation {
 export function simulateMove(state: GameState, input: MoveInput): MoveSimulation {
   const orientations = getOrientations(state);
   const locked = lockedFlags(state);
-  const empty = (validation: MoveValidation, group: number[] = []): MoveSimulation => ({
+  const empty = (validation: MoveValidation, group: number[] = [], maxSteps = 0): MoveSimulation => ({
     validation,
     trace: [],
     effectiveSteps: 0,
@@ -34,6 +37,7 @@ export function simulateMove(state: GameState, input: MoveInput): MoveSimulation
     finalLocks: locked,
     victory: false,
     selectedGroupStackIndices: group,
+    maxSteps,
   });
 
   if (state.status !== 'playing') {
@@ -43,62 +47,46 @@ export function simulateMove(state: GameState, input: MoveInput): MoveSimulation
   if (index < 0) {
     return empty({ valid: false, code: 'unknown-block', message: 'Blocco sconosciuto.' });
   }
-  const [lo, hi] = groupBounds(locked, index);
-  const group = range(lo, hi);
-  const max = state.rulesConfig.maxStepsPerMove;
-  if (!Number.isInteger(input.steps) || input.steps < MIN_STEPS_PER_MOVE || input.steps > max) {
-    return empty(
-      { valid: false, code: 'invalid-steps', message: `Gli scatti devono essere tra ${MIN_STEPS_PER_MOVE} e ${max}.` },
-      group,
-    );
-  }
+  const [lo] = groupBounds(locked, index);
+  const moving = movingIndices(locked, index);
   if (isAnchoredBounds(locked, lo)) {
+    return empty({ valid: false, code: 'anchored-group', message: 'Questo blocco è collegato al Fuoco Sacro e non può più ruotare.' }, moving);
+  }
+  const maxSteps = stepsToAlignment(orientations, locked, index);
+  if (!Number.isInteger(input.steps) || input.steps < MIN_STEPS_PER_MOVE || input.steps > MAX_STEPS_PER_MOVE) {
+    return empty({ valid: false, code: 'invalid-steps', message: `Gli scatti devono essere tra ${MIN_STEPS_PER_MOVE} e ${maxSteps}.` }, moving, maxSteps);
+  }
+  if (input.steps > maxSteps) {
     return empty(
       {
         valid: false,
-        code: 'anchored-group',
-        message: 'Questo gruppo è collegato al Fuoco Sacro e non può più ruotare.',
+        code: 'beyond-alignment',
+        message: `Il blocco si allinea dopo ${maxSteps} ${maxSteps === 1 ? 'scatto' : 'scatti'}: non si può ruotare oltre l'allineamento.`,
       },
-      group,
+      moving,
+      maxSteps,
     );
   }
 
-  const r = runRotation(orientations, locked, index, input.steps, state.rulesConfig.stopOnFirstLock);
-  const trace: StepTrace[] = r.steps.map((s) => ({
-    step: s.step,
-    movedStackIndices: s.moved,
-    orientationsAfter: s.orientations,
-    newLinks: s.newLinks,
-    anchored: s.anchored,
-  }));
-  const base = {
-    trace,
+  const r = runRotation(orientations, locked, index, input.steps);
+  return {
+    validation: { valid: true },
+    trace: r.steps.map((s) => ({
+      step: s.step,
+      movedStackIndices: s.moved,
+      orientationsAfter: s.orientations,
+      newLinks: s.newLinks,
+      anchored: s.anchored,
+    })),
     effectiveSteps: r.effectiveSteps,
     newLocks: r.newLinks,
     merges: r.merges,
     finalOrientations: r.orientations,
     finalLocks: r.locked,
     victory: allLocked(r.locked),
-    selectedGroupStackIndices: group,
+    selectedGroupStackIndices: moving,
+    maxSteps,
   };
-
-  if (state.rulesConfig.mustCreateLockPerMove && r.newLinks.length === 0) {
-    return {
-      ...base,
-      validation: {
-        valid: false,
-        code: 'no-new-lock',
-        message: 'Con questo numero di scatti non si crea nessun nuovo collegamento: la mossa non è valida.',
-      },
-    };
-  }
-  if (r.newLinks.length === 0 && r.orientations.every((o, i) => o === orientations[i])) {
-    return {
-      ...base,
-      validation: { valid: false, code: 'no-op', message: 'Un giro completo non cambia il Totem.' },
-    };
-  }
-  return { ...base, validation: { valid: true } };
 }
 
 export function validateMove(state: GameState, input: MoveInput): MoveValidation {
@@ -118,9 +106,8 @@ export function applyMove(state: GameState, input: MoveInput): GameState {
   const movesPlayed = state.moveHistory.length + 1;
   const draw = !victory && movesPlayed >= state.rulesConfig.maxMovesSafety;
   const nextIndex = victory || draw ? state.currentPlayerIndex : (state.currentPlayerIndex + 1) % state.players.length;
-
   const stackOrder = state.blocks.map((b) => b.blockId);
-  const provisional = buildState({
+  const common = {
     seed: state.seed,
     blockDefs: state.blockDefs,
     stackOrder,
@@ -130,10 +117,10 @@ export function applyMove(state: GameState, input: MoveInput): GameState {
     currentPlayerIndex: nextIndex,
     firstPlayerIndex: state.firstPlayerIndex,
     rulesConfig: state.rulesConfig,
-    status: victory ? 'won' : draw ? 'draw' : 'playing',
+    status: (victory ? 'won' : draw ? 'draw' : 'playing') as GameState['status'],
     winnerId: victory ? player.id : null,
-  });
-  const hash = getStateHash(provisional);
+  };
+  const hash = getStateHash(buildState(common));
   const move: Move = {
     selectedBlockId: input.selectedBlockId,
     selectedGroupBlockIds: sim.selectedGroupStackIndices.map((i) => stackOrder[i]),
@@ -146,24 +133,8 @@ export function applyMove(state: GameState, input: MoveInput): GameState {
     victory,
   };
   return buildState({
-    seed: state.seed,
-    blockDefs: state.blockDefs,
-    stackOrder,
-    orientations: sim.finalOrientations,
-    locks: sim.finalLocks,
-    players: state.players,
-    currentPlayerIndex: nextIndex,
-    firstPlayerIndex: state.firstPlayerIndex,
-    rulesConfig: state.rulesConfig,
-    status: provisional.status,
-    winnerId: provisional.winnerId,
+    ...common,
     moveHistory: [...state.moveHistory, { playerId: player.id, move }],
     repeatedStateKeys: { ...state.repeatedStateKeys, [hash]: (state.repeatedStateKeys[hash] ?? 0) + 1 },
   });
-}
-
-function range(a: number, b: number): number[] {
-  const out: number[] = [];
-  for (let i = a; i <= b; i++) out.push(i);
-  return out;
 }

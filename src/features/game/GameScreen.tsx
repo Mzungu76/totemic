@@ -57,7 +57,7 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
       if (/^[1-6]$/.test(e.key)) c.selectBlock(Number(e.key) - 1);
-      else if (e.key === '+' || e.key === '=') c.setSteps(Math.min(30, c.steps + 1));
+      else if (e.key === '+' || e.key === '=') c.setSteps(c.steps + 1);
       else if (e.key === '-') c.setSteps(Math.max(1, c.steps - 1));
       else if (e.key === 'r' || e.key === 'R') c.rotate();
     };
@@ -79,7 +79,6 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
       <header className="game-top">
         <IconButton icon="home" label="Home" onClick={() => go('home')} />
         <div className="game-top__title">TOTEM</div>
-        {game.rulesConfig.stopOnFirstLock && <span className="variant-tag">Variante</span>}
         <IconButton icon="help" label="Regole" onClick={() => go('rules')} />
         <IconButton icon="gear" label="Impostazioni" onClick={() => go('settings')} />
       </header>
@@ -102,7 +101,7 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
           blocks={blocks}
           locks={c.display.locks}
           view={c.view}
-          selected={sel ? sel.stackIndices : []}
+          selected={c.movingSet}
           selectable={c.movable}
           flashLinks={c.flashLinks}
           fireLit={c.phase === 'over' && game.status === 'won'}
@@ -129,13 +128,16 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
               <span>
                 Blocco {c.selected + 1} · {selName}
                 <br />
-                <small>{sel.stackIndices.length === 1 ? 'si muove 1 blocco' : `si muovono ${sel.stackIndices.length} blocchi (${sel.stackIndices[0] + 1}–${sel.stackIndices[sel.stackIndices.length - 1] + 1})`}</small>
+                <small>
+                  {c.movingSet.length === 1 ? 'si muove 1 blocco' : `si muovono ${c.movingSet.length} blocchi (${c.movingSet[0] + 1}–${c.movingSet[c.movingSet.length - 1] + 1})`} · massimo {c.maxSteps}{' '}
+                  {c.maxSteps === 1 ? 'scatto' : 'scatti'}
+                </small>
               </span>
             </div>
           ) : (
             <div className="panel-info panel-info__hint">{humanTurn ? 'Tocca un blocco del Totem per selezionare il suo gruppo.' : c.phase === 'bot-thinking' ? `${c.current.name} sta scegliendo…` : '\u00a0'}</div>
           )}
-          <RotationStepper value={c.steps} onChange={c.setSteps} disabled={!humanTurn} />
+          <RotationStepper value={c.steps} onChange={c.setSteps} disabled={!humanTurn} max={c.maxSteps} />
           <button type="button" className="btn btn--primary rotate-btn" onClick={c.rotate} disabled={!humanTurn} data-testid="rotate-button">
             <Icon name="rotate" size={30} />
             RUOTA

@@ -66,24 +66,9 @@ export interface Player {
 
 export interface RulesConfig {
   /**
-   * Regola di progressione MVP (assunzione di design dichiarata):
-   * una mossa è valida solo se, durante la sequenza di scatti, crea almeno
-   * un nuovo collegamento permanente. Garantisce la terminazione: al massimo
-   * sei mosse per partita. Impostarla a false solo nel simulatore di design.
-   */
-  mustCreateLockPerMove: boolean;
-  /** Limite tecnico di scatti per mossa (default 30). */
-  maxStepsPerMove: number;
-  /**
-   * VARIANTE SPERIMENTALE (default false = regolamento base): se true la rotazione
-   * termina al primo nuovo collegamento, senza proseguire con il gruppo fuso.
-   * Vedi docs/game-balance-report.md.
-   */
-  stopOnFirstLock: boolean;
-  /**
-   * Limite di sicurezza sul numero di mosse totali. Con mustCreateLockPerMove=true
-   * non viene mai raggiunto (≤ 6 mosse); serve per la variante sperimentale.
-   * Al raggiungimento la partita termina in stato "draw".
+   * Limite di sicurezza sul numero di mosse totali. Con il regolamento attuale
+   * non viene mai raggiunto: ogni mossa consuma almeno uno scatto verso un
+   * allineamento e gli scatti mancanti sono al massimo 6 × 5 = 30.
    */
   maxMovesSafety: number;
 }
@@ -106,24 +91,24 @@ export interface StepTrace {
   orientationsAfter: Orientation[];
   /** Collegamenti diventati permanenti in questo scatto. */
   newLinks: number[];
-  /** true se il gruppo mobile si è ancorato al Fuoco Sacro con questo scatto. */
+  /** true se con questo scatto il blocco più basso che ruota si è collegato al Fuoco Sacro. */
   anchored: boolean;
 }
 
 /** Mossa completa e risolta, come registrata nella cronologia. */
 export interface Move {
   selectedBlockId: string;
-  /** Blocchi del gruppo selezionato all'inizio della mossa. */
+  /** Blocchi che ruotano: il gruppo selezionato e tutti i blocchi sopra. */
   selectedGroupBlockIds: string[];
   /** Scatti richiesti dal giocatore. */
   steps: number;
-  /** Scatti realmente eseguiti (meno di steps se il gruppo si è ancorato prima). */
+  /** Scatti eseguiti (uguali a steps: le mosse oltre l'allineamento sono rifiutate). */
   effectiveSteps: number;
   /** Collegamenti bloccati dopo la mossa (indici). */
   resultingLocks: number[];
   /** Collegamenti creati dalla mossa (indici). */
   newLocks: number[];
-  /** Numero di fusioni tra gruppi non ancorati avvenute durante la mossa. */
+  /** 1 se la mossa ha unito il gruppo a un gruppo sottostante non ancorato, altrimenti 0. */
   merges: number;
   /** Hash dello stato risultante. */
   stateHash: string;
@@ -136,7 +121,7 @@ export interface MoveRecord {
 }
 
 export interface GameState {
-  readonly version: 1;
+  readonly version: 2;
   readonly seed: number;
   readonly blockDefs: readonly BlockDefinition[];
   /** Ordinati per stackIndex (0 = in basso). */
@@ -151,7 +136,7 @@ export interface GameState {
   readonly status: GameStatus;
   readonly winnerId: string | null;
   readonly rulesConfig: RulesConfig;
-  /** Conteggio delle occorrenze di ogni hash di stato (rilevazione cicli nella variante). */
+  /** Conteggio delle occorrenze di ogni hash di stato (le posizioni non si ripetono mai: controllo di coerenza). */
   readonly repeatedStateKeys: Readonly<Record<string, number>>;
 }
 
@@ -164,5 +149,4 @@ export type MoveErrorCode =
   | 'unknown-block'
   | 'invalid-steps'
   | 'anchored-group'
-  | 'no-new-lock'
-  | 'no-op';
+  | 'beyond-alignment';

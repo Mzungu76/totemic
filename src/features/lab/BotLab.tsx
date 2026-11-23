@@ -13,13 +13,12 @@ export function BotLab() {
   const { go } = useApp();
   const [levels, setLevels] = useState<BotLevel[]>([2, 5]);
   const [games, setGames] = useState(40);
-  const [variant, setVariant] = useState<'base' | 'single'>('single');
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<TournamentResult | null>(null);
   const run = async () => {
     setResult(null);
     setProgress('0');
-    const r = await runTournamentInWorker({ levels, games, variant, seed: 1 }, (d, t) => setProgress(`${d}/${t}`));
+    const r = await runTournamentInWorker({ levels, games, seed: 1 }, (d, t) => setProgress(`${d}/${t}`));
     setResult(r);
     setProgress(null);
   };
@@ -48,14 +47,6 @@ export function BotLab() {
             <Button disabled={levels.length <= 2} onClick={() => setLevels(levels.slice(0, -1))}>
               − posto
             </Button>
-          </div>
-          <div className="segmented" style={{ marginTop: 8 }}>
-            <button type="button" aria-pressed={variant === 'base'} onClick={() => setVariant('base')}>
-              Base
-            </button>
-            <button type="button" aria-pressed={variant === 'single'} onClick={() => setVariant('single')}>
-              Aggancio singolo
-            </button>
           </div>
           <label className="field" style={{ marginTop: 8 }}>
             Partite

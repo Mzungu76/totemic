@@ -4,7 +4,7 @@
  * Alle foglie usa la stima euristica. Nessuna potatura (Max-n non la ammette in
  * modo efficace), quindi la profondità resta bassa.
  */
-import { WIN_CODE, childrenOf, type Child, type CompactRules } from './compact';
+import { WIN_CODE, childrenOf, type Child } from './compact';
 import { estimateVector } from './evaluation';
 import { shiftFromChild, winVector } from './exactSolver';
 
@@ -15,13 +15,13 @@ export interface MaxNResult {
   rootVectors: Map<number, number[]>;
 }
 
-export function maxNSearch(rootCode: number, players: number, rules: CompactRules, depth: number): MaxNResult {
+export function maxNSearch(rootCode: number, players: number, depth: number): MaxNResult {
   let nodes = 0;
   const rec = (code: number, d: number): number[] => {
     nodes++;
-    if (d === 0) return estimateVector(code, players, rules);
-    const kids = childrenOf(code, rules);
-    if (kids.length === 0) return estimateVector(code, players, rules);
+    if (d === 0) return estimateVector(code, players);
+    const kids = childrenOf(code);
+    if (kids.length === 0) return estimateVector(code, players);
     let best: number[] | null = null;
     for (const k of kids) {
       const v = k.child === WIN_CODE ? winVector(players) : shiftFromChild(rec(k.child, d - 1));
@@ -32,7 +32,7 @@ export function maxNSearch(rootCode: number, players: number, rules: CompactRule
   const rootVectors = new Map<number, number[]>();
   let best: Child | null = null;
   let bestVec: number[] = [];
-  for (const k of childrenOf(rootCode, rules)) {
+  for (const k of childrenOf(rootCode)) {
     const v = k.child === WIN_CODE ? winVector(players) : shiftFromChild(rec(k.child, depth - 1));
     rootVectors.set(k.child, v);
     if (!best || v[0] > bestVec[0]) {

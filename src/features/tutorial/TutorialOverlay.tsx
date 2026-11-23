@@ -4,9 +4,9 @@ import { Button } from '../../components/Button';
 
 const STEPS = [
   { title: 'Ciao, sono Lumi!', text: 'Il Totem ha sei blocchi. Ognuno porta un animale su una sola faccia. Allineali tutti verso il Fuoco Sacro, alla base.' },
-  { title: 'Tocca un blocco', text: 'Toccando un blocco selezioni il suo gruppo: i blocchi già collegati tra loro si muovono sempre insieme.' },
-  { title: 'Scegli gli scatti e premi RUOTA', text: 'Ogni scatto è 60° in senso orario. Ogni mossa deve creare almeno un nuovo collegamento.' },
-  { title: 'Collegamenti per sempre', text: 'I collegamenti non si rompono. Il gruppo legato al Fuoco Sacro non si muove più. Vince chi completa il Totem!' },
+  { title: 'I blocchi sono appoggiati', text: 'Quando ruoti un blocco ruotano anche tutti quelli sopra. Toccane uno: si illuminano i blocchi che gireranno.' },
+  { title: 'Scegli gli scatti e premi RUOTA', text: 'Ogni scatto è 60° in senso orario. Puoi ruotare al massimo fino all’allineamento: lì la rotazione si ferma.' },
+  { title: 'Collegamenti per sempre', text: 'I blocchi allineati diventano solidali. Il blocco più basso si blocca sul Fuoco Sacro. Vince chi crea l’ultimo collegamento!' },
 ];
 
 export function TutorialOverlay({ onClose }: { onClose: () => void }) {

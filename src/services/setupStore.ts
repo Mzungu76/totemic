@@ -11,7 +11,6 @@ export interface SeatConfig {
 
 export interface MatchConfig {
   seats: SeatConfig[];
-  variant: 'base' | 'single';
 }
 
 const KEY = 'totem.lastSetup.v1';
@@ -21,7 +20,6 @@ export const DEFAULT_MATCH: MatchConfig = {
     { type: 'human', name: 'Tu', avatarKey: 'sun', botLevel: 2 },
     { type: 'bot', name: 'Esploratore', avatarKey: 'wolf', botLevel: 2 },
   ],
-  variant: 'base',
 };
 
 export function loadLastSetup(): MatchConfig {

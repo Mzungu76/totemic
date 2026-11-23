@@ -21,19 +21,27 @@ npm run dev          # http://localhost:5173
 | `npm run test:e2e` | Test end-to-end Playwright sulla build di produzione (offline incluso) |
 | `npm run audit:rules` | Rigenera `docs/game-balance-report.md` |
 | `npm run bench:bots` | Rigenera `docs/bot-benchmark.md` (tornei bot-vs-bot) |
+| `npm run build:preview` | Pagina unica di anteprima (`dist-preview/single`), senza PWA |
 | `npm run deploy` | Build + `wrangler deploy` (richiede autorizzazione Cloudflare) |
 
 Il laboratorio bot-vs-bot in-app è su `#/lab`, visibile in sviluppo o aggiungendo `?dev=1` all'URL.
 
 ## Regolamento in breve
 
-Ogni blocco ha una sola faccia con l'animale (aquila, lupo, orso, gufo, bisonte, puma). Al proprio turno si tocca un blocco (si seleziona il suo **gruppo rigido**), si scelgono da 1 a 30 **scatti di 60° in senso orario** e si preme **RUOTA**. Un blocco è allineato quando la sua faccia guarda come quella del blocco sotto (il primo: verso il Fuoco Sacro); gli allineamenti diventano **collegamenti permanenti**, i gruppi si fondono durante la rotazione e il gruppo legato al Fuoco Sacro non si muove più. Ogni mossa deve creare almeno un collegamento. Vince chi completa il Totem. Regolamento completo e illustrato nella sezione **Regole** dell'app.
+Ogni blocco ha una sola faccia con l'animale (aquila, lupo, orso, gufo, bisonte, puma). Al proprio turno si tocca un blocco e si sceglie quanti **scatti di 60° in senso orario** ruotarlo, poi si preme **RUOTA**.
 
-## Risultati dell'analisi (da leggere)
+1. I blocchi sono **appoggiati**: ruotando un blocco ruotano anche tutti quelli sopra.
+2. Due blocchi allineati diventano **solidali** e ruotano solo insieme.
+3. Il blocco più basso **si blocca sul Fuoco Sacro** quando si allinea con la base.
+4. **Stop all'allineamento**: si ruota da 1 scatto fino all'allineamento, mai oltre.
 
-- **Il regolamento base si vince sempre alla prima mossa**: ruotando il gruppo in cima con abbastanza scatti, questo raccoglie tutti i blocchi prima di ancorarsi. È dimostrato e verificato su tutte le 46 656 posizioni (`docs/game-balance-report.md`). Il regolamento base resta il predefinito, come da specifica.
-- È disponibile la **variante sperimentale «Aggancio singolo»** (`stopOnFirstLock`: la rotazione si ferma al primo nuovo collegamento), selezionabile nel setup: niente vittorie immediate, partite di ~4,6 mosse, scelte che contano. Primo giocatore favorito (70,8% con gioco perfetto a 2 giocatori).
-- **Bot** (`docs/bot-benchmark.md`, 2000 partite per coppia): nella variante l'ordine di forza è monotono (L1 25% → L5 68% di punteggio complessivo); L4 e L5 si equivalgono nello scontro diretto. Con il regolamento base i livelli 2-5 sono indistinguibili. A 5-6 giocatori conta soprattutto l'ordine di turno.
+Vince chi crea l'**ultimo collegamento**. Regolamento illustrato nella sezione **Regole** dell'app.
+
+## Risultati dell'analisi
+
+- **TOTEM è matematicamente il gioco del Nim** (`docs/game-balance-report.md`): ogni collegamento mancante è un mucchio di 1-5 scatti e ogni mossa toglie scatti da un solo mucchio. Verificato su tutte le 46 656 posizioni: il solver esatto coincide con il teorema di Bouton.
+- La partita **termina sempre** (al più 30 mosse). Con gioco perfetto il primo giocatore vince dall'87,6% dei setup, ma solo il 14,6% delle mosse mantiene il vantaggio: un errore lo consegna all'avversario.
+- **Bot** (`docs/bot-benchmark.md`): ordine di forza netto e monotono; il Maestro (L5) gioca la strategia ottima e batte nettamente il livello 4.
 
 ## Architettura
 

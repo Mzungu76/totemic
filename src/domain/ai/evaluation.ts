@@ -1,23 +1,18 @@
 /**
- * Valutazione euristica (non esatta) usata dai livelli 2-4.
- *
- * Fatti esatti sfruttati:
- *  - se chi muove ha una mossa che completa il Totem, vince;
- *  - con 2 collegamenti mancanti e nessuna vittoria immediata, qualsiasi mossa
- *    crea esattamente 1 collegamento e lascia al successivo 1 collegamento
- *    mancante: con 1 solo collegamento mancante esiste sempre la vittoria
- *    immediata, quindi chi muove perde.
- * Il resto è stimato con caratteristiche semplici: gruppi, collegamenti mancanti,
- * dimensione dei gruppi e opportunità di fusione.
+ * Valutazione euristica (non esatta) dei livelli 2-4. Non usa la Nim-somma:
+ * quella è conoscenza perfetta, riservata al solver del livello 5.
+ * Fatti esatti usati: con un solo collegamento mancante chi muove vince subito.
  */
 import { NUM_BLOCKS } from '../model/constants';
-import { decode, hasImmediateWin, missingLinks, type CompactRules } from './compact';
+import { decode, hasImmediateWin, heaps, missingLinks } from './compact';
 import { locksFromOrientations } from '../rules/kernel';
 
 export type PositionClass = 'immediate-win' | 'favorable' | 'neutral' | 'risk' | 'lost';
 
 export interface Features {
   missing: number;
+  /** Scatti totali ancora necessari. */
+  stepsLeft: number;
   groups: number;
   movableGroups: number;
   largestMovable: number;
@@ -32,40 +27,30 @@ export function features(code: number): Features {
   for (let i = 1; i <= NUM_BLOCKS; i++) {
     if (i === NUM_BLOCKS || !locked[i]) {
       groups++;
-      const anchored = start === 0 && locked[0];
-      if (!anchored) {
+      if (!(start === 0 && locked[0])) {
         movable++;
         largest = Math.max(largest, i - start);
       }
       start = i;
     }
   }
-  return { missing: missingLinks(code), groups, movableGroups: movable, largestMovable: largest };
+  return { missing: missingLinks(code), stepsLeft: heaps(code).reduce((a, b) => a + b, 0), groups, movableGroups: movable, largestMovable: largest };
 }
 
 /** Stima della probabilità di vittoria di chi muove (0..1) con n giocatori. */
-export function estimateMoverWin(code: number, n: number, rules: CompactRules): number {
-  if (hasImmediateWin(code, rules)) return 0.97;
+export function estimateMoverWin(code: number, n: number): number {
+  if (hasImmediateWin(code)) return 0.97;
   const f = features(code);
-  if (rules.mustCreateLockPerMove && f.missing === 2) return 0.03;
-  // Euristica: più gruppi mobili = più scelte per chi muove; gruppi molto grandi
-  // offrono fusioni a catena all'avversario.
-  const base = 1 / n;
-  const adj = 0.04 * (f.movableGroups - 2) - 0.03 * (f.largestMovable - 2);
-  return clamp(base + adj, 0.05, 0.9);
+  // Euristica: con molti collegamenti aperti chi muove ha più controllo sul ritmo;
+  // con pochi scatti rimasti la partita è vicina a decidersi per il successivo.
+  const adj = 0.03 * (f.missing - 3) + (f.stepsLeft <= 3 ? -0.05 : 0);
+  return Math.max(0.05, Math.min(0.9, 1 / n + adj));
 }
 
-/** Vettore di stima relativo a chi muove (v[0] = chi muove). */
-export function estimateVector(code: number, n: number, rules: CompactRules): number[] {
-  const p = estimateMoverWin(code, n, rules);
+export function estimateVector(code: number, n: number): number[] {
+  const p = estimateMoverWin(code, n);
   const v = new Array<number>(n).fill((1 - p) / (n - 1));
   v[0] = p;
-  // Se chi muove è perso con 2 lock mancanti, vince il successivo.
-  if (p <= 0.03 && n > 1) {
-    v.fill(0.01);
-    v[0] = p;
-    v[1] = 1 - p - 0.01 * (n - 2);
-  }
   return v;
 }
 
@@ -77,8 +62,4 @@ export function classify(winProb: number, n: number, immediate: boolean): Positi
   if (winProb > fair + 0.1) return 'favorable';
   if (winProb < fair - 0.1) return 'risk';
   return 'neutral';
-}
-
-function clamp(x: number, a: number, b: number): number {
-  return Math.max(a, Math.min(b, x));
 }

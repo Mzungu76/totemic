@@ -13,7 +13,6 @@ export type BotResponse =
 export interface TournamentConfig {
   levels: BotLevel[];
   games: number;
-  variant: 'base' | 'single';
   seed: number;
 }
 

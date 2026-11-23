@@ -93,7 +93,6 @@ export function StatsScreen() {
                       {w && <Avatar avatarKey={w.avatarKey} color={w.color} bot={w.type === 'bot'} size={28} />}
                       <span>
                         <strong>{g.winnerName ?? '—'}</strong> · {g.players.length} giocatori · {g.moves} {g.moves === 1 ? 'mossa' : 'mosse'}
-                        {g.variant === 'single' ? ' · variante' : ''}
                       </span>
                       <time className="muted">{new Date(g.endedAt).toLocaleDateString('it-IT')}</time>
                     </li>

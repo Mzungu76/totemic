@@ -1,19 +1,17 @@
 /**
  * Rappresentazione compatta per AI e audit.
  *
- * Lo stato logico dipende solo dagli orientamenti (l'identità animale dei
- * blocchi non influisce sulle regole) e, per l'invariante locked ⇔ d = 0,
- * i collegamenti sono derivabili dagli orientamenti. Quindi ogni posizione è
- * un intero in base 6: code = Σ o[i]·6^i, con 6^6 = 46 656 stati possibili.
- * Lo stato vinto è unico: code = 0 (tutti gli orientamenti a 0).
+ * Lo stato logico dipende solo dagli orientamenti (l'animale dei blocchi non
+ * conta per le regole) e, per l'invariante locked ⇔ d = 0, i collegamenti si
+ * ricavano dagli orientamenti: ogni posizione è un intero in base 6,
+ * code = Σ o[i]·6^i, con 6^6 = 46 656 posizioni. Lo stato vinto è code = 0.
  *
- * Riduzione di simmetrie: NON applicata. La base fissa a 0° rompe la simmetria
- * rotazionale e l'ordine dal basso verso l'alto rompe quella di riflessione,
- * quindi non esistono simmetrie matematicamente corrette da sfruttare.
+ * Nessuna riduzione per simmetria: la base fissa a 0° e l'ordine dal basso
+ * rompono le simmetrie rotazionali e di riflessione.
  */
-import { NUM_BLOCKS } from '../model/constants';
-import type { GameState, RulesConfig } from '../model/types';
-import { groupBounds, isAnchoredBounds, locksFromOrientations, runRotation } from '../rules/kernel';
+import { NUM_BLOCKS, NUM_ORIENTATIONS } from '../model/constants';
+import type { GameState } from '../model/types';
+import { relativeOrientations, runRotation, locksFromOrientations } from '../rules/kernel';
 
 export const NUM_STATES = 6 ** NUM_BLOCKS;
 export const WIN_CODE = 0;
@@ -37,86 +35,61 @@ export function stateCode(state: GameState): number {
   return encode(state.blocks.map((b) => b.orientation));
 }
 
+/**
+ * "Mucchi" del Nim: per ogni collegamento mancante, gli scatti che mancano
+ * all'allineamento (6 − d). 0 per i collegamenti già bloccati.
+ */
+export function heaps(code: number): number[] {
+  return relativeOrientations(decode(code)).map((d) => (d === 0 ? 0 : NUM_ORIENTATIONS - d));
+}
+
 export function missingLinks(code: number): number {
-  return locksFromOrientations(decode(code)).filter((l) => !l).length;
+  return heaps(code).filter((h) => h > 0).length;
+}
+
+/** Nim-somma (XOR) dei mucchi: 0 ⇔ chi muove perde con gioco perfetto (2 giocatori). */
+export function nimSum(code: number): number {
+  return heaps(code).reduce((a, h) => a ^ h, 0);
 }
 
 export interface Child {
-  /** Posizione del blocco più basso del gruppo che si muove. */
+  /** Posizione del blocco più basso che ruota. */
   index: number;
   steps: number;
   child: number;
   newLocks: number;
-  merges: number;
+  /** Blocchi che ruotano (gruppo + blocchi sopra). */
   groupSize: number;
 }
 
-export interface CompactRules {
-  mustCreateLockPerMove: boolean;
-  maxStepsPerMove: number;
-  stopOnFirstLock?: boolean;
-}
-
-const cache = new Map<string, Map<number, Child[]>>();
-
-function rulesKey(r: CompactRules): string {
-  return `${r.mustCreateLockPerMove ? 1 : 0}:${r.maxStepsPerMove}:${r.stopOnFirstLock ? 1 : 0}`;
-}
-
-export function toCompactRules(r: RulesConfig): CompactRules {
-  return {
-    mustCreateLockPerMove: r.mustCreateLockPerMove,
-    maxStepsPerMove: r.maxStepsPerMove,
-    stopOnFirstLock: r.stopOnFirstLock,
-  };
-}
+const cache = new Map<number, Child[]>();
 
 /**
- * Esiti distinti di tutte le mosse legali da `code` (uno per stato risultante,
- * con il numero minimo di scatti). Usa lo stesso kernel del motore: nessuna
- * regola duplicata. Risultati memorizzati per configurazione di regole.
+ * Tutte le mosse legali da `code`, con lo stesso kernel del motore (nessuna
+ * regola duplicata): per ogni collegamento mancante i, da 1 a h[i] scatti.
  */
-export function childrenOf(code: number, rules: CompactRules): Child[] {
-  const key = rulesKey(rules);
-  let table = cache.get(key);
-  if (!table) {
-    table = new Map();
-    cache.set(key, table);
-  }
-  const hit = table.get(code);
+export function childrenOf(code: number): Child[] {
+  const hit = cache.get(code);
   if (hit) return hit;
   const out: Child[] = [];
   if (code !== WIN_CODE) {
     const o = decode(code);
     const locked = locksFromOrientations(o);
-    const seen = new Set<number>();
-    let i = 0;
-    while (i < NUM_BLOCKS) {
-      const [lo, hi] = groupBounds(locked, i);
-      if (!isAnchoredBounds(locked, lo)) {
-        const r = runRotation(o, locked, lo, rules.maxStepsPerMove, rules.stopOnFirstLock ?? false);
-        let created = 0;
-        let merges = 0;
-        for (const s of r.steps) {
-          created += s.newLinks.length;
-          if (!s.anchored) merges += s.newLinks.length;
-          const c = encode(s.orientations);
-          const valid = rules.mustCreateLockPerMove ? created > 0 : c !== code;
-          if (valid && !seen.has(c)) {
-            seen.add(c);
-            out.push({ index: lo, steps: s.step, child: c, newLocks: created, merges, groupSize: hi - lo + 1 });
-          }
-        }
+    for (let i = 0; i < NUM_BLOCKS; i++) {
+      if (locked[i]) continue; // i è il blocco più basso di un gruppo non ancorato
+      const h = NUM_ORIENTATIONS - relativeOrientations(o)[i];
+      const r = runRotation(o, locked, i, h);
+      for (const s of r.steps) {
+        out.push({ index: i, steps: s.step, child: encode(s.orientations), newLocks: s.newLinks.length, groupSize: NUM_BLOCKS - i });
       }
-      i = hi + 1;
     }
   }
-  table.set(code, out);
+  cache.set(code, out);
   return out;
 }
 
-export function hasImmediateWin(code: number, rules: CompactRules): boolean {
-  return childrenOf(code, rules).some((c) => c.child === WIN_CODE);
+export function hasImmediateWin(code: number): boolean {
+  return childrenOf(code).some((c) => c.child === WIN_CODE);
 }
 
 export function clearCompactCache(): void {

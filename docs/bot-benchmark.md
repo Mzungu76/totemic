@@ -1,149 +1,93 @@
 # TOTEM — Benchmark dei bot
 
-> Generato da `npm run bench:bots` (scripts/botBenchmark.ts) il 2026-11-23. Risultati reali di questa esecuzione: 2000 partite per ogni coppia di livelli nella variante, seed diversi per ogni partita, posti alternati a ogni partita. Durata totale: 8 s su Node v22.23.5.
+> Generato da `npm run bench:bots` (scripts/botBenchmark.ts) il 2026-11-23. Risultati reali di questa esecuzione: 500 partite per ogni coppia di livelli, seed diversi per ogni partita, posti alternati. Durata totale: 189 s su Node v22.23.5.
+
+Regolamento: blocchi appoggiati (ruotano anche quelli sopra), blocchi allineati solidali, blocco inferiore bloccato sul Fuoco Sacro, rotazione che si ferma all’allineamento; vince chi crea l’ultimo collegamento. Il gioco è equivalente al Nim (docs/game-balance-report.md).
 
 ## Sintesi
 
-- **Regolamento base:** i livelli 2-5 sono indistinguibili. Chi muove per primo vince 100.0% delle partite tra livelli 2-5, sempre alla prima mossa: è la conseguenza della vittoria immediata dimostrata in docs/game-balance-report.md. Non esiste una differenza di forza da misurare e non la simuliamo.
-- **Variante «Aggancio singolo»:** i livelli si separano. Punteggio complessivo contro tutti gli altri livelli: L1 24.7%, L2 35.4%, L3 55.7%, L4 66.3%, L5 67.9%.
-- **Ordine di forza monotono** sul punteggio complessivo. Scontro diretto L5 contro L4: 50.8% (intervallo di confidenza al 95% ±2.2 punti): statisticamente un pareggio. L4 esplora quasi tutta la partita (al massimo 6 mosse), quindi il margine del solver esatto è piccolo; L5 resta il migliore contro i livelli inferiori.
-- **3-6 giocatori:** a 3-4 giocatori i livelli alti superano la quota equa; a 5-6 giocatori i risultati sono quasi uniformi perché ognuno muove in media meno di una volta (partite ≤ 6 mosse): conta l’ordine di turno più dell’abilità.
-- I risultati sono limitati dal vantaggio del primo giocatore: da molte posizioni iniziali anche il gioco perfetto perde (vedi report di bilanciamento), quindi nessun livello può vincere il 100% delle partite.
+- **Ordine di forza monotono.** Punteggio complessivo contro tutti gli altri livelli: L1 10.4%, L2 29.9%, L3 38.6%, L4 73.5%, L5 97.5%.
+- **Scontro diretto L5 contro L4:** 91.6% per L5 (intervallo di confidenza al 95% ±2.4 punti): L5 è significativamente più forte.
+- **L5 contro L1:** 99.8% per L5. Il Maestro gioca la strategia ottima del Nim: perde solo quando parte da una posizione persa e l’avversario non sbaglia mai.
+- Le partite durano molte mosse (fino a 30), quindi la profondità di ricerca conta: L3 vede 2 semimosse, L4 fino a 6 con potatura, L5 calcola fino alla fine.
 
-## 1. Due giocatori — variante «Aggancio singolo» (stopOnFirstLock)
+## 1. Due giocatori
 
-Percentuale di vittorie del livello in riga contro il livello in colonna (2000 partite per coppia, metà con ciascun livello nel primo posto).
+Percentuale di vittorie del livello in riga contro quello in colonna (500 partite per coppia, metà con ciascun livello nel primo posto).
 
 | Riga contro colonna | L1 Cucciolo | L2 Esploratore | L3 Stratega | L4 Sciamano | L5 Maestro |
 |---|---|---|---|---|---|
-| **L1 Cucciolo** | — | 38.4% | 23.3% | 20.2% | 17.0% |
-| **L2 Esploratore** | 61.6% | — | 31.8% | 25.3% | 22.9% |
-| **L3 Stratega** | 76.8% | 68.2% | — | 38.8% | 39.1% |
-| **L4 Sciamano** | 79.8% | 74.8% | 61.3% | — | 49.2% |
-| **L5 Maestro** | 83.0% | 77.0% | 60.9% | 50.8% | — |
+| **L1 Cucciolo** | — | 32.0% | 8.6% | 1.0% | 0.2% |
+| **L2 Esploratore** | 68.0% | — | 45.4% | 5.0% | 1.4% |
+| **L3 Stratega** | 91.4% | 54.6% | — | 8.4% | 0.2% |
+| **L4 Sciamano** | 99.0% | 95.0% | 91.6% | — | 8.4% |
+| **L5 Maestro** | 99.8% | 98.6% | 99.8% | 91.6% | — |
 
-Punteggio complessivo (tutte le partite contro gli altri livelli):
-
-| Livello | Partite | Vittorie | Percentuale |
+| Livello | Partite | Vittorie | Punteggio |
 |---|---|---|---|
-| L1 Cucciolo | 8000 | 1977 | 24.7% |
-| L2 Esploratore | 8000 | 2832 | 35.4% |
-| L3 Stratega | 8000 | 4456 | 55.7% |
-| L4 Sciamano | 8000 | 5300 | 66.3% |
-| L5 Maestro | 8000 | 5435 | 67.9% |
+| L1 Cucciolo | 2000 | 209 | 10.4% |
+| L2 Esploratore | 2000 | 599 | 29.9% |
+| L3 Stratega | 2000 | 773 | 38.6% |
+| L4 Sciamano | 2000 | 1470 | 73.5% |
+| L5 Maestro | 2000 | 1949 | 97.5% |
 
 | Coppia | Partite | Mosse medie | Scatti medi per partita | Collegamenti per mossa | Fusioni per mossa | Vittorie di chi muove per primo |
 |---|---|---|---|---|---|---|
-| L1 – L2 | 2000 | 4.73 | 12.1 | 1.06 | 0.66 | 49.2% |
-| L1 – L3 | 2000 | 4.60 | 11.8 | 1.09 | 0.66 | 49.3% |
-| L1 – L4 | 2000 | 4.57 | 11.8 | 1.10 | 0.67 | 52.8% |
-| L1 – L5 | 2000 | 4.54 | 11.5 | 1.11 | 0.71 | 54.1% |
-| L2 – L3 | 2000 | 4.78 | 12.5 | 1.05 | 0.62 | 46.9% |
-| L2 – L4 | 2000 | 4.73 | 12.4 | 1.06 | 0.63 | 53.1% |
-| L2 – L5 | 2000 | 4.70 | 12.3 | 1.06 | 0.66 | 55.4% |
-| L3 – L4 | 2000 | 4.70 | 12.6 | 1.06 | 0.62 | 60.8% |
-| L3 – L5 | 2000 | 4.67 | 12.2 | 1.07 | 0.65 | 60.4% |
-| L4 – L5 | 2000 | 4.59 | 12.2 | 1.09 | 0.68 | 69.0% |
+| L1 – L2 | 500 | 11.36 | 15.2 | 0.45 | 0.24 | 48.8% |
+| L1 – L3 | 500 | 11.17 | 15.2 | 0.45 | 0.25 | 52.0% |
+| L1 – L4 | 500 | 10.07 | 15.3 | 0.50 | 0.28 | 53.4% |
+| L1 – L5 | 500 | 8.84 | 15.3 | 0.57 | 0.31 | 51.0% |
+| L2 – L3 | 500 | 14.46 | 15.0 | 0.35 | 0.20 | 47.0% |
+| L2 – L4 | 500 | 13.04 | 15.0 | 0.39 | 0.22 | 52.0% |
+| L2 – L5 | 500 | 11.37 | 14.8 | 0.44 | 0.24 | 54.6% |
+| L3 – L4 | 500 | 13.15 | 14.7 | 0.38 | 0.21 | 52.6% |
+| L3 – L5 | 500 | 11.64 | 14.5 | 0.43 | 0.23 | 52.6% |
+| L4 – L5 | 500 | 12.36 | 15.0 | 0.40 | 0.22 | 57.2% |
 
-## 2. Due giocatori — regolamento base
+«Fusioni per mossa» conta le mosse che uniscono un gruppo a un gruppo sottostante ancora libero.
 
-500 partite per coppia.
+## 2. Tre-sei giocatori
 
-| Riga contro colonna | L1 Cucciolo | L2 Esploratore | L3 Stratega | L4 Sciamano | L5 Maestro |
-|---|---|---|---|---|---|
-| **L1 Cucciolo** | — | 3.4% | 4.4% | 4.8% | 4.8% |
-| **L2 Esploratore** | 96.6% | — | 51.2% | 47.8% | 46.4% |
-| **L3 Stratega** | 95.6% | 48.8% | — | 46.2% | 47.6% |
-| **L4 Sciamano** | 95.2% | 52.2% | 53.8% | — | 50.0% |
-| **L5 Maestro** | 95.2% | 53.6% | 52.4% | 50.0% | — |
+250 partite per configurazione, ordine di turno casuale (seedato) a ogni partita. Percentuale di vittorie per concorrente; la quota «equa» è 1/N.
 
-| Livello | Punteggio complessivo |
-|---|---|
-| L1 Cucciolo | 4.3% |
-| L2 Esploratore | 60.5% |
-| L3 Stratega | 59.5% |
-| L4 Sciamano | 62.8% |
-| L5 Maestro | 62.8% |
+| Configurazione | Vittorie per concorrente | Mosse medie | Vince chi muove per primo |
+|---|---|---|---|
+| 3 giocatori: L1, L3, L5 | L1: 9.6%, L3: 32.8%, L5: 57.6% | 8.7 | 40.0% |
+| 3 giocatori: L2, L4, L5 | L2: 15.6%, L4: 41.6%, L5: 42.8% | 11.4 | 35.6% |
+| 4 giocatori: L1, L2, L4, L5 | L1: 12.4%, L2: 18.8%, L4: 26.0%, L5: 42.8% | 11.2 | 26.8% |
+| 5 giocatori: L1, L2, L3, L4, L5 | L1: 10.8%, L2: 23.2%, L3: 22.4%, L4: 24.0%, L5: 19.6% | 10.6 | 20.8% |
+| 6 giocatori: L1, L2, L3, L4, L5, L5 | L1: 10.8%, L2: 15.2%, L3: 12.0%, L4: 18.4%, L5: 19.2%, L5: 24.4% | 10.7 | 16.8% |
+| 6 giocatori: un L5 contro cinque L1 | L5: 28.4%, L1: 14.8%, L1: 15.6%, L1: 14.8%, L1: 13.6%, L1: 12.8% | 8.4 | 15.2% |
+| 6 giocatori: un L1 contro cinque L5 | L1: 6.4%, L5: 19.6%, L5: 20.4%, L5: 18.8%, L5: 16.8%, L5: 18.0% | 8.7 | 24.4% |
 
-| Coppia | Partite | Mosse medie | Scatti medi per partita | Collegamenti per mossa | Fusioni per mossa | Vittorie di chi muove per primo |
-|---|---|---|---|---|---|---|
-| L1 – L2 | 500 | 1.44 | 9.3 | 3.51 | 2.62 | 55.8% |
-| L1 – L3 | 500 | 1.42 | 9.2 | 3.58 | 2.68 | 58.2% |
-| L1 – L4 | 500 | 1.41 | 9.3 | 3.57 | 2.67 | 58.8% |
-| L1 – L5 | 500 | 1.44 | 9.4 | 3.51 | 2.61 | 56.0% |
-| L2 – L3 | 500 | 1.00 | 8.6 | 5.06 | 3.91 | 100.0% |
-| L2 – L4 | 500 | 1.00 | 8.5 | 5.04 | 3.88 | 100.0% |
-| L2 – L5 | 500 | 1.00 | 8.3 | 4.99 | 3.82 | 100.0% |
-| L3 – L4 | 500 | 1.00 | 8.4 | 4.97 | 3.83 | 100.0% |
-| L3 – L5 | 500 | 1.00 | 8.5 | 4.97 | 3.83 | 100.0% |
-| L4 – L5 | 500 | 1.00 | 8.3 | 4.97 | 3.80 | 100.0% |
+Nota: con più bot dello stesso livello la percentuale è per singolo concorrente. Con più di due giocatori nessuna strategia garantisce la vittoria (kingmaking): L4 usa la ricerca paranoid, L5 Max-n esatto con spareggio contro avversari imperfetti.
 
-## 3. Tre-sei giocatori
+## 3. Tempi di calcolo
 
-1500 partite circa per configurazione nella variante, meno nel regolamento base; ordine di turno casuale (seedato) a ogni partita. Percentuale di vittorie per concorrente; la quota «equa» è 1/N.
+Tempo per mossa con cache calde (come dopo le prime mosse nel Web Worker), in millisecondi:
 
-| Configurazione | Regole | Vittorie per concorrente | Mosse medie | Fusioni per mossa | Vince chi muove per primo |
-|---|---|---|---|---|---|
-| 3 giocatori: L1, L3, L5 | variante | L1: 23.3%, L3: 36.7%, L5: 40.1% | 4.56 | 0.69 | 36.6% |
-| 3 giocatori: L1, L3, L5 | base | L1: 2.7%, L3: 46.9%, L5: 50.4% | 1.29 | 2.90 | 71.5% |
-| 3 giocatori: L2, L4, L5 | variante | L2: 24.2%, L4: 36.3%, L5: 39.5% | 4.74 | 0.65 | 31.1% |
-| 3 giocatori: L2, L4, L5 | base | L2: 36.0%, L4: 33.1%, L5: 30.9% | 1.00 | 3.89 | 100.0% |
-| 4 giocatori: L1, L2, L4, L5 | variante | L1: 21.6%, L2: 22.8%, L4: 27.1%, L5: 28.5% | 4.77 | 0.66 | 43.7% |
-| 4 giocatori: L1, L2, L4, L5 | base | L1: 1.6%, L2: 36.8%, L4: 28.2%, L5: 33.3% | 1.25 | 3.03 | 75.3% |
-| 5 giocatori: L1, L2, L3, L4, L5 | variante | L1: 16.8%, L2: 22.4%, L3: 17.9%, L4: 20.1%, L5: 22.7% | 4.82 | 0.66 | 27.9% |
-| 5 giocatori: L1, L2, L3, L4, L5 | base | L1: 0.5%, L2: 25.1%, L3: 27.2%, L4: 24.5%, L5: 22.7% | 1.18 | 3.21 | 82.4% |
-| 6 giocatori: L1, L2, L3, L4, L5, L5 | variante | L1: 15.5%, L2: 17.9%, L3: 15.7%, L4: 17.4%, L5: 16.5%, L5: 16.9% | 4.73 | 0.67 | 0.4% |
-| 6 giocatori: L1, L2, L3, L4, L5, L5 | base | L1: 1.6%, L2: 20.7%, L3: 18.5%, L4: 20.7%, L5: 18.8%, L5: 19.6% | 1.16 | 3.26 | 84.1% |
-| 6 giocatori: un L5 contro cinque L1 | variante | L5: 17.6%, L1: 17.9%, L1: 16.0%, L1: 16.7%, L1: 16.9%, L1: 14.8% | 4.47 | 0.71 | 0.1% |
-| 6 giocatori: un L5 contro cinque L1 | base | L5: 46.2%, L1: 11.6%, L1: 9.9%, L1: 11.0%, L1: 11.0%, L1: 10.2% | 2.30 | 1.50 | 22.8% |
-| 6 giocatori: un L1 contro cinque L5 | variante | L1: 16.8%, L5: 17.2%, L5: 16.0%, L5: 15.3%, L5: 17.1%, L5: 17.5% | 4.44 | 0.70 | 0.2% |
-| 6 giocatori: un L1 contro cinque L5 | base | L1: 0.8%, L5: 21.0%, L5: 21.2%, L5: 18.0%, L5: 19.4%, L5: 19.6% | 1.19 | 3.03 | 81.5% |
-
-Nota: nelle configurazioni con più bot dello stesso livello la percentuale è per singolo concorrente.
-
-**Lettura.** A 3-4 giocatori i livelli alti vincono più della quota equa e i livelli bassi meno. A 5-6 giocatori le percentuali si appiattiscono attorno a 1/N, anche nella configurazione «un L5 contro cinque L1»: le partite durano al massimo 6 mosse, quindi ogni giocatore muove in media meno di una volta e a decidere è soprattutto l’ordine di turno, non l’abilità. È un limite del regolamento con molti giocatori (vedi docs/game-balance-report.md), non un difetto dei bot: non è stata simulata una differenza di forza che il gioco non consente.
-
-Un primo benchmark con i posti soltanto ruotati (ordine ciclico fisso) mostrava i livelli 1-2 sopra i livelli 3-5 a 5 giocatori: era un artefatto del metodo, perché ogni concorrente seguiva sempre lo stesso avversario. Con l’ordine casuale l’effetto scompare.
-
-## 4. Tempi di calcolo
-
-Tempo per mossa con cache calde (come dopo la prima mossa nel Web Worker), in millisecondi:
-
-| Livello | Regole | Mosse misurate | Media | 95° percentile | Massimo |
-|---|---|---|---|---|---|
-| L1 | variante | 30699 | 0.01 | 0.02 | 2.2 |
-| L2 | variante | 25039 | 0.01 | 0.03 | 3.7 |
-| L3 | variante | 23839 | 0.03 | 0.08 | 1.1 |
-| L4 | variante | 26034 | 0.09 | 0.35 | 1.8 |
-| L5 | variante | 36409 | 0.01 | 0.04 | 3.1 |
-| L1 | base | 943 | 0.05 | 0.08 | 0.7 |
-| L2 | base | 1210 | 0.02 | 0.03 | 1.0 |
-| L3 | base | 1191 | 0.02 | 0.04 | 0.5 |
-| L4 | base | 1256 | 0.15 | 0.36 | 1.2 |
-| L5 | base | 1256 | 0.01 | 0.04 | 0.5 |
+| Livello | Mosse misurate | Media | 95° percentile | Massimo |
+|---|---|---|---|---|
+| L1 | 14379 | 0.02 | 0.03 | 4.1 |
+| L2 | 14941 | 0.02 | 0.06 | 20.9 |
+| L3 | 14130 | 0.16 | 0.55 | 7.8 |
+| L4 | 15026 | 11.94 | 70.51 | 178.8 |
+| L5 | 17645 | 0.17 | 0.07 | 271.2 |
 
 Prima mossa a freddo (cache vuote, caso peggiore percepito dal giocatore):
 
 | Livello | Situazione | Media | Massimo |
 |---|---|---|---|
-| L4 | variante, 2 giocatori | 0.2 ms | 0.8 ms |
-| L5 | variante, 2 giocatori | 0.1 ms | 0.3 ms |
-| L3 | variante, 3 giocatori | 0.0 ms | 0.1 ms |
-| L4 | variante, 3 giocatori | 0.1 ms | 0.4 ms |
-| L5 | variante, 3 giocatori | 0.1 ms | 0.2 ms |
-| L4 | base, 2 giocatori | 0.3 ms | 0.8 ms |
-| L5 | base, 2 giocatori | 0.0 ms | 0.0 ms |
+| L4 | 2 giocatori | 18.0 ms | 107.9 ms |
+| L5 | 2 giocatori | 2.6 ms | 31.8 ms |
+| L2 | 4 giocatori | 0.0 ms | 0.2 ms |
+| L3 | 4 giocatori | 0.2 ms | 1.0 ms |
+| L4 | 4 giocatori | 9.9 ms | 54.8 ms |
+| L5 | 4 giocatori | 9.4 ms | 80.9 ms |
 
-I tempi sono misurati su Node in questo ambiente di sviluppo; su smartphone di fascia media ci si aspetta un fattore 3-10 più lento, comunque sotto il secondo. I livelli 4 e 5 girano comunque in un Web Worker con budget di tempo (1,2 s) e di nodi (60 000).
-
-## 5. Come leggere questi numeri
-
-- **Differenze tra livelli.** Gli algoritmi sono realmente diversi (vedi `src/domain/ai/botFactory.ts`): casuale per gruppo (L1), euristica a 1 ply con controllo della risposta (L2), look-ahead a 2 semimosse (L3), iterative deepening alpha-beta / paranoid con tabella di trasposizione (L4), solver esatto (L5).
-- **Spazio degli stati piccolo.** Le partite durano al massimo 6 mosse e le posizioni sono 46 656: anche L3-L4 vedono quasi tutta la partita, quindi la distanza tra L3, L4 e L5 è piccola. È una proprietà del gioco, non un difetto dei bot: non abbiamo introdotto errori artificiali per gonfiare le differenze.
-- **Multigiocatore.** Con 3-6 giocatori l’esito dipende molto da chi «regala» la vittoria a chi (kingmaking). L4 usa la ricerca paranoid (prudente), L5 Max-n esatto con spareggio uniforme: nessuno dei due può garantire la vittoria contro avversari che non seguono il modello.
-- **Regolamento base.** Tutti i bot dal livello 2 in su trovano sempre la vittoria immediata, quindi vince chi muove per primo: vedi la proposta di variante in docs/game-balance-report.md.
+Misure su Node in ambiente di sviluppo; su smartphone di fascia media ci si aspetta un fattore 3-10. I bot girano in un Web Worker; L4 ha un budget di 60 000 nodi e 1,2 s.
 
 ## Riproducibilità
 
-- `npm run bench:bots` rigenera questo file (variabile `BENCH_GAMES` per cambiare il numero di partite per coppia, default 2000).
-- Il laboratorio in-app (`#/lab`, visibile in sviluppo o con `?dev=1`) esegue tornei personalizzati nel Web Worker.
+- `npm run bench:bots` rigenera questo file (`BENCH_GAMES` = partite per coppia, default 500).
+- Il laboratorio in-app (`#/lab`, in sviluppo o con `?dev=1`) esegue tornei personalizzati nel Web Worker.
