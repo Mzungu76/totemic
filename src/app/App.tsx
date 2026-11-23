@@ -10,6 +10,8 @@ import { RulesScreen } from '../features/rules/RulesScreen';
 import { StatsScreen } from '../features/statistics/StatsScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { BotLab } from '../features/lab/BotLab';
+import { CardsSetupScreen } from '../features/cards/CardsSetupScreen';
+import { CardsGameScreen } from '../features/cards/CardsGameScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -48,6 +50,12 @@ export function App() {
       break;
     case 'game':
       screen = <GameScreen />;
+      break;
+    case 'cardsetup':
+      screen = <CardsSetupScreen />;
+      break;
+    case 'cards':
+      screen = <CardsGameScreen />;
       break;
     case 'rules':
       screen = <RulesScreen />;

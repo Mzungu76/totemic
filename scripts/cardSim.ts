@@ -119,7 +119,17 @@ const multiRows = [3, 4, 6].map((n, i) => {
 console.log('5/6 durata e blocchi…');
 const long = duel(2, 2, N * 4, BASE, 400_000);
 
-console.log('6/6 report…');
+console.log('6/7 dado e scambio più incisivi…');
+const STRONG: { label: string; rules: CardRules }[] = [
+  { label: 'Completa (di base)', rules: BASE },
+  { label: 'Scambio con una coppia (2 carte uguali)', rules: { ...BASE, swapSetSize: 2 } },
+  { label: 'Dado: +2 carte', rules: { ...BASE, taxCards: 2 } },
+  { label: 'Coppia + dado +2', rules: { ...BASE, swapSetSize: 2, taxCards: 2 } },
+  { label: 'Coppia + dado +2 + mano da 4', rules: { ...BASE, swapSetSize: 2, taxCards: 2, handSize: 4 } },
+];
+const strongRows = STRONG.map((c, i) => ({ c, mirror: duel(2, 2, N * 3, c.rules, 600_000 + i * 10_000), l1vs4: duel(1, 4, N, c.rules, 610_000 + i * 10_000), l4vs2: duel(4, 2, N, c.rules, 620_000 + i * 10_000) }));
+
+console.log('7/7 report…');
 const ptsA = (d: Duel) => pct(d.winsA, d.games - d.draws);
 const avg = (v: number, g: number) => (v / g).toFixed(2);
 
@@ -214,6 +224,16 @@ out();
 out('## 5. Durata e blocchi');
 out();
 out(`Regola completa, L2 contro L2, ${long.games} partite: durata media ${mean(long.turns).toFixed(1)} turni (mediana ${quantile(long.turns, 0.5)}, 90° percentile ${quantile(long.turns, 0.9)}, massimo ${Math.max(...long.turns)}). Patte (limite di ${BASE.maxTurns} turni): ${long.draws}. Mulligan per partita: ${avg(long.stats.mulligans, long.games)}.`);
+out();
+out('## 6. Rendere dado e scambio più incisivi');
+out();
+out('Nella regola di base dado e scambio quasi non cambiano la partita (vedi «Mosse con tassa» e «Scambi» nella sezione 1). Prove con regole più forti; qui il bot forte è L4 (più veloce da simulare).');
+out();
+out('| Configurazione | Durata (turni) | Scambi per partita | Mosse con tassa per partita | L1 vs L4 | L4 vs L2 | Vince chi muove per primo |');
+out('|---|---|---|---|---|---|---|');
+for (const { c, mirror, l1vs4, l4vs2 } of strongRows) {
+  out(`| ${c.label} | ${mean(mirror.turns).toFixed(1)} | ${avg(mirror.stats.swaps, mirror.games)} | ${avg(mirror.stats.taxPaid, mirror.games)} | ${ptsA(l1vs4)} | ${ptsA(l4vs2)} | ${pct(mirror.seat0Wins, mirror.games - mirror.draws)} |`);
+}
 out();
 out('## Come leggere questi numeri');
 out();
