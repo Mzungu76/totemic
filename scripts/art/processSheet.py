@@ -16,7 +16,7 @@ names = [0, 60, 120, 180, 240, 300]
 OUT_W = 469
 for i, n in enumerate(names):
     cx, cy = (i % 3) * cw, (i // 3) * ch
-    c = im.crop((int(cx + cw * 0.028), int(cy + ch * 0.014), int(cx + cw * 0.972), int(cy + ch * 0.9)))
+    c = im.crop((int(cx + cw * 0.028), int(cy + ch * 0.03), int(cx + cw * 0.972), int(cy + ch * 0.9)))
     a = np.array(c).astype(int)
     white = a.min(axis=2) > 225
     lab, _ = ndimage.label(white)

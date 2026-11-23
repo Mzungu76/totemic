@@ -20,6 +20,8 @@ function build(): Partial<Record<AnimalId, string[]>> {
 
 export const BLOCK_SPRITES = build();
 export const SPRITE_W = 469;
-export const SPRITE_H = 300;
+export const SPRITE_H = 320;
+/** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */
+export const SPRITE_UNITS = SPRITE_H * 0.34;
 /** Ascissa dell'asse del palo nell'immagine. */
 export const SPRITE_CX = 234.5;

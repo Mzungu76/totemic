@@ -104,7 +104,8 @@ export function TotemStage(props: Props) {
       }
     }
     // Trascinare verso destra porta in vista la parte sinistra del piatto: yaw cresce.
-    orbit.orbitTo({ yawDeg: s.yaw + dx * 0.6, pitchDeg: s.pitch + dy * 0.35 });
+    // In scena (minimal) la camera è fissa e gira solo il piatto: l'inclinazione non cambia.
+    orbit.orbitTo({ yawDeg: s.yaw + dx * 0.6, pitchDeg: minimal ? s.pitch : s.pitch + dy * 0.35 });
   };
   const up = (e: React.PointerEvent<HTMLElement>) => {
     const s = start.current;
@@ -113,6 +114,12 @@ export function TotemStage(props: Props) {
       suppressClick.current = true;
       setTimeout(() => (suppressClick.current = false), 60);
       if (stageRef.current?.hasPointerCapture(e.pointerId)) stageRef.current.releasePointerCapture(e.pointerId);
+      // Il piatto si ferma sempre su una faccia intera.
+      if (minimal) {
+        const y = orbit.camRef.current.yawDeg;
+        const delta = Math.round(y / 60) * 60 - y;
+        if (Math.abs(delta) > 0.5) nudge(delta);
+      }
     }
     start.current = null;
   };

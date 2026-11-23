@@ -32,7 +32,7 @@ import {
 } from '../geometry/hexPrism';
 import { cameraBasis, project, type Vec3 } from '../geometry/projections';
 import type { AnimalId } from '../../domain/model/types';
-import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_W } from '../sprites/blockSprites';
+import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_UNITS, SPRITE_W } from '../sprites/blockSprites';
 import { headMesh } from '../carving/headMesh';
 import { animalParts } from '../carving/animalParts';
 import { drawPolys, INK as CARVE_INK } from '../carving/solids';
@@ -199,11 +199,17 @@ export const TotemRenderer = memo(TotemRendererImpl);
 // ── Viste laterali e assonometrica ───────────────────────────────────────────
 
 function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: SceneOptions | null }) {
-  const { cam, blocks, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
+  const { blocks: blocksIn, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
+  // In scena la camera è fissa e gira solo il piatto: il tower ruota di `turn` gradi, il campo no.
+  const turn = sceneOpts ? props.cam.yawDeg : 0;
+  const camIn = props.cam;
+  const inScene = !!sceneOpts;
+  const cam: Camera = useMemo(() => (inScene ? { yawDeg: 0, pitchDeg: camIn.pitchDeg } : camIn), [inScene, camIn]);
+  const blocks = turn ? blocksIn.map((b) => ({ ...b, angle: b.angle - turn / 60 })) : blocksIn;
   const showRuler = props.showRuler !== false && !sceneOpts;
   const basis = useMemo(() => cameraBasis(cam), [cam]);
   const D: TotemDims = sceneOpts ? SLIM_DIMS : LEGACY_DIMS;
-  const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, D.baseHeight, D.baseRadius), [cam, D]);
+  const baseGeom = useMemo(() => prismGeometry(cam, -turn / 60, 0, D.baseHeight, D.baseRadius), [cam, D, turn]);
   const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
   const geoms = ordered.map((b) => prismGeometry(cam, b.angle, blockBaseYOf(D, b.stackIndex), D.height, D.radius));
   const anchoredUpTo = anchoredTop(locks);
@@ -416,7 +422,7 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
 function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number; dims: TotemDims }) {
   const basis = cameraBasis(cam);
   const sprites = BLOCK_SPRITES[def.animal];
-  if (sprites) return <SpriteBody sprites={sprites} cam={cam} angle={angle} y0={y0} height={dims.height} basis={basis} />;
+  if (sprites) return <SpriteBody sprites={sprites} angle={angle} y0={y0} basis={basis} />;
   const theta = (angle * 60 * Math.PI) / 180;
   const mesh = headMesh(def.animal, def.colorPalette);
   const parts = animalParts(def.animal);
@@ -436,12 +442,11 @@ function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: B
 }
 
 /** Blocco illustrato: sceglie l'immagine più vicina all'angolo di rotazione rispetto alla camera. */
-function SpriteBody({ sprites, cam, angle, y0, height, basis }: { sprites: string[]; cam: Camera; angle: number; y0: number; height: number; basis: ReturnType<typeof cameraBasis> }) {
+function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: number; y0: number; basis: ReturnType<typeof cameraBasis> }) {
   const bottom = project({ x: 0, y: y0, z: 0 }, basis);
-  const top = project({ x: 0, y: y0 + height, z: 0 }, basis);
+  const top = project({ x: 0, y: y0 + SPRITE_UNITS, z: 0 }, basis);
   const k = (bottom.y - top.y) / SPRITE_H;
-  const rel = angle - cam.yawDeg / 60;
-  const idx = (((-Math.round(rel)) % 6) + 6) % 6;
+  const idx = (((-Math.round(angle)) % 6) + 6) % 6;
   return (
     <g className="carved carved--sprite">
       <image href={sprites[idx]} x={bottom.x - SPRITE_CX * k} y={top.y} width={SPRITE_W * k} height={SPRITE_H * k} preserveAspectRatio="none" />
