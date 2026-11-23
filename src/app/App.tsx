@@ -12,6 +12,7 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { BotLab } from '../features/lab/BotLab';
 import { CardsSetupScreen } from '../features/cards/CardsSetupScreen';
 import { CardsGameScreen } from '../features/cards/CardsGameScreen';
+import { CarvingLab } from '../features/lab/CarvingLab';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -56,6 +57,9 @@ export function App() {
       break;
     case 'cards':
       screen = <CardsGameScreen />;
+      break;
+    case 'lab3d':
+      screen = devToolsEnabled() ? <CarvingLab /> : <HomeScreen />;
       break;
     case 'rules':
       screen = <RulesScreen />;

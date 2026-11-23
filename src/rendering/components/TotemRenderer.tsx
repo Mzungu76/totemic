@@ -28,6 +28,9 @@ import {
 } from '../geometry/hexPrism';
 import { cameraBasis, project, type Vec3 } from '../geometry/projections';
 import type { AnimalId } from '../../domain/model/types';
+import { animalParts } from '../carving/animalParts';
+import { drawPolys, INK as CARVE_INK } from '../carving/solids';
+import { CarvedSideFrame, FrontFaceArt } from '../carving/FaceArt';
 import { SceneDefs, SceneGround, SceneObjects, sceneViewBox, DEFAULT_SCENE, type SceneOptions } from '../scene/worldScene';
 import { shade } from './color';
 
@@ -61,6 +64,8 @@ export interface OverlayCtx {
 
 /** Modalità «scena»: accampamento 3D, fuoco sacro esterno, nessun righello. */
 export interface SceneProps extends Partial<SceneOptions> {
+  /** Totem intagliato in 3D (becchi, musi, ali, corna…). Predefinito: sì. */
+  carved?: boolean;
   overlay?: (ctx: OverlayCtx) => ReactNode;
 }
 
@@ -244,6 +249,8 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
             <PrismBlock
               block={b}
               geom={g}
+              carved={!!sceneOpts && props.scene?.carved !== false}
+              cam={cam}
               selected={selSet.has(b.stackIndex)}
               anchored={b.stackIndex <= anchoredUpTo}
               disabled={!!selectableSet && !selectableSet.has(b.stackIndex)}
@@ -328,6 +335,8 @@ function Collar({ cam, stackIndex, locked, flash }: { cam: Camera; stackIndex: n
 }
 
 interface PrismBlockProps {
+  carved?: boolean;
+  cam?: Camera;
   block: RenderBlock;
   geom: PrismGeometry;
   selected: boolean;
@@ -337,7 +346,7 @@ interface PrismBlockProps {
   onSelect?: (stackIndex: number) => void;
 }
 
-function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect }: PrismBlockProps) {
+function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect, carved, cam }: PrismBlockProps) {
   const { def } = block;
   const name = ANIMAL_NAMES_IT[def.animal];
   const label = `Blocco ${block.stackIndex + 1}: ${name}${anchored ? ', collegato al Fuoco Sacro' : ''}`;
@@ -374,10 +383,16 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
           <polygon points={pointsAttr(geom.hull)} fill="none" stroke="#FFF3B0" strokeWidth={9} strokeLinejoin="round" />
         </g>
       )}
-      {geom.faces.map((f) => (
-        <Face key={f.faceIndex} face={f} def={def} />
-      ))}
-      {geom.cap.visible && <Cap geom={geom} def={def} />}
+      {carved && cam ? (
+        <CarvedBody geom={geom} def={def} cam={cam} angle={block.angle} y0={blockBaseY(block.stackIndex)} />
+      ) : (
+        <>
+          {geom.faces.map((f) => (
+            <Face key={f.faceIndex} face={f} def={def} />
+          ))}
+          {geom.cap.visible && <Cap geom={geom} def={def} />}
+        </>
+      )}
       {anchored && <LockBadge geom={geom} />}
       {/* area di tocco: tutta la sagoma del blocco */}
       <polygon points={pointsAttr(geom.hull)} fill="transparent" stroke="none" />
@@ -385,13 +400,38 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
   );
 }
 
-function Face({ face, def }: { face: FaceGeometry; def: BlockDefinition }) {
+/**
+ * Blocco intagliato: il corpo esagonale (con volto frontale dipinto) più le sporgenze 3D
+ * (becco, muso, ali, corna, orecchie, coda), ordinate in profondità rispetto al corpo.
+ */
+function CarvedBody({ geom, def, cam, angle, y0 }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number }) {
+  const basis = cameraBasis(cam);
+  const polys = drawPolys(animalParts(def.animal), (angle * 60 * Math.PI) / 180, y0, basis);
+  const centerDepth = project({ x: 0, y: y0 + BLOCK_HEIGHT / 2, z: 0 }, basis).depth;
+  const behind = polys.filter((p) => p.depth < centerDepth).sort((a, b) => a.depth - b.depth);
+  const front = polys.filter((p) => p.depth >= centerDepth).sort((a, b) => a.depth - b.depth);
+  const draw = (p: (typeof polys)[number], i: number) => <polygon key={i} points={p.points} fill={p.fill} stroke={CARVE_INK} strokeWidth={2.6} strokeLinejoin="round" />;
+  return (
+    <g className="carved">
+      {behind.map(draw)}
+      {geom.faces.map((f) => (
+        <Face key={f.faceIndex} face={f} def={def} carved />
+      ))}
+      {geom.cap.visible && <Cap geom={geom} def={def} />}
+      {front.map(draw)}
+    </g>
+  );
+}
+
+function Face({ face, def, carved }: { face: FaceGeometry; def: BlockDefinition; carved?: boolean }) {
   const pal = def.colorPalette;
   return (
     <g>
       <polygon points={pointsAttr(face.points)} fill={pal.body} />
       <g transform={`matrix(${face.matrix.join(' ')})`}>
-        {face.faceIndex === 0 ? (
+        {face.faceIndex === 0 && carved ? (
+          <FrontFaceArt animal={def.animal} pal={pal} />
+        ) : face.faceIndex === 0 ? (
           <g>
             <rect x={0} y={0} width={FACE_ART_W} height={FACE_ART_H} fill={shade(pal.body, 1.08)} />
             <path d={`M0 4 H100 M0 ${FACE_ART_H - 4} H100`} stroke={pal.accent} strokeWidth={3} />
@@ -400,7 +440,10 @@ function Face({ face, def }: { face: FaceGeometry; def: BlockDefinition }) {
             </g>
           </g>
         ) : (
-          <FaceDecoration faceIndex={face.faceIndex} palette={pal} />
+          <>
+            <FaceDecoration faceIndex={face.faceIndex} palette={pal} />
+            {carved && <CarvedSideFrame />}
+          </>
         )}
       </g>
       {/* ombreggiatura netta in base alla luce */}

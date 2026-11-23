@@ -3,7 +3,8 @@ import { DEFAULT_CARDS_CONFIG, createCardsMatch, type CardsConfig } from '../src
 import { legalActions } from '../src/domain/cards/rules';
 import { NUM_HEADS } from '../src/domain/cards/model';
 
-const CFG: CardsConfig = { ...DEFAULT_CARDS_CONFIG, opponents: 1, level: 1, die: 'off', swap: true };
+// Questi test riguardano la disposizione «A» (con la mano in basso e i pulsanti fissi).
+const CFG: CardsConfig = { ...DEFAULT_CARDS_CONFIG, opponents: 1, level: 1, die: 'off', swap: true, layout: 'a' };
 
 /** Cerca un seme in cui la persona inizia e ha una mossa di rotazione di 2 scatti. */
 function findSeed(cfg: CardsConfig) {
@@ -52,6 +53,7 @@ test.describe('prototipo carte e dado', () => {
     await page.getByTestId('opp-2').click();
     await page.getByTestId('lvl-1').click();
     await page.getByTestId('die-turn').click();
+    await page.getByTestId('layout-a').click();
     await page.getByTestId('cards-start').click();
     await expect(page.getByTestId('cards-screen')).toBeVisible();
     await expect(page.getByTestId('player-2')).toBeVisible(); // te + 2 avversari

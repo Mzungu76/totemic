@@ -15,7 +15,7 @@ export interface CardsConfig {
   layout: '0' | 'a' | 'b' | 'c' | 'd1' | 'd2' | 'd3';
 }
 
-export const DEFAULT_CARDS_CONFIG: CardsConfig = { opponents: 1, level: 3, die: 'round', swap: true, handSize: 5, taxKind: 'any', layout: 'a' };
+export const DEFAULT_CARDS_CONFIG: CardsConfig = { opponents: 1, level: 3, die: 'round', swap: true, handSize: 5, taxKind: 'any', layout: 'd1' };
 
 const KEY = 'totem.cardsConfig.v1';
 

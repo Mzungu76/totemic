@@ -116,9 +116,9 @@ export function CardsSetupScreen() {
                 ['a', 'A'],
                 ['b', 'B'],
                 ['c', 'C'],
-                ['d1', 'Scena 1'],
-                ['d2', 'Scena 2'],
-                ['d3', 'Scena 3'],
+                ['d1', 'Scena'],
+                ['d2', 'Anello'],
+                ['d3', 'Radura'],
               ] as const
             ).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={cfg.layout === k} onClick={() => set({ layout: k })} data-testid={`layout-${k}`}>
@@ -131,9 +131,9 @@ export function CardsSetupScreen() {
             {cfg.layout === 'a' && 'A · Compatta: barra unica in alto, stato sopra il Totem, mano in basso con nomi.'}
             {cfg.layout === 'b' && 'B · Mini-mano: carte piccole senza nomi, vista nel menù: il Totem è il più alto.'}
             {cfg.layout === 'c' && 'C · Mano laterale: le carte in colonna a destra, il Totem a sinistra a tutta altezza.'}
-            {cfg.layout === 'd1' && 'Scena 1 · Tramonto: torre protagonista, fuoco sacro davanti, ventaglio ampio, fumetto accanto al blocco.'}
-            {cfg.layout === 'd2' && 'Scena 2 · Notte: il fuoco illumina il campo, ventaglio stretto, anello di scatti attorno al blocco.'}
-            {cfg.layout === 'd3' && 'Scena 3 · Radura: vista più alta sul campo, ventaglio ai lati, pulsante accanto al blocco.'}
+            {cfg.layout === 'd1' && 'Scena · Notte: torre protagonista nell’accampamento, fuoco sacro davanti, ventaglio ampio, fumetto accanto al blocco.'}
+            {cfg.layout === 'd2' && 'Variante · anello di scatti attorno al blocco, ventaglio stretto.'}
+            {cfg.layout === 'd3' && 'Variante · di giorno, vista più alta, pulsante tondo accanto al blocco.'}
           </p>
         </section>
         <Button variant="primary" block xl onClick={start} data-testid="cards-start">
