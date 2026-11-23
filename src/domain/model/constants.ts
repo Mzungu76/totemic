@@ -1,0 +1,32 @@
+/**
+ * Costanti del modello di gioco TOTEM.
+ *
+ * Il totem ha sei blocchi a prisma esagonale. Ogni blocco ha sei facce laterali,
+ * quindi sei orientamenti possibili, in scatti di 60° in senso orario.
+ */
+export const NUM_BLOCKS = 6;
+export const NUM_ORIENTATIONS = 6;
+export const STEP_DEGREES = 60;
+/** Orientamento del Fuoco Sacro sulla base: è il riferimento 0°. */
+export const BASE_ORIENTATION = 0;
+/** Limite tecnico di sicurezza MVP sugli scatti per mossa (non tematico). */
+export const MAX_STEPS_PER_MOVE = 30;
+export const MIN_STEPS_PER_MOVE = 1;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 6;
+/**
+ * Numero di collegamenti: L0 = Fuoco Sacro ↔ blocco 1, Li = blocco i ↔ blocco i+1.
+ * Con sei blocchi i collegamenti sono sei.
+ */
+export const NUM_LINKS = NUM_BLOCKS;
+
+export const ANIMAL_IDS = ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma'] as const;
+
+export const ANIMAL_NAMES_IT: Record<(typeof ANIMAL_IDS)[number], string> = {
+  eagle: 'Aquila',
+  wolf: 'Lupo',
+  bear: 'Orso',
+  owl: 'Gufo',
+  bison: 'Bisonte',
+  puma: 'Puma',
+};
