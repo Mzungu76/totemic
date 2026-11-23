@@ -18,5 +18,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vitest.config.ts", "playwright.config.ts", "scripts", "e2e", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "include": ["vitest.config.ts", "playwright.config.ts", "scripts", "e2e", "src/**/*.test.ts", "src/**/*.test.tsx", "src/vite-env.d.ts"]
 }

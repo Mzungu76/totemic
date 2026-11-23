@@ -501,3 +501,27 @@
     max-width: 760px;
   }
 }
+
+/* Il gruppo selezionato è già evidenziato dall'alone: niente rettangolo di focus al tocco. */
+.block:focus {
+  outline: none;
+}
+
+.block:focus-visible > polygon:last-child {
+  stroke: var(--c-glow);
+  stroke-width: 6;
+}
+
+.stepper__btn {
+  min-width: 44px;
+  min-height: 48px;
+}
+
+@media (max-width: 370px) {
+  .stepper__value {
+    min-width: 72px;
+  }
+  .stepper__num {
+    font-size: 2rem;
+  }
+}
