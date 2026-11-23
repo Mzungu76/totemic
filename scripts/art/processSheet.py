@@ -12,7 +12,10 @@ cut = int(sys.argv[3]) if len(sys.argv) > 3 else 300
 im = Image.open(sheet).convert('RGB')
 W, H = im.size
 cw, ch = W / 3, H / 2
-names = [0, 60, 120, 180, 240, 300]
+# I fogli generati mostrano a 120° il profilo sinistro e a 240° quello destro: per avere una rotazione
+# coerente (60° 3/4 destro → 120° profilo destro → 180° → 240° profilo sinistro → 300° 3/4 sinistro)
+# le due celle vanno scambiate.
+names = [0, 60, 240, 180, 120, 300]
 OUT_W = 469
 for i, n in enumerate(names):
     cx, cy = (i % 3) * cw, (i // 3) * ch

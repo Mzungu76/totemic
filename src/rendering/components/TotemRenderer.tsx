@@ -446,10 +446,21 @@ function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: n
   const bottom = project({ x: 0, y: y0, z: 0 }, basis);
   const top = project({ x: 0, y: y0 + SPRITE_UNITS, z: 0 }, basis);
   const k = (bottom.y - top.y) / SPRITE_H;
-  const idx = (((-Math.round(angle)) % 6) + 6) % 6;
+  const f = Math.floor(angle);
+  const t = angle - f;
+  const idx = (n: number) => (((-n) % 6) + 6) % 6;
+  // Tra due scatti: la vista successiva sfuma sopra la precedente (che resta opaca, senza buchi),
+  // mentre il blocco si stringe appena, come se girasse.
+  const w = SPRITE_W * k;
+  const squash = 1 - 0.28 * Math.sin(Math.PI * t) ** 2;
+  const img = (n: number, opacity: number) => (
+    <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k * squash} y={top.y} width={w * squash} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
+  );
+  const u = Math.min(1, Math.max(0, (t - 0.3) / 0.4));
+  const blend = u * u * (3 - 2 * u);
   return (
     <g className="carved carved--sprite">
-      <image href={sprites[idx]} x={bottom.x - SPRITE_CX * k} y={top.y} width={SPRITE_W * k} height={SPRITE_H * k} preserveAspectRatio="none" />
+      {t < 0.004 ? img(f, 1) : t > 0.996 ? img(f + 1, 1) : (<>{img(f, 1 - blend * 0.6)}{img(f + 1, blend)}</>)}
     </g>
   );
 }
