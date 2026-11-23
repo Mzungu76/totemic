@@ -459,7 +459,7 @@ function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: n
   const img = (n: number, opacity: number) => (
     <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k * squash} y={top.y} width={w * squash} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
   );
-  const u = Math.min(1, Math.max(0, (t - 0.3) / 0.4));
+  const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
   const blend = u * u * (3 - 2 * u);
   return (
     <g className="carved carved--sprite">

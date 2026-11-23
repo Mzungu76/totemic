@@ -43,7 +43,8 @@ interface Anim {
   t: number;
 }
 
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+/** Ritmo quasi lineare: ogni vista intermedia del blocco resta visibile per un tempo simile. */
+const ease = (t: number) => t + (t * t * (3 - 2 * t) - t) * 0.4;
 export const headName = (h: number) => ANIMAL_NAMES_IT[ANIMAL_IDS[h]];
 
 export function useCardsGame(cfg: CardsConfig, humanName: string, stepMs: number, seed: number) {

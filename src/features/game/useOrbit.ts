@@ -96,7 +96,7 @@ export function useOrbit(reducedMotion: boolean, home?: Camera) {
       setSpinning(false);
       enterFree();
       const c = targetRef.current;
-      tweenTo({ yawDeg: wrapYaw(c.yawDeg + yawDelta), pitchDeg: clampPitch(c.pitchDeg + pitchDelta) }, 260);
+      tweenTo({ yawDeg: wrapYaw(c.yawDeg + yawDelta), pitchDeg: clampPitch(c.pitchDeg + pitchDelta) }, 380);
     },
     [enterFree, tweenTo],
   );
