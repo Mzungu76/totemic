@@ -13,10 +13,10 @@ export interface ViewInfo {
 const VIEWS: readonly ViewInfo[] = [
   { id: 'front', label: 'Fronte', shortLabel: 'Fronte' },
   { id: 'back', label: 'Retro', shortLabel: 'Retro' },
-  { id: 'left', label: 'Sinistra', shortLabel: 'Sin.' },
-  { id: 'right', label: 'Destra', shortLabel: 'Des.' },
+  { id: 'left', label: 'Sinistra', shortLabel: 'Sx' },
+  { id: 'right', label: 'Destra', shortLabel: 'Dx' },
   { id: 'top', label: 'Alto', shortLabel: 'Alto' },
-  { id: 'iso', label: 'Assonometrica', shortLabel: 'Asson.' },
+  { id: 'iso', label: 'Assonometrica', shortLabel: '3D' },
 ];
 
 export function getAvailableViews(): readonly ViewInfo[] {

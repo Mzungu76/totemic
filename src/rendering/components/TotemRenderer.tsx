@@ -250,7 +250,6 @@ interface PrismBlockProps {
 
 function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect }: PrismBlockProps) {
   const { def } = block;
-  const pal = def.colorPalette;
   const name = ANIMAL_NAMES_IT[def.animal];
   const label = `Blocco ${block.stackIndex + 1}: ${name}${anchored ? ', collegato al Fuoco Sacro' : ''}`;
   const handle = () => {
