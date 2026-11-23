@@ -44,7 +44,7 @@ export function RulesScreen() {
         <article className="panel rule" id="r-prep">
           <h2>1. Preparazione</h2>
           <p>Il Totem ha <strong>sei blocchi a prisma esagonale</strong> impilati su una base fissa con il simbolo del <strong>Fuoco Sacro</strong>. Ogni blocco ha sei facce laterali e <strong>una sola faccia con l’animale</strong>: aquila, lupo, orso, gufo, bisonte o puma.</p>
-          <p>A inizio partita i blocchi vengono mescolati e ognuno riceve un orientamento casuale (0°, 60°, … 300°). Gli allineamenti già presenti diventano subito collegamenti. Si gioca in 2-6, il primo giocatore è sorteggiato.</p>
+          <p>A inizio partita i blocchi vengono mescolati e ognuno riceve un orientamento casuale (0°, 60°, … 300°). Gli allineamenti già presenti diventano subito collegamenti. Si gioca in 2-6. <strong>Il secondo giocatore guarda il Totem e sceglie chi inizia</strong> (anche se stesso).</p>
           <StaticTotem orientations={[0, 4, 2, 2, 5, 1]} label="Un Totem appena mescolato" />
         </article>
 
@@ -67,6 +67,7 @@ export function RulesScreen() {
             <li>Scegli gli <strong>scatti</strong> con − e +. <strong>Uno scatto = 60°</strong> in senso orario.</li>
             <li>Premi <strong>RUOTA</strong>.</li>
           </ol>
+          <p><strong>Navigazione 3D.</strong> Trascina il Totem per farlo girare come un piatto rotante e inclinare la camera; i pulsanti ai lati lo ruotano di una faccia, quello al centro lo fa girare da solo. Cambiare vista non cambia mai la partita.</p>
           <p>I blocchi sono <strong>appoggiati</strong> uno sull’altro: quando ruoti un blocco, ruotano con lui <strong>tutti i blocchi sopra</strong>. Quelli sotto restano fermi.</p>
           <StaticTotem orientations={[0, 4, 2, 2, 5, 1]} selected={[2, 3, 4, 5]} label="Toccando il blocco 3 ruotano i blocchi 3, 4, 5 e 6" />
         </article>
@@ -105,7 +106,7 @@ export function RulesScreen() {
         <article className="panel rule" id="r-design">
           <h2>9. Note di design</h2>
           <p>Ogni collegamento mancante è come una piccola riserva di scatti (da 1 a 5): a ogni turno ne consumi quanti vuoi da una sola riserva. Questa struttura è identica a quella di un classico gioco matematico, il <strong>Nim</strong>: esiste una strategia vincente che si può imparare, e il Maestro del Totem la conosce.</p>
-          <p>Una partita dura al massimo 30 mosse. Con molti giocatori conta anche l’ordine di turno. I dettagli sono nel rapporto di bilanciamento del progetto.</p>
+          <p>Chi inizia ha spesso un vantaggio: per questo non è sorteggiato ma scelto dal secondo giocatore, che può studiare il Totem prima di decidere. Una partita dura al massimo 30 mosse. Con molti giocatori conta anche l’ordine di turno. I dettagli sono nel rapporto di bilanciamento del progetto.</p>
         </article>
       </div>
     </main>

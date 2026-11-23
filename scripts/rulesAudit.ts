@@ -169,6 +169,12 @@ for (const n of [3, 4, 5, 6]) out(`| ${n} | ${maxn[n].map((x) => pct(x, 0)).join
 out();
 out('Con più di due giocatori il Nim non ha una strategia vincente garantita: chi non può vincere decide chi far vincere (kingmaking). I valori sopra sono un modello neutro, non una previsione. Le partite però sono lunghe (fino a 30 mosse), quindi ognuno muove più volte e l’abilità conta (vedi docs/bot-benchmark.md).');
 out();
+out('## 3b. Chi inizia lo sceglie il secondo giocatore');
+out();
+out('Regola dell\'app: il giocatore al posto 2 guarda il Totem e sceglie chi muove per primo (anche sé stesso). A 2 giocatori il Nim è risolto: con Nim-somma ≠ 0 vince chi muove per primo, con Nim-somma = 0 vince il secondo. **Chi sceglie, con gioco perfetto, vince sempre**: gli basta scegliere il lato vincente.');
+out();
+out(`Il vantaggio non sparisce: passa dal primo giocatore (${pct(setupP1 / SAMPLES)} dei setup) al secondo, che sceglie (100% con gioco perfetto). La scelta però richiede di valutare la posizione: contro un avversario che non conosce la strategia l'esito resta aperto. Il benchmark dei bot (docs/bot-benchmark.md) misura quanto pesa in pratica.`);
+out();
 out('## 4. Possibili varianti (non implementate)');
 out();
 out('- **Ridurre il vantaggio del primo giocatore**: rigenerare i setup con Nim-somma ≠ 0 *e* far scegliere al secondo giocatore chi inizia; oppure partite al meglio di più round alternando chi inizia.');

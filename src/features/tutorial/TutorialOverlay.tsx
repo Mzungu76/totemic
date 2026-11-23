@@ -3,7 +3,7 @@ import { GuideCharacter } from '../../components/GuideCharacter';
 import { Button } from '../../components/Button';
 
 const STEPS = [
-  { title: 'Ciao, sono Lumi!', text: 'Il Totem ha sei blocchi. Ognuno porta un animale su una sola faccia. Allineali tutti verso il Fuoco Sacro, alla base.' },
+  { title: 'Ciao, sono Lumi!', text: 'Il Totem ha sei blocchi. Ognuno porta un animale su una sola faccia. Allineali tutti verso il Fuoco Sacro, alla base. Trascina il Totem per farlo girare e vedere tutte le facce.' },
   { title: 'I blocchi sono appoggiati', text: 'Quando ruoti un blocco ruotano anche tutti quelli sopra. Toccane uno: si illuminano i blocchi che gireranno.' },
   { title: 'Scegli gli scatti e premi RUOTA', text: 'Ogni scatto è 60° in senso orario. Puoi ruotare al massimo fino all’allineamento: lì la rotazione si ferma.' },
   { title: 'Collegamenti per sempre', text: 'I blocchi allineati diventano solidali. Il blocco più basso si blocca sul Fuoco Sacro. Vince chi crea l’ultimo collegamento!' },

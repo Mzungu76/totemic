@@ -40,7 +40,10 @@ export interface TotemRendererProps {
   blocks: readonly RenderBlock[];
   /** locks[i]: collegamento i (0 = base ↔ blocco 1). */
   locks: readonly boolean[];
-  view: ViewId;
+  /** Preset di vista; 'free' = navigazione libera sul piatto rotante (usa `camera`). */
+  view: ViewId | 'free';
+  /** Camera continua (piatto rotante). Se assente si usa il preset di `view`. */
+  camera?: Camera;
   selected?: readonly number[];
   /** Posizioni selezionabili (gruppi non ancorati). */
   selectable?: readonly number[];
@@ -55,6 +58,8 @@ export interface TotemRendererProps {
 }
 
 const MARGIN = 26;
+/** Altezza minima del riquadro di vista (unità SVG): evita lo zoom eccessivo con camera alta. */
+const MIN_VIEW_HEIGHT = 520;
 const RULER_W = 46;
 
 /** Box comune a tutte le viste laterali: le viste hanno identiche dimensioni. */
@@ -86,14 +91,34 @@ function lateralBounds() {
 }
 
 const BOUNDS = lateralBounds();
-export const TOTEM_VIEWBOX = `${BOUNDS.minX.toFixed(1)} ${BOUNDS.minY.toFixed(1)} ${(BOUNDS.maxX - BOUNDS.minX).toFixed(1)} ${(BOUNDS.maxY - BOUNDS.minY).toFixed(1)}`;
+
+/**
+ * Riquadro di vista per una camera qualsiasi. Larghezza costante (il Totem non
+ * «pulsa» mentre gira); l'altezza segue l'inclinazione: a camera alta il Totem
+ * appare più corto e il riquadro si restringe, così resta grande.
+ */
+function viewBoxFor(cam: Camera, top: boolean): string {
+  if (top) return `${BOUNDS.minX.toFixed(1)} ${BOUNDS.minY.toFixed(1)} ${(BOUNDS.maxX - BOUNDS.minX).toFixed(1)} ${(BOUNDS.maxY - BOUNDS.minY).toFixed(1)}`;
+  const p = (Math.min(cam.pitchDeg, 85) * Math.PI) / 180;
+  let minY = -(totalHeight() * Math.cos(p) + BLOCK_RADIUS * Math.sin(p)) - MARGIN;
+  let maxY = Math.max(BASE_RADIUS * Math.sin(p), 30 + 30 * Math.sin(p)) + MARGIN + 10;
+  // Dall'alto il Totem si accorcia: limita l'ingrandimento per non farlo debordare.
+  const minH = MIN_VIEW_HEIGHT;
+  if (maxY - minY < minH) {
+    const extra = minH - (maxY - minY);
+    minY -= extra * 0.45;
+    maxY += extra * 0.55;
+  }
+  return `${BOUNDS.minX.toFixed(1)} ${minY.toFixed(1)} ${(BOUNDS.maxX - BOUNDS.minX).toFixed(1)} ${(maxY - minY).toFixed(1)}`;
+}
 
 function TotemRendererImpl(props: TotemRendererProps) {
   const { view } = props;
+  const cam = props.camera ?? CAMERA_PRESETS[view === 'free' ? 'front' : view];
   return (
     <svg
       className="totem-svg"
-      viewBox={TOTEM_VIEWBOX}
+      viewBox={viewBoxFor(cam, view === 'top')}
       preserveAspectRatio="xMidYMid meet"
       role="group"
       aria-label={props.title ?? `Totem, vista ${view}`}
@@ -113,7 +138,7 @@ function TotemRendererImpl(props: TotemRendererProps) {
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      {view === 'top' ? <TopView {...props} /> : <LateralView {...props} cam={CAMERA_PRESETS[view]} />}
+      {view === 'top' ? <TopView {...props} /> : <LateralView {...props} cam={cam} />}
     </svg>
   );
 }
@@ -365,10 +390,16 @@ function Ruler(props: {
   onSelect?: (i: number) => void;
 }) {
   const x = BOUNDS.minX + RULER_W / 2 + 4;
+  // Con camera alta i blocchi si sovrappongono: i numeri restano distanziati (≥ 38 unità).
+  const rulerY: number[] = [];
+  props.geoms.forEach((g, i) => {
+    const y = g.center.y + 6;
+    rulerY[i] = i === 0 ? y : Math.min(y, rulerY[i - 1] - 38);
+  });
   return (
     <g className="ruler" aria-hidden>
       {props.blocks.map((b, i) => {
-        const y = props.geoms[i].center.y + 6;
+        const y = rulerY[i];
         const sel = props.selected.has(b.stackIndex);
         const anchored = b.stackIndex <= props.anchoredUpTo;
         return (

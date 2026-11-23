@@ -12,5 +12,6 @@ export * from './rules/kernel';
 export * from './rules/applyMove';
 export * from './rules/legalMoves';
 export * from './rules/victory';
+export * from './rules/start';
 export * from './ai/compact';
 export * from './ai/botFactory';

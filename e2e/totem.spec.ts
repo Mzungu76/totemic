@@ -55,7 +55,7 @@ test.describe('partita', () => {
     for (const i of [1, 2]) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'false');
     await expect(page.getByTestId('selection-badge')).toContainText('Blocco 4');
     await expect(page.getByTestId('selection-badge')).toContainText('si muovono 4 blocchi (3–6)');
-    await expect(page.getByTestId('selection-badge')).toContainText('massimo 3 scatti');
+    await expect(page.getByTestId('selection-badge')).toContainText('si allinea dopo 3 scatti');
     await expect(page.locator('.block-halo')).toHaveCount(4);
     // Toccando il blocco 1 ruota tutto il Totem.
     await page.getByTestId('block-1').click();
@@ -160,3 +160,115 @@ test.describe('partita', () => {
     await expect(page.locator('.lock-badge')).toHaveCount(2);
   });
 });
+
+test.describe('scelta di chi inizia', () => {
+  test('il secondo giocatore (umano) sceglie chi inizia prima di ogni mossa', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/#/setup');
+    await page.getByTestId('seat-2').getByRole('button', { name: 'Umano' }).click();
+    await page.getByTestId('start-game').click();
+    await expect(page.getByTestId('start-choice')).toBeVisible();
+    await expect(page.getByTestId('turn-status')).toHaveText('Si sceglie chi inizia');
+    // Nessuna mossa possibile: i comandi di rotazione non ci sono e il Totem si può osservare.
+    await expect(page.getByTestId('rotate-button')).toHaveCount(0);
+    await page.getByTestId('view-back').click();
+    await page.getByTestId('start-1').click();
+    await expect(page.getByTestId('start-choice')).toHaveCount(0);
+    await expect(page.getByTestId('handoff')).toBeVisible();
+    await page.getByRole('button', { name: 'Inizia il turno' }).click();
+    await expect(page.getByTestId('turn-status')).toHaveText('Tocca a te');
+    await expect(page.locator('.turn-bar')).toContainText('Tu');
+  });
+
+  test('se il secondo giocatore è un bot sceglie da solo e la partita parte', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/#/setup');
+    await page.getByTestId('seat-2-bot').click();
+    await page.getByTestId('seat-2-level-5').click();
+    await page.getByTestId('start-game').click();
+    await expect(page.getByTestId('start-choice')).toBeVisible();
+    await expect(page.getByTestId('start-choice')).toHaveCount(0, { timeout: 8_000 });
+    await expect(page.getByTestId('turn-status')).not.toHaveText('Si sceglie chi inizia');
+  });
+});
+
+test.describe('navigazione 3D del Totem', () => {
+  test('trascinando il Totem la camera gira e inclina; il tocco seleziona ancora i blocchi', async ({ page }) => {
+    await prepare(page, { orientations: [2, 2, 5, 5, 5, 1], players: [HUMAN, BOT1] });
+    await page.goto('/#/game');
+    const stage = page.getByTestId('totem-stage');
+    await expect(page.getByTestId('block-4')).toBeVisible();
+    const yaw0 = Number(await stage.getAttribute('data-yaw'));
+    const box = (await stage.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // Il trascinamento (che parte sopra un blocco) gira il piatto e non seleziona.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 120, cy + 40, { steps: 8 });
+    await page.mouse.up();
+    const yaw1 = Number(await stage.getAttribute('data-yaw'));
+    const pitch1 = Number(await stage.getAttribute('data-pitch'));
+    expect(Math.abs(yaw1 - yaw0)).toBeGreaterThan(40);
+    expect(pitch1).toBeGreaterThan(14);
+    await expect(page.locator('svg.totem-svg')).toHaveAttribute('data-view', 'free');
+    for (let i = 1; i <= 6; i++) await expect(page.getByTestId(`block-${i}`)).toHaveAttribute('data-selected', 'false');
+    // Il tocco senza trascinamento seleziona (sulla parte bassa, sempre visibile: dall'alto
+    // il blocco sopra ne copre il centro).
+    await page.getByTestId('block-4').click({ position: { x: (await page.getByTestId('block-4').boundingBox())!.width / 2, y: (await page.getByTestId('block-4').boundingBox())!.height - 8 } });
+    await expect(page.getByTestId('block-4')).toHaveAttribute('data-selected', 'true');
+    // Tutti i blocchi restano nell'area del Totem dopo la rotazione.
+    for (let i = 1; i <= 6; i++) await expect(page.getByTestId(`block-${i}`)).toBeVisible();
+  });
+
+  test('pulsanti a scatti di 60°, rotazione automatica, tastiera e ritorno ai preset', async ({ page }) => {
+    await prepare(page, { orientations: [2, 2, 5, 5, 5, 1], players: [HUMAN, BOT1] });
+    await page.goto('/#/game');
+    const stage = page.getByTestId('totem-stage');
+    await expect(page.getByTestId('block-1')).toBeVisible();
+    await page.getByTestId('orbit-left').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(60, 0);
+    await page.getByTestId('orbit-right').click();
+    await page.getByTestId('orbit-right').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(-60, 0);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(-30, 0);
+    const before = Number(await stage.getAttribute('data-yaw'));
+    await page.getByTestId('orbit-spin').click();
+    await expect(stage).toHaveAttribute('data-spinning', 'true');
+    await expect.poll(async () => Math.abs(Number(await stage.getAttribute('data-yaw')) - before)).toBeGreaterThan(3);
+    await page.getByTestId('orbit-spin').click();
+    await expect(stage).toHaveAttribute('data-spinning', 'false');
+    await page.getByTestId('view-front').click();
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(0, 0);
+    await expect(page.locator('svg.totem-svg')).toHaveAttribute('data-view', 'front');
+    // La camera non cambia lo stato di gioco.
+    await expect(page.getByTestId('link-progress')).toHaveAttribute('data-locked', '3');
+  });
+});
+
+test.describe('scatti rimasti opzionali', () => {
+  test('nascosti: il selettore va a 5 e la rotazione si ferma comunque all’allineamento', async ({ page }) => {
+    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, BOT1], showStepsLeft: false });
+    await page.goto('/#/game');
+    await page.getByTestId('block-2').click();
+    await expect(page.getByTestId('selection-badge')).not.toContainText('si allinea dopo');
+    const plus = page.getByRole('button', { name: 'Uno scatto in più' });
+    for (let i = 0; i < 4; i++) await plus.click();
+    await expect(page.getByTestId('steps-value')).toHaveText('5');
+    await page.getByTestId('rotate-button').click();
+    await expect(page.getByTestId('last-move')).toContainText("2 scatti (stop all'allineamento, ne volevi 5)");
+  });
+
+  test('visibili (predefinito): il pannello indica l’allineamento e si attiva/disattiva dal gioco', async ({ page }) => {
+    await prepare(page, { orientations: [3, 1, 4, 0, 2, 5], players: [HUMAN, BOT1] });
+    await page.goto('/#/game');
+    await page.getByTestId('block-2').click();
+    await expect(page.getByTestId('selection-badge')).toContainText('si allinea dopo 2 scatti');
+    await page.getByTestId('steps-toggle').click();
+    await expect(page.getByTestId('selection-badge')).not.toContainText('si allinea dopo');
+    await page.getByTestId('steps-toggle').click();
+    await expect(page.getByTestId('selection-badge')).toContainText('si allinea dopo 2 scatti');
+  });
+});
+

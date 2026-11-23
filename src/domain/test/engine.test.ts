@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyMove,
   checkVictory,
+  chooseFirstPlayer,
   createInitialGame,
   deriveRigidGroups,
   deserializeGame,
@@ -255,5 +256,33 @@ describe('immutabilità, turni e serializzazione', () => {
   it('espone sei viste predefinite e l’hash dipende dal giocatore di turno', () => {
     expect(getAvailableViews().map((v) => v.id)).toEqual(['front', 'back', 'left', 'right', 'top', 'iso']);
     expect(getStateHash(game([1, 2, 3, 4, 5, 0]))).not.toBe(getStateHash(applyMove(game([1, 2, 3, 4, 5, 0]), { selectedBlockId: 'puma', steps: 1 })));
+  });
+});
+
+describe('il secondo giocatore sceglie chi inizia', () => {
+  it('con chooseStart nessuna mossa è ammessa finché non si sceglie', () => {
+    const s = createInitialGame(5, [P1, P2, P3], undefined, { chooseStart: true });
+    expect(s.startChosen).toBe(false);
+    expect(s.chooserIndex).toBe(1);
+    expect(getLegalMoves(s)).toEqual([]);
+    expect(validateMove(s, { selectedBlockId: s.blocks[0].blockId, steps: 1 })).toMatchObject({ code: 'start-not-chosen' });
+    expect(() => applyMove(s, { selectedBlockId: s.blocks[0].blockId, steps: 1 })).toThrow();
+  });
+  it('chooseFirstPlayer imposta il primo giocatore, una sola volta, senza toccare il Totem', () => {
+    const s = createInitialGame(5, [P1, P2, P3], undefined, { chooseStart: true });
+    const t = chooseFirstPlayer(s, 2);
+    expect(t.startChosen).toBe(true);
+    expect(t.currentPlayerIndex).toBe(2);
+    expect(t.firstPlayerIndex).toBe(2);
+    expect(orients(t)).toEqual(orients(s));
+    expect(getLegalMoves(t).length).toBeGreaterThan(0);
+    expect(() => chooseFirstPlayer(t, 0)).toThrow(/già/);
+    expect(() => chooseFirstPlayer(s, 3)).toThrow();
+    expect(applyMove(t, getLegalMoves(t)[0]).currentPlayerIndex).toBe(0);
+  });
+  it('si serializza e il default (senza scelta) sorteggia il primo giocatore', () => {
+    const s = createInitialGame(8, TWO, undefined, { chooseStart: true });
+    expect(deserializeGame(serializeGame(s))).toEqual(s);
+    expect(createInitialGame(8, TWO).startChosen).toBe(true);
   });
 });

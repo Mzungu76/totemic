@@ -21,6 +21,8 @@ export function buildState(params: {
   players: readonly Player[];
   currentPlayerIndex: number;
   firstPlayerIndex: number;
+  startChosen?: boolean;
+  chooserIndex?: number;
   rulesConfig: RulesConfig;
   moveHistory?: GameState['moveHistory'];
   status?: GameState['status'];
@@ -35,7 +37,7 @@ export function buildState(params: {
   const locks: LockState[] = buildLocks(params.stackOrder, params.locks);
   const groups = deriveGroupsFrom(params.stackOrder, locks);
   const base: GameState = {
-    version: 2,
+    version: 3,
     seed: params.seed,
     blockDefs: params.blockDefs,
     blocks,
@@ -44,6 +46,8 @@ export function buildState(params: {
     players: params.players,
     currentPlayerIndex: params.currentPlayerIndex,
     firstPlayerIndex: params.firstPlayerIndex,
+    startChosen: params.startChosen ?? true,
+    chooserIndex: params.chooserIndex ?? 1 % params.players.length,
     moveHistory: params.moveHistory ?? [],
     status: params.status ?? 'playing',
     winnerId: params.winnerId ?? null,
@@ -57,12 +61,16 @@ export function buildState(params: {
  * Preparazione (regolamento 3.7):
  * 1. mescola i sei blocchi; 2. orientamento casuale 0..5 per ciascuno;
  * 3. la base resta a 0; 4. gli allineamenti presenti vengono bloccati;
- * 5. se il totem è già completo si rigenera; 6. si sorteggia il primo giocatore.
+ * 5. se il totem è già completo si rigenera; 6. chi inizia:
+ *    - `chooseStart: true` (regola dell'app): il secondo giocatore (posto 2) vede il
+ *      Totem e sceglie chi inizia con chooseFirstPlayer; finché non sceglie, nessuna mossa;
+ *    - altrimenti (default, utile per test e simulazioni) il primo giocatore è sorteggiato.
  */
 export function createInitialGame(
   seed: number,
   players: readonly Player[],
   rulesConfig: RulesConfig = DEFAULT_RULES,
+  options: { chooseStart?: boolean } = {},
 ): GameState {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
     throw new Error(`Numero di giocatori non valido: ${players.length} (ammessi ${MIN_PLAYERS}-${MAX_PLAYERS})`);
@@ -80,6 +88,7 @@ export function createInitialGame(
   } while (locks.every(Boolean));
   const firstPlayerIndex = rng.int(players.length);
 
+  const choose = options.chooseStart === true;
   const params = {
     seed,
     blockDefs: order.map(makeBlockDefinition),
@@ -87,8 +96,11 @@ export function createInitialGame(
     orientations,
     locks,
     players,
-    currentPlayerIndex: firstPlayerIndex,
-    firstPlayerIndex,
+    // In attesa della scelta il giocatore di turno è provvisoriamente il primo posto.
+    currentPlayerIndex: choose ? 0 : firstPlayerIndex,
+    firstPlayerIndex: choose ? 0 : firstPlayerIndex,
+    startChosen: !choose,
+    chooserIndex: 1,
     rulesConfig,
   };
   return buildState({ ...params, repeatedStateKeys: { [getStateHash(buildState(params))]: 1 } });
@@ -111,10 +123,11 @@ export function deserializeGame(raw: string): GameState {
   const parsed = JSON.parse(raw) as { kind?: string; data?: GameState };
   if (parsed?.kind !== SERIAL_KIND || !parsed.data) throw new Error('Dati di partita non riconosciuti');
   const s = parsed.data;
-  if (s.version !== 2) throw new Error(`Versione di salvataggio non supportata: ${String(s.version)}`);
+  if (s.version !== 3) throw new Error(`Versione di salvataggio non supportata: ${String(s.version)}`);
   if (!Array.isArray(s.blocks) || s.blocks.length !== NUM_BLOCKS) throw new Error('Blocchi non validi');
   if (!Array.isArray(s.locks) || s.locks.length !== NUM_BLOCKS) throw new Error('Collegamenti non validi');
   if (!Array.isArray(s.players) || s.players.length < MIN_PLAYERS) throw new Error('Giocatori non validi');
+  if (typeof s.startChosen !== 'boolean' || !Number.isInteger(s.chooserIndex)) throw new Error('Scelta di chi inizia non valida');
   // Ricostruisce lo stato per ricalcolare i gruppi e verificare la coerenza.
   const rebuilt = buildState({
     seed: s.seed,
@@ -125,6 +138,8 @@ export function deserializeGame(raw: string): GameState {
     players: s.players,
     currentPlayerIndex: s.currentPlayerIndex,
     firstPlayerIndex: s.firstPlayerIndex,
+    startChosen: s.startChosen,
+    chooserIndex: s.chooserIndex,
     rulesConfig: s.rulesConfig,
     moveHistory: s.moveHistory,
     status: s.status,

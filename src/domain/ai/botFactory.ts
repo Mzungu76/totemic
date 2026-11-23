@@ -23,7 +23,7 @@ import { getStateHash } from '../model/state';
 import { getLegalMoves } from '../rules/legalMoves';
 import { validateMove } from '../rules/applyMove';
 import { WIN_CODE, childrenOf, hasImmediateWin, stateCode, type Child } from './compact';
-import { classify, estimateMoverWin, features, type PositionClass } from './evaluation';
+import { classify, estimateMoverWin, estimateVector, features, type PositionClass } from './evaluation';
 import { MAXN_EPS, rootWinVsRandom, shiftFromChild, solveMaxN, solveTwoPlayer, winVector } from './exactSolver';
 import { maxNSearch } from './maxN';
 import { teamSearch } from './minimax';
@@ -68,6 +68,9 @@ export function chooseBotMove(state: GameState, level: BotLevel, options: BotOpt
   const t0 = now();
   if (state.status !== 'playing') {
     return { level, nodes: 0, assessment: 'neutral', move: null, reason: 'La partita è terminata.', elapsedMs: 0 };
+  }
+  if (!state.startChosen) {
+    return { level, nodes: 0, assessment: 'neutral', move: null, reason: 'Prima va scelto chi inizia.', elapsedMs: 0 };
   }
   const code = stateCode(state);
   const n = state.players.length;
@@ -233,6 +236,69 @@ function pickTie(kids: Child[], values: Map<number, number>, best: number, rng: 
     return v !== undefined && v >= best - 1e-9;
   });
   return tied.length ? heuristicPick(tied, rng, 0.2) : null;
+}
+
+// ── Scelta di chi inizia ─────────────────────────────────────────────────────
+export interface StartChoice {
+  index: number;
+  reason: string;
+}
+
+/**
+ * Il bot che occupa il posto 2 sceglie chi inizia, guardando il Totem (stato pubblico).
+ * Per ogni candidato stima la propria probabilità di vittoria se quel giocatore inizia:
+ *  1 casuale · 2 euristica a 1 ply · 3 look-ahead di 2 semimosse · 4 ricerca alpha-beta
+ *  (2 giocatori) o euristica (3-6) · 5 solver esatto (a 2 giocatori sceglie sempre il
+ *  lato vincente: Nim-somma ≠ 0 ⇒ fa iniziare sé stesso, altrimenti l'avversario).
+ */
+export function chooseStartingPlayer(state: GameState, level: BotLevel, options: BotOptions = {}): StartChoice {
+  const n = state.players.length;
+  const me = state.chooserIndex;
+  const code = stateCode(state);
+  const rng = createRng(hashString(`start|${state.seed}|${level}|${options.seed ?? 0}`));
+  if (level === 1) return { index: rng.int(n), reason: 'Scelta casuale.' };
+
+  /** Probabilità (stimata) che il chooser vinca se `starter` muove per primo. */
+  let moverP: number | null = null; // solo per 2 giocatori: probabilità che chi muove vinca
+  let vec: number[] | null = null; // n > 2: vettore relativo a chi muove
+  let reason: string;
+  if (n === 2) {
+    if (level === 5) {
+      moverP = solveTwoPlayer(code).win ? 1 : 0;
+      reason = 'Calcolo esatto: sceglie il lato vincente.';
+    } else if (level === 4) {
+      const r = teamSearch(code, 2, { maxDepth: L4_DEPTH, maxNodes: options.maxNodes ?? 60_000, deadline: Date.now() + (options.timeBudgetMs ?? 1500) });
+      moverP = (r.value + 1) / 2;
+      reason = 'Ricerca alpha-beta.';
+    } else if (level === 3) {
+      moverP = (teamSearch(code, 2, { maxDepth: L3_DEPTH, maxNodes: Number.POSITIVE_INFINITY }).value + 1) / 2;
+      reason = 'Look-ahead di 2 semimosse.';
+    } else {
+      moverP = estimateMoverWin(code, 2);
+      reason = 'Valutazione euristica.';
+    }
+  } else if (level === 5) {
+    vec = solveMaxN(code, n);
+    reason = 'Max-n esatto.';
+  } else {
+    vec = estimateVector(code, n);
+    reason = 'Valutazione euristica.';
+  }
+  const value = (starter: number): number => {
+    const rel = (me - starter + n) % n; // turni di distanza del chooser da chi inizia
+    if (moverP !== null) return rel === 0 ? moverP : 1 - moverP;
+    return vec![rel];
+  };
+  let best = 0;
+  let bestV = -Infinity;
+  for (let s = 0; s < n; s++) {
+    const v = value(s) + rng.next() * 1e-9;
+    if (v > bestV) {
+      bestV = v;
+      best = s;
+    }
+  }
+  return { index: best, reason };
 }
 
 function now(): number {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, chooseBotMove, createInitialGame, validateMove } from '../index';
+import { applyMove, chooseBotMove, chooseFirstPlayer, chooseStartingPlayer, createInitialGame, validateMove } from '../index';
 import type { BotLevel, Player } from '../index';
 import { nimSum, stateCode } from '../ai/compact';
 import { game } from './helpers';
@@ -93,5 +93,30 @@ describe('bot', () => {
     expect(duel(5, 1, 100)).toBeGreaterThan(0.8);
     expect(duel(4, 2, 100)).toBeGreaterThan(0.55);
     expect(duel(5, 3, 100)).toBeGreaterThan(0.55);
+  });
+
+  it('i bot non muovono prima che sia scelto chi inizia', () => {
+    const s = createInitialGame(3, bots(2, 5), undefined, { chooseStart: true });
+    expect(chooseBotMove(s, 5).move).toBeNull();
+  });
+
+  it.each(LEVELS)('il livello %i sceglie sempre un giocatore valido', (level) => {
+    for (const n of [2, 3, 6]) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const s = createInitialGame(seed, bots(n, level), undefined, { chooseStart: true });
+        const c = chooseStartingPlayer(s, level, { maxNodes: 20_000 });
+        expect(c.index).toBeGreaterThanOrEqual(0);
+        expect(c.index).toBeLessThan(n);
+      }
+    }
+  });
+
+  it('livello 5 a 2 giocatori sceglie il lato vincente: chi sceglie vince contro un avversario perfetto', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s0 = createInitialGame(seed, bots(2, 5), undefined, { chooseStart: true });
+      let s = chooseFirstPlayer(s0, chooseStartingPlayer(s0, 5).index);
+      while (s.status === 'playing') s = applyMove(s, chooseBotMove(s, 5).move!);
+      expect(s.winnerId).toBe(s0.players[s0.chooserIndex].id);
+    }
   });
 });

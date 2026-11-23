@@ -121,7 +121,7 @@ export interface MoveRecord {
 }
 
 export interface GameState {
-  readonly version: 2;
+  readonly version: 3;
   readonly seed: number;
   readonly blockDefs: readonly BlockDefinition[];
   /** Ordinati per stackIndex (0 = in basso). */
@@ -132,6 +132,13 @@ export interface GameState {
   readonly players: readonly Player[];
   readonly currentPlayerIndex: number;
   readonly firstPlayerIndex: number;
+  /**
+   * Il secondo giocatore (posto 2) sceglie chi inizia. Finché non l'ha fatto
+   * (startChosen = false) nessuna mossa è ammessa.
+   */
+  readonly startChosen: boolean;
+  /** Indice del giocatore che sceglie chi inizia. */
+  readonly chooserIndex: number;
   readonly moveHistory: readonly MoveRecord[];
   readonly status: GameStatus;
   readonly winnerId: string | null;
@@ -149,4 +156,5 @@ export type MoveErrorCode =
   | 'unknown-block'
   | 'invalid-steps'
   | 'anchored-group'
-  | 'beyond-alignment';
+  | 'beyond-alignment'
+  | 'start-not-chosen';

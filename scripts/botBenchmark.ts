@@ -6,7 +6,7 @@
  *   npm run bench:bots            (BENCH_GAMES=400 per coppia di default)
  */
 import { writeFileSync } from 'node:fs';
-import { applyMove, chooseBotMove, createInitialGame, makeRulesConfig, type BotLevel, type Player } from '../src/domain';
+import { applyMove, chooseBotMove, chooseFirstPlayer, chooseStartingPlayer, createInitialGame, makeRulesConfig, type BotLevel, type Player } from '../src/domain';
 import { clearCompactCache } from '../src/domain/ai/compact';
 import { createRng, shuffle } from '../src/domain/model/rng';
 import { clearSolverCache } from '../src/domain/ai/exactSolver';
@@ -28,6 +28,7 @@ interface MatchStats {
   merges: number;
   newLocks: number;
   firstWins: number;
+  chooserWins: number;
   timing: Record<number, number[]>;
   coldFirstMoveMs: Record<number, number[]>;
 }
@@ -47,6 +48,7 @@ function play(levels: BotLevel[], games: number, seedBase: number, cold = false)
     merges: 0,
     newLocks: 0,
     firstWins: 0,
+    chooserWins: 0,
     timing: {},
     coldFirstMoveMs: {},
   };
@@ -55,7 +57,10 @@ function play(levels: BotLevel[], games: number, seedBase: number, cold = false)
     // a ogni partita, così nessun concorrente segue sempre lo stesso avversario.
     const order = n === 2 ? [g % 2, 1 - (g % 2)] : shuffle([...levels.keys()], createRng(seedBase * 7 + g));
     const players: Player[] = order.map((c) => ({ id: `c${c}`, name: `L${levels[c]}`, type: 'bot', botLevel: levels[c], avatarKey: '', color: '' }));
-    let s = createInitialGame(seedBase + g, players, rules);
+    // Regola dell'app: il bot al posto 2 sceglie chi inizia, con la strategia del suo livello.
+    const fresh = createInitialGame(seedBase + g, players, rules, { chooseStart: true });
+    const chooser = fresh.players[fresh.chooserIndex];
+    let s = chooseFirstPlayer(fresh, chooseStartingPlayer(fresh, chooser.botLevel!, { maxNodes: 60_000, timeBudgetMs: 10_000 }).index);
     const first = s.players[s.currentPlayerIndex].id;
     if (cold) {
       clearCompactCache();
@@ -79,6 +84,7 @@ function play(levels: BotLevel[], games: number, seedBase: number, cold = false)
     st.seats.forEach((x) => x.games++);
     st.seats[winner].wins++;
     if (s.winnerId === first) st.firstWins++;
+    if (s.winnerId === chooser.id) st.chooserWins++;
     st.moves += s.moveHistory.length;
     for (const m of s.moveHistory) {
       st.rotations += m.move.effectiveSteps;
@@ -124,12 +130,12 @@ function matrixTable(matrix: (MatchStats | null)[][]) {
 }
 
 function pairSummary(matrix: (MatchStats | null)[][]) {
-  out('| Coppia | Partite | Mosse medie | Scatti medi per partita | Collegamenti per mossa | Fusioni per mossa | Vittorie di chi muove per primo |');
+  out('| Coppia | Partite | Mosse medie | Scatti medi per partita | Collegamenti per mossa | Fusioni per mossa | Vince chi ha scelto chi inizia |');
   out('|---|---|---|---|---|---|---|');
   for (let i = 0; i < LEVELS.length; i++)
     for (let j = i + 1; j < LEVELS.length; j++) {
       const m = matrix[i][j]!;
-      out(`| L${LEVELS[i]} – L${LEVELS[j]} | ${m.games} | ${(m.moves / m.games).toFixed(2)} | ${(m.rotations / m.games).toFixed(1)} | ${(m.newLocks / m.moves).toFixed(2)} | ${(m.merges / m.moves).toFixed(2)} | ${pct(m.firstWins, m.games)} |`);
+      out(`| L${LEVELS[i]} – L${LEVELS[j]} | ${m.games} | ${(m.moves / m.games).toFixed(2)} | ${(m.rotations / m.games).toFixed(1)} | ${(m.newLocks / m.moves).toFixed(2)} | ${(m.merges / m.moves).toFixed(2)} | ${pct(m.chooserWins, m.games)} |`);
     }
 }
 
@@ -174,13 +180,17 @@ console.log('Tempi a freddo…');
 const cold2 = play([5, 4], 30, 90_000, true);
 const cold4 = play([5, 4, 3, 2], 20, 91_000, true);
 
+// Specchio: stesso livello da entrambi i lati, per isolare il peso della scelta di chi inizia.
+console.log('Specchi…');
+const mirror = ([1, 2, 3, 4, 5] as BotLevel[]).map((l) => ({ l, r: play([l, l], 200, 96_000 + l * 100) }));
+
 // ── Report ───────────────────────────────────────────────────────────────────
 const ov = overall(two);
 out('# TOTEM — Benchmark dei bot');
 out();
 out(`> Generato da \`npm run bench:bots\` (scripts/botBenchmark.ts) il ${new Date().toISOString().slice(0, 10)}. Risultati reali di questa esecuzione: ${GAMES} partite per ogni coppia di livelli, seed diversi per ogni partita, posti alternati. Durata totale: ${((Date.now() - t0) / 1000).toFixed(0)} s su Node ${process.version}.`);
 out();
-out('Regolamento: blocchi appoggiati (ruotano anche quelli sopra), blocchi allineati solidali, blocco inferiore bloccato sul Fuoco Sacro, rotazione che si ferma all’allineamento; vince chi crea l’ultimo collegamento. Il gioco è equivalente al Nim (docs/game-balance-report.md).');
+out('Chi inizia: il giocatore al posto 2 guarda il Totem e sceglie chi muove per primo (ogni bot con la strategia del proprio livello). Regolamento: blocchi appoggiati (ruotano anche quelli sopra), blocchi allineati solidali, blocco inferiore bloccato sul Fuoco Sacro, rotazione che si ferma all’allineamento; vince chi crea l’ultimo collegamento. Il gioco è equivalente al Nim (docs/game-balance-report.md).');
 out();
 out('## Sintesi');
 out();
@@ -194,6 +204,7 @@ out();
   const m15 = two[0][4]!;
   out(`- **L5 contro L1:** ${pct(m15.seats[1].wins, m15.games)} per L5. Il Maestro gioca la strategia ottima del Nim: perde solo quando parte da una posizione persa e l’avversario non sbaglia mai.`);
 }
+out(`- **Peso della scelta di chi inizia** (stesso livello da entrambi i lati, 200 partite): vince chi sceglie ${mirror.map(({ l, r }) => `L${l} ${pct(r.chooserWins, r.games)}`).join(', ')}. Il livello 5 sceglie sempre il lato vincente, quindi a pari livello il secondo giocatore vince sempre; tra livelli diversi conta di più l'abilità di gioco (colonna «Vince chi ha scelto» attorno al 50%).`);
 out('- Le partite durano molte mosse (fino a 30), quindi la profondità di ricerca conta: L3 vede 2 semimosse, L4 fino a 6 con potatura, L5 calcola fino alla fine.');
 out();
 out('## 1. Due giocatori');
@@ -214,9 +225,9 @@ out('## 2. Tre-sei giocatori');
 out();
 out(`${multi[0].r.games} partite per configurazione, ordine di turno casuale (seedato) a ogni partita. Percentuale di vittorie per concorrente; la quota «equa» è 1/N.`);
 out();
-out('| Configurazione | Vittorie per concorrente | Mosse medie | Vince chi muove per primo |');
+out('| Configurazione | Vittorie per concorrente | Mosse medie | Vince chi sceglie chi inizia |');
 out('|---|---|---|---|');
-for (const { cfg, r } of multi) out(`| ${cfg.label} | ${cfg.levels.map((l, i) => `L${l}: ${pct(r.seats[i].wins, r.games)}`).join(', ')} | ${(r.moves / r.games).toFixed(1)} | ${pct(r.firstWins, r.games)} |`);
+for (const { cfg, r } of multi) out(`| ${cfg.label} | ${cfg.levels.map((l, i) => `L${l}: ${pct(r.seats[i].wins, r.games)}`).join(', ')} | ${(r.moves / r.games).toFixed(1)} | ${pct(r.chooserWins, r.games)} |`);
 out();
 out('Nota: con più bot dello stesso livello la percentuale è per singolo concorrente. Con più di due giocatori nessuna strategia garantisce la vittoria (kingmaking): L4 usa la ricerca paranoid, L5 Max-n esatto con spareggio contro avversari imperfetti.');
 out();

@@ -6,8 +6,8 @@ export const HUMAN2: Player = { id: 'p2', name: 'Bruno', type: 'human', avatarKe
 export const BOT1: Player = { id: 'p2', name: 'Cucciolo', type: 'bot', botLevel: 1, avatarKey: 'bear', color: '#2F8F9D' };
 
 /** Imposta impostazioni e (facoltativamente) una partita prima del caricamento dell'app. */
-export async function prepare(page: Page, opts: { orientations?: number[]; players?: Player[]; tutorial?: boolean } = {}) {
-  const settings = { tutorialSeen: !opts.tutorial, animationSpeed: 'fast' };
+export async function prepare(page: Page, opts: { orientations?: number[]; players?: Player[]; tutorial?: boolean; showStepsLeft?: boolean } = {}) {
+  const settings = { tutorialSeen: !opts.tutorial, animationSpeed: 'fast', showStepsLeft: opts.showStepsLeft ?? true };
   const game = opts.orientations
     ? JSON.stringify({
         savedAt: Date.now(),

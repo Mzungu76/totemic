@@ -8,6 +8,8 @@ export interface Settings {
   reducedMotion: boolean | null;
   tutorialSeen: boolean;
   showRuler: boolean;
+  /** Mostra quanti scatti mancano all'allineamento del blocco scelto. */
+  showStepsLeft: boolean;
   lastPlayerName: string;
 }
 
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: null,
   tutorialSeen: false,
   showRuler: true,
+  showStepsLeft: true,
   lastPlayerName: 'Tu',
 };
 

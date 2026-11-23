@@ -35,11 +35,14 @@ Ogni blocco ha una sola faccia con l'animale (aquila, lupo, orso, gufo, bisonte,
 3. Il blocco più basso **si blocca sul Fuoco Sacro** quando si allinea con la base.
 4. **Stop all'allineamento**: si ruota da 1 scatto fino all'allineamento, mai oltre.
 
-Vince chi crea l'**ultimo collegamento**. Regolamento illustrato nella sezione **Regole** dell'app.
+Vince chi crea l'**ultimo collegamento**. **Chi inizia lo sceglie il secondo giocatore**, dopo aver guardato il Totem (anche sé stesso). Regolamento illustrato nella sezione **Regole** dell'app.
+
+**Navigazione 3D**: trascina il Totem per farlo girare come un piatto rotante e inclinare la camera; frecce a schermo (una faccia per volta), rotazione automatica, frecce da tastiera e sei preset. Impostazione opzionale per nascondere gli scatti che mancano all'allineamento.
 
 ## Risultati dell'analisi
 
 - **TOTEM è matematicamente il gioco del Nim** (`docs/game-balance-report.md`): ogni collegamento mancante è un mucchio di 1-5 scatti e ogni mossa toglie scatti da un solo mucchio. Verificato su tutte le 46 656 posizioni: il solver esatto coincide con il teorema di Bouton.
+- **Chi sceglie chi inizia vince sempre con gioco perfetto** (sceglie il lato vincente del Nim): il vantaggio passa dal primo al secondo giocatore, ma richiede di valutare la posizione. Misure nel benchmark.
 - La partita **termina sempre** (al più 30 mosse). Con gioco perfetto il primo giocatore vince dall'87,6% dei setup, ma solo il 14,6% delle mosse mantiene il vantaggio: un errore lo consegna all'avversario.
 - **Bot** (`docs/bot-benchmark.md`): ordine di forza netto e monotono; il Maestro (L5) gioca la strategia ottima e batte nettamente il livello 4.
 

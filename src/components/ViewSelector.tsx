@@ -1,7 +1,7 @@
 import { getAvailableViews, type ViewId } from '../domain';
 
 /** Riga scorrevole compatta di preset di vista: cambia solo la proiezione grafica. */
-export function ViewSelector({ value, onChange }: { value: ViewId; onChange: (v: ViewId) => void }) {
+export function ViewSelector({ value, onChange }: { value: ViewId | 'free'; onChange: (v: ViewId) => void }) {
   return (
     <div className="view-selector" role="tablist" aria-label="Vista del Totem">
       {getAvailableViews().map((v) => (

@@ -10,22 +10,25 @@ import {
   movingIndices,
   simulateMove,
   stepsToAlignment,
+  chooseFirstPlayer,
+  chooseStartingPlayer,
   type GameState,
   type MoveInput,
   type StepTrace,
-  type ViewId,
 } from '../../domain';
 import { matchService } from '../../services/gameRepository';
 import { requestBotMove } from '../../services/botClient';
 import { recordGame } from '../../services/statistics';
 import { stepDuration, type Settings } from '../../services/settings';
 
-export type Phase = 'idle' | 'animating' | 'bot-thinking' | 'handoff' | 'over';
+export type Phase = 'choose-start' | 'idle' | 'animating' | 'bot-thinking' | 'handoff' | 'over';
 
 export interface LastMoveInfo {
   playerName: string;
   groupLabel: string;
+  /** Scatti richiesti dal giocatore. */
   steps: number;
+  /** Scatti eseguiti: meno di quelli richiesti se la rotazione si è fermata all'allineamento. */
   effectiveSteps: number;
   newLocks: number;
 }
@@ -42,7 +45,6 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 export function useGameController(initial: GameState, settings: Settings, onStorageError: (m: string) => void) {
   const [game, setGame] = useState<GameState>(initial);
-  const [view, setView] = useState<ViewId>('front');
   const [selected, setSelected] = useState<number | null>(null);
   const [steps, setSteps] = useState(1);
   const [phase, setPhase] = useState<Phase>(() => initialPhase(initial));
@@ -61,11 +63,14 @@ export function useGameController(initial: GameState, settings: Settings, onStor
   const selectedGroup = selected === null ? null : (groups.find((g) => g.stackIndices.includes(selected)) ?? null);
   // Blocchi che ruotano con la selezione: il gruppo e tutti quelli appoggiati sopra.
   const movingSet = useMemo(() => (selected === null ? [] : movingIndices(game.locks.map((l) => l.locked), selected)), [game, selected]);
-  // Scatti consentiti: fino all'allineamento del blocco più basso che ruota.
+  // Scatti che mancano all'allineamento del blocco più basso che ruota.
   const maxSteps = useMemo(
     () => (selected === null ? 5 : Math.max(1, stepsToAlignment(game.blocks.map((b) => b.orientation), game.locks.map((l) => l.locked), selected))),
     [game, selected],
   );
+  // Con «scatti rimasti» nascosti il selettore non rivela l'allineamento: arriva a 5 e la
+  // rotazione si ferma da sola quando il blocco si allinea (regola 4).
+  const stepCap = settings.showStepsLeft ? maxSteps : 5;
   const current = game.players[game.currentPlayerIndex];
   const movable = useMemo(() => groups.filter((g) => !g.anchored).flatMap((g) => g.stackIndices), [groups]);
 
@@ -83,7 +88,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
   }, [game, anim]);
 
   const finishMove = useCallback(
-    (prev: GameState, input: MoveInput) => {
+    (prev: GameState, input: MoveInput, requested: number = input.steps) => {
       const next = applyMove(prev, input);
       const rec = next.moveHistory[next.moveHistory.length - 1];
       const mover = prev.players[prev.currentPlayerIndex];
@@ -91,7 +96,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
       setLastMove({
         playerName: mover.name,
         groupLabel: idx.length > 1 ? `${idx[0]}–${idx[idx.length - 1]}` : `${idx[0]}`,
-        steps: rec.move.steps,
+        steps: requested,
         effectiveSteps: rec.move.effectiveSteps,
         newLocks: rec.move.newLocks.length,
       });
@@ -119,7 +124,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
 
   /** Anima la traccia del motore scatto per scatto, poi applica la mossa. */
   const play = useCallback(
-    (input: MoveInput) => {
+    (input: MoveInput, requested: number = input.steps) => {
       const prev = gameRef.current;
       const sim = simulateMove(prev, input);
       if (!sim.validation.valid) {
@@ -132,7 +137,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
       if (sim.trace.length > 6) d *= 0.55;
       if (d === 0) {
         setFlashLinks(sim.newLocks);
-        finishMove(prev, input);
+        finishMove(prev, input, requested);
         return true;
       }
       setPhase('animating');
@@ -158,7 +163,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
           }
           stepIdx++;
           if (stepIdx >= sim.trace.length) {
-            setTimeout(() => token.current === my && finishMove(prev, input), links.length ? 220 : 60);
+            setTimeout(() => token.current === my && finishMove(prev, input, requested), links.length ? 220 : 60);
             return;
           }
           setAnim({ trace: sim.trace, start, startLocks, stepIdx, t: 0 });
@@ -223,9 +228,9 @@ export function useGameController(initial: GameState, settings: Settings, onStor
         gameRef.current.locks.map((l) => l.locked),
         stackIndex,
       );
-      setSteps((s) => Math.min(s, max));
+      setSteps((s) => Math.min(s, settings.showStepsLeft ? max : 5));
     },
-    [busy, phase, current, groups],
+    [busy, phase, current, groups, settings.showStepsLeft],
   );
 
   const rotate = useCallback(() => {
@@ -234,15 +239,55 @@ export function useGameController(initial: GameState, settings: Settings, onStor
       setMessage('Tocca prima un blocco del Totem.');
       return;
     }
-    play({ selectedBlockId: game.blocks[selected].blockId, steps });
+    const real = stepsToAlignment(
+      game.blocks.map((b) => b.orientation),
+      game.locks.map((l) => l.locked),
+      selected,
+    );
+    // La rotazione non supera mai l'allineamento: si ferma lì.
+    play({ selectedBlockId: game.blocks[selected].blockId, steps: Math.min(steps, real) }, steps);
   }, [busy, phase, current, selected, steps, game, play]);
+
+  /** Chi inizia: scelto dal secondo giocatore (umano dal pannello, bot in automatico). */
+  const chooseStart = useCallback(
+    (index: number) => {
+      const g = gameRef.current;
+      if (g.startChosen) return;
+      const next = chooseFirstPlayer(g, index);
+      setGame(next);
+      gameRef.current = next;
+      const saved = matchService.repository.saveCurrent(next);
+      if (!saved.ok) onStorageError('Non riesco a salvare la partita su questo dispositivo.');
+      const starter = next.players[index];
+      const chooser = next.players[next.chooserIndex];
+      if (starter.type === 'bot') setPhase('bot-thinking');
+      else if (chooser.type === 'human' && index !== next.chooserIndex && next.players.filter((p) => p.type === 'human').length > 1) setPhase('handoff');
+      else setPhase('idle');
+    },
+    [onStorageError],
+  );
+
+  // Se il secondo giocatore è un bot, sceglie da solo dopo una breve pausa.
+  useEffect(() => {
+    if (phase !== 'choose-start') return;
+    const chooser = game.players[game.chooserIndex];
+    if (chooser.type !== 'bot') return;
+    const t = setTimeout(
+      () => {
+        const choice = chooseStartingPlayer(gameRef.current, chooser.botLevel ?? 1, { timeBudgetMs: 800 });
+        chooseStart(choice.index);
+      },
+      stepDuration(settings) === 0 ? 200 : 1100,
+    );
+    return () => clearTimeout(t);
+  }, [phase, game, settings, chooseStart]);
 
   const acceptHandoff = useCallback(() => setPhase('idle'), []);
 
   return {
     game,
-    view,
-    setView,
+    chooseStart,
+    stepCap,
     selected,
     selectedGroup,
     movingSet,
@@ -250,7 +295,7 @@ export function useGameController(initial: GameState, settings: Settings, onStor
     selectBlock,
     steps,
     setSteps: (v: number) => {
-      setSteps(Math.max(1, Math.min(maxSteps, v)));
+      setSteps(Math.max(1, Math.min(stepCap, v)));
       setMessage(null);
     },
     rotate,
@@ -269,5 +314,6 @@ export function useGameController(initial: GameState, settings: Settings, onStor
 
 function initialPhase(g: GameState): Phase {
   if (g.status !== 'playing') return 'over';
+  if (!g.startChosen) return 'choose-start';
   return g.players[g.currentPlayerIndex].type === 'bot' ? 'bot-thinking' : 'idle';
 }

@@ -63,6 +63,20 @@ export function SettingsScreen() {
           </div>
         </section>
         <section className="panel">
+          <span className="label" id="stepsleft">
+            Scatti che mancano all’allineamento
+          </span>
+          <div className="segmented" role="group" aria-labelledby="stepsleft">
+            <button type="button" aria-pressed={settings.showStepsLeft} onClick={() => updateSettings({ showStepsLeft: true })}>
+              Mostra
+            </button>
+            <button type="button" aria-pressed={!settings.showStepsLeft} onClick={() => updateSettings({ showStepsLeft: false })}>
+              Nascondi
+            </button>
+          </div>
+          <p className="note">Se li nascondi devi contare da solo: puoi chiedere fino a 5 scatti e la rotazione si ferma comunque all’allineamento.</p>
+        </section>
+        <section className="panel">
           <span className="label">Tutorial</span>
           <p className="note">Il tutorial in 4 passaggi compare all’inizio della prossima partita.</p>
           <Button

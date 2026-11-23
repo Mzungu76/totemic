@@ -43,6 +43,9 @@ export function simulateMove(state: GameState, input: MoveInput): MoveSimulation
   if (state.status !== 'playing') {
     return empty({ valid: false, code: 'game-over', message: 'La partita è terminata.' });
   }
+  if (!state.startChosen) {
+    return empty({ valid: false, code: 'start-not-chosen', message: 'Prima il secondo giocatore deve scegliere chi inizia.' });
+  }
   const index = state.blocks.findIndex((b) => b.blockId === input.selectedBlockId);
   if (index < 0) {
     return empty({ valid: false, code: 'unknown-block', message: 'Blocco sconosciuto.' });
@@ -116,6 +119,8 @@ export function applyMove(state: GameState, input: MoveInput): GameState {
     players: state.players,
     currentPlayerIndex: nextIndex,
     firstPlayerIndex: state.firstPlayerIndex,
+    startChosen: true,
+    chooserIndex: state.chooserIndex,
     rulesConfig: state.rulesConfig,
     status: (victory ? 'won' : draw ? 'draw' : 'playing') as GameState['status'],
     winnerId: victory ? player.id : null,

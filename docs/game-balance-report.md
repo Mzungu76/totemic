@@ -1,6 +1,6 @@
 # TOTEM — Audit matematico delle regole e bilanciamento
 
-> Generato da `npm run audit:rules` (scripts/rulesAudit.ts) il 2026-11-23. Verifiche esaustive su tutte le 46.656 posizioni (6⁶ orientamenti) e su 20.000 setup reali. Tempo di calcolo: 2.0 s.
+> Generato da `npm run audit:rules` (scripts/rulesAudit.ts) il 2026-11-23. Verifiche esaustive su tutte le 46.656 posizioni (6⁶ orientamenti) e su 20.000 setup reali. Tempo di calcolo: 1.6 s.
 
 ## Regolamento analizzato
 
@@ -78,6 +78,12 @@ Probabilità di vittoria per posto nell’ordine di turno, mediata su tutte le p
 | 6 | 32% / 31% / 14% / 5% / 5% / 13% |
 
 Con più di due giocatori il Nim non ha una strategia vincente garantita: chi non può vincere decide chi far vincere (kingmaking). I valori sopra sono un modello neutro, non una previsione. Le partite però sono lunghe (fino a 30 mosse), quindi ognuno muove più volte e l’abilità conta (vedi docs/bot-benchmark.md).
+
+## 3b. Chi inizia lo sceglie il secondo giocatore
+
+Regola dell'app: il giocatore al posto 2 guarda il Totem e sceglie chi muove per primo (anche sé stesso). A 2 giocatori il Nim è risolto: con Nim-somma ≠ 0 vince chi muove per primo, con Nim-somma = 0 vince il secondo. **Chi sceglie, con gioco perfetto, vince sempre**: gli basta scegliere il lato vincente.
+
+Il vantaggio non sparisce: passa dal primo giocatore (87.6% dei setup) al secondo, che sceglie (100% con gioco perfetto). La scelta però richiede di valutare la posizione: contro un avversario che non conosce la strategia l'esito resta aperto. Il benchmark dei bot (docs/bot-benchmark.md) misura quanto pesa in pratica.
 
 ## 4. Possibili varianti (non implementate)
 

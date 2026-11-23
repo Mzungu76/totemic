@@ -3,12 +3,14 @@ import { ANIMAL_NAMES_IT, type GameState } from '../../domain';
 import { useApp } from '../../app/AppContext';
 import { matchService } from '../../services/gameRepository';
 import { loadLastSetup } from '../../services/setupStore';
-import { TotemRenderer, type RenderBlock } from '../../rendering/components/TotemRenderer';
+import { systemPrefersReducedMotion } from '../../services/settings';
+import { TotemStage } from './TotemStage';
+import { StartChoicePanel } from './StartChoicePanel';
+import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { CampBackground } from '../../components/CampBackground';
 import { IconButton, Button } from '../../components/Button';
 import { PlayerBadge } from '../../components/PlayerBadge';
 import { RotationStepper } from '../../components/RotationStepper';
-import { ViewSelector } from '../../components/ViewSelector';
 import { Icon } from '../../components/Icon';
 import { useGameController } from './useGameController';
 import { startMatch } from './matchFactory';
@@ -86,35 +88,33 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
       <section className="turn-bar" aria-live="polite">
         <PlayerBadge player={c.current} active />
         <div className="turn-bar__status" data-testid="turn-status">
-          {c.phase === 'over' ? 'Partita finita' : c.phase === 'bot-thinking' ? <span className="thinking">Sta pensando…</span> : c.phase === 'animating' ? 'Il Totem gira…' : c.current.type === 'human' ? 'Tocca a te' : 'Turno del bot'}
+          {c.phase === 'choose-start' ? 'Si sceglie chi inizia' : c.phase === 'over' ? 'Partita finita' : c.phase === 'bot-thinking' ? <span className="thinking">Sta pensando…</span> : c.phase === 'animating' ? 'Il Totem gira…' : c.current.type === 'human' ? 'Tocca a te' : 'Turno del bot'}
         </div>
         <LinkProgress locked={lockedCount} />
       </section>
       {c.lastMove && c.phase !== 'over' && (
         <div className="last-move" data-testid="last-move">
-          {c.lastMove.playerName}: gruppo {c.lastMove.groupLabel}, {c.lastMove.effectiveSteps} {c.lastMove.effectiveSteps === 1 ? 'scatto' : 'scatti'} · +{c.lastMove.newLocks} {c.lastMove.newLocks === 1 ? 'collegamento' : 'collegamenti'}
+          {c.lastMove.playerName}: gruppo {c.lastMove.groupLabel}, {c.lastMove.effectiveSteps} {c.lastMove.effectiveSteps === 1 ? 'scatto' : 'scatti'}
+          {c.lastMove.effectiveSteps < c.lastMove.steps ? ` (stop all'allineamento, ne volevi ${c.lastMove.steps})` : ''} · +{c.lastMove.newLocks} {c.lastMove.newLocks === 1 ? 'collegamento' : 'collegamenti'}
         </div>
       )}
 
-      <section className="totem-stage" data-testid="totem-stage">
-        <TotemRenderer
-          blocks={blocks}
-          locks={c.display.locks}
-          view={c.view}
-          selected={c.movingSet}
-          selectable={c.movable}
-          flashLinks={c.flashLinks}
-          fireLit={c.phase === 'over' && game.status === 'won'}
-          interactive={humanTurn}
-          onSelect={c.selectBlock}
-          showRuler={settings.showRuler}
-          title="Totem: tocca un blocco per selezionare il suo gruppo"
-        />
-      </section>
+      <TotemStage
+        blocks={blocks}
+        locks={c.display.locks}
+        selected={c.movingSet}
+        selectable={c.movable}
+        flashLinks={c.flashLinks}
+        fireLit={c.phase === 'over' && game.status === 'won'}
+        interactive={humanTurn}
+        onSelect={c.selectBlock}
+        showRuler={settings.showRuler}
+        reducedMotion={settings.reducedMotion ?? systemPrefersReducedMotion()}
+      />
 
-      <ViewSelector value={c.view} onChange={c.setView} />
-
-      {c.phase === 'over' ? (
+      {c.phase === 'choose-start' ? (
+        <StartChoicePanel game={game} onChoose={c.chooseStart} />
+      ) : c.phase === 'over' ? (
         <VictoryPanel game={game} onRematch={rematch} onNew={() => go('setup')} onHome={() => go('home')} />
       ) : (
         <section className="control-panel" aria-label="Comandi di rotazione">
@@ -129,15 +129,21 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
                 Blocco {c.selected + 1} · {selName}
                 <br />
                 <small>
-                  {c.movingSet.length === 1 ? 'si muove 1 blocco' : `si muovono ${c.movingSet.length} blocchi (${c.movingSet[0] + 1}–${c.movingSet[c.movingSet.length - 1] + 1})`} · massimo {c.maxSteps}{' '}
-                  {c.maxSteps === 1 ? 'scatto' : 'scatti'}
+                  {c.movingSet.length === 1 ? 'si muove 1 blocco' : `si muovono ${c.movingSet.length} blocchi (${c.movingSet[0] + 1}–${c.movingSet[c.movingSet.length - 1] + 1})`}
+                  {settings.showStepsLeft && (
+                    <>
+                      {' '}
+                      · si allinea dopo {c.maxSteps} {c.maxSteps === 1 ? 'scatto' : 'scatti'}
+                    </>
+                  )}
                 </small>
               </span>
+              <StepsToggle on={settings.showStepsLeft} onToggle={() => updateSettings({ showStepsLeft: !settings.showStepsLeft })} />
             </div>
           ) : (
             <div className="panel-info panel-info__hint">{humanTurn ? 'Tocca un blocco del Totem per selezionare il suo gruppo.' : c.phase === 'bot-thinking' ? `${c.current.name} sta scegliendo…` : '\u00a0'}</div>
           )}
-          <RotationStepper value={c.steps} onChange={c.setSteps} disabled={!humanTurn} max={c.maxSteps} />
+          <RotationStepper value={c.steps} onChange={c.setSteps} disabled={!humanTurn} max={c.stepCap} />
           <button type="button" className="btn btn--primary rotate-btn" onClick={c.rotate} disabled={!humanTurn} data-testid="rotate-button">
             <Icon name="rotate" size={30} />
             RUOTA
@@ -155,6 +161,15 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
         />
       )}
     </main>
+  );
+}
+
+function StepsToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="mini-toggle" aria-pressed={on} onClick={onToggle} data-testid="steps-toggle" title={on ? 'Nascondi gli scatti all’allineamento' : 'Mostra gli scatti all’allineamento'}>
+      <Icon name="eye" size={20} />
+      <span className="sr-only">{on ? 'Nascondi gli scatti rimasti' : 'Mostra gli scatti rimasti'}</span>
+    </button>
   );
 }
 

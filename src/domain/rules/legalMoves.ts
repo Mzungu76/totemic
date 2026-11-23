@@ -20,7 +20,7 @@ export interface LegalMove extends MoveInput {
  * Mosse diverse portano sempre a posizioni diverse.
  */
 export function getLegalMoves(state: GameState): LegalMove[] {
-  if (state.status !== 'playing') return [];
+  if (state.status !== 'playing' || !state.startChosen) return [];
   const orientations = getOrientations(state);
   const locked = lockedFlags(state);
   const moves: LegalMove[] = [];

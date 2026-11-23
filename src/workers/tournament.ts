@@ -1,5 +1,5 @@
 /** Torneo bot-vs-bot condiviso tra il worker (laboratorio in-app) e gli script. */
-import { applyMove, chooseBotMove, createInitialGame, makeRulesConfig, type Player } from '../domain';
+import { applyMove, chooseBotMove, chooseFirstPlayer, chooseStartingPlayer, createInitialGame, makeRulesConfig, type Player } from '../domain';
 import type { TournamentConfig, TournamentResult } from './protocol';
 
 export function runTournament(cfg: TournamentConfig, onProgress?: (done: number) => void): TournamentResult {
@@ -10,6 +10,7 @@ export function runTournament(cfg: TournamentConfig, onProgress?: (done: number)
   let rotations = 0;
   let merges = 0;
   let first = 0;
+  let chooserWins = 0;
   const time: Record<number, { ms: number; count: number }> = {};
   for (let g = 0; g < cfg.games; g++) {
     // Alternanza delle posizioni: a ogni partita i posti ruotano.
@@ -18,8 +19,12 @@ export function runTournament(cfg: TournamentConfig, onProgress?: (done: number)
       const seatLevel = cfg.levels[(i + shift) % n];
       return { id: `p${(i + shift) % n}`, name: `L${seatLevel}`, type: 'bot', botLevel: seatLevel, avatarKey: 'owl', color: '#000' };
     });
-    let s = createInitialGame(cfg.seed + g, players, rules);
+    // Regola dell'app: il bot al posto 2 sceglie chi inizia.
+    const fresh = createInitialGame(cfg.seed + g, players, rules, { chooseStart: true });
+    const chooser = fresh.players[fresh.chooserIndex];
+    let s = chooseFirstPlayer(fresh, chooseStartingPlayer(fresh, chooser.botLevel!).index);
     const firstId = s.players[s.currentPlayerIndex].id;
+    const chooserId = chooser.id;
     while (s.status === 'playing') {
       const p = s.players[s.currentPlayerIndex];
       const d = chooseBotMove(s, p.botLevel!, { maxNodes: 60_000, timeBudgetMs: 5_000 });
@@ -32,6 +37,7 @@ export function runTournament(cfg: TournamentConfig, onProgress?: (done: number)
     const winnerSlot = Number(s.winnerId!.slice(1));
     wins[winnerSlot]++;
     if (s.winnerId === firstId) first++;
+    if (s.winnerId === chooserId) chooserWins++;
     moves += s.moveHistory.length;
     rotations += s.moveHistory.reduce((a, m) => a + m.move.effectiveSteps, 0);
     merges += s.moveHistory.reduce((a, m) => a + m.move.merges, 0);
@@ -46,6 +52,7 @@ export function runTournament(cfg: TournamentConfig, onProgress?: (done: number)
     avgRotations: rotations / cfg.games,
     avgMerges: merges / Math.max(1, moves),
     firstPlayerWins: first,
+    chooserWins,
     msPerMoveByLevel,
   };
 }

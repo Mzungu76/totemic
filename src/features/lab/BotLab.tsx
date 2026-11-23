@@ -65,6 +65,7 @@ export function BotLab() {
                   Posto {i + 1} (liv. {l}): {result.wins[i]} vittorie ({((100 * result.wins[i]) / result.games).toFixed(1)}%)
                 </li>
               ))}
+              <li>Vittorie di chi sceglie chi inizia (posto 2): {((100 * result.chooserWins) / result.games).toFixed(1)}%</li>
               <li>Vittorie di chi muove per primo: {((100 * result.firstPlayerWins) / result.games).toFixed(1)}%</li>
               <li>Mosse medie: {result.avgMoves.toFixed(2)} · scatti medi: {result.avgRotations.toFixed(1)} · fusioni per mossa: {result.avgMerges.toFixed(2)}</li>
               {Object.entries(result.msPerMoveByLevel).map(([l, ms]) => (

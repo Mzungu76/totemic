@@ -24,5 +24,7 @@ export interface TournamentResult {
   avgRotations: number;
   avgMerges: number;
   firstPlayerWins: number;
+  /** Vittorie del giocatore al posto 2, che sceglie chi inizia. */
+  chooserWins: number;
   msPerMoveByLevel: Record<number, number>;
 }

@@ -25,7 +25,7 @@ export function playersFromConfig(cfg: MatchConfig): Player[] {
 /** Crea e salva una nuova partita; restituisce lo stato iniziale. */
 export function startMatch(cfg: MatchConfig, seed = randomSeed()): GameState {
   const rules = makeRulesConfig();
-  const state = createInitialGame(seed, playersFromConfig(cfg), rules);
+  const state = createInitialGame(seed, playersFromConfig(cfg), rules, { chooseStart: true });
   saveLastSetup(cfg);
   matchService.repository.saveCurrent(state);
   return state;

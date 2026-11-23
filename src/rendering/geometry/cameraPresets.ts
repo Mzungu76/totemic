@@ -22,3 +22,21 @@ export const CAMERA_PRESETS: Record<ViewId, Camera> = {
   top: { yawDeg: 0, pitchDeg: 90 },
   iso: { yawDeg: -38, pitchDeg: 28 },
 };
+
+export const PITCH_MIN = 3;
+export const PITCH_MAX = 80;
+
+export function clampPitch(p: number): number {
+  return Math.max(PITCH_MIN, Math.min(PITCH_MAX, p));
+}
+
+/** Porta l'angolo in (−180, 180]. */
+export function wrapYaw(y: number): number {
+  const m = ((((y + 180) % 360) + 360) % 360) - 180;
+  return m === -180 ? 180 : m;
+}
+
+/** Differenza angolare più breve da `from` a `to`. */
+export function shortestYawDelta(from: number, to: number): number {
+  return wrapYaw(to - from);
+}
