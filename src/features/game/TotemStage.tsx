@@ -5,6 +5,7 @@ import type { ViewId } from '../../domain';
 import { ViewSelector } from '../../components/ViewSelector';
 import { getAvailableViews } from '../../domain';
 import { useOrbit } from './useOrbit';
+import { TURNTABLE_STEP_DEG } from '../../rendering/sprites/blockSprites';
 
 interface Props {
   blocks: readonly RenderBlock[];
@@ -71,8 +72,9 @@ export function TotemStage(props: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === 'ArrowLeft') nudge(30);
-      else if (e.key === 'ArrowRight') nudge(-30);
+      const step = minimal ? TURNTABLE_STEP_DEG : 30;
+      if (e.key === 'ArrowLeft') nudge(step);
+      else if (e.key === 'ArrowRight') nudge(-step);
       else if (e.key === 'ArrowUp') nudge(0, -10);
       else if (e.key === 'ArrowDown') nudge(0, 10);
       else return;
@@ -81,7 +83,7 @@ export function TotemStage(props: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [nudge]);
+  }, [nudge, minimal]);
 
   const down = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -117,7 +119,7 @@ export function TotemStage(props: Props) {
       // Il piatto si ferma sempre su una faccia intera.
       if (minimal) {
         const y = orbit.camRef.current.yawDeg;
-        const delta = Math.round(y / 60) * 60 - y;
+        const delta = Math.round(y / TURNTABLE_STEP_DEG) * TURNTABLE_STEP_DEG - y;
         if (Math.abs(delta) > 0.5) nudge(delta);
       }
     }
