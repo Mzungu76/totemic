@@ -30,7 +30,7 @@ export function CarvingLab() {
       <CampBackdrop time={time} />
       <div className="scene-stage" style={{ top: 8, bottom: 8 }}>
         <section className="totem-stage" style={{ flex: 1 }}>
-          <TotemRenderer blocks={blocks} locks={[false, false, false, false, false, false]} view="free" camera={{ yawDeg: yaw, pitchDeg: pitch }} scene={{ time, carved, fireDistance: 232 }} showRuler={false} />
+          <TotemRenderer blocks={blocks} locks={[false, false, false, false, false, false]} view="free" camera={{ yawDeg: yaw, pitchDeg: pitch }} scene={{ time, carved, fireDistance: 140 }} showRuler={false} />
         </section>
       </div>
     </main>

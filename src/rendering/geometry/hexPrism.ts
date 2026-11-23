@@ -50,6 +50,26 @@ export interface PrismGeometry {
   topY: number;
 }
 
+/** Dimensioni della torre. LEGACY: prismi bassi e larghi delle schermate a pannelli; SLIM: totem scolpito, slanciato. */
+export interface TotemDims {
+  radius: number;
+  height: number;
+  gap: number;
+  baseRadius: number;
+  baseHeight: number;
+}
+
+export const LEGACY_DIMS: TotemDims = { radius: BLOCK_RADIUS, height: BLOCK_HEIGHT, gap: BLOCK_GAP, baseRadius: BASE_RADIUS, baseHeight: BASE_HEIGHT };
+export const SLIM_DIMS: TotemDims = { radius: 48, height: 72, gap: 4, baseRadius: 68, baseHeight: 34 };
+
+export function blockBaseYOf(d: TotemDims, stackIndex: number): number {
+  return d.baseHeight + stackIndex * (d.height + d.gap) + d.gap;
+}
+
+export function totalHeightOf(d: TotemDims): number {
+  return blockBaseYOf(d, NUM_BLOCKS - 1) + d.height;
+}
+
 export function blockBaseY(stackIndex: number): number {
   return BASE_HEIGHT + stackIndex * (BLOCK_HEIGHT + BLOCK_GAP) + BLOCK_GAP;
 }

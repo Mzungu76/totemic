@@ -24,9 +24,9 @@ import type { CardsConfig } from './cardsConfig';
 import { useCardsGame } from './useCardsGame';
 
 export const SCENE_VARIANTS: Record<'d1' | 'd2' | 'd3', { time: SceneTime; pitch: number; fan: FanStyle; control: ControlStyle; fireDistance: number; name: string }> = {
-  d1: { time: 'night', pitch: 14, fan: 'wide', control: 'bubble', fireDistance: 232, name: 'Notte' },
-  d2: { time: 'night', pitch: 20, fan: 'tight', control: 'ring', fireDistance: 236, name: 'Notte' },
-  d3: { time: 'day', pitch: 30, fan: 'split', control: 'stack', fireDistance: 250, name: 'Radura' },
+  d1: { time: 'night', pitch: 14, fan: 'wide', control: 'bubble', fireDistance: 140, name: 'Notte' },
+  d2: { time: 'night', pitch: 20, fan: 'tight', control: 'ring', fireDistance: 140, name: 'Notte' },
+  d3: { time: 'day', pitch: 30, fan: 'split', control: 'stack', fireDistance: 150, name: 'Radura' },
 };
 
 export function CardsSceneScreen({ cfg, seed, onRematch }: { cfg: CardsConfig & { layout: 'd1' | 'd2' | 'd3' }; seed: number; onRematch: () => void }) {

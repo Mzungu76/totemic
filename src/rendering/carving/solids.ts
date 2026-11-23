@@ -15,6 +15,8 @@ export interface Poly3 {
   /** Normale uscente, nel sistema locale. */
   n: Vec3;
   fill: string;
+  /** Maglia scolpita: bordi sottili del colore della faccia. Altrimenti contorno nero spesso (parti sporgenti). */
+  soft?: boolean;
 }
 
 export const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
@@ -94,6 +96,7 @@ export interface DrawnPoly {
   depth: number;
   points: string;
   fill: string;
+  soft: boolean;
 }
 
 /**
@@ -117,7 +120,7 @@ export function drawPolys(polys: readonly Poly3[], theta: number, y0: number, ba
       return `${pr.x.toFixed(1)},${pr.y.toFixed(1)}`;
     });
     const light = Math.max(0, vdot(nW, LIGHT));
-    out.push({ depth: depth / p.pts.length, points: pts.join(' '), fill: shade(p.fill, 0.5 + 0.7 * light) });
+    out.push({ depth: depth / p.pts.length, points: pts.join(' '), fill: shade(p.fill, 0.5 + 0.7 * light), soft: !!p.soft });
   }
   return out;
 }

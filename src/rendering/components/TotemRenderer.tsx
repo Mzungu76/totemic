@@ -14,12 +14,16 @@ import { CAMERA_PRESETS, type Camera } from '../geometry/cameraPresets';
 import {
   BASE_HEIGHT,
   BASE_RADIUS,
-  BLOCK_GAP,
   BLOCK_HEIGHT,
   BLOCK_RADIUS,
   FACE_ART_H,
   FACE_ART_W,
   blockBaseY,
+  blockBaseYOf,
+  totalHeightOf,
+  LEGACY_DIMS,
+  SLIM_DIMS,
+  type TotemDims,
   pointsAttr,
   prismGeometry,
   totalHeight,
@@ -28,6 +32,7 @@ import {
 } from '../geometry/hexPrism';
 import { cameraBasis, project, type Vec3 } from '../geometry/projections';
 import type { AnimalId } from '../../domain/model/types';
+import { headMesh } from '../carving/headMesh';
 import { animalParts } from '../carving/animalParts';
 import { drawPolys, INK as CARVE_INK } from '../carving/solids';
 import { CarvedSideFrame, FrontFaceArt } from '../carving/FaceArt';
@@ -156,7 +161,7 @@ function TotemRendererImpl(props: TotemRendererProps) {
   const sceneOpts: SceneOptions | null = scene ? { ...DEFAULT_SCENE, ...scene } : null;
   let vb = viewBoxFor(cam, useTop);
   if (sceneOpts) {
-    const b = sceneViewBox(cam, sceneOpts, totalHeight(), BLOCK_RADIUS);
+    const b = sceneViewBox(cam, sceneOpts, totalHeightOf(SLIM_DIMS), SLIM_DIMS.radius);
     vb = `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`;
   }
   return (
@@ -196,12 +201,13 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
   const { cam, blocks, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
   const showRuler = props.showRuler !== false && !sceneOpts;
   const basis = useMemo(() => cameraBasis(cam), [cam]);
-  const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, BASE_HEIGHT, BASE_RADIUS), [cam]);
+  const D: TotemDims = sceneOpts ? SLIM_DIMS : LEGACY_DIMS;
+  const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, D.baseHeight, D.baseRadius), [cam, D]);
   const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
-  const geoms = ordered.map((b) => prismGeometry(cam, b.angle, blockBaseY(b.stackIndex), BLOCK_HEIGHT, BLOCK_RADIUS));
+  const geoms = ordered.map((b) => prismGeometry(cam, b.angle, blockBaseYOf(D, b.stackIndex), D.height, D.radius));
   const anchoredUpTo = anchoredTop(locks);
   const ground = project({ x: 0, y: 0, z: 0 }, basis);
-  const topCenter = project({ x: 0, y: totalHeight(), z: 0 }, basis);
+  const topCenter = project({ x: 0, y: totalHeightOf(D), z: 0 }, basis);
   const selSet = new Set(selected);
   const selectableSet = selectable ? new Set(selectable) : null;
 
@@ -210,9 +216,9 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
       ? {
           cam,
           project: (p) => project(p, basis),
-          towerRadius: BLOCK_RADIUS,
-          blockHeight: BLOCK_HEIGHT,
-          blockBaseY,
+          towerRadius: D.radius,
+          blockHeight: D.height,
+          blockBaseY: (i: number) => blockBaseYOf(D, i),
           blocks: ordered.map((b, i) => {
             const g = geoms[i];
             const xs = g.hull.map((p) => p.x);
@@ -226,30 +232,31 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
       {sceneOpts && <SceneGround cam={cam} opts={sceneOpts} />}
       {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="behind" />}
       {/* ombra a terra */}
-      <ellipse cx={ground.x} cy={ground.y + 10} rx={BASE_RADIUS * 1.25} ry={20 + 30 * Math.sin((cam.pitchDeg * Math.PI) / 180)} fill={INK} opacity={0.28} />
+      <ellipse cx={ground.x} cy={ground.y + 10} rx={D.baseRadius * 1.25} ry={20 + 30 * Math.sin((cam.pitchDeg * Math.PI) / 180)} fill={INK} opacity={0.28} />
       {fireLit && (
         <ellipse
           className="victory-aura"
           cx={topCenter.x}
           cy={(topCenter.y + ground.y) / 2}
-          rx={BASE_RADIUS * 1.6}
+          rx={D.baseRadius * 1.6}
           ry={(ground.y - topCenter.y) * 0.62}
           fill="url(#victoryAura)"
         />
       )}
       {/* asse centrale visibile negli spazi tra i blocchi */}
-      <line x1={ground.x} y1={ground.y - BASE_HEIGHT} x2={topCenter.x} y2={topCenter.y} stroke="#3b2414" strokeWidth={26} />
+      <line x1={ground.x} y1={ground.y - D.baseHeight} x2={topCenter.x} y2={topCenter.y} stroke="#3b2414" strokeWidth={sceneOpts ? 14 : 26} />
       <BasePrism geom={baseGeom} lit={!!fireLit} plain={!!sceneOpts} />
       {ordered.map((b, i) => {
         const g = geoms[i];
         const linkBelowLocked = locks[b.stackIndex];
         return (
           <g key={b.def.id}>
-            <Collar cam={cam} stackIndex={b.stackIndex} locked={linkBelowLocked} flash={flashLinks.includes(b.stackIndex)} />
+            <Collar cam={cam} dims={D} stackIndex={b.stackIndex} locked={linkBelowLocked} flash={flashLinks.includes(b.stackIndex)} />
             <PrismBlock
               block={b}
               geom={g}
               carved={!!sceneOpts && props.scene?.carved !== false}
+              dims={D}
               cam={cam}
               selected={selSet.has(b.stackIndex)}
               anchored={b.stackIndex <= anchoredUpTo}
@@ -321,9 +328,9 @@ function BasePrism({ geom, lit, plain }: { geom: PrismGeometry; lit: boolean; pl
 }
 
 /** Collare tra due elementi: dorato se il collegamento è permanente. */
-function Collar({ cam, stackIndex, locked, flash }: { cam: Camera; stackIndex: number; locked: boolean; flash: boolean }) {
-  const y0 = blockBaseY(stackIndex) - BLOCK_GAP;
-  const g = useMemo(() => prismGeometry(cam, 0.5, y0, BLOCK_GAP, BLOCK_RADIUS * 0.97), [cam, y0]);
+function Collar({ cam, dims, stackIndex, locked, flash }: { cam: Camera; dims: TotemDims; stackIndex: number; locked: boolean; flash: boolean }) {
+  const y0 = blockBaseYOf(dims, stackIndex) - dims.gap;
+  const g = useMemo(() => prismGeometry(cam, 0.5, y0, dims.gap, dims.radius * 0.97), [cam, y0, dims]);
   if (!locked) return null;
   return (
     <g className={flash ? 'collar collar--flash' : 'collar'} data-link={stackIndex}>
@@ -336,6 +343,7 @@ function Collar({ cam, stackIndex, locked, flash }: { cam: Camera; stackIndex: n
 
 interface PrismBlockProps {
   carved?: boolean;
+  dims?: TotemDims;
   cam?: Camera;
   block: RenderBlock;
   geom: PrismGeometry;
@@ -346,7 +354,7 @@ interface PrismBlockProps {
   onSelect?: (stackIndex: number) => void;
 }
 
-function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect, carved, cam }: PrismBlockProps) {
+function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect, carved, cam, dims }: PrismBlockProps) {
   const { def } = block;
   const name = ANIMAL_NAMES_IT[def.animal];
   const label = `Blocco ${block.stackIndex + 1}: ${name}${anchored ? ', collegato al Fuoco Sacro' : ''}`;
@@ -384,7 +392,7 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
         </g>
       )}
       {carved && cam ? (
-        <CarvedBody geom={geom} def={def} cam={cam} angle={block.angle} y0={blockBaseY(block.stackIndex)} />
+        <CarvedBody geom={geom} def={def} cam={cam} angle={block.angle} y0={blockBaseYOf(dims ?? LEGACY_DIMS, block.stackIndex)} dims={dims ?? LEGACY_DIMS} />
       ) : (
         <>
           {geom.faces.map((f) => (
@@ -404,21 +412,22 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
  * Blocco intagliato: il corpo esagonale (con volto frontale dipinto) più le sporgenze 3D
  * (becco, muso, ali, corna, orecchie, coda), ordinate in profondità rispetto al corpo.
  */
-function CarvedBody({ geom, def, cam, angle, y0 }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number }) {
+function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number; dims: TotemDims }) {
   const basis = cameraBasis(cam);
-  const polys = drawPolys(animalParts(def.animal), (angle * 60 * Math.PI) / 180, y0, basis);
-  const centerDepth = project({ x: 0, y: y0 + BLOCK_HEIGHT / 2, z: 0 }, basis).depth;
-  const behind = polys.filter((p) => p.depth < centerDepth).sort((a, b) => a.depth - b.depth);
-  const front = polys.filter((p) => p.depth >= centerDepth).sort((a, b) => a.depth - b.depth);
-  const draw = (p: (typeof polys)[number], i: number) => <polygon key={i} points={p.points} fill={p.fill} stroke={CARVE_INK} strokeWidth={2.6} strokeLinejoin="round" />;
+  const theta = (angle * 60 * Math.PI) / 180;
+  const mesh = headMesh(def.animal, def.colorPalette);
+  const parts = animalParts(def.animal);
+  const polys = [...drawPolys(mesh, theta, y0, basis), ...drawPolys(parts, theta, y0, basis)].sort((a, b) => a.depth - b.depth);
+  void dims;
   return (
     <g className="carved">
-      {behind.map(draw)}
-      {geom.faces.map((f) => (
-        <Face key={f.faceIndex} face={f} def={def} carved />
-      ))}
-      {geom.cap.visible && <Cap geom={geom} def={def} />}
-      {front.map(draw)}
+      {polys.map((p, i) =>
+        p.soft ? (
+          <polygon key={i} points={p.points} fill={p.fill} stroke={shade(p.fill, 0.8)} strokeWidth={0.7} strokeLinejoin="round" />
+        ) : (
+          <polygon key={i} points={p.points} fill={p.fill} stroke={CARVE_INK} strokeWidth={2.2} strokeLinejoin="round" />
+        ),
+      )}
     </g>
   );
 }

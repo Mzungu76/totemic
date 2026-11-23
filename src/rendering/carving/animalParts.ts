@@ -1,16 +1,14 @@
 /**
- * Parti intagliate sporgenti di ogni animale, nel sistema locale del blocco (vedi solids.ts).
- * Il blocco ha raggio 100 e altezza 64; la faccia dell'animale (faccia 0) sta a z = 86,6.
- * Tutte le sporgenze seguono la direzione del volto: ruotando il blocco si legge subito
- * quale dei sei scatti è, anche senza guardare l'emblema.
+ * Parti intagliate staccate dalla maglia della testa (occhi, orecchie, corna, ali, coda),
+ * nel sistema locale del blocco (vedi solids.ts). Raggio 48, altezza 72, faccia animale a z ≈ 41,6.
+ * Becco, muso, arcate e guance sono invece rilievi della maglia (headMesh.ts).
  */
 import type { AnimalId } from '../../domain/model/types';
+import { HEAD_A, HEAD_H } from './headMesh';
 import { beam, discZ, INK, pyramid, v, type Poly3 } from './solids';
 
-export const BLOCK_H = 64;
-export const FACE_Z = 86.6;
-const H = BLOCK_H;
-const A = FACE_Z;
+const H = HEAD_H;
+const A = HEAD_A;
 
 const GOLD = '#F6C445';
 const CREAM = '#F4E3C1';
@@ -19,38 +17,37 @@ const TEAL = '#2F8F9D';
 const PETROL = '#1F5F6B';
 const ORANGE = '#F39A2E';
 const BROWN = '#9A5B34';
+const Z = v(0, 0, 1);
 
-function tail(fill: string, len = 40, w = 18): Poly3[] {
-  return beam(v(0, 26, -90), v(0, 32, -90 - len), w, w * 0.55, 10, 6, fill);
+function eyes(x: number, y: number, r: number, iris: string, pupil = r * 0.5, z = A + 1): Poly3[] {
+  return [-1, 1].flatMap((s) => [...discZ(s * x, y, r, z, z + 2.5, iris, 8), ...discZ(s * x, y, pupil, z + 2.5, z + 4, INK, 8)]);
 }
 
-function ears(fill: string, size = 22, inner?: string): Poly3[] {
+function tail(fill: string, len = 30, w = 14): Poly3[] {
+  return beam(v(0, 22, -A + 2), v(0, 26, -A - len), w, w * 0.55, 8, 5, fill);
+}
+
+function ears(fill: string, size: number, inner?: string, x = 26, z = 6): Poly3[] {
   const out: Poly3[] = [];
   for (const s of [-1, 1]) {
-    out.push(...pyramid([v(s * 26, H - 2, 70), v(s * 44, H - 2, 62), v(s * 44, H - 2, 44), v(s * 26, H - 2, 52)], v(s * 38, H + size, 54), fill));
-    if (inner) out.push(...pyramid([v(s * 30, H - 2, 64), v(s * 38, H - 2, 60), v(s * 38, H - 2, 50), v(s * 30, H - 2, 54)], v(s * 36, H + size * 0.6, 56), inner));
+    out.push(...pyramid([v(s * (x - 9), H - 2, z + 10), v(s * (x + 9), H - 2, z + 10), v(s * (x + 9), H - 2, z - 10), v(s * (x - 9), H - 2, z - 10)], v(s * (x + 1), H + size, z), fill));
+    if (inner) out.push(...pyramid([v(s * (x - 4), H - 1, z + 6), v(s * (x + 4), H - 1, z + 6), v(s * (x + 4), H - 1, z - 4), v(s * (x - 4), H - 1, z - 4)], v(s * (x + 1), H + size * 0.55, z + 2), inner));
   }
   return out;
 }
 
-const Z = v(0, 0, 1);
-const X = v(1, 0, 0);
-const BROW = '#33200f';
-
-/** Arcate sopracciliari in rilievo sopra gli occhi (sporgono di ~10). */
-function brows(y = 47, inner = 12, outer = 42, drop = 10): Poly3[] {
-  return [-1, 1].flatMap((s) => beam(v(s * outer, y, A + 5), v(s * inner, y - drop, A + 5), 10, 7, 10, 8, BROW, Z));
-}
-
-/** Ali spiegate di lato come pannelli verticali, con penne a ventaglio. */
-function eagleWings(): Poly3[] {
+/** Ala spiegata: penne in un piano verticale che si aprono a ventaglio dalla spalla. */
+function wing(count: number, len: number, w: number, colors: string[], from = 62, to = -48): Poly3[] {
   const out: Poly3[] = [];
-  const colors = [RED, TEAL, GOLD, RED, TEAL, GOLD];
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const tipX = 92 + 46 + i * 8;
-      const tipY = 24 + i * 9;
-      out.push(...beam(v(s * 92, 26 + i * 3, -6 - i * 2), v(s * tipX, tipY, -10 - i * 7), 20 - i, 11, 7, 4, colors[i], Z));
+    out.push(...beam(v(s * 40, 40, -2), v(s * 56, 56, -4), 16, 12, 9, 7, colors[0], Z));
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0 : i / (count - 1);
+      const a = ((from + (to - from) * t) * Math.PI) / 180;
+      const l = len * (1 - 0.18 * Math.abs(t - 0.35));
+      const rx = s * 52;
+      const ry = 52;
+      out.push(...beam(v(rx, ry, -3 - i * 1.2), v(rx + s * l * Math.cos(a), ry + l * Math.sin(a), -3 - i * 1.2), w * (1 - 0.2 * t), w * 0.55, 4, 2.5, colors[i % colors.length], Z));
     }
   }
   return out;
@@ -60,67 +57,46 @@ function build(animal: AnimalId): Poly3[] {
   switch (animal) {
     case 'eagle':
       return [
-        ...eagleWings(),
-        ...brows(),
-        ...pyramid([v(-13, 42, A), v(13, 42, A), v(13, 14, A), v(-13, 14, A)], v(0, 8, A + 56), GOLD),
-        ...beam(v(0, H - 4, 30), v(0, H + 10, 4), 18, 8, 10, 6, RED),
-        ...tail(RED, 46, 22),
+        ...wing(7, 78, 17, [RED, GOLD, TEAL]),
+        ...eyes(14, 50, 5.5, GOLD, 2.8),
+        ...beam(v(0, H - 2, 12), v(0, H + 12, -6), 14, 6, 8, 5, RED),
+        ...tail(RED, 36, 18),
       ];
     case 'wolf':
-      return [
-        ...pyramid([v(-15, 36, A), v(15, 36, A), v(15, 12, A), v(-15, 12, A)], v(0, 16, A + 44), CREAM),
-        ...pyramid([v(-5, 22, A + 36), v(5, 22, A + 36), v(5, 14, A + 36), v(-5, 14, A + 36)], v(0, 16, A + 48), INK),
-        ...brows(46, 14, 40, 9),
-        ...ears(TEAL, 26, CREAM),
-        ...beam(v(0, 22, -90), v(0, 8, -150), 22, 12, 12, 8, CREAM),
-      ];
+      return [...eyes(13, 46, 5, '#F6C445', 2.4), ...ears(TEAL, 24, CREAM), ...beam(v(0, 22, -A), v(0, 8, -A - 40), 18, 10, 10, 7, CREAM)];
     case 'bear':
-      return [
-        ...beam(v(0, 26, A), v(0, 23, A + 28), 36, 26, 28, 20, '#E9B98A'),
-        ...beam(v(0, 30, A + 26), v(0, 29, A + 34), 14, 12, 9, 7, INK),
-        ...ears(BROWN, 12, '#E9B98A').map((p) => p),
-        ...beam(v(0, 22, -90), v(0, 22, -112), 22, 18, 18, 14, BROWN),
-      ];
+      return [...eyes(14, 46, 4.5, '#2a160a', 2), ...ears(BROWN, 12, '#E9B98A', 28, 0), ...beam(v(0, 22, -A), v(0, 22, -A - 16), 18, 14, 14, 11, BROWN)];
     case 'owl':
       return [
-        ...brows(54, 8, 44, 12),
-        ...discZ(-24, 36, 15, A, A + 9, CREAM),
-        ...discZ(24, 36, 15, A, A + 9, CREAM),
-        ...discZ(-24, 36, 6, A + 9, A + 11, INK),
-        ...discZ(24, 36, 6, A + 9, A + 11, INK),
-        ...pyramid([v(-7, 34, A), v(7, 34, A), v(7, 20, A), v(-7, 20, A)], v(0, 16, A + 28), GOLD),
-        ...ears(GOLD, 30, PETROL),
+        ...[-1, 1].flatMap((s) => [...discZ(s * 14, 46, 11.5, A, A + 5, CREAM, 10), ...discZ(s * 14, 46, 6.2, A + 5, A + 8, GOLD, 10), ...discZ(s * 14, 46, 2.8, A + 8, A + 10, INK, 8)]),
+        ...ears(GOLD, 24, PETROL, 22, 4),
         ...[-1, 1].flatMap((s) => [
-          ...beam(v(s * 94, 56, -4), v(s * 108, 8, -30), 30, 18, 8, 5, PETROL, X),
-          ...beam(v(s * 92, 52, -18), v(s * 100, 6, -46), 26, 14, 8, 5, RED, X),
+          ...beam(v(s * 42, 60, -2), v(s * 62, 20, -6), 22, 14, 6, 4, PETROL, Z),
+          ...beam(v(s * 42, 54, -4), v(s * 56, 6, -10), 20, 12, 6, 4, RED, Z),
+          ...beam(v(s * 42, 46, -6), v(s * 48, 0, -14), 18, 10, 6, 4, TEAL, Z),
         ]),
-        ...tail(PETROL, 30, 16),
+        ...tail(PETROL, 24, 14),
       ];
     case 'bison':
       return [
-        ...brows(44, 10, 44, 6),
-        ...beam(v(0, 22, A), v(0, 18, A + 24), 42, 34, 30, 24, '#3E7F86'),
-        ...discZ(-8, 18, 3.4, A + 24, A + 26, INK, 6),
-        ...discZ(8, 18, 3.4, A + 24, A + 26, INK, 6),
+        ...eyes(15, 46, 4, INK, 2),
         ...[-1, 1].flatMap((s) => [
-          ...beam(v(s * 46, 50, 64), v(s * 84, 54, 54), 14, 10, 14, 10, CREAM),
-          ...beam(v(s * 84, 54, 54), v(s * 96, 80, 40), 10, 3, 10, 3, CREAM),
+          ...beam(v(s * 36, 56, 12), v(s * 70, 58, 8), 14, 9, 14, 9, CREAM),
+          ...beam(v(s * 70, 58, 8), v(s * 82, 86, 0), 9, 2.5, 9, 2.5, CREAM),
         ]),
-        ...beam(v(0, H - 6, 48), v(0, H + 8, 26), 40, 30, 12, 8, '#16454b'),
-        ...tail(PETROL, 38, 18),
+        ...beam(v(0, H - 4, 20), v(0, H + 10, 0), 38, 28, 10, 8, '#16454b'),
+        ...tail(PETROL, 28, 14),
       ];
     case 'puma':
       return [
-        ...pyramid([v(-11, 34, A), v(11, 34, A), v(11, 16, A), v(-11, 16, A)], v(0, 18, A + 30), CREAM),
-        ...pyramid([v(-4, 22, A + 24), v(4, 22, A + 24), v(4, 17, A + 24), v(-4, 17, A + 24)], v(0, 18, A + 33), RED),
-        ...brows(46, 14, 40, 8),
-        ...ears(ORANGE, 18, RED),
+        ...eyes(13, 46, 4.5, '#B9D36B', 2.2),
+        ...ears(ORANGE, 17, RED, 24, 4),
         ...[-1, 1].flatMap((s) => [
-          ...beam(v(s * 12, 26, A + 4), v(s * 46, 32, A + 14), 3, 2, 3, 2, INK),
-          ...beam(v(s * 12, 22, A + 4), v(s * 44, 22, A + 14), 3, 2, 3, 2, INK),
+          ...beam(v(s * 10, 28, A + 14), v(s * 40, 33, A + 6), 2.5, 1.6, 2.5, 1.6, INK),
+          ...beam(v(s * 10, 24, A + 14), v(s * 40, 22, A + 6), 2.5, 1.6, 2.5, 1.6, INK),
         ]),
-        ...beam(v(0, 20, -90), v(0, 14, -140), 16, 12, 12, 9, BROWN),
-        ...beam(v(0, 14, -140), v(0, 42, -166), 12, 9, 9, 7, BROWN),
+        ...beam(v(0, 18, -A), v(0, 12, -A - 34), 12, 9, 9, 7, BROWN),
+        ...beam(v(0, 12, -A - 34), v(0, 36, -A - 52), 9, 7, 7, 5, BROWN),
       ];
   }
 }

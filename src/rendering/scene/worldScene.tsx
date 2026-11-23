@@ -19,7 +19,7 @@ export interface SceneOptions {
   groundRadius: number;
 }
 
-export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 232, groundRadius: 330 };
+export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 140, groundRadius: 250 };
 
 const GROUND_FILL: Record<SceneTime, [string, string, string]> = {
   dusk: ['#E6B877', '#D49A5A', '#8a5530'],
@@ -131,7 +131,7 @@ export function SceneObjects({ cam, opts, lit, where }: { cam: Camera; opts: Sce
 
 export function sceneViewBox(cam: Camera, opts: SceneOptions, totalHeightUnits: number, towerRadius: number): { x: number; y: number; w: number; h: number } {
   const p = (Math.min(cam.pitchDeg, 85) * Math.PI) / 180;
-  const half = 200;
+  const half = 168;
   const minY = -(totalHeightUnits * Math.cos(p) + towerRadius * Math.sin(p)) - 14;
   const maxY = Math.max(opts.fireDistance * Math.sin(p), 40) + 30;
   return { x: -half, y: minY, w: half * 2, h: maxY - minY };

@@ -28,7 +28,7 @@ interface Opts {
   onSwap: (dir: 1 | -1) => void;
 }
 
-const VB_HALF = 196;
+const VB_HALF = 164;
 
 /** Arco sul lato della camera, attorno al blocco `pos`, alla quota `y`. */
 function arcPoints(ctx: OverlayCtx, yWorld: number, radius: number, span = 74, step = 8) {
