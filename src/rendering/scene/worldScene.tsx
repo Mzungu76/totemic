@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { INK } from '../art/AnimalEmblem';
 import type { Camera } from '../geometry/cameraPresets';
 import { cameraBasis, project, type CameraBasis, type Vec3 } from '../geometry/projections';
+import { scenery } from '../sprites/scenery';
 import { TENT_H, TENT_SPRITES, TENT_W } from '../sprites/blockSprites';
 import { SacredFireSprite } from './SacredFire';
 import { TurnArrowDefs } from './TurnArrows';
@@ -100,14 +101,48 @@ const TENTS: [number, number, number, number][] = [
   [316, 336, -16, 124],
 ];
 
-const STONES: [number, number, number][] = [
-  [0.4, 1.0, 17],
-  [1.35, 0.7, 13],
-  [2.2, 1.1, 19],
-  [3.3, 0.8, 14],
-  [4.1, 1.0, 16],
-  [5.2, 0.75, 12],
-];
+/** Oggetti di scena sparsi sul suolo: alberi, cespugli, sassi, erba, fiori (sprite illustrati). */
+interface Prop {
+  name: string;
+  x: number;
+  z: number;
+  /** Altezza nel mondo. */
+  h: number;
+}
+
+function makeProps(): Prop[] {
+  const specs: [string, number, number, number, number, number, number][] = [
+    // [prefisso, quanti, varianti, raggio min, raggio max, altezza min, altezza max]
+    ['pine', 9, 6, 350, 392, 190, 250],
+    ['bush', 7, 4, 140, 300, 34, 48],
+    ['rock', 6, 4, 130, 300, 26, 42],
+    ['grass', 12, 4, 105, 285, 20, 30],
+    ['flower', 7, 4, 110, 285, 22, 32],
+  ];
+  const out: Prop[] = [];
+  const tooClose = (x: number, z: number, minD: number) => out.some((o) => Math.hypot(o.x - x, o.z - z) < minD);
+  const tentPos = TENTS.map(([deg, r]) => [Math.sin((deg * Math.PI) / 180) * r, Math.cos((deg * Math.PI) / 180) * r]);
+  specs.forEach(([prefix, count, variants, r0, r1, h0, h1], k) => {
+    for (let i = 0; i < count; i++) {
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const f = (i * 0.618 + k * 0.31 + attempt * 0.137) % 1;
+        const a = (i * 2.399 + k * 1.7 + attempt * 0.9) % (Math.PI * 2);
+        const r = r0 + f * (r1 - r0);
+        const x = Math.sin(a) * r;
+        const z = Math.cos(a) * r;
+        const nearTent = tentPos.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < (prefix === 'pine' ? 70 : 52));
+        const nearFire = Math.hypot(x, z - 140) < 58;
+        if (nearTent || nearFire || r < 95 || tooClose(x, z, prefix === 'pine' ? 46 : 26)) continue;
+        const hv = h0 + (((i * 37 + k * 11) % 10) / 10) * (h1 - h0);
+        out.push({ name: `${prefix}-${(i * 5 + k) % variants}`, x, z, h: hv });
+        break;
+      }
+    }
+  });
+  return out;
+}
+
+const PROPS = makeProps();
 
 /**
  * Fuoco sacro e pietre, divisi in «dietro la torre» e «davanti alla torre» in base alla
@@ -118,18 +153,17 @@ export function SceneObjects({ cam, opts, lit, where }: { cam: Camera; opts: Sce
   const fp: Vec3 = { x: 0, y: 0, z: opts.fireDistance };
   const fire = project(fp, basis);
   const items: Item[] = [];
-  // Pietre sparse nell'accampamento, oltre al cerchio del fuoco.
-  STONES.forEach(([a, d, size], i) => {
-    const r = 118 + d * 52;
-    const p = project({ x: Math.cos(a * 1.1 + 2.1) * r, y: 0, z: Math.sin(a * 1.1 + 2.1) * r }, basis);
+  // Alberi, cespugli, sassi, erba e fiori: sprite a figura intera, uguali da ogni lato.
+  PROPS.forEach((o, i) => {
+    const img = scenery(o.name);
+    const base = project({ x: o.x, y: 0, z: o.z }, basis);
+    const top = project({ x: o.x, y: o.h, z: o.z }, basis);
+    const k = (base.y - top.y) / img.h;
+    // Davanti al totem, in basso, coprirebbero fuoco e frecce.
+    if (Math.abs(base.x) > 300 || (base.depth > 0 && base.y > 36)) return;
     items.push({
-      depth: p.depth,
-      node: (
-        <g key={`s${i}`} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
-          <ellipse cx={0} cy={0} rx={size} ry={size * 0.5} fill="#7d8a93" stroke={INK} strokeWidth={3} />
-          <ellipse cx={-size * 0.25} cy={-size * 0.15} rx={size * 0.4} ry={size * 0.2} fill="#a9b3b9" opacity={0.7} />
-        </g>
-      ),
+      depth: base.depth,
+      node: <image key={`p${i}`} href={img.href} x={base.x - (img.w * k) / 2} y={top.y} width={img.w * k} height={img.h * k} preserveAspectRatio="none" />,
     });
   });
   // Tende: in cerchio attorno al totem, con la porta rivolta verso il centro. Girando il paesaggio

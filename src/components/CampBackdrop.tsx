@@ -8,6 +8,7 @@
  */
 import { INK } from '../rendering/art/AnimalEmblem';
 import type { SceneTime } from '../rendering/scene/worldScene';
+import { scenery } from '../rendering/sprites/scenery';
 
 interface Palette {
   sky: [string, string, string];
@@ -27,11 +28,25 @@ const PAL: Record<SceneTime, Palette> = {
   day: { sky: ['#4FA6BE', '#9ED3DD', '#E9F2D8'], far: '#6ea7ad', near: '#3f858c', forest: '#256a58', ground: ['#C99B58', '#9a6a3a'], tent: '#FBF1DC', band: '#E8573F', band2: '#2F8F9D' },
 };
 
-function Pine({ x, y, s = 1, c }: { x: number; y: number; s?: number; c: string }) {
+/** Nuvole: [sprite, ascissa, quota, altezza]. */
+const CLOUDS: [string, number, number, number][] = [
+  ['cloud-0', 40, 200, 34],
+  ['cloud-2', 250, 150, 22],
+  ['cloud-1', 430, 250, 44],
+  ['cloud-4', 610, 178, 32],
+  ['cloud-5', 730, 120, 40],
+];
+
+/** Striscia panoramica che si ripete (già specchiata nel file: nessuna giunzione). `offset` la fa scorrere. */
+function Strip({ name, width, bottom, offset, dim }: { name: string; width: number; bottom: number; offset: number; dim: number }) {
+  const img = scenery(name);
+  const h = (width * img.h) / img.w;
+  const x0 = wrapX(offset, -width, width);
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M0 -60 L16 -30 L8 -30 L22 -6 L-22 -6 L-8 -30 L-16 -30 Z" fill={c} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <path d="M-3 -6 H3 V4 H-3 Z" fill="#5A3320" stroke={INK} strokeWidth={2} />
+    <g style={dim < 1 ? { filter: `brightness(${dim})` } : undefined}>
+      {[0, 1, 2].map((i) => (
+        <image key={i} href={img.href} x={x0 + (i - 1) * width + (i === 0 ? 0 : 0)} y={bottom - h} width={width + 1} height={h} preserveAspectRatio="none" />
+      ))}
     </g>
   );
 }
@@ -112,14 +127,15 @@ export function CampBackdrop({ time, yaw = 0 }: { time: SceneTime; yaw?: number 
             <path d="M250 96 Q262 76 286 84 Q302 64 328 80 Q350 78 350 98 Z" fill="#fff" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
           </>
         )}
-        {/* montagne */}
-        <path d="M-20 470 L60 340 L110 410 L170 300 L240 410 L300 330 L420 470 Z" fill={p.far} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
-        {!night && <path d="M150 336 L170 300 L190 336 L178 328 L170 340 L162 328 Z M286 352 L300 330 L314 352 L306 346 L300 354 L294 346 Z" fill="#FBF1DC" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />}
-        <path d="M-20 520 L40 430 L100 500 L150 446 L230 530 L300 420 L420 530 Z" fill={p.near} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
-        {/* foresta all'orizzonte */}
-        {[-8, 18, 44, 70, 332, 358, 384, 410].map((x, i) => (
-          <Pine key={x} x={x} y={548 - (i % 2) * 6} s={1 + (i % 3) * 0.12} c={p.forest} />
-        ))}
+        {/* nuvole: nel cielo, scorrono piano */}
+        {CLOUDS.map(([name, base, y, h], i) => {
+          const img = scenery(name);
+          const w = (h * img.w) / img.h;
+          return <image key={i} href={img.href} x={wrapX(base + yaw * 2.2, -140, 792) - w / 2} y={y} width={w} height={h} opacity={night ? 0.78 : 0.95} preserveAspectRatio="none" />;
+        })}
+        {/* montagne e foresta: strisce che si ripetono, più vicine = più veloci */}
+        <Strip name="mountains" width={1800} bottom={548} offset={yaw * 4} dim={night ? 0.8 : 1} />
+        <Strip name="forest" width={1200} bottom={566} offset={yaw * 5.5} dim={night ? 0.7 : 1} />
         {/* suolo */}
         <path d="M-20 548 Q120 532 200 542 Q300 554 420 538 L420 820 L-20 820 Z" fill={`url(#gr-${time})`} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
       </svg>
