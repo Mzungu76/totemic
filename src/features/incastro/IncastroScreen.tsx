@@ -484,7 +484,9 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
 }
 
 /** Con gioco perfetto, quanti punti percentuali di partenze vince chi inizia con la regola della prima mossa, per altezza. */
-const FIRST_WINS: Record<number, number> = { 3: 56, 4: 47, 5: 51, 6: 53 };
+const FIRST_WINS: Record<number, number> = { 3: 46, 4: 49, 5: 51, 6: 53 };
+/** Blocchi già incollati ammessi in partenza: nessuno con 3 blocchi, al più uno con 4, al più due con 5 e 6. */
+const GLUED_OK: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 2 };
 
 function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
   return (
@@ -516,7 +518,7 @@ function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
           <li>Impila {n} blocchi sopra il Fuoco: l'aquila in cima, gli altri in un ordine qualsiasi.</li>
           <li>Per ogni blocco, dalla base alla cima, tira un dado ({n} dadi in tutto): il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al Fuoco. Il 6 vale 0: la testa guarda il Fuoco.</li>
           <li>Se la base guarda il Fuoco, ritira il suo dado.</li>
-          <li>Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due, ritira tutto il totem.</li>
+          <li>Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. {GLUED_OK[n] === 0 ? 'Se ce n\'è anche solo uno, ritira tutto il totem.' : `Se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}, ritira tutto il totem.`}</li>
           <li>Tirate una moneta per decidere chi inizia. La prima mossa è di {firstMoveText(n)}.</li>
         </ol>
         <MButton tone="pri" onClick={onClose} data-testid="incastro-help-close">Ho capito</MButton>

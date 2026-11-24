@@ -77,9 +77,9 @@ export const isFinished = (o: readonly number[]): boolean => allLocked(locksFrom
 
 /**
  * Limite di scatti della PRIMA mossa della partita, scelto perché chi inizia vinca circa metà delle partenze (gioco perfetto):
- * un solo scatto con 4, 5 o 6 blocchi (47%, 51%, 53%), due con 3 blocchi (56%; con uno solo vincerebbe il 39%).
+ * un solo scatto a ogni altezza (46%, 49%, 51%, 53% con 3, 4, 5 e 6 blocchi; senza limite vincerebbe l'83–86%).
  */
-export const firstMoveSteps = (blocks: number): number => (blocks <= 3 ? 2 : 1);
+export const firstMoveSteps = (_blocks: number): number => 1;
 
 /**
  * `seed` decide la partenza; `blocks` è l'altezza del totem (3–6). `starter` forza chi inizia (nel meglio di tre: chi ha perso la
@@ -201,7 +201,7 @@ export function botMove(o: readonly number[], level: number, rand: () => number,
 
 /**
  * Totem casuale con le regole di costruzione (le stesse del setup manuale con i dadi): ogni direzione da 0 a 5 a caso;
- * si rifà se la base guarda il fuoco o se i blocchi già incollati sono più di due.
+ * si rifà se la base guarda il fuoco o se ci sono troppi collegamenti già incollati (vedi isValidStart).
  */
 export function randomStart(seed: number, blocks: number = MAX_BLOCKS): number[] {
   const rng = createRng(seed >>> 0);
@@ -212,7 +212,11 @@ export function randomStart(seed: number, blocks: number = MAX_BLOCKS): number[]
   return Array.from({ length: blocks }, (_, k) => [3, 1, 4, 4, 2, 5][k % 6]);
 }
 
-/** Regole di costruzione: base non rivolta al fuoco e al più due blocchi già incollati (cioè almeno n−2 collegamenti aperti). */
+/**
+ * Regole di costruzione: base non rivolta al fuoco e abbastanza collegamenti aperti, cioè almeno 3 e comunque al più due incollati
+ * (3 blocchi: nessuno incollato; 4: al più uno; 5 e 6: al più due). Con meno collegamenti aperti il totem è quasi già finito e la
+ * partita si decide in una o due mosse.
+ */
 export function isValidStart(o: readonly number[]): boolean {
-  return o[0] !== 0 && locksFromOrientations(o).filter((x) => !x).length >= o.length - 2;
+  return o[0] !== 0 && locksFromOrientations(o).filter((x) => !x).length >= Math.max(3, o.length - 2);
 }

@@ -264,7 +264,10 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true'); // il totem intero è il predefinito
     await page.getByTestId('height-3').click();
     await expect(page.getByTestId('height-3')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('incastro-setup')).toContainText('al massimo 2 scatti');
+    await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
+    await page.getByTestId('incastro-help').click();
+    await expect(page.getByTestId('incastro-setup-rules')).toContainText('anche solo uno'); // a 3 blocchi nessuna coppia già incollata
+    await page.getByTestId('incastro-help-close').click();
     await page.getByTestId('height-5').click();
     await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
   });
@@ -290,7 +293,7 @@ test.describe('Nim a incastro', () => {
       }
       if (await page.getByTestId('step-bubble').count()) {
         const max = Number(await page.getByTestId('step-badge').getAttribute('data-max'));
-        expect(max).toBeLessThanOrEqual(n === 3 ? 2 : 1);
+        expect(max).toBeLessThanOrEqual(1);
         await page.getByTestId('step-cancel').click();
       }
       // le pietre restano tutte dentro lo schermo

@@ -48,7 +48,7 @@ Maestro batte Difficile il 94%. Una partita dura circa 11 mosse.
 ## Partenza casuale e prima mossa di un solo scatto
 
 La partenza è un totem casuale con due regole di costruzione (le stesse del setup manuale): base non rivolta al fuoco e almeno
-4 collegamenti aperti su 6. Su 37.500 partenze valide, con gioco perfetto chi inizia vince:
+4 collegamenti aperti su 6 (con meno blocchi vedi «Altezza del totem»). Su 37.500 partenze valide, con gioco perfetto chi inizia vince:
 
 | Regola | Chi inizia vince |
 |---|---|
@@ -67,22 +67,29 @@ non serve più e non si potrebbe riprodurre a mano.
 ## Altezza del totem
 
 Il totem può avere 3, 4, 5 o 6 blocchi, con l'aquila sempre in cima: con n blocchi si usano gli ultimi n dell'ordine Orso, Bisonte, Lupo,
-Puma, Gufo, Aquila (3 = Puma, Gufo, Aquila). Le regole non cambiano; cambia il numero di blocchi già incollati ammessi in partenza
-(al più due, cioè almeno n−2 collegamenti aperti) e il limite della prima mossa.
+Puma, Gufo, Aquila (3 = Puma, Gufo, Aquila). Le regole di gioco non cambiano. Cambia quanti blocchi già incollati sono ammessi in
+partenza: la base non guarda mai il Fuoco e i collegamenti aperti sono almeno 3, e al più due già incollati. Cioè nessuna coppia incollata
+con 3 blocchi, al più una con 4, al più due con 5 e 6.
 
-Misure (ricerca esatta su tutte le partenze valide, bot Medio contro Medio per la durata):
+Perché: con meno blocchi, ogni collegamento già incollato toglie molto gioco. A 3 blocchi con tutto il totem incollato (un solo gruppo, un
+solo mucchio) si chiude in una mossa; con una coppia incollata il 20% delle partenze si chiude in una mossa e il 36% è deciso entro 3
+mosse; a 4 blocchi con due soli collegamenti aperti il primo vinceva il 24%. Con le regole di sopra le partenze «decise entro 3 mosse»
+sono il 10% a 3 blocchi e il 5% a 4.
 
-| Blocchi | Partenze valide | Perse per chi muove | Durata media | Chi inizia vince (gioco perfetto) | Limite prima mossa |
-|---|---|---|---|---|---|
-| 3 | 180 | 17% | 6,4 mosse | 56% (con 1 scatto: 39%) | 2 scatti |
-| 4 | 1.075 | 16% | 8,6 mosse | 47% | 1 scatto |
-| 5 | 6.375 | 15% | 10,0 mosse | 51% | 1 scatto |
-| 6 | 37.500 | 14% | 11,1 mosse | 53% | 1 scatto |
+Misure (ricerca esatta su tutte le partenze valide; durata e scala di bravura con i bot):
 
-A ogni altezza la matematica del Nim resta rotta (le formule XOR indovinano il 76–78% delle posizioni, meno del «vince sempre chi muove»,
-83–86%) e ogni livello di bot batte quello sotto. A 3 blocchi la profondità è bassa: chi guarda 5 mosse avanti è quasi perfetto
-(il Maestro batte il Difficile solo il 70%, contro il 98% a 6 blocchi) e le partenze sono poche: è una partita lampo.
-Senza limite sulla prima mossa chi inizia vincerebbe l'83–86% a ogni altezza.
+| Blocchi | Partenze valide | Perse per chi muove | Durata media | Chi inizia vince (gioco perfetto, prima mossa di 1 scatto) |
+|---|---|---|---|---|
+| 3 | 125 | 16% | 7,6 mosse | 46% |
+| 4 | 1.000 | 16% | 8,6 mosse | 49% |
+| 5 | 6.375 | 15% | 9,9 mosse | 51% |
+| 6 | 37.500 | 14% | 11,8 mosse | 53% |
+
+Scala di bravura (Medio contro Facile / Difficile contro Medio / Maestro contro Difficile): 3 blocchi 91% / 83% / 73%, 4 blocchi
+91% / 88% / 82%, 5 blocchi 94% / 88% / 93%, 6 blocchi 87% / 90% / 97%. Le formule XOR del Nim indovinano il 76–78% delle posizioni
+a 4, 5 e 6 blocchi (meno del «vince sempre chi muove», 84–86%); a 3 blocchi pareggiano con quel riferimento (84%), quindi lì la matematica
+è rotta meno nettamente. A 3 blocchi la profondità è bassa (il Maestro batte il Difficile il 73%, contro il 97% a 6 blocchi) e le
+partenze sono 125: è una partita lampo. Senza limite sulla prima mossa chi inizia vincerebbe l'83–86% a ogni altezza.
 
 ## Meglio di tre
 
@@ -95,8 +102,8 @@ partita inizia la successiva (la prima la inizia chi decide il seme). In alto si
 2. Per ogni blocco, dalla base alla cima, tira un dado (n dadi in tutto): il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al
    Fuoco. Il 6 vale 0: la testa guarda il Fuoco.
 3. Se la base guarda il Fuoco, ritira il suo dado.
-4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due, ritira tutto il totem.
-5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto (due con 3 blocchi).
+4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due (più di uno con 4 blocchi, anche solo uno con 3), ritira tutto il totem.
+5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto.
 
 Il risultato ha la stessa distribuzione del generatore dell'app (`randomStart`), quindi valgono gli stessi numeri.
 

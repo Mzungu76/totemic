@@ -134,13 +134,14 @@ describe('Nim a incastro', () => {
         const o = randomStart(seed, n);
         expect(o).toHaveLength(n);
         expect(isValidStart(o)).toBe(true);
-        expect(locksFromOrientations(o).filter((x) => !x).length).toBeGreaterThanOrEqual(n - 2);
+        expect(locksFromOrientations(o).filter((x) => !x).length).toBeGreaterThanOrEqual(Math.max(3, n - 2));
+        if (n === 3) expect(locksFromOrientations(o).some(Boolean)).toBe(false); // a 3 blocchi nessuna coppia già incollata
         const g = createGame(seed, undefined, n);
         expect(g.o).toHaveLength(n);
         expect(movesFor(g).every((m) => m.steps <= firstMoveSteps(n))).toBe(true);
       }
     }
-    expect(HEIGHTS.map(firstMoveSteps)).toEqual([2, 1, 1, 1]);
+    expect(HEIGHTS.map(firstMoveSteps)).toEqual([1, 1, 1, 1]);
     expect(totemFor(3)).toEqual(['puma', 'owl', 'eagle']);
     expect(totemFor(6).at(-1)).toBe('eagle');
     for (const n of HEIGHTS) expect(totemFor(n).at(-1)).toBe('eagle');
@@ -164,7 +165,7 @@ describe('Nim a incastro', () => {
   });
 
   it('prima mossa e fairness per altezza: chi inizia vince circa metà delle partenze (gioco perfetto)', () => {
-    const ranges: Record<number, [number, number]> = { 3: [0.5, 0.62], 4: [0.42, 0.52], 5: [0.46, 0.56] };
+    const ranges: Record<number, [number, number]> = { 3: [0.4, 0.52], 4: [0.44, 0.54], 5: [0.46, 0.56] };
     for (const n of [3, 4, 5]) {
       let valid = 0;
       let first = 0;
@@ -181,6 +182,22 @@ describe('Nim a incastro', () => {
       }
       expect(first / valid).toBeGreaterThan(ranges[n][0]);
       expect(first / valid).toBeLessThan(ranges[n][1]);
+    }
+  });
+
+  it('totem bassi: nessuna partenza degenere (a 3 blocchi niente coppie incollate, a 4 al più una)', () => {
+    // [2,2,2]: tutto il totem è un solo gruppo (un solo mucchio) e si chiude in una mossa: non è una partenza valida
+    expect(isValidStart([2, 2, 2])).toBe(false);
+    expect(isValidStart([1, 1, 4])).toBe(false); // coppia già incollata
+    expect(isValidStart([1, 3, 5])).toBe(true);
+    expect(isValidStart([1, 1, 4, 5])).toBe(true); // 4 blocchi: una coppia va bene
+    expect(isValidStart([1, 1, 1, 5])).toBe(false);
+    for (const n of [3, 4]) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const o = randomStart(seed, n);
+        // nessuna partenza si chiude in una mossa
+        expect(legalMoves(o).some((m) => isFinished(turnGroup(o, m)))).toBe(false);
+      }
     }
   });
 });
