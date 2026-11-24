@@ -18,6 +18,7 @@ import { stepDuration, systemPrefersReducedMotion } from '../../services/setting
 import { useOrbit } from '../game/useOrbit';
 import { CountBadge, useTweenedAngles } from '../secret/MatchScreen';
 import { animalName, MButton, MIcon, MIconButton, SeatAvatar } from '../secret/ui';
+import { Shaman } from './Shaman';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
@@ -29,6 +30,20 @@ const OPPONENTS = [
   { name: 'Due persone', hint: 'Si passa il telefono' },
 ] as const;
 const BASE = Array.from({ length: 6 }, (_, i) => i);
+
+/** Formato: meglio di tre partite (chi ne vince due) oppure partita singola. */
+type Fmt = 'bo3' | 'single';
+const FMT_KEY = 'totem.incastro.fmt.v1';
+export interface Series {
+  fmt: Fmt;
+  wins: [number, number];
+  /** Numero della partita in corso (1..3). */
+  game: number;
+  /** Chi ha perso l'ultima partita: inizia la prossima. */
+  loser: 0 | 1 | null;
+  done: boolean;
+}
+const NEW_SERIES = (fmt: Fmt): Series => ({ fmt, wins: [0, 0], game: 1, loser: null, done: false });
 
 function testNumber(key: string): number | null {
   try {
@@ -47,17 +62,37 @@ export function IncastroScreen() {
   const [game, setGame] = useState<IState | null>(null);
   const [seed, setSeed] = useState(0);
   const [gameId, setGameId] = useState(0);
+  const [fmt, setFmt] = useState<Fmt>(() => (readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
+  const [series, setSeries] = useState<Series>(() => NEW_SERIES('bo3'));
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
 
-  const start = (nextOpp = opp) => {
+  const beginGame = (sr: Series) => {
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
     setSeed(s);
     setGameId((n) => n + 1);
-    setGame(createGame(s));
+    setGame(createGame(s, sr.loser ?? undefined));
+  };
+  /** Nuova serie (o partita singola). */
+  const start = (nextOpp = opp) => {
+    const sr = NEW_SERIES(fmt);
+    setSeries(sr);
     setOpp(nextOpp);
     writeJSON(OPP_KEY, nextOpp);
+    writeJSON(FMT_KEY, fmt);
+    beginGame(sr);
   };
+  const nextGame = () => {
+    const sr = { ...series, game: series.game + 1 };
+    setSeries(sr);
+    beginGame(sr);
+  };
+  const onGameOver = (winner: 0 | 1) =>
+    setSeries((prev) => {
+      const wins: [number, number] = [prev.wins[0], prev.wins[1]];
+      wins[winner]++;
+      return { ...prev, wins, loser: winner === 0 ? 1 : 0, done: prev.fmt === 'single' || wins[winner] >= 2 };
+    });
 
   if (!game) {
     return (
@@ -86,6 +121,14 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
+            <div className="mlbl" style={{ margin: 0 }}>Formato</div>
+            <div className="mtokens" role="radiogroup" aria-label="Formato">
+              {([['bo3', 'Meglio di tre'], ['single', 'Partita singola']] as const).map(([f, name]) => (
+                <button key={f} type="button" role="radio" aria-checked={fmt === f} className={`mtoken wide ${fmt === f ? 'on' : ''}`} onClick={() => setFmt(f)} data-testid={`fmt-${f}`}>
+                  {name}
+                </button>
+              ))}
+            </div>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
@@ -95,13 +138,16 @@ export function IncastroScreen() {
       </main>
     );
   }
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} />;
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} />;
 }
 
 interface PlayProps {
   game0: IState;
   seed: number;
   opp: number;
+  series: Series;
+  onGameOver: (winner: 0 | 1) => void;
+  onNext: () => void;
   onRestart: () => void;
   onChange: () => void;
   onHome: () => void;
@@ -112,7 +158,7 @@ interface PlayProps {
   settings: ReturnType<typeof useApp>['settings'];
 }
 
-function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
+function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const human2 = opp === 4;
   const names = useMemo(() => (human2 ? ['Giocatore 1', 'Giocatore 2'] : ['Tu', BOT_NAMES[opp]]), [human2, opp]);
@@ -128,10 +174,19 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
   const ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
+  /** Ultimo allineamento: quale sciamano lo ha fatto e quando (per la luce sullo sciamano). */
+  const [flash, setFlash] = useState<{ player: 0 | 1; id: number }>({ player: 0, id: 0 });
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout);
+      if (fxTimer.current) clearTimeout(fxTimer.current);
+    },
+    [],
+  );
 
   const commit = useCallback(
     (state: IState, m: IMove) => {
@@ -142,15 +197,18 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
       const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
       const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
       setCaption({ text: `${who} gira il ${animalName(g.lo)}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
+      // niente effetti sulla rotazione: solo quando una testa si allinea (sulle due teste che si incollano e sullo sciamano)
       const eff: SceneEffect[] = [];
-      for (let p = g.lo; p <= g.hi; p++) eff.push({ id: `${next.turn}-m-${p}`, pos: p, kind: 'moved' });
-      const ends = [ev.gluedBelow ? g.lo : -1, ev.gluedBelow && g.lo > 0 ? g.lo - 1 : -1, ev.gluedAbove ? g.hi : -1, ev.gluedAbove ? g.hi + 1 : -1].filter((p) => p >= 0);
-      ends.forEach((p) => eff.push({ id: `${next.turn}-t-${p}`, pos: p, kind: 'touch' }));
+      if (ev.gluedBelow) [g.lo, g.lo - 1].filter((p) => p >= 0).forEach((p) => eff.push({ id: `${next.turn}-b-${p}`, pos: p, kind: 'align' }));
+      if (ev.gluedAbove) [g.hi, g.hi + 1].forEach((p) => eff.push({ id: `${next.turn}-a-${p}`, pos: p, kind: 'align' }));
       setFx(eff);
-      timers.current.push(setTimeout(() => setFx([]), 2600));
+      if (eff.length) setFlash({ player: ev.player, id: next.turn });
+      if (fxTimer.current) clearTimeout(fxTimer.current);
+      fxTimer.current = setTimeout(() => setFx([]), 2600);
+      if (next.over) onGameOver(next.winner as 0 | 1);
       setGame(next);
     },
-    [names],
+    [names, onGameOver],
   );
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira
@@ -219,12 +277,14 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
                 return (
                   <span key={`n-${i}`}>
                     {below !== null && below > 0 && (
-                      <span className={`mneed ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 26), top: r.top + r.height * 0.4, animationDelay: `${i * -0.45}s` }}>
+                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 26), top: r.top + r.height * 0.4, animationDelay: `${i * -0.45}s` }}>
+                        <Arc />
                         {below}
                       </span>
                     )}
                     {above !== null && above > 0 && (
-                      <span className={`mneed up ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 4, top: r.top + r.height * 0.4, animationDelay: `${i * -0.45 + 0.7}s` }}>
+                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 4, top: r.top + r.height * 0.4, animationDelay: `${i * -0.45 + 0.7}s` }}>
+                        <Arc />
                         {above}
                       </span>
                     )}
@@ -290,7 +350,7 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
       <div className="mtop">
         <MIconButton icon="home" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
-          Nim a incastro · mossa {game.turn + 1}
+          {series.fmt === 'bo3' ? `Partita ${series.game} di 3` : `Nim a incastro · mossa ${game.turn + 1}`}
         </span>
         <MIconButton icon="book" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
@@ -308,6 +368,10 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
           </>
         )}
       </div>
+
+      {[0, 1].map((p) => (
+        <Shaman key={p} look={p === 0 ? 'a' : 'b'} mirror={p === 1} casting={!game.over && game.current === p} flash={flash.player === p ? flash.id + 1 : 0} name={names[p]} wins={series.wins[p]} needed={series.fmt === 'bo3' ? 2 : null} testId={`shaman-${p}`} />
+      ))}
 
       {game.turn === 0 && !game.over && !ui.intent && (
         <div className="mcaption" data-testid="first-rule" style={{ animation: 'none', opacity: 1 }}>
@@ -342,10 +406,27 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
         <div className="mend" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
           <div className="mend__in">
             <MIcon name="crown" size={44} />
-            <h2 className="mend__h" data-testid="winner">{youWon ? 'Hai vinto!' : `Vince ${showWinner}!`}</h2>
-            <p className="mend__s">{youWon ? "Hai incollato l'ultimo collegamento." : "Ha incollato l'ultimo collegamento."}</p>
+            {series.done ? (
+              <>
+                <h2 className="mend__h" data-testid="winner">
+                  {series.fmt === 'single' ? (youWon ? 'Hai vinto!' : `Vince ${showWinner}!`) : series.wins[0] > series.wins[1] && !human2 ? `Hai vinto la serie ${series.wins[0]}–${series.wins[1]}!` : `${names[series.wins[0] > series.wins[1] ? 0 : 1]} vince la serie ${Math.max(...series.wins)}–${Math.min(...series.wins)}!`}
+                </h2>
+                <p className="mend__s">{series.fmt === 'single' ? (youWon ? "Hai incollato l'ultimo collegamento." : "Ha incollato l'ultimo collegamento.") : 'Chi arriva a due partite vince la serie.'}</p>
+              </>
+            ) : (
+              <>
+                <h2 className="mend__h" data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</h2>
+                <p className="mend__s" data-testid="series-score">
+                  Serie {series.wins[0]}–{series.wins[1]}. La partita {series.game + 1} la inizia {names[game.winner === 0 ? 1 : 0]}.
+                </p>
+              </>
+            )}
             <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-              <MButton tone="pri" onClick={onRestart} data-testid="rematch">Rivincita</MButton>
+              {series.done ? (
+                <MButton tone="pri" onClick={onRestart} data-testid="rematch">Rivincita</MButton>
+              ) : (
+                <MButton tone="pri" onClick={onNext} data-testid="next-game">Prossima partita</MButton>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <MButton small onClick={onChange}>Cambia avversario</MButton>
                 <MButton small onClick={onHome}>Home</MButton>
@@ -355,6 +436,16 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
         </div>
       )}
     </main>
+  );
+}
+
+/** Freccia circolare attorno al numero: gli scatti sono sempre in senso orario. */
+function Arc() {
+  return (
+    <svg className="mneed__arc" viewBox="0 0 40 40" aria-hidden>
+      <path d="M20 4 A16 16 0 1 1 4 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M4 20 l-4.2 6 M4 20 l4.4 5.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -369,13 +460,16 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           <b>La mossa.</b> Tocca un blocco: gira lui, con quelli già incollati a lui, in senso orario. Ogni tocco in più aggiunge uno scatto. I blocchi sopra e sotto restano fermi.
         </p>
         <p>
-          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: a sinistra per il blocco sotto, a destra per il blocco sopra. Il massimo è il più piccolo dei due.
+          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: l'azzurro (a sinistra) per il blocco sotto, il giallo (a destra) per il blocco sopra. La freccia attorno al numero ricorda che si gira sempre in senso orario. Il massimo è il più piccolo dei due.
         </p>
         <p>
           <b>La prima mossa.</b> Chi inizia gira di <b>un solo scatto</b>. Serve a togliere il vantaggio di chi apre: senza questa regola, da un totem casuale chi inizia vincerebbe quasi sempre con gioco perfetto (86%), con questa regola il 53%.
         </p>
         <p>
           <b>Strategia.</b> Girare un blocco lo avvicina contemporaneamente a entrambi i vicini: chiudere un collegamento cambia i numeri degli altri. Non c'è una formula: conta guardare avanti.
+        </p>
+        <p>
+          <b>Meglio di tre.</b> Vince la serie chi vince due partite. Chi perde una partita inizia la successiva. Ogni partita ha un totem nuovo. I puntini sotto gli sciamani contano le partite vinte.
         </p>
         <h3 style={{ margin: '6px 0 0' }}>Setup manuale (gioco da tavolo)</h3>
         <ol data-testid="incastro-setup-rules" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>

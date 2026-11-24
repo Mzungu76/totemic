@@ -6,22 +6,22 @@ test.describe('accampamento', () => {
     await page.getByTestId('open-camp').click();
     await expect(page.getByTestId('camp-screen')).toBeVisible();
     for (let i = 1; i <= 6; i++) await expect(page.getByTestId(`block-${i}`)).toBeAttached();
-    await expect(page.getByTestId('turn-left')).toBeVisible();
-    await expect(page.getByTestId('turn-right')).toBeVisible();
+    await expect(page.locator('[data-testid^="view-stone-"]')).toHaveCount(6);
+    await expect(page.locator('[data-testid^="view-stone-"][data-here="true"]')).toHaveCount(1);
     await expect(page.locator('.fan, .pile, [data-testid="cards-draw"]')).toHaveCount(0);
     // nessun comando di navigazione libera: né trascinamento né pulsanti del piatto
     await expect(page.getByTestId('orbit-left')).toHaveCount(0);
   });
 
-  test('le frecce a terra girano tutto il paesaggio a passi di 60° senza cambiare l’inclinazione', async ({ page }) => {
+  test('le pietre luminose girano tutto il paesaggio a passi di 60° senza cambiare l’inclinazione', async ({ page }) => {
     await page.goto('/#/camp');
     const stage = page.getByTestId('totem-stage');
     const yaw0 = Number(await stage.getAttribute('data-yaw'));
     const pitch0 = await stage.getAttribute('data-pitch');
-    await page.getByTestId('turn-right').dispatchEvent('click');
+    await page.locator('[data-turns="1"]').dispatchEvent('click');
     await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 + 60, 0);
-    await page.getByTestId('turn-left').dispatchEvent('click');
-    await page.getByTestId('turn-left').dispatchEvent('click');
+    await page.locator('[data-turns="-1"]').dispatchEvent('click');
+    await page.locator('[data-turns="-1"]').dispatchEvent('click');
     await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 - 60, 0);
     expect(await stage.getAttribute('data-pitch')).toBe(pitch0);
   });
@@ -45,7 +45,7 @@ test.describe('accampamento', () => {
     let max = 0;
     for (let i = 0; i < 12; i++) {
       max = Math.max(max, await tents());
-      await page.getByTestId('turn-right').dispatchEvent('click');
+      await page.locator('[data-turns="1"]').dispatchEvent('click');
       await page.waitForTimeout(450);
     }
     expect(max).toBeGreaterThan(0);
@@ -67,7 +67,7 @@ test.describe('accampamento', () => {
     const seen: string[][] = [prev];
     for (let k = 1; k <= 6; k++) {
       const target = ((k * 60 + 180) % 360) - 180;
-      await page.getByTestId('turn-right').dispatchEvent('click');
+      await page.locator('[data-turns="1"]').dispatchEvent('click');
       await expect.poll(async () => Math.round(Number(await stage.getAttribute('data-yaw')))).toBe(target === -180 ? 180 : target);
       await page.waitForTimeout(150);
       const now = await views();
@@ -78,5 +78,17 @@ test.describe('accampamento', () => {
     for (const v of seen.flat()) expect(v).not.toMatch(/-(90|270)$/);
     // dopo un giro intero si torna alle stesse viste
     expect(seen[6]).toEqual(seen[0]);
+  });
+
+  test('toccando una pietra la camera va direttamente a guardare il totem da quel lato', async ({ page }) => {
+    await page.goto('/#/camp');
+    const stage = page.getByTestId('totem-stage');
+    // la pietra due passi a destra: servono 120° di rotazione, in un solo tocco
+    await page.locator('[data-turns="2"]').dispatchEvent('click');
+    await expect.poll(async () => Math.round(Number(await stage.getAttribute('data-yaw')))).toBe(120);
+    // ora quella pietra è di fronte, accesa e inattiva
+    await expect(page.locator('[data-testid^="view-stone-"][data-here="true"]')).toHaveCount(1);
+    await page.locator('[data-turns="-3"]').dispatchEvent('click'); // quella dietro: mezzo giro
+    await expect.poll(async () => Math.abs(Math.round(Number(await stage.getAttribute('data-yaw'))))).toBe(60);
   });
 });

@@ -15,7 +15,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
 import { allSceneryUrls, scenery } from '../sprites/scenery';
 import { SacredFireSprite } from './SacredFire';
-import { TurnArrows, type ArcSpec } from './TurnArrows';
+import { ViewStones, type StoneSpec } from './ViewStones';
 
 /** Focale (unità schermo): con F = CAM_D il totem sull'asse ha scala 1. */
 const F = 560;
@@ -251,7 +251,7 @@ function skyPoint(v: View, az: number, el: number) {
 
 function Moon({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0.74)`}>
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0.56)`}>
       <g>
         <circle r={220} fill="url(#moonHalo)" />
         <circle r={110} fill="url(#moonHalo)" />
@@ -355,7 +355,8 @@ export interface CampSceneProps {
   width: number;
   height: number;
   /** Frecce a terra per girare il paesaggio. Senza, le frecce non compaiono. */
-  onTurn?: (dir: 1 | -1) => void;
+  /** Toccando una pietra: di quanti passi da 60° gira il paesaggio (da −2 a 3) per portare quel lato di fronte. */
+  onTurn?: (steps: number) => void;
   fireLit?: boolean;
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
@@ -384,7 +385,7 @@ export interface SceneEffect {
   id: string;
   /** Posizione del blocco (0 = base). */
   pos: number;
-  kind: 'score' | 'moved' | 'swap' | 'touch';
+  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align';
   points?: number;
 }
 
@@ -440,7 +441,16 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
   const vbox = `${(-halfW).toFixed(1)} ${top.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
 
   // Frecce ad arco attorno alla base del totem, scavate nel terreno davanti.
-  const arc: ArcSpec = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
+  const arc = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
+  // pietre luminose attorno al basamento, una per lato dell'esagono (a passi di 60°)
+  const STONE_R = 190;
+  const stones: StoneSpec[] = [0, 1, 2, 3, 4, 5].map((k) => {
+    const th = (k * Math.PI) / 3;
+    const p = v.project({ x: STONE_R * Math.sin(th), y: 0, z: STONE_R * Math.cos(th) });
+    const az = (((k * 60 + yawDeg) % 360) + 360) % 360; // azimut sullo schermo: 0 = di fronte
+    const turns = Math.round((az > 180 ? 360 - az : -az) / 60);
+    return { x: p.x, y: p.y, s: p.s, side: k, turns: az < 1 || az > 359 ? 0 : turns, behind: Math.abs(az - 180) < 95 };
+  });
   const onArc = (x: number, y: number) => y > CAM_H + 20 && Math.abs(Math.hypot(x / arc.rx, (y - arc.cy) / arc.ry) - 1) < 0.4;
   const offscreen = (p: Pt, wd: number) => Math.abs(p.x) - wd / 2 > halfW + 10;
   const fire = v.project({ x: 0, y: 0, z: FIRE_Z });
@@ -698,6 +708,18 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
               </div>
             );
           }
+          if (e.kind === 'align') {
+            // una testa si è allineata: lampo di luce e scintille, senza punti
+            return (
+              <div key={e.id} className="fx fx-score fx-align" data-testid="fx-align" style={box}>
+                <i className="fx-burst" />
+                <i className="fx-ring" />
+                {Array.from({ length: 10 }, (_, k) => (
+                  <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.45 + (k % 3) * 0.12)}px` }} />
+                ))}
+              </div>
+            );
+          }
           if (e.kind === 'moved') {
             return (
               <div key={e.id} className="fx fx-moved" data-testid="fx-moved" style={box}>
@@ -757,7 +779,7 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
         <rect x={-halfW - 50} y={top - 50} width={w + 100} height={h + 100} fill="url(#campVignette)" />
         {onTurn && (
           <g style={{ pointerEvents: 'auto' }}>
-            <TurnArrows onTurn={onTurn} arc={arc} />
+            <ViewStones stones={stones} onPick={onTurn} />
           </g>
         )}
       </svg>

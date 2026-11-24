@@ -1,0 +1,7 @@
+Sciamani dei giocatori. Se qui ci sono questi quattro file (WebP trasparenti, stessi proporzioni) vengono usati al posto del
+disegno vettoriale provvisorio:
+
+  shaman-a-idle.webp   shaman-a-cast.webp   (sinistra: «Tu» / Giocatore 1)
+  shaman-b-idle.webp   shaman-b-cast.webp   (destra: avversario / Giocatore 2)
+
+Si producono con: python3 scripts/art/processShaman.py <foglio.png> a   (e poi b)

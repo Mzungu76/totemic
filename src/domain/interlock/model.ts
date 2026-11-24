@@ -75,8 +75,9 @@ export const isFinished = (o: readonly number[]): boolean => allLocked(locksFrom
 /** La prima mossa della partita è di un solo scatto. */
 export const FIRST_MOVE_STEPS = 1;
 
-export function createGame(seed: number): IState {
-  return { o: randomStart(seed), current: seed % 2 === 0 ? 0 : 1, turn: 0, over: false, winner: -1, log: [] };
+/** `starter` forza chi inizia (nel meglio di tre: chi ha perso la partita precedente); altrimenti decide il seme. */
+export function createGame(seed: number, starter?: 0 | 1): IState {
+  return { o: randomStart(seed), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
 }
 
 /** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto). */

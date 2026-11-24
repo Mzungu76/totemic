@@ -11,10 +11,11 @@ async function prepare(page: Page, seed = 5) {
   );
 }
 
-async function begin(page: Page, opp: number) {
+async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single') {
   await page.goto('/');
   await page.getByTestId('new-incastro').click();
   await page.getByTestId(`opp-${opp}`).click();
+  await page.getByTestId(`fmt-${fmt}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
 }
@@ -47,6 +48,7 @@ test.describe('Nim a incastro', () => {
     await page.getByTestId('new-incastro').click();
     await expect(page.getByTestId('incastro-setup')).toBeVisible();
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
+    await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-rules')).toContainText("l'ultimo collegamento");
     await expect(page.getByTestId('incastro-rules')).toContainText('un solo scatto');
@@ -64,6 +66,11 @@ test.describe('Nim a incastro', () => {
     expect(await belows.count()).toBeGreaterThan(0);
     const vals = await belows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-n'))));
     expect(vals.every((v) => v >= 1 && v <= 5)).toBe(true);
+    // azzurro = scatti al blocco sotto, giallo = al blocco sopra; la freccia attorno dice il verso
+    await expect(belows.first()).toHaveClass(/blue/);
+    const aboves = page.locator('[data-testid^="above-"]');
+    if (await aboves.count()) await expect(aboves.first()).not.toHaveClass(/blue/);
+    await expect(belows.first().locator('.mneed__arc')).toHaveCount(1);
     // scatti: salgono a ogni tocco, ripartono da 1 dopo il massimo
     await page.getByTestId('hit-1').click();
     if (await page.getByTestId('step-bubble').count()) {
@@ -86,6 +93,10 @@ test.describe('Nim a incastro', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible();
     await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
+    // l'ultima mossa incolla un collegamento: effetto sulle teste e luce sullo sciamano che l'ha fatta; nessun effetto di rotazione
+    await expect(page.getByTestId('fx-align').first()).toBeAttached();
+    await expect(page.locator('[data-testid^="shaman-"][data-testid$="-flash"]')).toHaveCount(1);
+    await expect(page.getByTestId('fx-moved')).toHaveCount(0);
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('incastro-end')).toHaveCount(0);
   });
@@ -140,5 +151,48 @@ test.describe('Nim a incastro', () => {
       } else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
     }
     expect(maxSeen).toBeGreaterThan(1);
+  });
+
+  test('gli sciamani: a braccia aperte solo quello di chi muove', async ({ page }) => {
+    await prepare(page, 4);
+    await begin(page, 4);
+    await expect(page.getByTestId('shaman-0')).toBeVisible();
+    await expect(page.getByTestId('shaman-1')).toBeVisible();
+    await expect(page.locator('[data-testid^="shaman-"][data-casting="true"]')).toHaveCount(1);
+    await expect(page.getByTestId('shaman-0')).toHaveAttribute('data-casting', 'true'); // seme pari: inizia il giocatore 1
+    expect(await turnSomething(page)).toBe(true);
+    await expect(page.getByTestId('shaman-1')).toHaveAttribute('data-casting', 'true');
+    await expect(page.getByTestId('shaman-0')).toHaveAttribute('data-casting', 'false');
+  });
+
+  test('meglio di tre: serie fino a due partite vinte, chi perde inizia la successiva', async ({ page }) => {
+    await prepare(page);
+    await begin(page, 0, 'bo3');
+    await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
+    let finished = false;
+    for (let g = 0; g < 3 && !finished; g++) {
+      for (let i = 0; i < 60; i++) {
+        await myTurn(page);
+        if (await page.getByTestId('incastro-end').count()) break;
+        if (!(await turnSomething(page))) break;
+      }
+      await expect(page.getByTestId('incastro-end')).toBeVisible();
+      if (await page.getByTestId('next-game').count()) {
+        // serie ancora aperta: punteggio e chi inizia
+        await expect(page.getByTestId('series-score')).toContainText(/Serie [0-2]–[0-2]/);
+        await page.getByTestId('next-game').click();
+        await expect(page.getByTestId('incastro-end')).toHaveCount(0);
+        await expect(page.getByTestId('round-pill')).toContainText(`Partita ${g + 2} di 3`);
+      } else {
+        finished = true;
+        await expect(page.getByTestId('winner')).toContainText('serie');
+        await expect(page.getByTestId('rematch')).toBeVisible();
+      }
+    }
+    expect(finished).toBe(true);
+    // nuova serie: si riparte da 1 a 0 puntini
+    await page.getByTestId('rematch').click();
+    await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
+    await expect(page.locator('[data-testid^="shaman-"] [data-wins="0"]')).toHaveCount(2);
   });
 });

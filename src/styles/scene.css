@@ -208,55 +208,32 @@
 }
 
 
-/* Frecce a terra per girare il paesaggio: luce che pulsa piano, con alone */
-.turn-arrow {
-  cursor: pointer;
-  outline: none;
+/* Pietre luminose a ogni lato del basamento: pulsano piano; toccate, portano la camera da quel lato */
+.view-stone { cursor: pointer; outline: none; }
+.view-stone__halo,
+.view-stone__halo2 { transform-box: fill-box; transform-origin: center; animation: stone-pulse 2.8s ease-in-out infinite; }
+.view-stone__halo2 { animation-delay: 0.45s; }
+.view-stone__rune { animation: stone-rune 2.8s ease-in-out infinite; }
+.view-stone:hover .view-stone__halo,
+.view-stone:focus-visible .view-stone__halo { animation: none; opacity: 0.75; }
+.view-stone.here .view-stone__halo,
+.view-stone.here .view-stone__halo2 { animation: none; opacity: 0.55; }
+.view-stone.here { cursor: default; }
+.view-stone.behind { opacity: 0.55; }
+@keyframes stone-pulse {
+  0%, 100% { opacity: 0.12; transform: scale(0.92); }
+  50% { opacity: 0.55; transform: scale(1.08); }
 }
-
-.turn-arrow__halo {
-  animation: arrow-halo 2.8s ease-in-out infinite;
-}
-
-.turn-arrow__glow,
-.turn-arrow__line {
-  animation: arrow-glow 2.8s ease-in-out infinite;
-}
-
-.turn-arrow:hover .turn-arrow__halo,
-.turn-arrow:focus-visible .turn-arrow__halo {
-  animation: none;
-  opacity: 1;
-}
-
-.turn-arrow:active {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes arrow-halo {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.95; }
-}
-
-@keyframes arrow-glow {
+@keyframes stone-rune {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .turn-arrow__halo,
-  .turn-arrow__glow,
-  .turn-arrow__line {
-    animation: none;
-  }
+  .view-stone__halo, .view-stone__halo2, .view-stone__rune { animation: none; opacity: 0.4; }
 }
-
-.reduce-motion .turn-arrow__halo,
-.reduce-motion .turn-arrow__glow,
-.reduce-motion .turn-arrow__line {
-  animation: none;
-}
+.reduce-motion .view-stone__halo,
+.reduce-motion .view-stone__halo2,
+.reduce-motion .view-stone__rune { animation: none; opacity: 0.4; }
 
 /* Accampamento in prospettiva: la scena riempie lo schermo */
 .camp-stage {

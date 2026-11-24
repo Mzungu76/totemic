@@ -274,6 +274,43 @@
 .mpl__tick.dead { background: var(--coral); color: #fff; }
 .mcount__row { flex-wrap: wrap; justify-content: center; }
 
-/* Nim a incastro: numero degli scatti per incollarsi al blocco SOPRA (a destra, azzurro) */
-.mneed.up { border-color: #8fe3ff; color: #e6fbff; text-shadow: 0 0 4px #4bc7ff, 0 0 8px #1f9fe0; box-shadow: 0 0 6px 1px rgba(110,210,255,.7), 0 0 12px 3px rgba(40,150,230,.35); }
-.mneed.up.match { background: #8fe3ff; color: var(--ink); text-shadow: none; }
+
+/* Sciamani dei giocatori (Nim a incastro) */
+.mshaman { position: absolute; bottom: calc(var(--safe-bottom) + 14px); z-index: 12; display: grid; justify-items: center; gap: 2px; pointer-events: none; width: clamp(78px, 24vw, 128px); }
+.mshaman--a { left: 4px; }
+.mshaman--b { right: 4px; }
+.mshaman__fig { position: relative; width: 100%; aspect-ratio: 140 / 220; }
+.mshaman__fig > img, .mshaman__fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.mshaman__tag { display: grid; justify-items: center; gap: 2px; padding: 2px 8px; border-radius: 10px; background: rgba(251,241,220,.92); border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); font: 800 .62rem var(--font-body); color: var(--ink); }
+.mshaman.casting .mshaman__tag { background: var(--gold); }
+.mshaman__pips { display: flex; gap: 3px; }
+.mshaman__pips i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink); background: var(--cream2); }
+.mshaman__pips i.on { background: var(--gold); box-shadow: 0 0 5px 1px rgba(255,226,122,.9); }
+.mshaman__aura { position: absolute; left: -22%; right: -22%; top: -6%; bottom: 10%; border-radius: 50%; background: radial-gradient(circle, rgba(255,226,122,.5), rgba(255,180,60,.18) 55%, rgba(255,180,60,0) 72%); animation: shamanaura 1.8s ease-in-out infinite; }
+@keyframes shamanaura { 0%, 100% { opacity: .55; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.05); } }
+.mshaman__orb { position: absolute; top: 14%; width: 17%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff6c8, #ffd25a 55%, rgba(255,180,60,0) 72%); box-shadow: 0 0 10px 4px rgba(255,210,90,.75); animation: shamanorb 1.2s ease-in-out infinite; }
+.mshaman__orb.l { left: -8%; }
+.mshaman__orb.r { right: -8%; animation-delay: .35s; }
+@keyframes shamanorb { 0%, 100% { transform: translateY(0) scale(.9); } 50% { transform: translateY(-6px) scale(1.12); } }
+.mshaman__flash { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
+.mshaman__flash .fx-burst { position: absolute; width: 90px; margin: -45px 0 0 -45px; }
+.mshaman__flash .fx-ring { position: absolute; width: 70px; margin: -35px 0 0 -35px; }
+.mshaman__flash .fx-spark { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .mshaman__aura, .mshaman__orb { animation: none; } }
+
+/* Nim a incastro: i numeri laterali. Giallo = scatti al blocco SOPRA, azzurro = al blocco SOTTO; la freccia attorno dice il verso (orario). */
+.mneed.blue { border-color: #8fe3ff; color: #e6fbff; text-shadow: 0 0 4px #4bc7ff, 0 0 8px #1f9fe0; box-shadow: 0 0 6px 1px rgba(110,210,255,.7), 0 0 12px 3px rgba(40,150,230,.35); }
+.mneed.blue.match { background: #8fe3ff; color: var(--ink); text-shadow: none; }
+.mneed__arc { position: absolute; left: 50%; top: 50%; width: 31px; height: 31px; margin: -15.5px 0 0 -15.5px; overflow: visible; pointer-events: none; animation: mneedspin 6s linear infinite; }
+@keyframes mneedspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mneed__arc { animation: none; } }
+
+.mneed .mneed__arc { color: #FFD25A; }
+.mneed.blue .mneed__arc { color: #8fe3ff; }
+
+/* allineamento: lampo più piccolo, non deve coprire le teste */
+.fx-align .fx-burst { width: 62%; margin: -31% 0 0 -31%; animation: fxburstsoft 1s ease-out forwards; }
+.fx-align .fx-ring { width: 56%; margin: -28% 0 0 -28%; }
+@keyframes fxburstsoft { 0% { transform: scale(.2); opacity: .95; } 55% { opacity: .75; } 100% { transform: scale(1.5); opacity: 0; } }
+.mshaman__flash .fx-burst { width: 64px; margin: -32px 0 0 -32px; animation: fxburstsoft 1s ease-out forwards; }
+.mshaman__flash .fx-ring { width: 56px; margin: -28px 0 0 -28px; }
