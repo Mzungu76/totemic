@@ -3,7 +3,7 @@
  * riceve angoli (in scatti, anche frazionari durante l'animazione), collegamenti
  * e selezione, e proietta lo stesso modello 3D con il preset di camera scelto.
  */
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo } from 'react';
 import type { BlockDefinition } from '../../domain/model/types';
 import type { ViewId } from '../../domain/model/views';
 import { ANIMAL_NAMES_IT, NUM_BLOCKS } from '../../domain/model/constants';
@@ -30,13 +30,9 @@ import {
   type FaceGeometry,
   type PrismGeometry,
 } from '../geometry/hexPrism';
-import { cameraBasis, project, type Vec3 } from '../geometry/projections';
-import type { AnimalId } from '../../domain/model/types';
+import { cameraBasis, project } from '../geometry/projections';
 import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_UNITS, SPRITE_W } from '../sprites/blockSprites';
-import { headMesh } from '../carving/headMesh';
-import { animalParts } from '../carving/animalParts';
-import { drawPolys, INK as CARVE_INK } from '../carving/solids';
-import { CarvedSideFrame, FrontFaceArt } from '../carving/FaceArt';
+import { TurnArrows } from '../scene/TurnArrows';
 import { SceneDefs, SceneGround, SceneObjects, sceneViewBox, DEFAULT_SCENE, type SceneOptions } from '../scene/worldScene';
 import { shade } from './color';
 
@@ -48,31 +44,12 @@ export interface RenderBlock {
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */
-export interface OverlayBlock {
-  pos: number;
-  animal: AnimalId;
-  hull: { x: number; y: number }[];
-  center: { x: number; y: number };
-  minX: number;
-  maxX: number;
-  topY: number;
-  bottomY: number;
-}
-
-export interface OverlayCtx {
-  cam: Camera;
-  blocks: OverlayBlock[];
-  project: (p: Vec3) => { x: number; y: number; depth: number };
-  towerRadius: number;
-  blockHeight: number;
-  blockBaseY: (pos: number) => number;
-}
-
 /** Modalità «scena»: accampamento 3D, fuoco sacro esterno, nessun righello. */
 export interface SceneProps extends Partial<SceneOptions> {
   /** Totem intagliato in 3D (becchi, musi, ali, corna…). Predefinito: sì. */
   carved?: boolean;
-  overlay?: (ctx: OverlayCtx) => ReactNode;
+  /** Frecce a terra per girare il paesaggio: chiamata con +1 (sinistra) o −1 (destra). */
+  onTurn?: (dir: 1 | -1) => void;
 }
 
 export interface TotemRendererProps {
@@ -200,16 +177,12 @@ export const TotemRenderer = memo(TotemRendererImpl);
 
 function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: SceneOptions | null }) {
   const { blocks: blocksIn, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
-  // In scena la camera è fissa e gira solo il piatto: il tower ruota di `turn` gradi, il campo no.
-  const turn = sceneOpts ? props.cam.yawDeg : 0;
-  const camIn = props.cam;
-  const inScene = !!sceneOpts;
-  const cam: Camera = useMemo(() => (inScene ? { yawDeg: 0, pitchDeg: camIn.pitchDeg } : camIn), [inScene, camIn]);
-  const blocks = turn ? blocksIn.map((b) => ({ ...b, angle: b.angle - turn / 60 })) : blocksIn;
+  const cam = props.cam;
+  const blocks = blocksIn;
   const showRuler = props.showRuler !== false && !sceneOpts;
   const basis = useMemo(() => cameraBasis(cam), [cam]);
   const D: TotemDims = sceneOpts ? SLIM_DIMS : LEGACY_DIMS;
-  const baseGeom = useMemo(() => prismGeometry(cam, -turn / 60, 0, D.baseHeight, D.baseRadius), [cam, D, turn]);
+  const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, D.baseHeight, D.baseRadius), [cam, D]);
   const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
   const geoms = ordered.map((b) => prismGeometry(cam, b.angle, blockBaseYOf(D, b.stackIndex), D.height, D.radius));
   const anchoredUpTo = anchoredTop(locks);
@@ -217,22 +190,6 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
   const topCenter = project({ x: 0, y: totalHeightOf(D), z: 0 }, basis);
   const selSet = new Set(selected);
   const selectableSet = selectable ? new Set(selectable) : null;
-
-  const overlayCtx: OverlayCtx | null =
-    sceneOpts && props.scene?.overlay
-      ? {
-          cam,
-          project: (p) => project(p, basis),
-          towerRadius: D.radius,
-          blockHeight: D.height,
-          blockBaseY: (i: number) => blockBaseYOf(D, i),
-          blocks: ordered.map((b, i) => {
-            const g = geoms[i];
-            const xs = g.hull.map((p) => p.x);
-            return { pos: b.stackIndex, animal: b.def.animal, hull: g.hull, center: g.center, minX: Math.min(...xs), maxX: Math.max(...xs), topY: g.topY, bottomY: g.bottomY };
-          }),
-        }
-      : null;
 
   return (
     <g>
@@ -285,7 +242,7 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
         />
       )}
       {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="front" />}
-      {overlayCtx && props.scene?.overlay?.(overlayCtx)}
+      {sceneOpts && props.scene?.onTurn && <TurnArrows onTurn={props.scene.onTurn} />}
     </g>
   );
 }
@@ -398,8 +355,8 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
           <polygon points={pointsAttr(geom.hull)} fill="none" stroke="#FFF3B0" strokeWidth={9} strokeLinejoin="round" />
         </g>
       )}
-      {carved && cam ? (
-        <CarvedBody geom={geom} def={def} cam={cam} angle={block.angle} y0={blockBaseYOf(dims ?? LEGACY_DIMS, block.stackIndex)} dims={dims ?? LEGACY_DIMS} />
+      {carved && cam && BLOCK_SPRITES[def.animal] ? (
+        <SpriteBody sprites={BLOCK_SPRITES[def.animal]!} angle={block.angle - cam.yawDeg / 60} y0={blockBaseYOf(dims ?? LEGACY_DIMS, block.stackIndex)} basis={cameraBasis(cam)} />
       ) : (
         <>
           {geom.faces.map((f) => (
@@ -415,32 +372,6 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
   );
 }
 
-/**
- * Blocco intagliato: il corpo esagonale (con volto frontale dipinto) più le sporgenze 3D
- * (becco, muso, ali, corna, orecchie, coda), ordinate in profondità rispetto al corpo.
- */
-function CarvedBody({ def, cam, angle, y0, dims }: { geom: PrismGeometry; def: BlockDefinition; cam: Camera; angle: number; y0: number; dims: TotemDims }) {
-  const basis = cameraBasis(cam);
-  const sprites = BLOCK_SPRITES[def.animal];
-  if (sprites) return <SpriteBody sprites={sprites} angle={angle} y0={y0} basis={basis} />;
-  const theta = (angle * 60 * Math.PI) / 180;
-  const mesh = headMesh(def.animal, def.colorPalette);
-  const parts = animalParts(def.animal);
-  const polys = [...drawPolys(mesh, theta, y0, basis), ...drawPolys(parts, theta, y0, basis)].sort((a, b) => a.depth - b.depth);
-  void dims;
-  return (
-    <g className="carved">
-      {polys.map((p, i) =>
-        p.soft ? (
-          <polygon key={i} points={p.points} fill={p.fill} stroke={shade(p.fill, 0.8)} strokeWidth={0.7} strokeLinejoin="round" />
-        ) : (
-          <polygon key={i} points={p.points} fill={p.fill} stroke={CARVE_INK} strokeWidth={2.2} strokeLinejoin="round" />
-        ),
-      )}
-    </g>
-  );
-}
-
 /** Blocco illustrato: sceglie l'immagine più vicina all'angolo di rotazione rispetto alla camera. */
 function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: number; y0: number; basis: ReturnType<typeof cameraBasis> }) {
   const bottom = project({ x: 0, y: y0, z: 0 }, basis);
@@ -452,12 +383,10 @@ function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: n
   const f = Math.floor(pos);
   const t = pos - f;
   const idx = (m: number) => (((-m) % n) + n) % n;
-  // Tra due scatti: la vista successiva sfuma sopra la precedente (che resta opaca, senza buchi),
-  // mentre il blocco si stringe appena, come se girasse.
+  // Tra due viste: la successiva sfuma sopra la precedente (che resta opaca, senza buchi). La sagoma non si stringe.
   const w = SPRITE_W * k;
-  const squash = 1 - (0.28 * 6 / n) * Math.sin(Math.PI * t) ** 2;
   const img = (n: number, opacity: number) => (
-    <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k * squash} y={top.y} width={w * squash} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
+    <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k} y={top.y} width={w} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
   );
   const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
   const blend = u * u * (3 - 2 * u);
@@ -468,15 +397,13 @@ function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: n
   );
 }
 
-function Face({ face, def, carved }: { face: FaceGeometry; def: BlockDefinition; carved?: boolean }) {
+function Face({ face, def }: { face: FaceGeometry; def: BlockDefinition }) {
   const pal = def.colorPalette;
   return (
     <g>
       <polygon points={pointsAttr(face.points)} fill={pal.body} />
       <g transform={`matrix(${face.matrix.join(' ')})`}>
-        {face.faceIndex === 0 && carved ? (
-          <FrontFaceArt animal={def.animal} pal={pal} />
-        ) : face.faceIndex === 0 ? (
+        {face.faceIndex === 0 ? (
           <g>
             <rect x={0} y={0} width={FACE_ART_W} height={FACE_ART_H} fill={shade(pal.body, 1.08)} />
             <path d={`M0 4 H100 M0 ${FACE_ART_H - 4} H100`} stroke={pal.accent} strokeWidth={3} />
@@ -485,10 +412,7 @@ function Face({ face, def, carved }: { face: FaceGeometry; def: BlockDefinition;
             </g>
           </g>
         ) : (
-          <>
-            <FaceDecoration faceIndex={face.faceIndex} palette={pal} />
-            {carved && <CarvedSideFrame />}
-          </>
+          <FaceDecoration faceIndex={face.faceIndex} palette={pal} />
         )}
       </g>
       {/* ombreggiatura netta in base alla luce */}

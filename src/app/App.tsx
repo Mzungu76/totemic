@@ -10,9 +10,7 @@ import { RulesScreen } from '../features/rules/RulesScreen';
 import { StatsScreen } from '../features/statistics/StatsScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { BotLab } from '../features/lab/BotLab';
-import { CardsSetupScreen } from '../features/cards/CardsSetupScreen';
-import { CardsGameScreen } from '../features/cards/CardsGameScreen';
-import { CarvingLab } from '../features/lab/CarvingLab';
+import { CampScreen } from '../features/camp/CampScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -52,14 +50,8 @@ export function App() {
     case 'game':
       screen = <GameScreen />;
       break;
-    case 'cardsetup':
-      screen = <CardsSetupScreen />;
-      break;
-    case 'cards':
-      screen = <CardsGameScreen />;
-      break;
-    case 'lab3d':
-      screen = devToolsEnabled() ? <CarvingLab /> : <HomeScreen />;
+    case 'camp':
+      screen = <CampScreen />;
       break;
     case 'rules':
       screen = <RulesScreen />;

@@ -56,7 +56,7 @@ src/
     ai/          rappresentazione compatta, valutazione, alpha-beta/paranoid, Max-n, solver esatti, fabbrica dei bot
     test/        unit test e audit esaustivo
   rendering/     geometria del prisma, proiezioni ortografiche, preset di camera, renderer SVG, arte vettoriale
-  features/      home, setup, gioco, regole, tutorial, statistiche, impostazioni, laboratorio bot
+  features/      home, setup, gioco, accampamento (scena), regole, tutorial, statistiche, impostazioni, laboratorio bot
   components/    pulsanti, avatar, stepper, selettore viste, modale, logo, sfondo, guida
   services/      storage sicuro, GameRepository/MatchService, statistiche, impostazioni, client dei bot
   workers/       Web Worker dei bot e tornei
@@ -69,6 +69,13 @@ docs/            report di bilanciamento, benchmark, deploy
 - Il motore è l'unica autorità: la UI chiede `simulateMove` (traccia scatto per scatto per l'animazione) e applica `applyMove`; le mosse illegali sono rifiutate dal motore.
 - Le sei viste (Fronte, Retro, Sinistra, Destra, Alto, Assonometrica) sono proiezioni dello stesso modello 3D di prismi esagonali; le facce e gli emblemi sono mappati con trasformazioni affini SVG.
 - I bot girano in un Web Worker, senza servizi esterni, deterministici a parità di stato e seed.
+
+## Accampamento (scena illustrata)
+
+- La scena (`features/camp`, `rendering/scene`) mostra il totem in un accampamento: fuoco sacro davanti, tende attorno. Le illustrazioni sono sprite WebP in `src/assets/art`: 12 viste (passi di 30°) per ogni testa e 6 per la tenda.
+- Nuovi fogli di rotazione (3×2): `python3 scripts/art/processSheet.py <foglio.png> <animale> 320` (viste 0°–300°, con lo scambio 120°/240° dei fogli generati) e `... <foglio.png> <animale> 320 mid` (viste intermedie 30°–330°). Per oggetti di scena: `scripts/art/processProp.py`.
+- La camera ha inclinazione fissa (quella delle illustrazioni): le frecce incise a terra girano tutto il paesaggio a passi di 30°, il totem compreso. Nessun trascinamento, nessun piatto rotante separato.
+- Variante con carte e dado: archiviata. L'UI è stata rimossa; il motore resta in `domain/cards` (con `scripts/cardSim.ts` e `docs/card-variant-simulation.md`) per riprenderlo se serve. Le nuove regole (identità segrete) sono da definire.
 
 ## Note
 

@@ -7,7 +7,9 @@ import type { ReactNode } from 'react';
 import { INK } from '../art/AnimalEmblem';
 import type { Camera } from '../geometry/cameraPresets';
 import { cameraBasis, project, type CameraBasis, type Vec3 } from '../geometry/projections';
+import { TENT_H, TENT_SPRITES, TENT_W } from '../sprites/blockSprites';
 import { SacredFireSprite } from './SacredFire';
+import { TurnArrowDefs } from './TurnArrows';
 
 export type SceneTime = 'dusk' | 'night' | 'day';
 
@@ -19,7 +21,7 @@ export interface SceneOptions {
   groundRadius: number;
 }
 
-export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 140, groundRadius: 250 };
+export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 140, groundRadius: 400 };
 
 const GROUND_FILL: Record<SceneTime, [string, string, string]> = {
   dusk: ['#E6B877', '#D49A5A', '#8a5530'],
@@ -41,6 +43,7 @@ export function SceneDefs({ time }: { time: SceneTime }) {
   const g = GROUND_FILL[time];
   return (
     <>
+      <TurnArrowDefs />
       <radialGradient id="groundGrad" cx="50%" cy="50%" r="50%">
         <stop offset="0" stopColor={g[0]} />
         <stop offset="0.7" stopColor={g[1]} />
@@ -85,6 +88,18 @@ interface Item {
   node: ReactNode;
 }
 
+/** Tende: [angolo attorno al totem (°), distanza, scarto della porta (°), altezza]. */
+const TENTS: [number, number, number, number][] = [
+  [8, 300, 14, 138],
+  [52, 335, -18, 124],
+  [96, 305, 10, 140],
+  [140, 340, -12, 126],
+  [184, 300, 16, 138],
+  [228, 338, -14, 126],
+  [272, 304, 12, 140],
+  [316, 336, -16, 124],
+];
+
 const STONES: [number, number, number][] = [
   [0.4, 1.0, 17],
   [1.35, 0.7, 13],
@@ -105,7 +120,7 @@ export function SceneObjects({ cam, opts, lit, where }: { cam: Camera; opts: Sce
   const items: Item[] = [];
   // Pietre sparse nell'accampamento, oltre al cerchio del fuoco.
   STONES.forEach(([a, d, size], i) => {
-    const r = opts.groundRadius * (0.62 + 0.3 * d * 0.5);
+    const r = 118 + d * 52;
     const p = project({ x: Math.cos(a * 1.1 + 2.1) * r, y: 0, z: Math.sin(a * 1.1 + 2.1) * r }, basis);
     items.push({
       depth: p.depth,
@@ -115,6 +130,32 @@ export function SceneObjects({ cam, opts, lit, where }: { cam: Camera; opts: Sce
           <ellipse cx={-size * 0.25} cy={-size * 0.15} rx={size * 0.4} ry={size * 0.2} fill="#a9b3b9" opacity={0.7} />
         </g>
       ),
+    });
+  });
+  // Tende: in cerchio attorno al totem, con la porta rivolta verso il centro. Girando il paesaggio
+  // cambia la vista dello sprite in base all'angolo tra la porta e la camera.
+  const yaw = (cam.yawDeg * Math.PI) / 180;
+  TENTS.forEach(([deg, radius, jitter, size], i) => {
+    const a = (deg * Math.PI) / 180;
+    const px = Math.sin(a) * radius;
+    const pz = Math.cos(a) * radius;
+    const door = Math.atan2(-px, -pz) + (jitter * Math.PI) / 180; // direzione della porta nel mondo
+    const dx = Math.sin(door);
+    const dz = Math.cos(door);
+    const xc = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+    const zc = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    const phi = (Math.atan2(xc, zc) * 180) / Math.PI;
+    const idx = ((Math.round(phi / 60) % 6) + 6) % 6;
+    const base = project({ x: px, y: 0, z: pz }, basis);
+    const top = project({ x: px, y: size, z: pz }, basis);
+    const k = (base.y - top.y) / TENT_H;
+    // Le tende davanti al totem, vicino all'asse, lo coprirebbero: sfumano.
+    // (e quelle davanti, vicine alla camera, finirebbero sopra fuoco e frecce: non si disegnano).
+    const fade = base.depth > 60 ? 0 : base.depth > 0 ? Math.min(1, Math.max(0, (Math.abs(base.x) - 50) / 50)) : 1;
+    if (fade <= 0.01 || Math.abs(base.x) > 330) return;
+    items.push({
+      depth: base.depth,
+      node: <image key={`t${i}`} href={TENT_SPRITES[idx]} x={base.x - (TENT_W * k) / 2} y={top.y} width={TENT_W * k} height={TENT_H * k} opacity={fade} preserveAspectRatio="none" />,
     });
   });
   items.push({
@@ -133,6 +174,6 @@ export function sceneViewBox(cam: Camera, opts: SceneOptions, totalHeightUnits: 
   const p = (Math.min(cam.pitchDeg, 85) * Math.PI) / 180;
   const half = 120;
   const minY = -(totalHeightUnits * Math.cos(p) + towerRadius * Math.sin(p)) - 14;
-  const maxY = Math.max(opts.fireDistance * Math.sin(p), 40) + 30;
+  const maxY = Math.max(opts.fireDistance * Math.sin(p), 40) + 64;
   return { x: -half, y: minY, w: half * 2, h: maxY - minY };
 }

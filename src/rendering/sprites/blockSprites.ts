@@ -48,3 +48,8 @@ export const SPRITE_H = 320;
 export const SPRITE_UNITS = SPRITE_H * 0.34;
 /** Ascissa dell'asse del palo nell'immagine. */
 export const SPRITE_CX = 234.5;
+
+/** Tenda dell'accampamento: 6 viste (porta girata verso destra di k·60°). Dimensioni del disegno in pixel. */
+export const TENT_SPRITES: string[] = [0, 60, 120, 180, 240, 300].map((a) => FILES[`../../assets/art/tent-${a}.webp`]);
+export const TENT_W = 481;
+export const TENT_H = 425;

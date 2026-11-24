@@ -36,45 +36,6 @@ function Pine({ x, y, s = 1, c }: { x: number; y: number; s?: number; c: string 
   );
 }
 
-function Tepee({ x, y, s = 1, p, glow = false, flip = false, seed = 0 }: { x: number; y: number; s?: number; p: Palette; glow?: boolean; flip?: boolean; seed?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-      <path d="M-5 -120 L0 -98 M5 -120 L0 -98 M-13 -113 L-2 -95 M13 -113 L2 -95" stroke={INK} strokeWidth={4} strokeLinecap="round" />
-      <path d="M0 -100 L48 0 L-48 0 Z" fill={p.tent} stroke={INK} strokeWidth={4} strokeLinejoin="round" />
-      <path d="M-27 -44 L27 -44 L33 -33 L-33 -33 Z" fill={seed % 2 ? p.band2 : p.band} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <path d={Array.from({ length: 6 }, (_, i) => `M${-31 + i * 10.4} -33 L${-26 + i * 10.4} -25 L${-21 + i * 10.4} -33`).join(' ')} fill={seed % 2 ? p.band : p.band2} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-      <path d="M-11 -76 L11 -76 L14 -70 L-14 -70 Z" fill={seed % 2 ? p.band : p.band2} stroke={INK} strokeWidth={2.5} />
-      <path d="M0 -40 Q-6 -16 -16 0 L16 0 Q6 -16 0 -40 Z" fill={glow ? '#FFB84D' : '#3b2414'} stroke={INK} strokeWidth={3} strokeLinejoin="round" className={glow ? 'camp-window' : undefined} />
-      <path d="M0 -40 Q8 -14 24 0" fill="none" stroke={INK} strokeWidth={3} />
-    </g>
-  );
-}
-
-/** Palo totemico lontano: impilato di forme geometriche, motivo originale. */
-function Pole({ x, y, s = 1, p }: { x: number; y: number; s?: number; p: Palette }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      {[0, 1, 2, 3].map((i) => (
-        <g key={i} transform={`translate(0 ${-i * 22})`}>
-          <rect x={-9} y={-22} width={18} height={21} rx={3} fill={[p.band, p.band2, '#D9A13B', '#9A5B34'][i]} stroke={INK} strokeWidth={2.6} />
-          <circle cx={0} cy={-11} r={4} fill={p.tent} stroke={INK} strokeWidth={1.8} />
-        </g>
-      ))}
-      <path d="M-14 -90 L0 -102 L14 -90 L0 -80 Z" fill="#F6C445" stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
-    </g>
-  );
-}
-
-function Rack({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} stroke={INK} strokeLinecap="round">
-      <path d="M-30 0 L-24 -46 M30 0 L24 -46 M-26 -40 L26 -40" strokeWidth={6} />
-      <path d="M-30 0 L-24 -46 M30 0 L24 -46 M-26 -40 L26 -40" stroke="#9A5B34" strokeWidth={3} />
-      <path d="M-14 -38 L-14 -16 L-6 -16 L-6 -38 M6 -38 L6 -22 L14 -22 L14 -38" fill="#E8573F" strokeWidth={2.4} />
-    </g>
-  );
-}
-
 export function CampBackdrop({ time }: { time: SceneTime }) {
   const p = PAL[time];
   const night = time === 'night';
@@ -117,24 +78,6 @@ export function CampBackdrop({ time }: { time: SceneTime }) {
         ))}
         {/* suolo */}
         <path d="M-20 548 Q120 532 200 542 Q300 554 420 538 L420 820 L-20 820 Z" fill={`url(#gr-${time})`} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
-        {/* accampamento: tepee in cerchio attorno alla radura, i più lontani più piccoli */}
-        <Tepee x={104} y={566} s={0.52} p={p} glow={night} seed={1} />
-        <Tepee x={292} y={564} s={0.5} p={p} glow={night} flip seed={2} />
-        <Tepee x={196} y={556} s={0.38} p={p} glow={night} seed={3} />
-        <Pole x={152} y={566} s={0.62} p={p} />
-        <Pole x={252} y={564} s={0.56} p={p} />
-        <Tepee x={30} y={640} s={0.92} p={p} glow={night} seed={4} />
-        <Tepee x={372} y={632} s={0.84} p={p} glow={night} flip seed={5} />
-        <Rack x={346} y={700} s={0.7} />
-        <Rack x={58} y={712} s={0.62} />
-        {/* fumo dai tepee */}
-        {[
-          [30, 520],
-          [372, 520],
-          [104, 508],
-        ].map(([x, y], i) => (
-          <circle key={i} className="camp-smoke" cx={x} cy={y} r={7} fill={night ? '#b5c4cf' : '#fff'} stroke={INK} strokeWidth={2} style={{ animationDelay: `${i * 1.4}s` }} />
-        ))}
       </svg>
     </div>
   );

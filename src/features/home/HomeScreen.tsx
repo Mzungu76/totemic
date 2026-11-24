@@ -32,8 +32,8 @@ export function HomeScreen() {
           <Button variant="primary" block xl onClick={() => go('setup')} data-testid="new-game">
             Nuova partita
           </Button>
-          <Button variant="teal" block onClick={() => go('cardsetup')} data-testid="open-cards">
-            Carte e dado (prototipo)
+          <Button variant="teal" block onClick={() => go('camp')} data-testid="open-camp">
+            Accampamento (anteprima)
           </Button>
           <div className="home__grid">
             <Button icon="book" onClick={() => go('rules')} data-testid="open-rules">
