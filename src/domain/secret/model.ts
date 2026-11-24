@@ -43,7 +43,7 @@ export function roundsFor(players: number): number {
   return ({ 2: 8, 3: 7, 4: 6, 5: 5, 6: 4 } as Record<number, number>)[players] ?? 4;
 }
 
-export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: Infinity };
+export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: 99 };
 
 export type SAction =
   | { kind: 'rotate'; pos: number; steps: number }

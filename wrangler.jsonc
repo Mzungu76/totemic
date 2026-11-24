@@ -1,7 +1,7 @@
 /**
  * Configurazione Wrangler: la SPA è servita come asset statici da un Worker.
- * Tutta la logica di gioco (motore, bot, statistiche) gira nel browser:
- * nessun D1, R2 o Durable Object finché non serve (es. multiplayer online).
+ * La partita locale (motore, bot, statistiche) gira nel browser. Il multigiocatore online usa un Durable Object
+ * per stanza (worker/room-do.ts): è l'unico a conoscere le identità segrete e manda a ogni giocatore la sua vista.
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  */
 {
@@ -13,6 +13,10 @@
 		// Navigazioni sconosciute → index.html (SPA). Gli asset hanno la precedenza sul Worker.
 		"not_found_handling": "single-page-application"
 	},
+	"durable_objects": {
+		"bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
 	"observability": {
 		"enabled": true
 	},
