@@ -267,6 +267,7 @@ function Match() {
         onSwapPick={(pos) => void act({ kind: 'swap', pos })}
         insetTop={150}
         insetBottom={96}
+        zoom={1.2}
         effects={fx}
         haloPos={sel !== null && myTurn ? sel : intentPos}
         overlay={(api) => {
@@ -278,7 +279,7 @@ function Match() {
             const r = api.blockRect(pos);
             const n = (6 - game.o[pos]) % 6;
             return (
-              <span key={`need-${pos}`} className={`mneed ${n === 0 ? 'zero' : ''} ${sel === pos && steps === n ? 'match' : ''}`} data-testid={`need-${pos}`} data-need={n} aria-label={n === 0 ? 'Già rivolta al fuoco' : `${n} scatti per arrivare al fuoco`} style={{ left: Math.max(2, r.left - 12), top: r.top + r.height * 0.36, animationDelay: `${pos * -0.45}s` }}>
+              <span key={`need-${pos}`} className={`mneed ${n === 0 ? 'zero' : ''} ${sel === pos && steps === n ? 'match' : ''}`} data-testid={`need-${pos}`} data-need={n} aria-label={n === 0 ? 'Già rivolta al fuoco' : `${n} scatti per arrivare al fuoco`} style={{ left: Math.max(2, r.left - 26), top: r.top + r.height * 0.4, animationDelay: `${pos * -0.45}s` }}>
                 {n === 0 ? '★' : n}
               </span>
             );

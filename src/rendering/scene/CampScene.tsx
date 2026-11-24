@@ -369,6 +369,8 @@ export interface CampSceneProps {
   /** Livello per elementi ancorati ai blocchi (fumetti, indicatori), in pixel del contenitore. */
   overlay?: (api: SceneOverlayApi) => ReactNode;
   /** Spazio (px) in alto e in basso occupato dall'interfaccia: il totem resta tra i due. */
+  /** Ingrandimento del totem (1 = il riquadro contiene tutto il totem con un po' d'aria; >1 avvicina la camera, ancorata alla base). */
+  zoom?: number;
   insetTop?: number;
   insetBottom?: number;
   /** Effetti in corso sulle teste (punteggio, rotazione, scambio, tocco): si disegnano sopra tutto e si spengono da soli. */
@@ -410,7 +412,7 @@ function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; co
   );
 }
 
-function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, effects, haloPos = null }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -426,6 +428,8 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
     h = hMin;
     w = h * aspect;
   }
+  w /= zoom;
+  h /= zoom;
   const halfW = w / 2;
   const unitPerPx = height > 0 ? h / height : 0;
   const top = bottom + insetBottom * unitPerPx - h;
