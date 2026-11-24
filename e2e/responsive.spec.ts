@@ -28,9 +28,10 @@ for (const vp of VIEWPORTS) {
     const bar = (await page.locator('.minfo').boundingBox())!;
     const first = page.locator('.minfo__msg').first();
     const msgBottom = (await first.count()) ? (await first.boundingBox())!.y + (await first.boundingBox())!.height : bar.y + bar.height;
-    const top = (await page.getByTestId('block-6').boundingBox())!;
+    const n = await page.locator('[data-testid^="block-"]').count();
+    const top = (await page.getByTestId(`block-${n}`).boundingBox())!;
     expect(top.y + top.height * 0.25).toBeGreaterThanOrEqual(msgBottom - 8);
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= n; i++) {
       const b = (await page.getByTestId(`block-${i}`).boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(-1);
       expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 1);

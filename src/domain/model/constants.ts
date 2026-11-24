@@ -28,6 +28,9 @@ export const ANIMAL_IDS = ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma'] as c
 /** Il totem del gioco, dalla base alla cima: l'aquila sta sempre in cima. */
 export const TOTEM_ORDER = ['bear', 'bison', 'wolf', 'puma', 'owl', 'eagle'] as const;
 
+/** Il totem di `n` blocchi (3–6): gli ultimi `n` dell'ordine, quindi l'aquila resta sempre in cima. */
+export const totemFor = (n: number): readonly (typeof TOTEM_ORDER)[number][] => TOTEM_ORDER.slice(TOTEM_ORDER.length - n);
+
 export const ANIMAL_NAMES_IT: Record<(typeof ANIMAL_IDS)[number], string> = {
   eagle: 'Aquila',
   wolf: 'Lupo',

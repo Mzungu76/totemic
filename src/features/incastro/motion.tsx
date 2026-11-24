@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 /** Orientamenti «morbidi» per testa: durante una rotazione scorrono scatto dopo scatto. */
 export function useTweenedAngles(order: number[], o: number[], stepMs: number): number[] {
   const target = useMemo(() => {
-    const t = new Array<number>(6).fill(0);
+    const t = new Array<number>(order.length).fill(0);
     order.forEach((h, pos) => (t[h] = o[pos]));
     return t;
   }, [order, o]);

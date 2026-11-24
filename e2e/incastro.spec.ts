@@ -11,11 +11,12 @@ async function prepare(page: Page, seed = 5) {
   );
 }
 
-async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single') {
+async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single', height?: number) {
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId(`fmt-${fmt}`).click();
+  if (height) await page.getByTestId(`height-${height}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
 }
@@ -34,7 +35,8 @@ async function myTurn(page: Page, text = 'Tocca a te') {
 
 /** Gira un gruppo qualsiasi che si possa muovere, di un solo scatto. */
 async function turnSomething(page: Page): Promise<boolean> {
-  for (let pos = 1; pos <= 6; pos++) {
+  const blocks = await page.locator('[data-testid^="hit-"]').count();
+  for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('step-bubble').count()) {
       await page.getByTestId('rotate-confirm').click();
@@ -253,4 +255,60 @@ test.describe('Nim a incastro', () => {
     expect(t.end).toBeGreaterThan(t.victory + 300); // il risultato arriva dopo l'animazione, non subito
     expect(t.glue).toBeDefined(); // almeno un incastro ha avuto il suo effetto
   });
+
+  test('altezza del totem: 3, 4, 5 o 6 blocchi, con l\'aquila sempre in cima', async ({ page }) => {
+    await prepare(page, 4);
+    await page.goto('/');
+    await page.getByTestId('play').click();
+    await expect(page.locator('[data-testid^="height-"]')).toHaveCount(4);
+    await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true'); // il totem intero è il predefinito
+    await page.getByTestId('height-3').click();
+    await expect(page.getByTestId('height-3')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('incastro-setup')).toContainText('al massimo 2 scatti');
+    await page.getByTestId('height-5').click();
+    await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
+  });
+
+  for (const n of [3, 4, 5]) {
+    test(`totem a ${n} blocchi: ${n} teste, aquila in cima, numeri e prima mossa giusti, si gioca fino in fondo`, async ({ page }) => {
+      await prepare(page, 4); // seme pari: inizia la persona
+      await begin(page, 0, 'single', n);
+      await ready(page);
+      await expect(page.locator('[data-testid^="block-"]')).toHaveCount(n);
+      await expect(page.getByTestId(`block-${n}`)).toHaveAttribute('data-animal', 'eagle');
+      await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'eagle');
+      // il totem ingrandito resta sotto la fascia dei messaggi e dentro lo schermo
+      const band = (await page.locator('.minfo').boundingBox())!;
+      const top = (await page.getByTestId(`block-${n}`).boundingBox())!;
+      expect(top.y + top.height * 0.25).toBeGreaterThanOrEqual(band.y + band.height - 10);
+      // il limite della prima mossa
+      await myTurn(page);
+      for (let pos = 1; pos <= n; pos++) {
+        await page.getByTestId(`hit-${pos}`).click();
+        if (await page.getByTestId('step-bubble').count()) break;
+        if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+      }
+      if (await page.getByTestId('step-bubble').count()) {
+        const max = Number(await page.getByTestId('step-badge').getAttribute('data-max'));
+        expect(max).toBeLessThanOrEqual(n === 3 ? 2 : 1);
+        await page.getByTestId('step-cancel').click();
+      }
+      // le pietre restano tutte dentro lo schermo
+      for (let k = 0; k < 6; k++) {
+        const b = await page.getByTestId(`view-stone-${k}`).boundingBox();
+        if (b && b.width > 0) {
+          const vp = page.viewportSize()!;
+          expect(b.x + b.width).toBeGreaterThan(0);
+          expect(b.x).toBeLessThan(vp.width);
+        }
+      }
+      for (let i = 0; i < 60; i++) {
+        await myTurn(page);
+        if (await page.getByTestId('victory-fx').count() || (await page.getByTestId('incastro-end').count())) break;
+        if (!(await turnSomething(page))) break;
+      }
+      await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
+    });
+  }
 });

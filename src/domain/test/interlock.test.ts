@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, balancedStart, botMoveFor, createGame, groupInfo, isFinished, isValidStart, legalMoves, movesFor, mustWin, randomStart, turnGroup, winningMoves } from '../interlock/model';
+import { applyMove, botMoveFor, firstMoveSteps, HEIGHTS, createGame, groupInfo, isFinished, isValidStart, legalMoves, movesFor, mustWin, randomStart, turnGroup, winningMoves } from '../interlock/model';
 import { createRng } from '../model/rng';
+import { totemFor } from '../model/constants';
+import { locksFromOrientations } from '../rules/kernel';
 
 describe('Nim a incastro', () => {
   it('esempio delle regole: A=3 B=1 C=4 D=4 …', () => {
@@ -88,19 +90,6 @@ describe('Nim a incastro', () => {
     }
   });
 
-  it('partenze equilibrate: almeno 4 collegamenti aperti, base libera, e metà perse per chi muove', () => {
-    let lost = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const o = balancedStart(seed);
-      expect(o.length).toBe(6);
-      expect(o[0]).not.toBe(0);
-      if (!mustWin(o)) lost++;
-      else expect(winningMoves(o).length).toBeLessThanOrEqual(2);
-    }
-    expect(lost).toBeGreaterThan(8);
-    expect(lost).toBeLessThan(32);
-  });
-
   it('partenza casuale con le regole di costruzione del setup manuale', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const o = randomStart(seed);
@@ -137,5 +126,61 @@ describe('Nim a incastro', () => {
     }
     expect(first / N).toBeGreaterThan(0.43);
     expect(first / N).toBeLessThan(0.63);
+  });
+
+  it('totem da 3 a 6 blocchi: partenze valide, aquila in cima, prima mossa giusta per ogni altezza', () => {
+    for (const n of HEIGHTS) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const o = randomStart(seed, n);
+        expect(o).toHaveLength(n);
+        expect(isValidStart(o)).toBe(true);
+        expect(locksFromOrientations(o).filter((x) => !x).length).toBeGreaterThanOrEqual(n - 2);
+        const g = createGame(seed, undefined, n);
+        expect(g.o).toHaveLength(n);
+        expect(movesFor(g).every((m) => m.steps <= firstMoveSteps(n))).toBe(true);
+      }
+    }
+    expect(HEIGHTS.map(firstMoveSteps)).toEqual([2, 1, 1, 1]);
+    expect(totemFor(3)).toEqual(['puma', 'owl', 'eagle']);
+    expect(totemFor(6).at(-1)).toBe('eagle');
+    for (const n of HEIGHTS) expect(totemFor(n).at(-1)).toBe('eagle');
+  });
+
+  it('con meno blocchi le partite finiscono e il solutore regge (3, 4 e 5 blocchi)', () => {
+    for (const n of [3, 4, 5]) {
+      for (let seed = 1; seed <= 20; seed++) {
+        let s = createGame(seed, undefined, n);
+        let guard = 0;
+        while (!s.over && guard++ < 60) {
+          const rand = createRng(seed * 31 + s.turn);
+          s = applyMove(s, botMoveFor(s, s.current === 0 ? 3 : 1, () => rand.next()));
+        }
+        expect(s.over).toBe(true);
+      }
+    }
+    // un esempio a 4 blocchi: B si incolla ad A, poi A+B (massimo 1) si incolla a C
+    const o = [3, 1, 4, 4];
+    expect(groupInfo(o, 1).max).toBe(2);
+  });
+
+  it('prima mossa e fairness per altezza: chi inizia vince circa metà delle partenze (gioco perfetto)', () => {
+    const ranges: Record<number, [number, number]> = { 3: [0.5, 0.62], 4: [0.42, 0.52], 5: [0.46, 0.56] };
+    for (const n of [3, 4, 5]) {
+      let valid = 0;
+      let first = 0;
+      for (let k = 0; k < 6 ** n; k++) {
+        const o: number[] = [];
+        let x = k;
+        for (let i = 0; i < n; i++) {
+          o.unshift(x % 6);
+          x = Math.floor(x / 6);
+        }
+        if (!isValidStart(o)) continue;
+        valid++;
+        if (movesFor({ o, turn: 0 }).some((m) => { const t = turnGroup(o, m); return isFinished(t) || !mustWin(t); })) first++;
+      }
+      expect(first / valid).toBeGreaterThan(ranges[n][0]);
+      expect(first / valid).toBeLessThan(ranges[n][1]);
+    }
   });
 });

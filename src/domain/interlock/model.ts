@@ -20,7 +20,10 @@ import { createRng } from '../model/rng';
 import { allLocked, groupBounds, isAnchoredBounds, locksFromOrientations, stepsToAlignment } from '../rules/kernel';
 import { mod6 } from '../model/orientation';
 
-export const BLOCKS = 6;
+/** Altezze permesse del totem (numero di blocchi). */
+export const HEIGHTS = [3, 4, 5, 6] as const;
+export const MAX_BLOCKS = 6;
+export const MIN_BLOCKS = 3;
 
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
@@ -44,7 +47,7 @@ export function groupInfo(o: readonly number[], pos: number): { lo: number; hi: 
   const [lo, hi] = groupBounds(locked, pos);
   const anchored = isAnchoredBounds(locked, lo);
   const below = anchored ? 0 : stepsToAlignment(o, locked, lo);
-  const above = hi < BLOCKS - 1 ? mod6(o[hi + 1] - o[hi]) : Infinity;
+  const above = hi < o.length - 1 ? mod6(o[hi + 1] - o[hi]) : Infinity;
   return { lo, hi, below, above, max: anchored ? 0 : Math.min(below, above), anchored };
 }
 
@@ -52,7 +55,7 @@ export function legalMoves(o: readonly number[]): IMove[] {
   const out: IMove[] = [];
   const locked = locksFromOrientations(o);
   const seen = new Set<number>();
-  for (let p = 0; p < BLOCKS; p++) {
+  for (let p = 0; p < o.length; p++) {
     const [lo] = groupBounds(locked, p);
     if (seen.has(lo)) continue;
     seen.add(lo);
@@ -72,24 +75,30 @@ export function turnGroup(o: readonly number[], m: IMove): number[] {
 
 export const isFinished = (o: readonly number[]): boolean => allLocked(locksFromOrientations(o));
 
-/** La prima mossa della partita è di un solo scatto. */
-export const FIRST_MOVE_STEPS = 1;
+/**
+ * Limite di scatti della PRIMA mossa della partita, scelto perché chi inizia vinca circa metà delle partenze (gioco perfetto):
+ * un solo scatto con 4, 5 o 6 blocchi (47%, 51%, 53%), due con 3 blocchi (56%; con uno solo vincerebbe il 39%).
+ */
+export const firstMoveSteps = (blocks: number): number => (blocks <= 3 ? 2 : 1);
 
-/** `starter` forza chi inizia (nel meglio di tre: chi ha perso la partita precedente); altrimenti decide il seme. */
-export function createGame(seed: number, starter?: 0 | 1): IState {
-  return { o: randomStart(seed), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
+/**
+ * `seed` decide la partenza; `blocks` è l'altezza del totem (3–6). `starter` forza chi inizia (nel meglio di tre: chi ha perso la
+ * partita precedente), altrimenti decide il seme.
+ */
+export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_BLOCKS): IState {
+  return { o: randomStart(seed, blocks), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
 }
 
 /** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto). */
 export function movesFor(state: Pick<IState, 'o' | 'turn'>): IMove[] {
   const all = legalMoves(state.o);
-  return state.turn === 0 ? all.filter((m) => m.steps <= FIRST_MOVE_STEPS) : all;
+  return state.turn === 0 ? all.filter((m) => m.steps <= firstMoveSteps(state.o.length)) : all;
 }
 
 /** Massimo di scatti per il gruppo che contiene `pos` in questo momento della partita. */
 export function maxStepsFor(state: Pick<IState, 'o' | 'turn'>, pos: number): number {
   const g = groupInfo(state.o, pos);
-  return state.turn === 0 ? Math.min(g.max, FIRST_MOVE_STEPS) : g.max;
+  return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
 }
 
 export function applyMove(state: IState, m: IMove): IState {
@@ -101,7 +110,7 @@ export function applyMove(state: IState, m: IMove): IState {
   const locksAfter = locksFromOrientations(o);
   const locksBefore = locksFromOrientations(state.o);
   const gluedBelow = locksAfter[g.lo] && !locksBefore[g.lo];
-  const gluedAbove = g.hi < BLOCKS - 1 && locksAfter[g.hi + 1] && !locksBefore[g.hi + 1];
+  const gluedAbove = g.hi < state.o.length - 1 && locksAfter[g.hi + 1] && !locksBefore[g.hi + 1];
   return {
     o,
     current: done ? state.current : state.current === 0 ? 1 : 0,
@@ -115,7 +124,7 @@ export function applyMove(state: IState, m: IMove): IState {
 // ───────────────────────────── Solutore ─────────────────────────────
 
 const memo = new Map<number, boolean>();
-const keyOf = (o: readonly number[]): number => o.reduce((a, x) => a * 6 + x, 0);
+const keyOf = (o: readonly number[]): number => o.reduce((a, x) => a * 6 + x, 1); // parte da 1: totem di altezze diverse non collidono
 
 /** Chi deve muovere vince con gioco perfetto? */
 export function mustWin(o: readonly number[]): boolean {
@@ -192,36 +201,18 @@ export function botMove(o: readonly number[], level: number, rand: () => number,
 
 /**
  * Totem casuale con le regole di costruzione (le stesse del setup manuale con i dadi): ogni direzione da 0 a 5 a caso;
- * si rifà se la base guarda il fuoco o se ci sono meno di 4 collegamenti aperti (più di due blocchi già incollati).
+ * si rifà se la base guarda il fuoco o se i blocchi già incollati sono più di due.
  */
-export function randomStart(seed: number): number[] {
+export function randomStart(seed: number, blocks: number = MAX_BLOCKS): number[] {
   const rng = createRng(seed >>> 0);
   for (let i = 0; i < 1000; i++) {
-    const o = Array.from({ length: BLOCKS }, () => rng.int(6));
+    const o = Array.from({ length: blocks }, () => rng.int(6));
     if (isValidStart(o)) return o;
   }
-  return [3, 1, 4, 4, 2, 5];
+  return Array.from({ length: blocks }, (_, k) => [3, 1, 4, 4, 2, 5][k % 6]);
 }
 
-/** Regole di costruzione: base non rivolta al fuoco e almeno 4 collegamenti aperti su 6. */
+/** Regole di costruzione: base non rivolta al fuoco e al più due blocchi già incollati (cioè almeno n−2 collegamenti aperti). */
 export function isValidStart(o: readonly number[]): boolean {
-  return o[0] !== 0 && locksFromOrientations(o).filter((x) => !x).length >= 4;
-}
-
-// ───────────────────────────── Partenza equilibrata (non più usata dall'app) ─────────────────────────────
-
-/**
- * Partenza casuale ma «giusta»: almeno 4 collegamenti aperti e base non incollata al fuoco; una volta su due la posizione è
- * persa per chi muove (con gioco perfetto), l'altra vinta ma con poche mosse vincenti (si può sbagliare).
- */
-export function balancedStart(seed: number): number[] {
-  const rng = createRng(seed >>> 0);
-  const wantLoss = rng.int(2) === 0;
-  for (let i = 0; i < 4000; i++) {
-    const o = Array.from({ length: BLOCKS }, () => rng.int(6));
-    if (locksFromOrientations(o).filter((x) => !x).length < 4 || o[0] === 0) continue;
-    const win = mustWin(o);
-    if (wantLoss ? !win : win && winningMoves(o).length <= 2) return o;
-  }
-  return [3, 1, 4, 4, 2, 5];
+  return o[0] !== 0 && locksFromOrientations(o).filter((x) => !x).length >= o.length - 2;
 }

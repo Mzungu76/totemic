@@ -26,7 +26,6 @@ const NEAR = 30;
 /** Raggio del campo: sul bordo crescono i pini. */
 const RIM = 620;
 const FIRE_Z = 140;
-const TOTEM_TOP = blockBaseYOf(SLIM_DIMS, 5) + SPRITE_UNITS;
 /** Gradi per tocco di freccia. */
 export const CAMP_STEP_DEG = 60;
 
@@ -425,11 +424,13 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
 
   // Riquadro: dal cielo sopra il totem alle frecce in basso; la larghezza segue lo schermo.
   const bottom = 262;
+  // altezza del totem: segue il numero di blocchi, quindi un totem più basso viene ingrandito per riempire lo schermo
+  const TOTEM_TOP = blockBaseYOf(SLIM_DIMS, Math.max(1, blocks.length) - 1) + SPRITE_UNITS;
   const needTop = -(TOTEM_TOP - CAM_H) - 8;
   const baseH = bottom - needTop;
   const frac = height > 0 ? Math.min(0.7, (insetTop + insetBottom) / height) : 0;
   const hMin = baseH / (1 - frac);
-  let w = Math.max(300, hMin * aspect);
+  let w = Math.max(230, hMin * aspect);
   let h = w / aspect;
   if (h < hMin) {
     h = hMin;
@@ -449,7 +450,7 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
   // Frecce ad arco attorno alla base del totem, scavate nel terreno davanti.
   const arc = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
   // pietre luminose attorno al basamento, una per lato dell'esagono (a passi di 60°)
-  const STONE_R = 190;
+  const STONE_R = Math.min(190, halfW * 0.86); // le pietre restano sempre dentro lo schermo, anche col totem ingrandito
   const stones: StoneSpec[] = [0, 1, 2, 3, 4, 5].map((k) => {
     const th = (k * Math.PI) / 3;
     const p = v.project({ x: STONE_R * Math.sin(th), y: 0, z: STONE_R * Math.cos(th) });
@@ -684,7 +685,7 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
         {blockEls}
         {/* preparazione: ogni blocco, atterrando, solleva un anello di polvere */}
         {intro > 0 &&
-          [0, 1, 2, 3, 4, 5].map((i) => (
+          blocks.map((_, i) => (
             <i key={`l${i}`} className="camp-landing" style={{ ['--i' as string]: i, ['--k' as string]: intro, left: px(0), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)), width: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.9, height: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.22 }} />
           ))}
         {/* collari dorati: collegamenti chiusi */}

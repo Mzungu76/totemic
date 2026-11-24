@@ -64,6 +64,26 @@ Con i bot di pari livello, chi inizia vince: Facile 48%, Medio 51%, Difficile 53
 È equo in media, non in ogni partita. Prima si usava una partenza «equilibrata» scelta dal computer (`balancedStart`, ancora nel codice):
 non serve più e non si potrebbe riprodurre a mano.
 
+## Altezza del totem
+
+Il totem può avere 3, 4, 5 o 6 blocchi, con l'aquila sempre in cima: con n blocchi si usano gli ultimi n dell'ordine Orso, Bisonte, Lupo,
+Puma, Gufo, Aquila (3 = Puma, Gufo, Aquila). Le regole non cambiano; cambia il numero di blocchi già incollati ammessi in partenza
+(al più due, cioè almeno n−2 collegamenti aperti) e il limite della prima mossa.
+
+Misure (ricerca esatta su tutte le partenze valide, bot Medio contro Medio per la durata):
+
+| Blocchi | Partenze valide | Perse per chi muove | Durata media | Chi inizia vince (gioco perfetto) | Limite prima mossa |
+|---|---|---|---|---|---|
+| 3 | 180 | 17% | 6,4 mosse | 56% (con 1 scatto: 39%) | 2 scatti |
+| 4 | 1.075 | 16% | 8,6 mosse | 47% | 1 scatto |
+| 5 | 6.375 | 15% | 10,0 mosse | 51% | 1 scatto |
+| 6 | 37.500 | 14% | 11,1 mosse | 53% | 1 scatto |
+
+A ogni altezza la matematica del Nim resta rotta (le formule XOR indovinano il 76–78% delle posizioni, meno del «vince sempre chi muove»,
+83–86%) e ogni livello di bot batte quello sotto. A 3 blocchi la profondità è bassa: chi guarda 5 mosse avanti è quasi perfetto
+(il Maestro batte il Difficile solo il 70%, contro il 98% a 6 blocchi) e le partenze sono poche: è una partita lampo.
+Senza limite sulla prima mossa chi inizia vincerebbe l'83–86% a ogni altezza.
+
 ## Meglio di tre
 
 Si può giocare una partita singola o una serie al meglio di tre: vince chi ne vince due. Ogni partita ha un totem nuovo; chi perde una
@@ -71,12 +91,12 @@ partita inizia la successiva (la prima la inizia chi decide il seme). In alto si
 
 ## Setup manuale (gioco da tavolo)
 
-1. Impila i sei blocchi in un ordine qualsiasi sopra il Fuoco.
-2. Per ogni blocco, dalla base alla cima, tira un dado: il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al
+1. Impila n blocchi (3–6) sopra il Fuoco: l'aquila in cima, gli altri in un ordine qualsiasi.
+2. Per ogni blocco, dalla base alla cima, tira un dado (n dadi in tutto): il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al
    Fuoco. Il 6 vale 0: la testa guarda il Fuoco.
 3. Se la base guarda il Fuoco, ritira il suo dado.
 4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due, ritira tutto il totem.
-5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto.
+5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto (due con 3 blocchi).
 
 Il risultato ha la stessa distribuzione del generatore dell'app (`randomStart`), quindi valgono gli stessi numeri.
 
