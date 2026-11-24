@@ -75,13 +75,13 @@ function useTweenedAngles(order: number[], o: number[], stepMs: number): number[
 function describe(e: PublicEvent, v: RoomView): string {
   const who = e.player >= 0 ? v.seats[e.player].name : '';
   const a = e.action;
-  if (e.player < 0) return 'Fine dei round: inizia il finale.';
+  if (e.player < 0) return 'Fine dei round: inizia il finale, niente più accuse.';
   if (a.kind === 'rotate') {
     const sc = e.scored.map((s) => `${animalName(s.head)} +${s.points}`).join(' · ');
     return v.game.phase === 'final' && !e.scored.length ? `${who} gira un blocco` : `${who} ruota${sc ? ` · ${sc}` : ''}`;
   }
   if (a.kind === 'swap') return `${who} scambia due blocchi`;
-  if (a.kind === 'close') return `${who} piazza il segnalino: inizia il finale`;
+  if (a.kind === 'close') return `${who} piazza il segnalino: inizia il finale, niente più accuse`;
   if (a.kind === 'accuse' && e.accusation) {
     const t = v.seats[a.target].name;
     return e.accusation.correct ? `${who} accusa ${t}: era il ${animalName(a.head)}. ${t} è fuori.` : `${who} accusa ${t}, ma sbaglia: ${who} è fuori.`;

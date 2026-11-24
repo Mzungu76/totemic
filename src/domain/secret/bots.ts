@@ -29,6 +29,8 @@ export interface BotParams {
   accuseAt: number;
   /** Vantaggio (punti) da cui si piazza il segnalino. */
   closeLead: number;
+  /** Il segnalino non si piazza prima di questa frazione dei round (0..1): la fase libera deve durare. */
+  closeAtFraction: number;
   /** Peso del mascheramento (solo L4). */
   disguise: number;
   /** L5: quanto pesa il sospetto che gli altri hanno su di lui (punti sacrificati per restare ambiguo). */
@@ -37,7 +39,7 @@ export interface BotParams {
   decoyRate: number;
 }
 
-export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, closeLead: 3, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
+export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, closeLead: 4, closeAtFraction: 0.6, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
 
 /** Valore atteso (per mossa) di avere la propria testa in una posizione. */
 const posValue = (v: Pick<SView, 'rules'>, pos: number) => ((pos + 1) / NUM) * v.rules.values[pos];
@@ -170,7 +172,7 @@ export function makeSecretBot(level: number, player: number, seed: number, param
     // segnalino se sono in vantaggio
     const mine = v.points[v.myHead];
     const rival = Math.max(...v.points.filter((_, h) => h !== v.myHead));
-    if (mine - rival >= params.closeLead) return { kind: 'close' };
+    if (mine - rival >= params.closeLead && v.round >= Math.ceil(v.rules.freeRounds * params.closeAtFraction)) return { kind: 'close' };
 
     let bestA: SAction = acts[0];
     let bestS = -Infinity;
