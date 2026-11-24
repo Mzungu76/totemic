@@ -5,17 +5,9 @@
  */
 import { INK } from '../art/AnimalEmblem';
 
+/** Nessuna definizione: niente filtri di sfocatura (pesanti sui telefoni), l'alone è fatto di contorni trasparenti. */
 export function TurnArrowDefs() {
-  return (
-    <>
-      <filter id="arrowBlur" x="-30%" y="-60%" width="160%" height="220%">
-        <feGaussianBlur stdDeviation="3" />
-      </filter>
-      <filter id="arrowBlurSoft" x="-40%" y="-80%" width="180%" height="260%">
-        <feGaussianBlur stdDeviation="7" />
-      </filter>
-    </>
-  );
+  return null;
 }
 
 export interface ArcSpec {
@@ -73,14 +65,17 @@ function Arrow({ arc, t0, t1, label, testId, onPress }: { arc: ArcSpec; t0: numb
       }}
     >
       {/* alone di luce che esce dallo scavo */}
-      <polygon className="turn-arrow__halo" points={body} fill="#FFC93C" opacity={0.55} filter="url(#arrowBlurSoft)" />
+      <g className="turn-arrow__halo">
+        <polygon points={body} fill="#FFC93C" opacity={0.12} stroke="#FFC93C" strokeWidth={26} strokeOpacity={0.12} strokeLinejoin="round" />
+        <polygon points={body} fill="none" stroke="#FFD25A" strokeWidth={12} strokeOpacity={0.2} strokeLinejoin="round" />
+      </g>
       {/* bordo inferiore illuminato (il labbro dello scavo verso di noi) */}
       <polygon points={body} transform="translate(0 2.5)" fill="#D9A160" />
       {/* lo scavo: pareti scure, la parete lontana in ombra */}
       <polygon points={body} fill="#2a170c" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
       <polygon points={body} transform="translate(0 -2)" fill="#140b05" opacity={0.6} />
       {/* luce sul fondo dello scavo */}
-      <polygon className="turn-arrow__glow" points={light} fill="#FFB637" filter="url(#arrowBlur)" />
+      <polygon className="turn-arrow__glow" points={light} fill="#FFB637" stroke="#FFB637" strokeWidth={5} strokeOpacity={0.45} strokeLinejoin="round" />
       <polygon className="turn-arrow__line" points={light} fill="#FFC94A" opacity={0.85} />
       <polygon className="turn-arrow__line" points={core} fill="#FFF2B8" />
       {/* area di tocco generosa */}

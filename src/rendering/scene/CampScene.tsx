@@ -153,13 +153,13 @@ function buildWorld() {
   patches.push({ pts: blob(r, 0, FIRE_Z, 120, 12), fill: '#C68C50', opacity: 0.8 });
   // variazioni della terra
   const dirt = ['#94602F', '#B27741', '#8A582B', '#BD8650', '#9E6A38'];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     const { x, z } = polar(r() * Math.PI * 2, 90 + r() * 400);
     patches.push({ pts: blob(r, x, z, 30 + r() * 60), fill: dirt[i % dirt.length], opacity: 0.55 + r() * 0.35 });
   }
   // erba verso il bordo del campo
   const grass = ['#7C8A3A', '#6C7D34', '#88923F', '#5E7231'];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 22; i++) {
     const { x, z } = polar(r() * Math.PI * 2, 380 + r() * 260);
     patches.push({ pts: blob(r, x, z, 40 + r() * 80), fill: grass[i % grass.length], opacity: 0.7 + r() * 0.3 });
   }
@@ -207,11 +207,11 @@ function buildWorld() {
     name: `cloud-${Math.floor(r() * 6)}`,
     w: 70 + r() * 60,
   }));
-  const stars: Star[] = Array.from({ length: 720 }, (_, i) => ({
+  const stars: Star[] = Array.from({ length: 700 }, (_, i) => ({
     az: r() * Math.PI * 2,
     el: (6 + r() * 58) * (Math.PI / 180),
-    r: i % 7 === 0 ? 6 + r() * 5 : 1 + r() * 1.6,
-    sparkle: i % 7 === 0,
+    r: i % 6 === 0 ? 6 + r() * 5 : 1 + r() * 1.6,
+    sparkle: i % 6 === 0,
   }));
   return { patches, tents, props, sky, stars };
 }
@@ -252,7 +252,7 @@ function skyPoint(v: View, az: number, el: number) {
 function Moon({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0.74)`}>
-      <g className="moon-halo">
+      <g>
         <circle r={220} fill="url(#moonHalo)" />
         <circle r={110} fill="url(#moonHalo)" />
       </g>
@@ -272,7 +272,7 @@ function Moon({ x, y }: { x: number; y: number }) {
 }
 
 /** Striscia panoramica all'infinito (cilindro attorno alla camera), ripetuta `n` volte in un giro. */
-function Strip({ v, name, n, bottom, halfW, filter }: { v: View; name: string; n: number; bottom: number; halfW: number; filter?: string }) {
+function Strip({ v, name, n, bottom, halfW }: { v: View; name: string; n: number; bottom: number; halfW: number }) {
   const img = scenery(name);
   const W = (2 * Math.PI * F) / n;
   const H = (W * img.h) / img.w;
@@ -284,7 +284,7 @@ function Strip({ v, name, n, bottom, halfW, filter }: { v: View; name: string; n
     const x = off - W + i * W;
     tiles.push(<image key={i} href={img.href} x={x} y={bottom - H} width={W + 1} height={H} preserveAspectRatio="none" />);
   }
-  return <g style={filter ? { filter } : undefined}>{tiles}</g>;
+  return <g>{tiles}</g>;
 }
 
 function BlockSprite({ sprites, angle, y0 }: { sprites: string[]; angle: number; y0: number }) {
@@ -437,9 +437,12 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
       node: (
         <g key={`t${i}`}>
           <ellipse cx={base.x} cy={base.y} rx={wpx * 0.46} ry={wpx * 0.46 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.22} />
-          {TENT_SPRITES.map((href, j) => (
-            <image key={j} href={href} x={base.x - wpx / 2} y={base.y - TENT_H * k * 0.97} width={wpx} height={TENT_H * k} visibility={j === idx ? 'visible' : 'hidden'} preserveAspectRatio="none" />
-          ))}
+          {/* le sei viste restano montate con misure fisse: a ogni fotogramma cambia solo la trasformazione */}
+          <g transform={`translate(${(base.x - wpx / 2).toFixed(1)} ${(base.y - TENT_H * k * 0.97).toFixed(1)}) scale(${k.toFixed(4)})`}>
+            {TENT_SPRITES.map((href, j) => (
+              <image key={j} href={href} width={TENT_W} height={TENT_H} visibility={j === idx ? 'visible' : 'hidden'} preserveAspectRatio="none" />
+            ))}
+          </g>
         </g>
       ),
     });
@@ -451,7 +454,7 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
     const base = v.project({ x: o.x, y: 0, z: o.z });
     const tall = o.name.startsWith('pine') || o.name.startsWith('bush');
     if (base.depth < (tall ? CAM_D - 60 : 330)) return;
-    const img = scenery(o.name);
+    const img = scenery(o.rim ? `${o.name}-far` : o.name);
     const hpx = o.h * base.s;
     const wpx = (hpx * img.w) / img.h;
     if (offscreen(base, wpx)) return;
@@ -460,7 +463,7 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
     if (Math.hypot(base.x - fire.x, base.y - fire.y) < 40 * fire.s) return;
     items.push({
       depth: base.depth,
-      node: <image key={`p${i}`} href={img.href} x={base.x - wpx / 2} y={base.y - hpx * 0.96} width={wpx} height={hpx} preserveAspectRatio="none" style={o.rim ? { filter: 'brightness(0.8) saturate(0.9)' } : undefined} />,
+      node: <image key={`p${i}`} href={img.href} x={base.x - wpx / 2} y={base.y - hpx * 0.96} width={wpx} height={hpx} preserveAspectRatio="none" />,
     });
   });
 
@@ -506,8 +509,17 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
 
   items.sort((a, b) => b.depth - a.depth);
 
-  // Cielo
+  // Cielo: le stelle piccole sono un solo tracciato (molto più leggero di centinaia di cerchi).
   const moon = skyPoint(v, MOON.az, MOON.el);
+  const dots: string[] = [];
+  const sparkles: ReactNode[] = [];
+  WORLD.stars.forEach((st, i) => {
+    const p = skyPoint(v, st.az, st.el);
+    if (!p || Math.abs(p.x) > halfW + 10 || p.y < top - 10) return;
+    if (st.sparkle) sparkles.push(<path key={i} className={i % 3 === 0 ? 'camp-twinkle' : undefined} d={sparklePath(p.x, p.y, st.r)} fill="#FFF3C4" style={i % 3 === 0 ? { animationDelay: `${(i % 5) * 0.6}s` } : undefined} />);
+    else dots.push(`M${p.x.toFixed(1)} ${p.y.toFixed(1)}h0`);
+  });
+  const starDots = dots.join('');
 
   return (
     <svg className="camp-svg" viewBox={`${(-halfW).toFixed(1)} ${top.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Il totem al centro dell'accampamento">
@@ -552,15 +564,8 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
       {/* cielo, stelle, luna, nuvole */}
       <rect x={-halfW - 50} y={top - 50} width={w + 100} height={-top + 52} fill="url(#campSky)" />
       <g aria-hidden>
-        {WORLD.stars.map((s, i) => {
-          const p = skyPoint(v, s.az, s.el);
-          if (!p || Math.abs(p.x) > halfW + 10 || p.y < top - 10) return null;
-          return s.sparkle ? (
-            <path key={i} className="camp-twinkle" d={sparklePath(p.x, p.y, s.r)} fill="#FFF3C4" style={{ animationDelay: `${(i % 5) * 0.6}s` }} />
-          ) : (
-            <circle key={i} className="camp-twinkle" cx={p.x} cy={p.y} r={s.r} fill="#FFF6D8" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />
-          );
-        })}
+        <path d={starDots} fill="none" stroke="#FFF6D8" strokeWidth={2.6} strokeLinecap="round" />
+        {sparkles}
         {moon && Math.abs(moon.x) < halfW + 240 && <Moon x={moon.x} y={moon.y} />}
         {WORLD.sky.map((c, i) => {
           const p = skyPoint(v, c.az, c.el);
@@ -574,9 +579,9 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
       </g>
 
       {/* lontano: montagne e foresta all'orizzonte, velate dalla foschia */}
-      <Strip v={v} name="mountains" n={2} bottom={14} halfW={halfW} filter="brightness(0.86) saturate(0.85)" />
+      <Strip v={v} name="mountains-far" n={2} bottom={14} halfW={halfW} />
       <rect x={-halfW - 50} y={-2} width={w + 100} height={bottom + 60} fill="url(#campMeadow)" />
-      <Strip v={v} name="forest" n={8} bottom={34} halfW={halfW} filter="brightness(0.62) saturate(0.75) hue-rotate(8deg)" />
+      <Strip v={v} name="forest-far" n={8} bottom={34} halfW={halfW} />
 
       {/* terreno: campo di terra battuta con macchie di colore e d'erba, che ruota */}
       <g aria-hidden>

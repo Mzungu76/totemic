@@ -55,9 +55,9 @@ def grid(file, cols, rows, names, maxw):
         save(trim(im.crop((int(c * w), int(r * h), int((c + 1) * w), int((r + 1) * h)))), n, maxw)
 
 
-grid('props-sheet.png', 4, 4, [f'{k}-{i}' for k in ('bush', 'rock', 'grass', 'flower') for i in range(4)], 360)
-grid('pines-sheet.png', 3, 2, [f'pine-{i}' for i in range(6)], 420)
-grid('clouds-sheet.png', 3, 2, [f'cloud-{i}' for i in range(6)], 420)
+grid('props-sheet.png', 4, 4, [f'{k}-{i}' for k in ('bush', 'rock', 'grass', 'flower') for i in range(4)], 150)
+grid('pines-sheet.png', 3, 2, [f'pine-{i}' for i in range(6)], 260)
+grid('clouds-sheet.png', 3, 2, [f'cloud-{i}' for i in range(6)], 220)
 for f, n in (('forest-strip.png', 'forest'), ('mountains-strip.png', 'mountains')):
     im = key_magenta(Image.open(f'{src}/{f}'))
     al = np.array(im)[..., 3]
@@ -70,5 +70,26 @@ for f, n in (('forest-strip.png', 'forest'), ('mountains-strip.png', 'mountains'
     pair.paste(im, (0, 0))
     pair.paste(im.transpose(Image.FLIP_LEFT_RIGHT), (im.width, 0))
     save(pair, n)
+# Varianti «lontane» già scurite: niente filtri CSS a ogni fotogramma (sui telefoni sono molto lenti).
+from PIL import ImageEnhance
+
+
+def darker(name, new, bright, sat, tint=None, maxw=None):
+    im = Image.open(f'{out}/{name}.webp').convert('RGBA')
+    if maxw and im.width > maxw:
+        im = im.resize((maxw, round(im.height * maxw / im.width)), Image.LANCZOS)
+    a = im.getchannel('A')
+    rgb = ImageEnhance.Color(im.convert('RGB')).enhance(sat)
+    rgb = ImageEnhance.Brightness(rgb).enhance(bright)
+    if tint:
+        rgb = Image.blend(rgb, Image.new('RGB', rgb.size, tint), 0.12)
+    rgb.putalpha(a)
+    save(rgb, new)
+
+
+for i in range(6):
+    darker(f'pine-{i}', f'pine-{i}-far', 0.8, 0.9, maxw=150)
+darker('mountains', 'mountains-far', 0.86, 0.85, maxw=1800)
+darker('forest', 'forest-far', 0.62, 0.75, (40, 70, 90), maxw=1600)
 with open(f'{out}/index.json', 'w') as fh:
     json.dump(SIZES, fh, indent=1)
