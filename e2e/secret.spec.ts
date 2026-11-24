@@ -137,7 +137,7 @@ test.describe('nuovo gioco: identità segrete', () => {
     await expect(page.getByTestId('accuse-confirm')).toBeEnabled();
     await page.getByTestId('accuse-confirm').click();
     await expect(page.getByTestId('end')).toBeVisible();
-    await expect(page.getByTestId('winner')).toContainText('Vince');
+    await expect(page.getByTestId('winner')).toContainText(/Vince|Hai vinto/);
     // a fine partita si rivelano le identità
     await expect(page.locator('[data-testid^="rank-"]')).toHaveCount(2);
   });
@@ -158,7 +158,7 @@ test.describe('nuovo gioco: identità segrete', () => {
       if (!(await rotateSomething(page))) break;
     }
     await expect(page.getByTestId('end')).toBeVisible();
-    await expect(page.getByTestId('winner')).toContainText('Vince');
+    await expect(page.getByTestId('winner')).toContainText(/Vince|Hai vinto/);
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('deal')).toBeVisible();
   });

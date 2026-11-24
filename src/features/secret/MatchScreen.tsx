@@ -422,7 +422,7 @@ function Match() {
         <div className="mend" data-testid="end" role="dialog" aria-label="Fine partita">
           <div className="mend__in">
             <MIcon name="crown" size={44} />
-            <h2 className="mend__h" data-testid="winner">{`Vince ${view.seats[view.winner].name}!`}</h2>
+            <h2 className="mend__h" data-testid="winner">{view.winner === shownSeat && !hot ? 'Hai vinto!' : `Vince ${view.seats[view.winner].name}!`}</h2>
             <p className="mend__s">{view.winner === shownSeat && !hot ? 'La tua testa ha vinto.' : 'Ecco chi era chi.'}</p>
             <div className="mrank">
               {[...view.seats.keys()]
@@ -449,7 +449,7 @@ function Match() {
             </div>
             {view.reveal && ANIMAL_IDS.some((_, h) => !view.reveal!.includes(h)) && (
               <p className="msub" style={{ textAlign: 'center' }}>
-                {ANIMAL_IDS.map((_, h) => h).filter((h) => !view.reveal!.includes(h)).map(animalName).join(' e ')} non {ANIMAL_IDS.filter((_, h) => !view.reveal!.includes(h)).length > 1 ? 'erano' : 'era'} di nessuno.
+                {joinIt(ANIMAL_IDS.map((_, h) => h).filter((h) => !view.reveal!.includes(h)).map(animalName))} non {ANIMAL_IDS.filter((_, h) => !view.reveal!.includes(h)).length > 1 ? 'erano' : 'era'} di nessuno.
               </p>
             )}
             <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
@@ -464,6 +464,11 @@ function Match() {
       )}
     </main>
   );
+}
+
+/** «Orso, Bisonte e Puma». */
+function joinIt(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`;
 }
 
 function AccuseSheet({ view, onClose, onConfirm }: { view: RoomView; onClose: () => void; onConfirm: (target: number, head: number) => void }) {
