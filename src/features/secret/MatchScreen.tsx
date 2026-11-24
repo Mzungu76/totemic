@@ -81,15 +81,14 @@ function describe(e: PublicEvent, v: RoomView): string {
     return v.game.phase === 'final' && !e.scored.length ? `${who} gira un blocco` : `${who} ruota${sc ? ` · ${sc}` : ''}`;
   }
   if (a.kind === 'swap') return `${who} scambia due blocchi`;
-  if (a.kind === 'close') return `${who} piazza il segnalino: inizia il finale, niente più accuse`;
-  if (a.kind === 'accuse' && e.accusation) {
+    if (a.kind === 'accuse' && e.accusation) {
     const t = v.seats[a.target].name;
     return e.accusation.correct ? `${who} accusa ${t}: era il ${animalName(a.head)}. ${t} è fuori.` : `${who} accusa ${t}, ma sbaglia: ${who} è fuori.`;
   }
   return '';
 }
 
-type Sheet = null | 'accuse' | 'close' | 'menu';
+type Sheet = null | 'accuse' | 'menu';
 
 function Match() {
   const { go, back, settings } = useApp();
@@ -118,7 +117,7 @@ function Match() {
     sel: number | null;
     steps: number | null;
     mode: 'rotate' | 'swap';
-    sheet: 'accuse' | 'close' | null;
+    sheet: 'accuse' | null;
   }
   const turnKey = `${cur}:${view.seq}`;
   const [uiRaw, setUi] = useState<Ui>({ key: '', sel: null, steps: null, mode: 'rotate', sheet: null });
@@ -179,7 +178,6 @@ function Match() {
   const swapMarks = useMemo(() => (myTurn && mode === 'swap' ? legal.filter((a) => a.kind === 'swap').map((a) => (a as { pos: number }).pos) : []), [legal, mode, myTurn]);
   const canSwap = legal.some((a) => a.kind === 'swap');
   const canAccuse = legal.some((a) => a.kind === 'accuse');
-  const canClose = legal.some((a) => a.kind === 'close');
 
   /** Scatti ammessi per il blocco scelto. */
   const allowedSteps = useMemo(() => {
@@ -356,10 +354,6 @@ function Match() {
                 <MIcon name="acc" size={24} />
                 Accusa
               </button>
-              <button type="button" className="mact" disabled={!myTurn || !canClose} onClick={() => setSheet('close')} data-testid="act-close">
-                <MIcon name="flag" size={24} />
-                Chiudi
-              </button>
             </>
           )}
         </div>
@@ -372,22 +366,6 @@ function Match() {
       )}
 
       {sheet === 'accuse' && <AccuseSheet view={view} onClose={() => setSheet(null)} onConfirm={(target, head) => void act({ kind: 'accuse', target, head }).then(() => setSheet(null))} />}
-      {sheet === 'close' && (
-        <div className="mdim mdim--sheet" onClick={() => setSheet(null)}>
-          <div className="msheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Piazza il segnalino" data-testid="close-sheet">
-            <div className="mgrab" />
-            <h2 className="mh1" style={{ textAlign: 'left' }}>Piazzare il segnalino?</h2>
-            <p className="mp">Inizia il finale: i blocchi allineati si bloccano, niente più punti per il fuoco, niente accuse né scambi. Chi chiude il totem prende +3.</p>
-            <div className="msheet__row">
-              <MButton small onClick={() => setSheet(null)}>Annulla</MButton>
-              <MButton tone="pri" small onClick={() => void act({ kind: 'close' }).then(() => setSheet(null))} data-testid="close-confirm">
-                Piazza il segnalino
-              </MButton>
-            </div>
-          </div>
-        </div>
-      )}
-
       {handoff && !over && (
         <div className="mhandoff" data-testid="handoff">
           <SeatAvatar name={curName} seat={cur} size={84} />

@@ -49,6 +49,7 @@ export type SAction =
   | { kind: 'rotate'; pos: number; steps: number }
   | { kind: 'swap'; pos: number }
   | { kind: 'accuse'; target: number; head: number }
+  /** Solo come evento di registro: il finale scatta da solo dopo l'ultimo round, nessuno può chiederlo. */
   | { kind: 'close' };
 
 /** Fatto pubblico accaduto in una mossa. */
@@ -176,7 +177,6 @@ export function legalFromView(v: SView): SAction[] {
       if (t === v.me || !v.alive[t] || used >= v.rules.maxAccusations) continue;
       for (let h = 0; h < NUM; h++) if (h !== v.myHead && v.points[h] >= v.rules.accuseMinPoints) out.push({ kind: 'accuse', target: t, head: h });
     }
-    out.push({ kind: 'close' });
     return out;
   }
   const seen = new Set<number>();
@@ -256,13 +256,8 @@ export function applyAction(state: SState, a: SAction): SState {
     s.points[headOf(s, dead)] = 0;
     ev.accusation = { correct, eliminated: dead };
   } else {
-    s.phase = 'final';
-    s.starter = me;
-    s.locked = locksFromOrientations(s.o);
-    if (allLocked(s.locked)) {
-      s.points[headOf(s, me)] += s.rules.closeBonus;
-      ev.finished = true;
-    }
+    // 'close' è solo l'evento automatico di fine round (player −1): nessun giocatore può compierlo
+    throw new Error('Azione non valida');
   }
   s.log.push(ev);
 

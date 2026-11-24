@@ -142,22 +142,35 @@ test.describe('nuovo gioco: identità segrete', () => {
     await expect(page.locator('[data-testid^="rank-"]')).toHaveCount(2);
   });
 
-  test('segnalino e finale: si gira fino a chiudere il totem, poi rivincita', async ({ page }) => {
+  test('la partita non si chiude prima: si gioca fino all’ultimo round, poi scatta il finale da solo', async ({ page }) => {
     await prepare(page, 11);
     await startMatch(page, 2);
     await myTurn(page);
-    await page.getByTestId('act-close').click();
-    await expect(page.getByTestId('close-sheet')).toBeVisible();
-    await page.getByTestId('close-confirm').click();
-    await expect(page.getByTestId('match')).toHaveAttribute('data-phase', 'final');
-    await expect(page.getByTestId('round-pill')).toContainText('Finale');
-    await expect(page.getByTestId('act-accuse')).toHaveCount(0);
-    for (let i = 0; i < 40; i++) {
+    // non esiste più il comando «Chiudi»
+    await expect(page.getByTestId('act-close')).toHaveCount(0);
+    await expect(page.getByTestId('act-rotate')).toBeVisible();
+    await expect(page.getByTestId('act-swap')).toBeVisible();
+    await expect(page.getByTestId('act-accuse')).toBeVisible();
+    await expect(page.getByTestId('round-pill')).toContainText('Round 1/8');
+    let sawFinal = false;
+    for (let i = 0; i < 80; i++) {
       await myTurn(page);
       if (await page.getByTestId('end').count()) break;
+      const phase = await page.getByTestId('match').getAttribute('data-phase');
+      if (phase === 'final' && !sawFinal) {
+        sawFinal = true;
+        await expect(page.getByTestId('round-pill')).toContainText('Finale');
+        await expect(page.getByTestId('act-accuse')).toHaveCount(0);
+        await expect(page.getByTestId('caption')).toContainText('inizia il finale');
+      } else if (phase === 'free') {
+        // fino al finale il numero del round non supera il limite
+        const round = Number(await page.getByTestId('match').getAttribute('data-round'));
+        expect(round).toBeLessThan(8);
+      }
       if (!(await rotateSomething(page))) break;
     }
     await expect(page.getByTestId('end')).toBeVisible();
+    expect(sawFinal).toBe(true);
     await expect(page.getByTestId('winner')).toContainText(/Vince|Hai vinto/);
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('deal')).toBeVisible();

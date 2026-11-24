@@ -23,24 +23,22 @@ out('## 1. Solo punti (accuse disattivate): chi vince, per posizione iniziale de
 out('');
 out('Bot L2 (avidi). Percentuale di vittorie delle teste che partono in quella posizione (base → cima). Con N giocatori il valore equo è 100/N %.');
 out('');
-out('| Valori | Giocatori | base | 2ª | 3ª | 4ª | 5ª | cima | Vittorie per posto | Turni | Segnalino |');
-out('|---|---|---|---|---|---|---|---|---|---|---|');
+out('| Valori | Giocatori | base | 2ª | 3ª | 4ª | 5ª | cima | Vittorie per posto | Turni |');
+out('|---|---|---|---|---|---|---|---|---|---|');
 for (const [name, values] of [['6-5-4-3-2-1', VALUES_LINEAR], ['6-3-2-2-1-1', VALUES_FLAT], ['6-5-4-3-3-3', [6, 5, 4, 3, 3, 3]]] as const) {
   for (const players of [2, 3, 4]) {
     const owned = new Array(6).fill(0);
     const won = new Array(6).fill(0);
     const seat = new Array(players).fill(0);
     let turns = 0;
-    let closes = 0;
     for (let g = 0; g < N; g++) {
       const r = playSecret(new Array(players).fill(2), 20000 + g, { ...DEFAULT_SECRET_RULES, values, maxAccusations: 0 });
       r.ownerPos.forEach((p) => owned[p]++);
       won[r.ownerPos[r.winner]]++;
       seat[r.winner]++;
       turns += r.turns;
-      if (r.closeTurn >= 0) closes++;
     }
-    out(`| ${name} | ${players} | ${owned.map((o, i) => pct(won[i], o)).join(' | ')} | ${seat.map((x) => pct(x, N)).join('/')} | ${(turns / N).toFixed(0)} | ${pct(closes, N)} |`);
+    out(`| ${name} | ${players} | ${owned.map((o, i) => pct(won[i], o)).join(' | ')} | ${seat.map((x) => pct(x, N)).join('/')} | ${(turns / N).toFixed(0)} |`);
   }
 }
 out('');
@@ -116,7 +114,7 @@ out('');
 // 4. round
 out('## 4. Quanti round nella fase libera');
 out('');
-out('Bot L5 (bluffano), regole di base. Un round = ogni giocatore vivo agisce una volta. Finiti i round il segnalino scatta da solo. «Per tempo» = % di partite che arrivano al limite; «azioni» = azioni totali per partita (tutti i giocatori, finale incluso); p90 = il 10% delle partite più lunghe. I valori consigliati (8 / 7 / 6 round per 2 / 3 / 4 giocatori) sono in grassetto.');
+out('Bot L5 (bluffano), regole di base. Un round = ogni giocatore vivo agisce una volta. Nessuno può chiudere prima: la fase libera dura tutti i round, poi il finale parte da solo. «Per tempo» = % di partite che arrivano ai round previsti (le altre finiscono prima perché restano meno giocatori); «azioni» = azioni totali per partita (tutti i giocatori, finale incluso); p90 = il 10% delle partite più lunghe. I valori in uso (8 / 7 / 6 round per 2 / 3 / 4 giocatori) sono in grassetto.');
 out('');
 out('| Giocatori | Round | Per tempo | Decise da eliminazione | Azioni medie | Azioni p90 | Azioni del finale |');
 out('|---|---|---|---|---|---|---|');

@@ -27,10 +27,6 @@ export interface BotParams {
   beta: number;
   /** Soglia di sicurezza per accusare. */
   accuseAt: number;
-  /** Vantaggio (punti) da cui si piazza il segnalino. */
-  closeLead: number;
-  /** Il segnalino non si piazza prima di questa frazione dei round (0..1): la fase libera deve durare. */
-  closeAtFraction: number;
   /** Peso del mascheramento (solo L4). */
   disguise: number;
   /** L5: quanto pesa il sospetto che gli altri hanno su di lui (punti sacrificati per restare ambiguo). */
@@ -39,7 +35,7 @@ export interface BotParams {
   decoyRate: number;
 }
 
-export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, closeLead: 4, closeAtFraction: 0.6, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
+export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
 
 /** Valore atteso (per mossa) di avere la propria testa in una posizione. */
 const posValue = (v: Pick<SView, 'rules'>, pos: number) => ((pos + 1) / NUM) * v.rules.values[pos];
@@ -154,8 +150,7 @@ export function makeSecretBot(level: number, player: number, seed: number, param
     if (acts.length === 1) return acts[0];
     if (level === 1) {
       const rot = acts.filter((x) => x.kind === 'rotate');
-      if (v.phase === 'final') return rot[rng.int(rot.length)];
-      return rng.next() < 0.04 ? ({ kind: 'close' } as SAction) : rot[rng.int(rot.length)];
+      return rot[rng.int(rot.length)];
     }
     if (v.phase === 'final') return nimMove(v, rng);
     if (acts.length === 1) return acts[0];
@@ -169,17 +164,12 @@ export function makeSecretBot(level: number, player: number, seed: number, param
         if (best && best.p >= params.accuseAt) return { kind: 'accuse', target: best.t, head: best.h };
       }
     }
-    // segnalino se sono in vantaggio
-    const mine = v.points[v.myHead];
-    const rival = Math.max(...v.points.filter((_, h) => h !== v.myHead));
-    if (mine - rival >= params.closeLead && v.round >= Math.ceil(v.rules.freeRounds * params.closeAtFraction)) return { kind: 'close' };
-
     let bestA: SAction = acts[0];
     let bestS = -Infinity;
-    const free = acts.filter((x) => x.kind !== 'accuse' && x.kind !== 'close');
+    const free = acts.filter((x) => x.kind !== 'accuse');
     const pNow = level >= 5 ? softmaxP(llMe)[v.myHead] : 0;
     for (const a of acts) {
-      if (a.kind === 'accuse' || a.kind === 'close') continue;
+      if (a.kind === 'accuse') continue;
       const gains = a.kind === 'rotate' ? rotationGains(v, a.pos, a.steps) : new Array<number>(NUM).fill(0);
       const mineG = a.kind === 'rotate' ? gains[v.myHead] : utility(v, a, v.myHead) * 3;
       const others = gains.reduce((x, y) => x + y, 0) - gains[v.myHead];

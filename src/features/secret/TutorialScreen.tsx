@@ -23,10 +23,10 @@ const STEPS: Step[] = [
   { title: 'Il totem', text: 'Sei teste, una per animale. Ognuna ha dei punti, visibili a tutti in alto.', hl: [30, 17, 40, 48] },
   { title: 'La tua carta', text: 'A inizio partita ricevi in segreto una testa. I suoi punti sono tuoi, ma nessuno sa che è la tua.', hl: [2, 8, 96, 11], focus: 'score' },
   { title: 'Il Fuoco Sacro', text: 'Una testa che si ferma davanti al fuoco segna punti: 6 la base, 1 la cima.', hl: [24, 62, 52, 22], focus: 'fire' },
-  { title: 'Ruota', text: 'Tocca un blocco e scegli di quanti scatti ruotarlo. Ruotano anche i blocchi sopra. Un\'anteprima ti dice chi segna.', hl: [2, 88, 24, 11], focus: 'dock' },
-  { title: 'Scambia', text: 'Se due blocchi vicini guardano nella stessa direzione puoi scambiarli di posto. I punti restano alle teste.', hl: [26, 88, 24, 11], focus: 'dock' },
-  { title: 'Accusa', text: '«Sara è il Gufo». Se hai ragione, Sara è fuori. Se sbagli, sei fuori tu. Pensaci bene.', hl: [50, 88, 24, 11], focus: 'dock' },
-  { title: 'Chiudi', text: 'Finiti i round, o quando piazzi il segnalino, inizia il finale: si gioca al Nim e chi chiude il totem prende +3. Vince la testa con più punti.', hl: [74, 88, 24, 11], focus: 'dock' },
+  { title: 'Ruota', text: 'Tocca un blocco e scegli di quanti scatti ruotarlo. Ruotano anche i blocchi sopra. Un\'anteprima ti dice chi segna.', hl: [1, 88, 32, 11], focus: 'dock' },
+  { title: 'Scambia', text: 'Se due blocchi vicini guardano nella stessa direzione puoi scambiarli di posto. I punti restano alle teste.', hl: [34, 88, 32, 11], focus: 'dock' },
+  { title: 'Accusa', text: '«Sara è il Gufo». Se hai ragione, Sara è fuori. Se sbagli, sei fuori tu. Pensaci bene.', hl: [67, 88, 32, 11], focus: 'dock' },
+  { title: 'Il finale', text: 'I round sono contati in alto. Finito l\'ultimo inizia il finale: si gioca al Nim e chi chiude il totem prende +3. Vince la testa con più punti.', hl: [14, 1, 72, 8] },
 ];
 
 const BLOCKS: RenderBlock[] = ANIMAL_IDS.map((id, pos) => ({ def: makeBlockDefinition(id), angle: [0, 2, 4, 1, 5, 3][pos], stackIndex: pos }));
@@ -61,7 +61,6 @@ export function TutorialScreen() {
           ['rot', 'Ruota'],
           ['swap', 'Scambia'],
           ['acc', 'Accusa'],
-          ['flag', 'Chiudi'],
         ].map(([ic, l]) => (
           <div key={l} className="mact">
             <MIcon name={ic as 'rot'} size={24} />

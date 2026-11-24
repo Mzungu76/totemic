@@ -67,24 +67,6 @@ describe('identità segrete — motore', () => {
     expect(acc.every((a) => a.kind === 'accuse' && a.target !== 0 && a.head !== headOf(s, 0))).toBe(true);
   });
 
-  it('il segnalino blocca subito le coppie allineate e inizia il finale: niente punti, niente accuse, niente scambi', () => {
-    let s = set(base(2), { o: [0, 0, 3, 3, 3, 5] });
-    s = applyAction(s, { kind: 'close' });
-    expect(s.phase).toBe('final');
-    expect(s.locked).toEqual([true, true, false, true, true, false]);
-    const kinds = new Set(legalActions(s).map((a) => a.kind));
-    expect([...kinds]).toEqual(['rotate']);
-  });
-
-  it('nel finale chi completa il totem prende il bonus e la partita finisce', () => {
-    let s = set(base(2), { o: [0, 0, 0, 0, 0, 5], points: [0, 0, 0, 0, 0, 0] });
-    s = applyAction(s, { kind: 'close' });
-    s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 });
-    expect(s.over).toBe(true);
-    expect(s.points[headOf(s, 1)]).toBe(DEFAULT_SECRET_RULES.closeBonus);
-    expect(s.winner).toBe(1);
-  });
-
   it('finiti i round della fase libera il segnalino scatta da solo e nessuno perde un turno', () => {
     for (const players of [2, 3, 4, 5, 6]) {
       let s = base(players, 11);
@@ -112,6 +94,34 @@ describe('identità segrete — motore', () => {
     s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 }); // giocatore 1
     s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 }); // giocatore 2 → giro completo
     expect(s.round).toBe(1);
+  });
+
+  it('nessuno può chiudere la fase libera in anticipo', () => {
+    const s = base(3, 2);
+    expect(legalActions(s).some((a) => a.kind === 'close')).toBe(false);
+    expect(() => applyAction(s, { kind: 'close' })).toThrow();
+  });
+
+  it('al termine dei round le coppie allineate si bloccano subito e inizia il finale: niente punti, accuse o scambi', () => {
+    let s = set(base(2, 4), { o: [0, 0, 3, 3, 3, 5] });
+    // ruota solo la cima finché scatta il finale, poi controlla i blocchi
+    while (s.phase === 'free') s = applyAction(s, { kind: 'rotate', pos: 5, steps: 6 - s.o[5] > 5 ? 1 : 6 - s.o[5] || 1 });
+    expect(s.timeUp).toBe(true);
+    expect(s.locked).toEqual(locksFromOrientations(s.o));
+    const kinds = new Set(legalActions(s).map((a) => a.kind));
+    expect([...kinds]).toEqual(['rotate']);
+  });
+
+  it('nel finale chi completa il totem prende il bonus e la partita finisce', () => {
+    let s = set(base(2), { o: [0, 0, 0, 0, 0, 5], points: [0, 0, 0, 0, 0, 0] });
+    // porta la partita al finale lasciando il totem a un solo scatto dalla fine
+    while (s.phase === 'free') s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 });
+    // la cima ha girato: rimettila a un passo dall'allineamento
+    s = set(s, { o: [0, 0, 0, 0, 0, 5], locked: locksFromOrientations([0, 0, 0, 0, 0, 5]) });
+    const mover = s.current;
+    s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 });
+    expect(s.over).toBe(true);
+    expect(s.points[headOf(s, mover)]).toBeGreaterThanOrEqual(DEFAULT_SECRET_RULES.closeBonus);
   });
 
   it('i valori di default sono 6-5-4-3-2-1', () => {

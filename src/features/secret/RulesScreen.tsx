@@ -50,11 +50,11 @@ export function RulesScreen() {
           <Card icon="acc" color="#1F5F6B" title="4 · Accusa">
             «Sara è il Gufo». Se hai ragione, Sara è fuori e i suoi punti spariscono. Se sbagli, sei fuori tu. Accusare usa tutto il turno.
           </Card>
-          <Card icon="flag" color="#D9A13B" title="5 · Chiudi e finale">
-            Finiti i round, o quando vuoi tu piazzando il segnalino, i blocchi allineati si bloccano e si gioca al Nim: niente punti, accuse o scambi. Chi crea l'ultimo collegamento prende +3.
+          <Card icon="flag" color="#D9A13B" title="5 · Il finale">
+            I round sono contati e la partita non si chiude prima. Finito l'ultimo, i blocchi allineati si bloccano e si gioca al Nim: niente punti, accuse o scambi. Chi crea l'ultimo collegamento prende +3.
           </Card>
           <Card icon="crown" color="#6F8F2F" title="6 · Chi vince">
-            Vince il giocatore ancora in gioco la cui testa ha più punti. Se resta un solo giocatore, vince lui subito.
+            Vince il giocatore ancora in gioco la cui testa ha più punti. Se tutti gli altri vengono eliminati, vince lui subito.
           </Card>
           <section className="mrcard mrcard--table">
             <div>
