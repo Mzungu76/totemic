@@ -1,0 +1,45 @@
+# TOTEM — regole «identità segrete» (bozza di design)
+
+Stato: **in definizione**. Il motore è in `src/domain/secret` e si prova con `npm run sim:secret`
+(risultati in `identita-segrete-simulazione.md`). Questa versione sostituisce, nell'interfaccia, il Nim puro
+e la variante «carte e dado».
+
+## Materiale
+- Il totem: 6 blocchi, uno per animale, impilati in ordine casuale. Ogni blocco ha un orientamento (6 scatti da 60°);
+  l'orientamento 0 è quello **rivolto al Fuoco Sacro**.
+- 2–4 giocatori. All'inizio ognuno riceve **in segreto** una testa (tutte diverse). Le teste non assegnate restano
+  senza proprietario.
+- I punti appartengono alle **teste**, non ai giocatori, e sono visibili a tutti.
+- Un segnalino di chiusura.
+
+## Fase libera
+Nel proprio turno, **una** azione tra:
+1. **Ruotare.** Scegli un blocco e ruotalo di 1–5 scatti in senso orario: ruotano con lui tutti i blocchi sopra
+   (appoggiati). Non ci sono collegamenti e non si può fare un giro completo. Ogni testa che **si ferma** davanti
+   al Fuoco Sacro (orientamento 0) dopo la mossa segna i punti della sua posizione: **6 la base … 1 la cima**
+   (valori da tarare). Una testa già al fuoco che non si muove non segna di nuovo.
+2. **Scambiare.** Se due blocchi **adiacenti** sono **allineati** (stesso orientamento), puoi scambiarli di posto
+   (le teste con i loro punti). Visivamente i blocchi restano uguali: cambiano le teste.
+3. **Accusare.** Dici «il giocatore X è la testa Y». Se hai ragione, X è eliminato; se hai torto, **sei eliminato tu**.
+   L'accusa è l'unica azione del turno.
+4. **Chiudere.** Salti la mossa e piazzi il segnalino: inizia il finale.
+
+Un giocatore eliminato rivela la sua testa; il blocco resta nel totem ma quella testa non può più vincere e i
+suoi punti spariscono. Se resta un solo giocatore, vince subito.
+Dopo un numero massimo di turni il segnalino è obbligatorio (per evitare partite infinite).
+
+## Finale (dopo il segnalino)
+- Le coppie di blocchi già allineati si **bloccano subito** e restano solidali.
+- Si gioca il Nim di sempre: si ruota un blocco (con quelli sopra) fino all'allineamento; la rotazione si ferma
+  quando un blocco si allinea e crea un collegamento permanente. Chi crea l'ultimo collegamento completa il totem.
+- **Niente più punti per il Fuoco Sacro, niente accuse, niente scambi.**
+- Chi completa il totem prende **3 punti** sulla propria testa e la partita finisce.
+
+## Vittoria
+Vince il giocatore **vivo** la cui testa ha più punti. Pareggio: vince chi ha completato il totem se è tra i pari,
+altrimenti il pari con il numero di posto più basso (da rivedere).
+
+## Parametri aperti (vedi simulazione)
+- Valori per posizione: con 6-5-4-3-2-1 la testa in cima non vince quasi mai (3–4 giocatori); 6-3-2-2-1-1 favorisce la base.
+- L'accusa decide la maggior parte delle partite simulate (i bot deducono con facilità): ipotesi di freno nel rapporto.
+- Punteggio in attraversamento invece che a fermata, soglia di punti per poter essere accusati, limite di accuse.
