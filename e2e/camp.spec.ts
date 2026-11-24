@@ -13,16 +13,16 @@ test.describe('accampamento', () => {
     await expect(page.getByTestId('orbit-left')).toHaveCount(0);
   });
 
-  test('le frecce a terra girano tutto il paesaggio a passi di 30° senza cambiare l’inclinazione', async ({ page }) => {
+  test('le frecce a terra girano tutto il paesaggio a passi di 60° senza cambiare l’inclinazione', async ({ page }) => {
     await page.goto('/#/camp');
     const stage = page.getByTestId('totem-stage');
     const yaw0 = Number(await stage.getAttribute('data-yaw'));
     const pitch0 = await stage.getAttribute('data-pitch');
     await page.getByTestId('turn-right').dispatchEvent('click');
-    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 + 30, 0);
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 + 60, 0);
     await page.getByTestId('turn-left').dispatchEvent('click');
     await page.getByTestId('turn-left').dispatchEvent('click');
-    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 - 30, 0);
+    await expect.poll(async () => Number(await stage.getAttribute('data-yaw'))).toBeCloseTo(yaw0 - 60, 0);
     expect(await stage.getAttribute('data-pitch')).toBe(pitch0);
   });
 
@@ -49,5 +49,33 @@ test.describe('accampamento', () => {
       await page.waitForTimeout(450);
     }
     expect(max).toBeGreaterThan(0);
+  });
+
+  test('a ogni tocco tutte le teste cambiano vista e nessuna si ferma di profilo (90° o 270°)', async ({ page }) => {
+    await page.goto('/#/camp');
+    const stage = page.getByTestId('totem-stage');
+    const views = async () =>
+      Promise.all(
+        [1, 2, 3, 4, 5, 6].map(async (i) => {
+          const href = (await page.locator(`[data-testid="block-${i}"] image[visibility="visible"]`).last().getAttribute('href')) ?? '';
+          const m = href.match(/(eagle|wolf|bear|owl|bison|puma)-(\d+)/);
+          return m ? `${m[1]}-${m[2]}` : href;
+        }),
+      );
+    let prev = await views();
+    const seen: string[][] = [prev];
+    for (let k = 1; k <= 6; k++) {
+      const target = ((k * 60 + 180) % 360) - 180;
+      await page.getByTestId('turn-right').dispatchEvent('click');
+      await expect.poll(async () => Math.round(Number(await stage.getAttribute('data-yaw')))).toBe(target === -180 ? 180 : target);
+      await page.waitForTimeout(150);
+      const now = await views();
+      for (let i = 0; i < 6; i++) expect(now[i], `blocco ${i + 1} al passo ${k}`).not.toBe(prev[i]);
+      prev = now;
+      seen.push(now);
+    }
+    for (const v of seen.flat()) expect(v).not.toMatch(/-(90|270)$/);
+    // dopo un giro intero si torna alle stesse viste
+    expect(seen[6]).toEqual(seen[0]);
   });
 });

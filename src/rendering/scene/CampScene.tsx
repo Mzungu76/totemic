@@ -28,7 +28,7 @@ const RIM = 620;
 const FIRE_Z = 140;
 const TOTEM_TOP = blockBaseYOf(SLIM_DIMS, 5) + SPRITE_UNITS;
 /** Gradi per tocco di freccia. */
-export const CAMP_STEP_DEG = 30;
+export const CAMP_STEP_DEG = 60;
 
 // ── proiezione ──────────────────────────────────────────────────────────────
 

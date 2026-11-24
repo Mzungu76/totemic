@@ -11,9 +11,11 @@ const ANGLES_6 = [0, 60, 120, 180, 240, 300];
  * Con 12 viste: ogni «slot» è una mezza faccia di gioco (30°). Gli scatti a riposo sono gli slot pari
  * (0, 2, 4, …). Ai riposi di 120° e 240° i fogli originali danno un profilo puro (≈90°/270°), che non
  * deve essere una posizione di arrivo: lì si usano le viste di tre quarti da dietro (150°, 210°).
- * I profili (90°, 270°) restano solo come vista di passaggio.
+ * I profili (90°, 270°) non si usano mai: tra 60° e 150° (e tra 210° e 300°) la vista sfuma direttamente.
+ * Il paesaggio gira a passi di 60°, quindi a riposo ogni testa è sempre su uno slot pari: a ogni tocco
+ * tutte le teste cambiano vista (0°, 60°, 150°, 180°, 210°, 300°, tutte diverse).
  */
-const ANGLES_12 = [0, 30, 60, 90, 150, 150, 180, 210, 210, 270, 300, 330];
+const ANGLES_12 = [0, 30, 60, 60, 150, 150, 180, 210, 210, 300, 300, 330];
 const NAMES: Record<string, AnimalId> = { eagle: 'eagle', wolf: 'wolf', bear: 'bear', owl: 'owl', bison: 'bison', puma: 'puma' };
 
 function build(): Partial<Record<AnimalId, string[]>> {
