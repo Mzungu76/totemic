@@ -378,6 +378,36 @@ export interface CampSceneProps {
   effects?: readonly SceneEffect[];
   /** Anello pulsante attorno a un blocco (scelto da te o annunciato da un bot). */
   haloPos?: number | null;
+  /** Personaggi nel campo (es. gli sciamani). */
+  actors?: readonly SceneActor[];
+}
+
+/**
+ * Un personaggio che sta nel campo (come una tenda): ha una posizione sul terreno, guarda sempre verso il totem e mostra la
+ * vista giusta (a passi di 60°) secondo da dove lo guarda la camera. Si disegna con `render`.
+ */
+export interface SceneActor {
+  id: string;
+  /** Posizione sul terreno, in unità del mondo (il totem è nell'origine). */
+  x: number;
+  z: number;
+  /** Altezza in unità del mondo e rapporto larghezza/altezza della tela. */
+  h: number;
+  aspect: number;
+  /** Dove stanno i piedi nella tela (0..1 dall'alto): di solito 0.98. */
+  anchor?: number;
+  render: (view: ActorView) => ReactNode;
+}
+
+export interface ActorView {
+  /**
+   * Vista frazionaria 0..6: k = il personaggio, visto dalla camera, è girato di k·60° verso la DESTRA dello schermo
+   * (0 = guarda la camera, 3 = di schiena, 1–2 = guarda a destra, 4–5 = guarda a sinistra).
+   */
+  pos: number;
+  /** Dimensioni (px) della tela. */
+  w: number;
+  h: number;
 }
 
 export interface SceneEffect {
@@ -413,7 +443,7 @@ function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; co
   );
 }
 
-function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null, actors }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -492,6 +522,36 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
           style={{ ...ITEM, width: W, height: H, visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -97%)` }}
         >
           <Atlas href={TENT_ATLAS.href} cols={TENT_ATLAS.cols} rows={TENT_ATLAS.rows} tile={idx} w={W} h={H} />
+        </div>
+      ),
+    };
+  });
+
+  // ── personaggi: guardano il totem, la vista dipende dalla camera ──
+  const actorEls = (actors ?? []).map((a, i) => {
+    const base = v.project({ x: a.x, y: 0, z: a.z });
+    const aw = a.h * a.aspect;
+    const hidden = base.depth < CAM_D - 80 || offscreen(base, aw * base.s);
+    const r = Math.hypot(a.x, a.z) || 1;
+    const c = v.toCam({ x: a.x, y: 0, z: a.z });
+    const look = v.toCam({ x: a.x - a.x / r, y: 0, z: a.z - a.z / r });
+    const dx = look.x - c.x;
+    const dz = c.depth - look.depth;
+    // angolo tra la direzione in cui guarda e la direzione verso la camera (stessa formula delle tende)
+    const phi = Math.atan2(dx * c.depth - dz * -c.x, dx * -c.x + dz * c.depth);
+    const pos = ((((phi * 180) / Math.PI) / 60) % 6 + 6) % 6;
+    const W = aw * sx;
+    const H = a.h * sx;
+    return {
+      shadow: hidden ? null : <ellipse key={`as${i}`} cx={base.x} cy={base.y} rx={aw * base.s * 0.34} ry={aw * base.s * 0.34 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.26} />,
+      el: (
+        <div
+          key={`a${i}`}
+          className="camp-item camp-actor"
+          data-actor={a.id}
+          style={{ ...ITEM, width: W, height: H, visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -${((a.anchor ?? 0.98) * 100).toFixed(1)}%)` }}
+        >
+          {a.render({ pos, w: W, h: H })}
         </div>
       ),
     };
@@ -652,11 +712,13 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
         })}
         <ellipse className="fire-ground" cx={fire.x} cy={fire.y} rx={230 * fire.s} ry={230 * fire.s * (CAM_H / fire.depth)} fill="url(#campFireGround)" />
         {tentEls.map((t) => t.shadow)}
+        {actorEls.map((t) => t.shadow)}
         <ellipse cx={0} cy={CAM_H + 4} rx={92} ry={20} fill={INK} opacity={0.3} />
       </svg>
 
       {/* oggetti del mondo: elementi stabili, ordinati con z-index */}
       {tentEls.map((t) => t.el)}
+      {actorEls.map((t) => t.el)}
       {propEls}
       {fireEl}
       <svg viewBox={vbox} preserveAspectRatio="xMidYMid meet" aria-hidden style={{ ...layer, zIndex: zOf(CAM_D), pointerEvents: 'none' }}>

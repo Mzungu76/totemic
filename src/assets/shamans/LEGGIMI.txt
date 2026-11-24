@@ -1,7 +1,13 @@
-Sciamani dei giocatori. Se qui ci sono questi quattro file (WebP trasparenti, stessi proporzioni) vengono usati al posto del
-disegno vettoriale provvisorio:
+Sciamani dei giocatori (Nim a incastro). Stanno nel campo accanto al totem, guardano il totem e si vedono da 6 angolazioni
+(a passi di 60°) come le teste e le tende. Servono 24 immagini WebP trasparenti 384x384:
 
-  shaman-a-idle.webp   shaman-a-cast.webp   (sinistra: «Tu» / Giocatore 1)
-  shaman-b-idle.webp   shaman-b-cast.webp   (destra: avversario / Giocatore 2)
+  shaman-<a|b>-<idle|cast>-<0|60|120|180|240|300>.webp
 
-Si producono con: python3 scripts/art/processShaman.py <foglio.png> a   (e poi b)
+  a = sciamano del giocatore 1, b = giocatore 2
+  idle = in piedi a braccia lungo i fianchi, cast = a braccia aperte che fa girare le teste
+  angolo k = il personaggio girato di k gradi verso la DESTRA dello schermo (0 = guarda la camera, 180 = di spalle)
+
+Si ottengono da quattro fogli di rotazione 3x2 con:
+  python3 scripts/art/processShaman.py <foglio.png> <a|b> <idle|cast> [--swap] [--mirror-order]
+
+Finché mancano, si usa un disegno vettoriale provvisorio.

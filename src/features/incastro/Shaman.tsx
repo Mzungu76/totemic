@@ -1,10 +1,16 @@
 /**
- * Lo sciamano di un giocatore. In piedi a braccia lungo i fianchi; quando è il suo turno apre le braccia e fa girare le teste
- * con la magia. Se in `src/assets/shamans` ci sono le immagini (shaman-a-idle.webp, shaman-a-cast.webp, …) si usano quelle,
- * altrimenti un disegno vettoriale provvisorio nello stesso stile (contorno scuro, colori pieni).
+ * Lo sciamano di un giocatore: sta nel campo accanto al totem, guarda sempre il totem e, come le teste e le tende, si vede da
+ * angolazioni diverse (6 viste a passi di 60°) secondo da dove lo guarda la camera. In piedi a braccia lungo i fianchi; quando
+ * è il suo turno apre le braccia e fa girare le teste con la magia.
+ *
+ * Immagini: `src/assets/shamans/shaman-<a|b>-<idle|cast>-<0|60|…|300>.webp` (vedi scripts/art/processShaman.py): la vista k è il
+ * personaggio girato di k·60° verso la destra dello schermo (0 = guarda la camera). Se mancano si usa un disegno vettoriale
+ * provvisorio, di tre quarti, specchiato o scurito secondo l'orientamento.
  */
 const FILES = import.meta.glob('../../assets/shamans/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const url = (look: Look, pose: 'idle' | 'cast') => FILES[`../../assets/shamans/shaman-${look}-${pose}.webp`] as string | undefined;
+const ANGLES = [0, 60, 120, 180, 240, 300] as const;
+const url = (look: Look, pose: 'idle' | 'cast', angle: number) => FILES[`../../assets/shamans/shaman-${look}-${pose}-${angle}.webp`] as string | undefined;
+const hasSet = (look: Look, pose: 'idle' | 'cast') => ANGLES.every((a) => url(look, pose, a));
 
 export type Look = 'a' | 'b';
 // Le immagini (e il disegno) sono di tre quarti, con lo sciamano rivolto a DESTRA: quello di sinistra guarda il totem così com'è,
@@ -146,56 +152,101 @@ function Drawing({ look, casting }: { look: Look; casting: boolean }) {
   );
 }
 
-export interface ShamanProps {
+
+function smooth(x: number) {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Tela dello sciamano nel campo: con le immagini è una cella quadrata con il personaggio che occupa i tre quarti dell'altezza e i
+ * piedi al 92%; il disegno provvisorio ha un'altra forma.
+ */
+export function shamanBox(look: Look): { h: number; aspect: number; anchor: number } {
+  return hasSet(look, 'idle') ? { h: 200, aspect: 1, anchor: 0.92 } : { h: 150, aspect: 0.64, anchor: 0.98 };
+}
+
+export interface ShamanFigureProps {
   look: Look;
   /** In piedi a braccia aperte: sta facendo girare le teste. */
   casting: boolean;
-  /** Specchia lo sciamano (per quello di destra: guarda verso il totem). */
-  mirror?: boolean;
-  /** Cambia a ogni allineamento di una testa: riparte l'effetto di luce sullo sciamano. */
+  /** Vista frazionaria 0..6 (vedi SceneActor). */
+  pos: number;
+  /** Cambia a ogni allineamento di una testa: riparte l'effetto di luce. */
   flash?: number;
-  name: string;
-  /** Partite vinte nella serie (0..2) e quante servono (null = partita singola). */
-  wins?: number;
-  needed?: number | null;
   testId: string;
 }
 
-export function Shaman({ look, casting, mirror, flash = 0, name, wins = 0, needed = null, testId }: ShamanProps) {
-  const idle = url(look, 'idle');
-  const cast = url(look, 'cast');
-  const img = casting ? cast ?? idle : idle;
+/** La figura dentro il campo: occupa tutta la tela che le dà la scena. */
+export function ShamanFigure({ look, casting, pos, flash = 0, testId }: ShamanFigureProps) {
+  const sprites = hasSet(look, 'idle');
+  const hasCast = hasSet(look, 'cast');
+  const showCast = casting && hasCast;
+  const i0 = Math.floor(pos) % 6;
+  const i1 = (i0 + 1) % 6;
+  const u = smooth(((pos - Math.floor(pos)) - 0.38) / 0.24);
+  const opacityOf = (k: number) => (k === i1 ? u : k === i0 ? (u >= 0.999 ? 0 : 1) : 0);
+  const facingLeft = pos > 3;
+  const away = Math.abs(pos - 3) < 1.2;
   return (
-    <div className={`mshaman mshaman--${look}${casting ? ' casting' : ''}`} data-testid={testId} data-casting={casting ? 'true' : 'false'}>
-      <div className="mshaman__fig" style={{ transform: mirror ? 'scaleX(-1)' : undefined }}>
-        {casting && <i className="mshaman__aura" />}
-        {img ? <img src={img} alt="" draggable={false} /> : <Drawing look={look} casting={casting} />}
-        {casting && (
-          <>
-            <i className="mshaman__orb l" />
-            <i className="mshaman__orb r" />
-          </>
-        )}
-        {flash > 0 && (
-          <span key={flash} className="mshaman__flash" data-testid={`${testId}-flash`}>
-            <i className="fx-burst" />
-            <i className="fx-ring" />
-            {Array.from({ length: 8 }, (_, k) => (
-              <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 45}deg`, ['--d' as string]: `${34 + (k % 3) * 8}px` }} />
-            ))}
-          </span>
-        )}
-      </div>
-      <div className="mshaman__tag">
-        <b>{name}</b>
-        {needed !== null && (
-          <span className="mshaman__pips" aria-label={`${wins} partite vinte su ${needed}`} data-wins={wins}>
-            {Array.from({ length: needed }, (_, i) => (
-              <i key={i} className={i < wins ? 'on' : ''} />
-            ))}
-          </span>
-        )}
-      </div>
+    <div className={`mfig${casting ? ' casting' : ''}`} data-testid={testId} data-casting={casting ? 'true' : 'false'} data-view={Math.round(pos) % 6} data-sprites={sprites ? 'true' : 'false'}>
+      {casting && <i className="mfig__aura" />}
+      {sprites ? (
+        (['idle', 'cast'] as const).map((pose) =>
+          hasSet(look, pose) ? (
+            <span key={pose} className="mfig__set" style={{ opacity: (pose === 'cast') === showCast ? 1 : 0 }}>
+              {ANGLES.map((a, k) => (
+                <img key={a} src={url(look, pose, a)} alt="" draggable={false} style={{ opacity: opacityOf(k), zIndex: k === i1 ? 2 : k === i0 ? 1 : 0 }} />
+              ))}
+            </span>
+          ) : null,
+        )
+      ) : (
+        <span className="mfig__set" style={{ transform: facingLeft ? 'scaleX(-1)' : undefined, filter: away ? 'brightness(.72) saturate(.9)' : undefined }}>
+          <Drawing look={look} casting={casting} />
+          {casting && (
+            <>
+              <i className="mfig__orb l" />
+              <i className="mfig__orb r" />
+            </>
+          )}
+        </span>
+      )}
+      {flash > 0 && (
+        <span key={flash} className="mfig__flash" data-testid={`${testId}-flash`}>
+          <i className="fx-burst" />
+          <i className="fx-ring" />
+          {Array.from({ length: 8 }, (_, k) => (
+            <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 45}deg`, ['--d' as string]: `${34 + (k % 3) * 8}px` }} />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export interface PlayerTagProps {
+  look: Look;
+  name: string;
+  casting: boolean;
+  /** Partite vinte nella serie e quante servono (null = partita singola). */
+  wins: number;
+  needed: number | null;
+  testId: string;
+}
+
+/** Targhetta fissa in basso: il nome del giocatore e le partite vinte. Si accende quando tocca a lui. */
+export function PlayerTag({ look, name, casting, wins, needed, testId }: PlayerTagProps) {
+  return (
+    <div className={`mtag mtag--${look}${casting ? ' on' : ''}`} data-testid={testId}>
+      <b>{name}</b>
+      {needed !== null && (
+        <span className="mtag__pips" aria-label={`${wins} partite vinte su ${needed}`} data-wins={wins}>
+          {Array.from({ length: needed }, (_, k) => (
+            <i key={k} className={k < wins ? 'on' : ''} />
+          ))}
+        </span>
+      )}
     </div>
   );
 }

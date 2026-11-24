@@ -160,6 +160,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('shaman-0')).toBeVisible();
     await expect(page.getByTestId('shaman-1')).toBeVisible();
     await expect(page.locator('[data-testid^="shaman-"][data-casting="true"]')).toHaveCount(1);
+    await expect(page.getByTestId('tag-0')).toHaveClass(/on/);
     await expect(page.getByTestId('shaman-0')).toHaveAttribute('data-casting', 'true'); // seme pari: inizia il giocatore 1
     expect(await turnSomething(page)).toBe(true);
     await expect(page.getByTestId('shaman-1')).toHaveAttribute('data-casting', 'true');
@@ -194,6 +195,25 @@ test.describe('Nim a incastro', () => {
     // nuova serie: si riparte da 1 a 0 puntini
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
-    await expect(page.locator('[data-testid^="shaman-"] [data-wins="0"]')).toHaveCount(2);
+    await expect(page.locator('[data-testid^="tag-"] [data-wins="0"]')).toHaveCount(2);
+  });
+
+  test('gli sciamani stanno nel campo e cambiano vista quando la camera gira lato', async ({ page }) => {
+    await prepare(page, 4);
+    await begin(page, 4);
+    const sh = page.getByTestId('shaman-0');
+    await expect(sh).toBeAttached();
+    const views = async () => [await page.getByTestId('shaman-0').getAttribute('data-view'), await page.getByTestId('shaman-1').getAttribute('data-view')];
+    const v0 = await views();
+    // le due figure non si guardano allo stesso modo: sono ai due lati del totem e guardano verso di lui
+    expect(v0[0]).not.toBe(v0[1]);
+    await page.locator('[data-testid^="view-stone-"][data-turns="1"]').dispatchEvent('click');
+    await expect.poll(async () => (await views()).join()).not.toBe(v0.join());
+    // dopo un giro intero (sei passi) tornano alla vista di partenza
+    for (let k = 0; k < 5; k++) {
+      await page.locator('[data-testid^="view-stone-"][data-turns="1"]').dispatchEvent('click');
+      await page.waitForTimeout(450);
+    }
+    await expect.poll(async () => (await views()).join()).toBe(v0.join());
   });
 });

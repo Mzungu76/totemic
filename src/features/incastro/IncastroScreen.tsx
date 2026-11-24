@@ -12,13 +12,13 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
-import type { SceneEffect } from '../../rendering/scene/CampScene';
+import type { SceneActor, SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { useOrbit } from '../game/useOrbit';
 import { CountBadge, useTweenedAngles } from '../secret/MatchScreen';
 import { animalName, MButton, MIcon, MIconButton, SeatAvatar } from '../secret/ui';
-import { Shaman } from './Shaman';
+import { PlayerTag, ShamanFigure, shamanBox } from './Shaman';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
@@ -246,6 +246,19 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
     commit(game, { pos: sel, steps: ui.steps });
   };
 
+  // due sciamani nel campo, ai lati del totem (dietro, in diagonale: si vedono di tre quarti), che guardano il totem
+  const actors: SceneActor[] = [0, 1].map((p) => {
+    const th = ((p === 0 ? 240 : 120) * Math.PI) / 180;
+    const box = shamanBox(p === 0 ? 'a' : 'b');
+    return {
+      id: `shaman-${p}`,
+      x: 178 * Math.sin(th),
+      z: 178 * Math.cos(th),
+      ...box,
+      render: (view) => <ShamanFigure look={p === 0 ? 'a' : 'b'} casting={!game.over && game.current === p} pos={view.pos} flash={flash.player === p ? flash.id + 1 : 0} testId={`shaman-${p}`} />,
+    };
+  });
+
   const showWinner = game.over ? names[game.winner as 0 | 1] : '';
   const youWon = game.over && game.winner === 0 && !human2;
 
@@ -263,6 +276,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         insetBottom={0}
         effects={fx}
         haloPos={sel ?? intentInfo?.lo ?? null}
+        actors={actors}
         overlay={(api) => {
           const place = (pos: number, h = 150) => {
             const r = api.blockRect(pos);
@@ -370,7 +384,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       </div>
 
       {[0, 1].map((p) => (
-        <Shaman key={p} look={p === 0 ? 'a' : 'b'} mirror={p === 1} casting={!game.over && game.current === p} flash={flash.player === p ? flash.id + 1 : 0} name={names[p]} wins={series.wins[p]} needed={series.fmt === 'bo3' ? 2 : null} testId={`shaman-${p}`} />
+        <PlayerTag key={p} look={p === 0 ? 'a' : 'b'} name={names[p]} casting={!game.over && game.current === p} wins={series.wins[p]} needed={series.fmt === 'bo3' ? 2 : null} testId={`tag-${p}`} />
       ))}
 
       {game.turn === 0 && !game.over && !ui.intent && (
