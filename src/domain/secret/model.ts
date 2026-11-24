@@ -40,7 +40,7 @@ export const VALUES_LINEAR = [6, 5, 4, 3, 2, 1] as const;
 export const VALUES_FLAT = [6, 3, 2, 2, 1, 1] as const;
 /** Round della fase libera consigliati per numero di giocatori (partita né troppo breve né troppo lunga). */
 export function roundsFor(players: number): number {
-  return ({ 2: 8, 3: 7, 4: 6 } as Record<number, number>)[players] ?? 6;
+  return ({ 2: 8, 3: 7, 4: 6, 5: 5, 6: 4 } as Record<number, number>)[players] ?? 4;
 }
 
 export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: Infinity };

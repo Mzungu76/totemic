@@ -86,7 +86,7 @@ describe('identità segrete — motore', () => {
   });
 
   it('finiti i round della fase libera il segnalino scatta da solo e nessuno perde un turno', () => {
-    for (const players of [2, 3, 4]) {
+    for (const players of [2, 3, 4, 5, 6]) {
       let s = base(players, 11);
       const rounds = roundsFor(players);
       let actions = 0;
@@ -119,7 +119,7 @@ describe('identità segrete — motore', () => {
   });
 
   it('partite fra bot: finiscono sempre e hanno un solo vincitore vivo', () => {
-    for (const lv of [[1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4, 4], [1, 3, 4], [5, 5], [5, 5, 5, 5], [5, 3, 1]]) {
+    for (const lv of [[1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4, 4], [1, 3, 4], [5, 5], [5, 5, 5, 5], [5, 3, 1], [5, 5, 5, 5, 5], [3, 3, 3, 3, 3, 3], [5, 4, 3, 2, 1, 5]]) {
       for (let g = 0; g < 25; g++) {
         const r = playSecret(lv, 300 + g);
         expect(r.state.over).toBe(true);

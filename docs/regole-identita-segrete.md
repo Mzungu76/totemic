@@ -7,8 +7,8 @@ e la variante «carte e dado».
 ## Materiale
 - Il totem: 6 blocchi, uno per animale, impilati in ordine casuale. Ogni blocco ha un orientamento (6 scatti da 60°);
   l'orientamento 0 è quello **rivolto al Fuoco Sacro**.
-- 2–4 giocatori. All'inizio ognuno riceve **in segreto** una testa (tutte diverse). Le teste non assegnate restano
-  senza proprietario.
+- 2–6 giocatori. All'inizio ognuno riceve **in segreto** una testa (tutte diverse). Con meno di 6 giocatori le teste non
+  assegnate restano senza proprietario (e fanno da depistaggio); con 6 tutte le teste sono di qualcuno.
 - I punti appartengono alle **teste**, non ai giocatori, e sono visibili a tutti.
 - Un segnalino di chiusura.
 
@@ -26,7 +26,7 @@ Nel proprio turno, **una** azione tra:
 
 Un giocatore eliminato rivela la sua testa; il blocco resta nel totem ma quella testa non può più vincere e i
 suoi punti spariscono. Se resta un solo giocatore, vince subito.
-**Round.** La fase libera dura un numero di round che dipende dai giocatori: **8 round con 2 giocatori, 7 con 3, 6 con 4**. Un round è un giro completo in cui ogni giocatore ancora in gioco agisce una volta. Finiti i round il segnalino scatta da solo (nessuno perde il turno) e inizia il finale. Il numero di round va mostrato a tutti (es. «Round 3/7») e l'ultimo round segnalato.
+**Round.** La fase libera dura un numero di round che dipende dai giocatori: **8 round con 2 giocatori, 7 con 3, 6 con 4, 5 con 5, 4 con 6**. Un round è un giro completo in cui ogni giocatore ancora in gioco agisce una volta. Finiti i round il segnalino scatta da solo (nessuno perde il turno) e inizia il finale. Il numero di round va mostrato a tutti (es. «Round 3/7») e l'ultimo round segnalato.
 
 ## Finale (dopo il segnalino)
 - Le coppie di blocchi già allineati si **bloccano subito** e restano solidali.

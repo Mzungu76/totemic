@@ -105,3 +105,18 @@ Bot L5 (bluffano), regole di base. Un round = ogni giocatore vivo agisce una vol
 | 4 | 12 | 11% | 27% | 27.6 | 46 | 5.9 |
 
 _Tempo di calcolo: 112 s._
+
+## 5. Cinque e sei giocatori
+
+Bot L5, 200 partite per misura, regole di base. Con 6 giocatori tutte le teste hanno un proprietario: nessun depistaggio dalle teste «senza padrone» e le identità sono una permutazione, quindi ogni eliminazione fornisce informazione agli altri. Round scelti per avere circa il 40% di partite che arrivano al limite.
+
+| Giocatori | Round | Per tempo | Decise da eliminazione | Azioni medie | Azioni p90 | Accuse giuste/sbagliate |
+|---|---|---|---|---|---|---|
+| 5 | 4 | 53% | 5% | 23.3 | 30 | 104/36 |
+| **5** | **5** | 43% | 6% | 25.3 | 34 | 136/41 |
+| 5 | 6 | 34% | 11% | 26.5 | 38 | 167/55 |
+| 6 | 3 | 64% | 4% | 22.4 | 27 | 202/13 |
+| **6** | **4** | 45% | 11% | 24.4 | 31 | 331/17 |
+| 6 | 5 | 24% | 28% | 25.1 | 37 | 437/17 |
+
+Consiglio: **5 round con 5 giocatori, 4 con 6**. Con 6 giocatori ogni round è lungo (6 azioni), quindi l'attesa tra un turno e il prossimo è la cosa da curare nell'interfaccia (mostrare cosa fanno gli altri).
