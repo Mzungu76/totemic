@@ -7,6 +7,8 @@ const FILES = import.meta.glob('../../assets/shamans/*.webp', { eager: true, que
 const url = (look: Look, pose: 'idle' | 'cast') => FILES[`../../assets/shamans/shaman-${look}-${pose}.webp`] as string | undefined;
 
 export type Look = 'a' | 'b';
+// Le immagini (e il disegno) sono di tre quarti, con lo sciamano rivolto a DESTRA: quello di sinistra guarda il totem così com'è,
+// quello di destra viene specchiato.
 const INK = '#1d130d';
 
 interface Palette {
@@ -59,8 +61,8 @@ function Drawing({ look, casting }: { look: Look; casting: boolean }) {
       <g stroke={INK} strokeWidth={2.8} strokeLinejoin="round">
         <rect x={52} y={160} width={13} height={36} rx={5} fill={c.skin} />
         <rect x={75} y={160} width={13} height={36} rx={5} fill={c.skin} />
-        <path d="M48 196 h20 a5 5 0 0 1 0 11 h-22 a5 5 0 0 1 2 -11 Z" fill="#8a5a33" />
-        <path d="M72 196 h20 a5 5 0 0 1 2 11 h-22 a5 5 0 0 1 0 -11 Z" fill="#8a5a33" />
+        <path d="M46 196 h22 a9 9 0 0 1 0 11 h-26 a4 4 0 0 1 4 -11 Z" fill="#8a5a33" />
+        <path d="M70 196 h22 a9 9 0 0 1 0 11 h-26 a4 4 0 0 1 4 -11 Z" fill="#8a5a33" />
       </g>
       {/* capelli lunghi / trecce dietro */}
       {look === 'a' ? (
@@ -103,19 +105,22 @@ function Drawing({ look, casting }: { look: Look; casting: boolean }) {
       )}
       {/* testa */}
       <path d="M54 88 L86 88 L84 96 L56 96 Z" fill={c.skin} stroke={INK} strokeWidth={2.6} />
+      {/* orecchio e naso: il volto è girato verso il totem (a destra) */}
+      <circle cx={47} cy={72} r={6.5} fill={c.skin} stroke={INK} strokeWidth={2.6} />
       <circle cx={70} cy={68} r={25} fill={c.skin} stroke={INK} strokeWidth={3} />
+      <path d="M93 66 L104 76 L93 80 Z" fill={c.skin} stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
       {/* fascia e piume */}
       {look === 'a' ? (
         <>
           {c.feather.map((col, i) => (
-            <Feather key={i} a={-52 + i * 26} color={col} len={46 - Math.abs(i - 2) * 6} w={8} />
+            <Feather key={i} a={-84 + i * 20} color={col} len={46 - Math.abs(i - 2) * 6} w={8} />
           ))}
           <path d="M45 56 C 56 48 84 48 95 56 L94 62 C 84 55 56 55 46 62 Z" fill={c.band} stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
           <circle cx={70} cy={53} r={4} fill={c.trim2} stroke={INK} strokeWidth={1.8} />
         </>
       ) : (
         <>
-          <Feather a={8} color={c.feather[0]} len={58} w={9} />
+          <Feather a={-16} color={c.feather[0]} len={58} w={9} />
           <path d="M45 58 C 56 50 84 50 95 58 L94 64 C 84 57 56 57 46 64 Z" fill={c.band} stroke={INK} strokeWidth={2.6} strokeLinejoin="round" />
           <path d="M52 60 l4 -6 l4 6 M66 58 l4 -6 l4 6 M80 60 l4 -6 l4 6" fill="none" stroke={c.trim} strokeWidth={2.4} strokeLinejoin="round" />
         </>
@@ -123,21 +128,20 @@ function Drawing({ look, casting }: { look: Look; casting: boolean }) {
       {/* volto: a riposo occhi aperti, mentre lancia occhi chiusi e concentrati */}
       {casting ? (
         <g fill="none" stroke={INK} strokeWidth={2.8} strokeLinecap="round">
-          <path d="M58 70 q5 4 10 0" />
-          <path d="M72 70 q5 4 10 0" />
-          <path d="M64 84 q6 3 12 0" />
+          <path d="M66 70 q5 4 10 0" />
+          <path d="M83 70 q4 3 8 0" />
+          <path d="M76 85 q6 3 12 0" />
         </g>
       ) : (
         <g>
-          <ellipse cx={62} cy={70} rx={3.2} ry={4} fill={INK} />
-          <ellipse cx={78} cy={70} rx={3.2} ry={4} fill={INK} />
-          <path d="M64 84 q6 4 12 0" fill="none" stroke={INK} strokeWidth={2.8} strokeLinecap="round" />
+          <ellipse cx={72} cy={70} rx={3.2} ry={4} fill={INK} />
+          <ellipse cx={87} cy={70} rx={2.6} ry={4} fill={INK} />
+          <path d="M76 85 q6 4 12 0" fill="none" stroke={INK} strokeWidth={2.8} strokeLinecap="round" />
         </g>
       )}
       <g stroke={look === 'a' ? '#E8573F' : '#F6C445'} strokeWidth={3.2} strokeLinecap="round">
-        <path d="M52 76 l8 3 M88 76 l-8 3" />
+        <path d="M62 77 l8 3 M80 78 l8 2" />
       </g>
-      <path d="M69 74 l-2 8 l4 0" fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" opacity={0.6} />
     </svg>
   );
 }

@@ -66,11 +66,12 @@ test.describe('Nim a incastro', () => {
     expect(await belows.count()).toBeGreaterThan(0);
     const vals = await belows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-n'))));
     expect(vals.every((v) => v >= 1 && v <= 5)).toBe(true);
-    // azzurro = scatti al blocco sotto, giallo = al blocco sopra; la freccia attorno dice il verso
+    // azzurro = scatti al blocco sotto (punta in basso), giallo = al blocco sopra (punta in alto)
     await expect(belows.first()).toHaveClass(/blue/);
     const aboves = page.locator('[data-testid^="above-"]');
     if (await aboves.count()) await expect(aboves.first()).not.toHaveClass(/blue/);
-    await expect(belows.first().locator('.mneed__arc')).toHaveCount(1);
+    await expect(belows.first().locator('.mneed__tip.down')).toHaveCount(1);
+    if (await aboves.count()) await expect(aboves.first().locator('.mneed__tip.up')).toHaveCount(1);
     // scatti: salgono a ogni tocco, ripartono da 1 dopo il massimo
     await page.getByTestId('hit-1').click();
     if (await page.getByTestId('step-bubble').count()) {

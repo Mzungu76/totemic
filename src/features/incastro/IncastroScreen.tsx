@@ -278,13 +278,13 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
                   <span key={`n-${i}`}>
                     {below !== null && below > 0 && (
                       <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 26), top: r.top + r.height * 0.4, animationDelay: `${i * -0.45}s` }}>
-                        <Arc />
+                        <Tip dir="down" />
                         {below}
                       </span>
                     )}
                     {above !== null && above > 0 && (
                       <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 4, top: r.top + r.height * 0.4, animationDelay: `${i * -0.45 + 0.7}s` }}>
-                        <Arc />
+                        <Tip dir="up" />
                         {above}
                       </span>
                     )}
@@ -439,12 +439,12 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   );
 }
 
-/** Freccia circolare attorno al numero: gli scatti sono sempre in senso orario. */
-function Arc() {
+/** Punta attaccata al numero, con un lampo di energia dentro: verso l'alto = blocco sopra (giallo), verso il basso = blocco sotto (azzurro). */
+function Tip({ dir }: { dir: 'up' | 'down' }) {
   return (
-    <svg className="mneed__arc" viewBox="0 0 40 40" aria-hidden>
-      <path d="M20 4 A16 16 0 1 1 4 20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M4 20 l-4.2 6 M4 20 l4.4 5.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    <svg className={`mneed__tip ${dir}`} viewBox="0 0 24 40" aria-hidden>
+      <path d="M2 38 C 5 26 9 12 12 2 C 15 12 19 26 22 38 Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+      <path className="mneed__zig" d="M12 35 L8 27 L15 22 L9 15 L13 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -460,7 +460,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           <b>La mossa.</b> Tocca un blocco: gira lui, con quelli già incollati a lui, in senso orario. Ogni tocco in più aggiunge uno scatto. I blocchi sopra e sotto restano fermi.
         </p>
         <p>
-          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: l'azzurro (a sinistra) per il blocco sotto, il giallo (a destra) per il blocco sopra. La freccia attorno al numero ricorda che si gira sempre in senso orario. Il massimo è il più piccolo dei due.
+          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: l'azzurro (a sinistra) per il blocco sotto, il giallo (a destra) per il blocco sopra. La punta del numero indica dove guarda: verso l'alto il blocco sopra, verso il basso il blocco sotto. Il massimo è il più piccolo dei due.
         </p>
         <p>
           <b>La prima mossa.</b> Chi inizia gira di <b>un solo scatto</b>. Serve a togliere il vantaggio di chi apre: senza questa regola, da un totem casuale chi inizia vincerebbe quasi sempre con gioco perfetto (86%), con questa regola il 53%.

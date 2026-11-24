@@ -14,7 +14,7 @@ vince chi gira per ultimo, cioè chi incolla l'ultimo collegamento. Codice: `src
 - **Prima mossa:** chi inizia gira di **un solo scatto** (vedi sotto: toglie il vantaggio di chi apre).
 - **Vince** chi incolla l'ultimo collegamento (tutte le teste guardano il fuoco).
 
-Ogni blocco ha due numeri: quanti scatti mancano per incollarsi al blocco sotto (a sinistra, azzurro) e al blocco sopra (a destra, giallo). Una freccia circolare attorno al numero ricorda che si gira sempre in senso orario.
+Ogni blocco ha due numeri: quanti scatti mancano per incollarsi al blocco sotto (a sinistra, azzurro) e al blocco sopra (a destra, giallo). Una punta attaccata al numero dice dove guarda: verso l'alto il blocco sopra, verso il basso il blocco sotto.
 Girare di un scatto riduce entrambi di uno: è qui che i collegamenti smettono di essere mucchi indipendenti.
 
 ## Perché rompe la matematica del Nim
