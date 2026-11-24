@@ -354,10 +354,30 @@ export interface CampSceneProps {
   /** Dimensioni in pixel del contenitore: la vista lo riempie senza bande. */
   width: number;
   height: number;
-  onTurn: (dir: 1 | -1) => void;
+  /** Frecce a terra per girare il paesaggio. Senza, le frecce non compaiono. */
+  onTurn?: (dir: 1 | -1) => void;
   fireLit?: boolean;
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
+  /** Blocco evidenziato (posizione, 0 = base). */
+  selected?: number | null;
+  /** locked[i]: il collegamento sotto il blocco i è chiuso (collare dorato). */
+  locked?: readonly boolean[];
+  /** Posizioni p per cui è possibile scambiare i blocchi p e p+1: compare un pulsante tra i due. */
+  swapMarks?: readonly number[];
+  onSwapPick?: (pos: number) => void;
+  /** Livello per elementi ancorati ai blocchi (fumetti, indicatori), in pixel del contenitore. */
+  overlay?: (api: SceneOverlayApi) => ReactNode;
+  /** Spazio (px) in alto e in basso occupato dall'interfaccia: il totem resta tra i due. */
+  insetTop?: number;
+  insetBottom?: number;
+}
+
+export interface SceneOverlayApi {
+  width: number;
+  height: number;
+  /** Rettangolo (px) del blocco in posizione `pos`. */
+  blockRect: (pos: number) => { left: number; top: number; width: number; height: number };
 }
 
 /**
@@ -377,21 +397,25 @@ function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; co
   );
 }
 
-function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0 }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
   // Riquadro: dal cielo sopra il totem alle frecce in basso; la larghezza segue lo schermo.
   const bottom = 286;
   const needTop = -(TOTEM_TOP - CAM_H) - 46;
-  let w = Math.max(380, (bottom - needTop) * aspect);
+  const baseH = bottom - needTop;
+  const frac = height > 0 ? Math.min(0.7, (insetTop + insetBottom) / height) : 0;
+  const hMin = baseH / (1 - frac);
+  let w = Math.max(380, hMin * aspect);
   let h = w / aspect;
-  if (h < bottom - needTop) {
-    h = bottom - needTop;
+  if (h < hMin) {
+    h = hMin;
     w = h * aspect;
   }
   const halfW = w / 2;
-  const top = bottom - h;
+  const unitPerPx = height > 0 ? h / height : 0;
+  const top = bottom + insetBottom * unitPerPx - h;
   const sx = (width > 0 ? width : 360) / w;
   // coordinate scena → pixel nel contenitore
   const px = (x: number) => (x + halfW) * sx;
@@ -522,9 +546,23 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
         data-tile={blend > 0.5 ? c : a}
         role={interactive ? 'button' : undefined}
         aria-label={`Blocco ${b.stackIndex + 1}`}
-        onClick={interactive && onSelect ? () => onSelect(b.stackIndex) : undefined}
-        style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: interactive ? 'auto' : 'none' }}
+        style={{
+          position: 'absolute',
+          left: px(-tw / 2),
+          top: py(CAM_H - y0 - SPRITE_UNITS),
+          width: W,
+          height: H,
+          pointerEvents: 'none',
+          filter: selected === b.stackIndex ? 'drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 10px #ffe27a)' : undefined,
+        }}
       >
+        {interactive && (
+          <div
+            data-testid={`hit-${b.stackIndex + 1}`}
+            onClick={onSelect ? () => onSelect(b.stackIndex) : undefined}
+            style={{ position: 'absolute', left: W * 0.1, width: W * 0.8, bottom: 0, height: SLIM_DIMS.height * sx, pointerEvents: 'auto', cursor: 'pointer', zIndex: 5 }}
+          />
+        )}
         {atlas && <Atlas href={atlas.href} cols={ATLAS_COLS} rows={ATLAS_ROWS} tile={a} w={W} h={H} />}
         {atlas && <Atlas href={atlas.href} cols={ATLAS_COLS} rows={ATLAS_ROWS} tile={c} w={W} h={H} opacity={blend} />}
       </div>
@@ -599,6 +637,43 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
       </svg>
       <div style={{ position: 'absolute', inset: 0, zIndex: zOf(CAM_D) + 1, pointerEvents: 'none' }} data-testid="camp-totem">
         {blockEls}
+        {/* collari dorati: collegamenti chiusi */}
+        {locked?.map((on, i) =>
+          on ? (
+            <i
+              key={`c${i}`}
+              data-testid={`collar-${i}`}
+              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.17), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)) - 5, width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.34 * sx, height: 9, borderRadius: 4, background: '#F6C445', border: '2.5px solid #1d130d', zIndex: 20, pointerEvents: 'none' }}
+            />
+          ) : null,
+        )}
+      </div>
+
+      {/* fumetti e comandi ancorati ai blocchi: sopra a tutti gli oggetti del mondo */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 6100, pointerEvents: 'none' }}>
+        {swapMarks?.map((p) => (
+          <button
+            key={`s${p}`}
+            type="button"
+            data-testid={`swap-${p}`}
+            aria-label={`Scambia i blocchi ${p + 1} e ${p + 2}`}
+            onClick={() => onSwapPick?.(p)}
+            style={{ position: 'absolute', left: px(0) - 20, top: py(CAM_H - blockBaseYOf(SLIM_DIMS, p + 1)) - 20, width: 40, height: 40, borderRadius: '50%', background: '#F6C445', border: '3px solid #1d130d', boxShadow: '0 4px 0 #1d130d', display: 'grid', placeItems: 'center', zIndex: 30, pointerEvents: 'auto', cursor: 'pointer' }}
+          >
+            <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="#1d130d" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M8 20 V5 M4 9 L8 5 L12 9 M16 4 V19 M12 15 L16 19 L20 15" />
+            </svg>
+          </button>
+        ))}
+        {overlay?.({
+          width,
+          height,
+          blockRect: (pos) => {
+            const tw = TILE_W * (SPRITE_UNITS / TILE_H);
+            const y0 = blockBaseYOf(SLIM_DIMS, pos);
+            return { left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: tw * sx, height: SPRITE_UNITS * sx };
+          },
+        })}
       </div>
 
       {/* atmosfera e comandi, sopra a tutto */}
@@ -610,9 +685,11 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
           </radialGradient>
         </defs>
         <rect x={-halfW - 50} y={top - 50} width={w + 100} height={h + 100} fill="url(#campVignette)" />
-        <g style={{ pointerEvents: 'auto' }}>
-          <TurnArrows onTurn={onTurn} arc={arc} />
-        </g>
+        {onTurn && (
+          <g style={{ pointerEvents: 'auto' }}>
+            <TurnArrows onTurn={onTurn} arc={arc} />
+          </g>
+        )}
       </svg>
     </div>
   );

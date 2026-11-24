@@ -1,0 +1,218 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Prepara il browser: seme fisso (partita ripetibile) e bot veloci. */
+async function prepare(page: Page, seed = 7) {
+  await page.addInitScript(
+    ([s]) => {
+      localStorage.setItem('totem.secretSeed', String(s));
+      localStorage.setItem('totem.secretBotDelay', '40');
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    },
+    [seed],
+  );
+}
+
+/** Dalla home alla partita: `players` posti, il primo è una persona; gli altri bot. */
+async function startMatch(page: Page, players = 4) {
+  await page.goto('/');
+  await page.getByTestId('new-match').click();
+  await page.getByTestId(`players-${players}`).click();
+  await page.getByTestId('deal-start').click();
+  await revealAndContinue(page);
+}
+
+/** Tiene premuta la carta, legge la testa e va avanti. Restituisce l'indice della testa. */
+async function revealAndContinue(page: Page): Promise<number> {
+  await expect(page.getByTestId('deal-face')).toHaveCount(0);
+  const back = page.getByTestId('deal-back');
+  const box = (await back.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 20);
+  await page.mouse.down();
+  const head = Number(await page.getByTestId('deal-face').getAttribute('data-head'));
+  await page.mouse.up();
+  await expect(page.getByTestId('deal-face')).toHaveCount(0);
+  await page.getByTestId('deal-next').click();
+  return head;
+}
+
+const turnText = (page: Page) => page.getByTestId('turn-label').innerText();
+
+/** Aspetta il proprio turno (o la fine). */
+async function myTurn(page: Page) {
+  await expect.poll(async () => (await page.getByTestId('end').count()) > 0 || (await turnText(page)).includes('Tocca a te'), { timeout: 20_000 }).toBe(true);
+}
+
+/** Ruota un blocco con il primo numero di scatti permesso. */
+async function rotateSomething(page: Page): Promise<boolean> {
+  for (let pos = 1; pos <= 6; pos++) {
+    await page.getByTestId(`hit-${pos}`).click();
+    const steps = page.locator('[data-testid^="step-"][data-testid$="1"], [data-testid="step-2"], [data-testid="step-3"], [data-testid="step-4"], [data-testid="step-5"]');
+    for (const n of [1, 2, 3, 4, 5]) {
+      const s = page.getByTestId(`step-${n}`);
+      if ((await s.count()) && (await s.isEnabled())) {
+        await s.click();
+        await page.getByTestId('rotate-confirm').click();
+        return true;
+      }
+    }
+    void steps;
+  }
+  return false;
+}
+
+test.describe('nuovo gioco: identità segrete', () => {
+  test('home, creazione e distribuzione: la carta si vede solo tenendo premuto', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/');
+    for (const name of ['Nuova partita', 'Come si gioca', 'Regole', 'Storia', 'Opzioni']) await expect(page.getByRole('button', { name })).toBeVisible();
+    await page.getByTestId('new-match').click();
+    await expect(page.getByTestId('newmatch')).toBeVisible();
+    await page.getByTestId('players-6').click();
+    await expect(page.getByTestId('seat-5')).toBeVisible();
+    await page.getByTestId('players-3').click();
+    await expect(page.getByTestId('seat-3')).toHaveCount(0);
+    await page.getByTestId('deal-start').click();
+    await expect(page.getByTestId('deal')).toBeVisible();
+    const head = await revealAndContinue(page);
+    expect(head).toBeGreaterThanOrEqual(0);
+    await expect(page.getByTestId('match')).toBeVisible();
+    // solo la propria testa è segnata come «mia»
+    await expect(page.locator('[data-testid^="chip-"][data-mine="true"]')).toHaveCount(1);
+    await expect(page.getByTestId(`chip-${head}`)).toHaveAttribute('data-mine', 'true');
+  });
+
+  test('senza persone al tavolo non si può iniziare', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/#/newmatch');
+    await page.getByTestId('seat-0-bot').click();
+    await expect(page.getByTestId('deal-start')).toBeDisabled();
+    await page.getByTestId('seat-0-human').click();
+    await expect(page.getByTestId('deal-start')).toBeEnabled();
+  });
+
+  test('ruotare: scegli blocco e scatti, vedi l’anteprima, poi muovono i bot e torna il tuo turno', async ({ page }) => {
+    await prepare(page);
+    await startMatch(page, 3);
+    await myTurn(page);
+    const seq0 = Number(await page.getByTestId('match').getAttribute('data-seq'));
+    await page.getByTestId('hit-3').click();
+    await expect(page.getByTestId('step-bubble')).toBeVisible();
+    await expect(page.getByTestId('rotate-confirm')).toBeDisabled();
+    await page.getByTestId('step-2').click();
+    await expect(page.getByTestId('step-preview')).toBeVisible();
+    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('caption')).toContainText('Tu ruota');
+    await myTurn(page);
+    const seq1 = Number(await page.getByTestId('match').getAttribute('data-seq'));
+    expect(seq1).toBeGreaterThanOrEqual(seq0 + 3); // la mia + due bot
+  });
+
+  test('fuori dal proprio turno i comandi sono spenti', async ({ page }) => {
+    await prepare(page);
+    await startMatch(page, 4);
+    await myTurn(page);
+    await page.getByTestId('hit-1').click();
+    await page.getByTestId('step-1').click();
+    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('act-rotate')).toBeDisabled();
+    await expect(page.getByTestId('act-accuse')).toBeDisabled();
+    await myTurn(page);
+    await expect(page.getByTestId('act-accuse')).toBeEnabled();
+  });
+
+  test('accusa: serve scegliere giocatore e testa; con 2 giocatori decide la partita', async ({ page }) => {
+    await prepare(page);
+    await startMatch(page, 2);
+    await myTurn(page);
+    await page.getByTestId('act-accuse').click();
+    await expect(page.getByTestId('accuse-sheet')).toBeVisible();
+    await expect(page.getByTestId('accuse-confirm')).toBeDisabled();
+    await page.getByTestId('accuse-who-1').click();
+    // la propria testa non si può accusare
+    const mine = await page.locator('[data-testid^="chip-"][data-mine="true"]').getAttribute('data-testid');
+    const myHead = Number(mine!.replace('chip-', ''));
+    await expect(page.getByTestId(`accuse-head-${myHead}`)).toBeDisabled();
+    const other = [0, 1, 2, 3, 4, 5].find((h) => h !== myHead)!;
+    await page.getByTestId(`accuse-head-${other}`).click();
+    await expect(page.getByTestId('accuse-confirm')).toBeEnabled();
+    await page.getByTestId('accuse-confirm').click();
+    await expect(page.getByTestId('end')).toBeVisible();
+    await expect(page.getByTestId('winner')).toContainText('Vince');
+    // a fine partita si rivelano le identità
+    await expect(page.locator('[data-testid^="rank-"]')).toHaveCount(2);
+  });
+
+  test('segnalino e finale: si gira fino a chiudere il totem, poi rivincita', async ({ page }) => {
+    await prepare(page, 11);
+    await startMatch(page, 2);
+    await myTurn(page);
+    await page.getByTestId('act-close').click();
+    await expect(page.getByTestId('close-sheet')).toBeVisible();
+    await page.getByTestId('close-confirm').click();
+    await expect(page.getByTestId('match')).toHaveAttribute('data-phase', 'final');
+    await expect(page.getByTestId('round-pill')).toContainText('Finale');
+    await expect(page.getByTestId('act-accuse')).toHaveCount(0);
+    for (let i = 0; i < 40; i++) {
+      await myTurn(page);
+      if (await page.getByTestId('end').count()) break;
+      if (!(await rotateSomething(page))) break;
+    }
+    await expect(page.getByTestId('end')).toBeVisible();
+    await expect(page.getByTestId('winner')).toContainText('Vince');
+    await page.getByTestId('rematch').click();
+    await expect(page.getByTestId('deal')).toBeVisible();
+  });
+
+  test('un solo telefono: «Passa il telefono» tra una persona e l’altra', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/#/newmatch');
+    await page.getByTestId('players-2').click();
+    await page.getByTestId('seat-1-human').click();
+    await page.getByTestId('deal-start').click();
+    await expect(page.getByTestId('deal')).toHaveAttribute('data-stage', 'pass');
+    await page.getByTestId('deal-ready').click();
+    const h0 = await revealAndContinue(page);
+    await expect(page.getByTestId('deal')).toHaveAttribute('data-stage', 'pass');
+    await page.getByTestId('deal-ready').click();
+    const h1 = await revealAndContinue(page);
+    expect(h1).not.toBe(h0);
+    // in partita la mia testa non è evidenziata se non tengo premuto «occhio»
+    await expect(page.getByTestId('handoff')).toBeVisible();
+    await page.getByTestId('handoff-ready').click();
+    await expect(page.locator('[data-testid^="chip-"][data-mine="true"]')).toHaveCount(0);
+    await page.getByTestId('hit-2').click();
+    await page.getByTestId('step-1').click();
+    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('handoff')).toBeVisible();
+    await expect(page.getByTestId('handoff')).toContainText('Passa il telefono');
+  });
+
+  test('regole e tutorial', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/');
+    await page.getByTestId('open-rules').click();
+    await expect(page.getByRole('heading', { name: /La tua testa è un segreto/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Accusa/ })).toBeVisible();
+    await page.goto('/');
+    await page.getByTestId('open-tutorial').click();
+    await expect(page.getByTestId('tutorial')).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.getByTestId('tutorial-next').click();
+    await expect(page.getByTestId('tutorial')).toHaveAttribute('data-step', '6');
+    await page.getByTestId('tutorial-next').click();
+    await expect(page.getByTestId('home')).toBeVisible();
+  });
+
+  test('nessuno scorrimento orizzontale a 360 px nelle schermate nuove', async ({ page }) => {
+    await prepare(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    for (const route of ['/', '/#/newmatch', '/#/rules', '/#/tutorial']) {
+      await page.goto(route);
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, route).toBeLessThanOrEqual(0);
+    }
+    await startMatch(page, 4);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});

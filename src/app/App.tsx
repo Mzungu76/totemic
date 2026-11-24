@@ -6,11 +6,16 @@ import { onUpdateAvailable } from './pwa';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { SetupScreen } from '../features/setup/SetupScreen';
 import { GameScreen } from '../features/game/GameScreen';
-import { RulesScreen } from '../features/rules/RulesScreen';
+import { RulesScreen as ClassicRulesScreen } from '../features/rules/RulesScreen';
+import { RulesScreen } from '../features/secret/RulesScreen';
 import { StatsScreen } from '../features/statistics/StatsScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { BotLab } from '../features/lab/BotLab';
 import { CampScreen } from '../features/camp/CampScreen';
+import { NewMatchScreen } from '../features/secret/NewMatchScreen';
+import { DealScreen } from '../features/secret/DealScreen';
+import { MatchScreen } from '../features/secret/MatchScreen';
+import { TutorialScreen } from '../features/secret/TutorialScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -53,8 +58,23 @@ export function App() {
     case 'camp':
       screen = <CampScreen />;
       break;
+    case 'newmatch':
+      screen = <NewMatchScreen />;
+      break;
+    case 'deal':
+      screen = <DealScreen />;
+      break;
+    case 'match':
+      screen = <MatchScreen />;
+      break;
+    case 'tutorial':
+      screen = <TutorialScreen />;
+      break;
     case 'rules':
       screen = <RulesScreen />;
+      break;
+    case 'rulesclassic':
+      screen = <ClassicRulesScreen />;
       break;
     case 'stats':
       screen = <StatsScreen />;

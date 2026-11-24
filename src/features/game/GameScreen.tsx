@@ -81,7 +81,7 @@ function GameView({ initial, onRematch }: { initial: GameState; onRematch: (s: G
       <header className="game-top">
         <IconButton icon="home" label="Home" onClick={() => go('home')} />
         <div className="game-top__title">TOTEM</div>
-        <IconButton icon="help" label="Regole" onClick={() => go('rules')} />
+        <IconButton icon="help" label="Regole" onClick={() => go('rulesclassic')} />
         <IconButton icon="gear" label="Impostazioni" onClick={() => go('settings')} />
       </header>
 

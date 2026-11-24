@@ -6,8 +6,8 @@ test.describe('navigazione e setup', () => {
     await prepare(page);
     await page.goto('/');
     await expect(page.getByTestId('home')).toBeVisible();
-    await expect(page.getByRole('img', { name: 'TOTEM' })).toBeVisible();
-    for (const name of ['Nuova partita', 'Regole', 'Statistiche', 'Impostazioni']) {
+    await expect(page.getByRole('img', { name: 'TOTEM', exact: true })).toBeVisible();
+    for (const name of ['Nuova partita', 'Regole', 'Storia', 'Opzioni']) {
       await expect(page.getByRole('button', { name })).toBeVisible();
     }
   });
@@ -36,6 +36,8 @@ test.describe('navigazione e setup', () => {
     await page.goto('/');
     await page.getByTestId('open-rules').click();
     await expect(page.getByTestId('rules')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /La tua testa è un segreto/ })).toBeVisible();
+    await page.getByTestId('open-classic-rules').click();
     await expect(page.getByRole('heading', { name: /Blocchi solidali/ })).toBeVisible();
     await page.goto('/#/game');
     await page.getByRole('button', { name: 'Regole' }).click();

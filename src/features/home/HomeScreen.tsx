@@ -1,53 +1,69 @@
 import { useMemo } from 'react';
 import { useApp } from '../../app/AppContext';
 import { devToolsEnabled } from '../../app/routes';
-import { Button } from '../../components/Button';
-import { CampBackground } from '../../components/CampBackground';
-import { GuideCharacter } from '../../components/GuideCharacter';
-import { Logo } from '../../components/Logo';
+import { CampStage } from '../../components/CampStage';
+import { currentMatch } from '../secret/matchStore';
+import { MButton } from '../secret/ui';
 import { matchService } from '../../services/gameRepository';
 import { storageAvailable } from '../../services/localStorage';
 
 export function HomeScreen() {
   const { go } = useApp();
-  const saved = useMemo(() => matchService.repository.loadCurrent(), []);
+  const classic = useMemo(() => matchService.repository.loadCurrent(), []);
   const canStore = useMemo(() => storageAvailable(), []);
+  const running = currentMatch();
   return (
-    <main className="screen home" data-testid="home">
-      <CampBackground variant="home" />
-      <div className="screen__content home__content">
-        <div className="home__logo">
-          <Logo width={300} />
+    <main className="mscreen" data-testid="home">
+      <CampStage insetTop={120} insetBottom={150} />
+      <div className="mlayer mhome">
+        <div className="mlogo" role="img" aria-label="TOTEM">
+          TOTEM
         </div>
-        <div className="home__guide" aria-hidden>
-          <GuideCharacter size={96} />
-          <div className="home__bubble">Allinea il Totem al Fuoco Sacro!</div>
-        </div>
-        <nav className="home__menu" aria-label="Menu principale">
-          {saved && saved.state.status === 'playing' && (
-            <Button variant="gold" block xl icon="play" onClick={() => go('game')} data-testid="resume">
-              Riprendi partita
-            </Button>
+        <p className="mtag">
+          Ognuno ha una testa.
+          <br />
+          Nessuno sa di chi.
+        </p>
+        <nav className="mhome__menu" aria-label="Menu principale">
+          {running && (
+            <MButton tone="gld" onClick={() => go('match')} data-testid="resume-match">
+              Riprendi la partita
+            </MButton>
           )}
-          <Button variant="primary" block xl onClick={() => go('setup')} data-testid="new-game">
+          <MButton tone="pri" onClick={() => go('newmatch')} data-testid="new-match" style={{ minHeight: 50, fontSize: '1.3rem' }}>
             Nuova partita
-          </Button>
-          <Button variant="teal" block onClick={() => go('camp')} data-testid="open-camp">
-            Accampamento (anteprima)
-          </Button>
-          <div className="home__grid">
-            <Button icon="book" onClick={() => go('rules')} data-testid="open-rules">
+          </MButton>
+          <MButton tone="tea" onClick={() => go('tutorial')} data-testid="open-tutorial" style={{ minHeight: 40, fontSize: '1rem' }}>
+            Come si gioca
+          </MButton>
+          <div className="mhome__row">
+            <MButton small onClick={() => go('rules')} data-testid="open-rules">
               Regole
-            </Button>
-            <Button icon="chart" onClick={() => go('stats')}>
-              Statistiche
-            </Button>
-            <Button icon="gear" onClick={() => go('settings')}>
-              Impostazioni
-            </Button>
-            {devToolsEnabled() && <Button onClick={() => go('lab')}>Laboratorio bot</Button>}
+            </MButton>
+            <MButton small onClick={() => go('stats')}>
+              Storia
+            </MButton>
+            <MButton small onClick={() => go('settings')}>
+              Opzioni
+            </MButton>
           </div>
-          {!canStore && <p className="home__warn">Archiviazione non disponibile (navigazione privata?): partite e statistiche non verranno salvate.</p>}
+          <div className="mhome__more">
+            {classic && classic.state.status === 'playing' && (
+              <button type="button" onClick={() => go('game')} data-testid="resume">
+                Riprendi il Nim classico
+              </button>
+            )}
+            <button type="button" onClick={() => go('setup')} data-testid="new-game">
+              Nim classico
+            </button>
+            {devToolsEnabled() && (
+              <>
+                <button type="button" onClick={() => go('lab')}>Laboratorio bot</button>
+                <button type="button" onClick={() => go('camp')} data-testid="open-camp">Accampamento</button>
+              </>
+            )}
+          </div>
+          {!canStore && <p className="mhint" style={{ color: '#cfe0e0' }}>Archiviazione non disponibile (navigazione privata?): partite e statistiche non verranno salvate.</p>}
         </nav>
       </div>
     </main>

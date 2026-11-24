@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('accampamento', () => {
   test('dalla home si apre l’accampamento: totem con sei teste, fuoco e tende, senza carte né dado', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?dev=1');
     await page.getByTestId('open-camp').click();
     await expect(page.getByTestId('camp-screen')).toBeVisible();
     for (let i = 1; i <= 6; i++) await expect(page.getByTestId(`block-${i}`)).toBeAttached();

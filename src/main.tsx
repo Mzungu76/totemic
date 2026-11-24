@@ -9,6 +9,7 @@ import './styles/global.css';
 import './styles/screens.css';
 import './styles/game.css';
 import './styles/scene.css';
+import './styles/match.css';
 import { App } from './app/App';
 import { registerServiceWorker } from './app/pwa';
 
