@@ -14,3 +14,7 @@ export function scenery(name: string): SceneryImage {
   const [w, h] = (sizes as Record<string, number[]>)[name];
   return { href: FILES[`../../assets/art/scenery/${name}.webp`], w, h };
 }
+
+export function allSceneryUrls(): string[] {
+  return Object.values(FILES);
+}

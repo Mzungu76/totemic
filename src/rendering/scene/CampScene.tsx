@@ -13,7 +13,7 @@ import type { RenderBlock } from '../components/TotemRenderer';
 import { INK } from '../art/AnimalEmblem';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_UNITS, SPRITE_W, TENT_H, TENT_SPRITES, TENT_W } from '../sprites/blockSprites';
-import { scenery } from '../sprites/scenery';
+import { allSceneryUrls, scenery } from '../sprites/scenery';
 import { SacredFireSprite } from './SacredFire';
 import { TurnArrowDefs, TurnArrows } from './TurnArrows';
 
@@ -217,6 +217,22 @@ function buildWorld() {
 }
 
 const WORLD = buildWorld();
+
+/**
+ * Tutte le immagini vengono caricate e decodificate una volta sola all'avvio e tenute in memoria:
+ * quando la scena cambia vista o fa entrare un oggetto, l'immagine è già pronta e non sparisce mai.
+ */
+const KEEP: HTMLImageElement[] = [];
+if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
+  const urls = new Set<string>([...Object.values(BLOCK_SPRITES).flat(), ...TENT_SPRITES, ...allSceneryUrls()]);
+  urls.forEach((u) => {
+    if (!u) return;
+    const im = new Image();
+    im.src = u;
+    im.decode?.().catch(() => undefined);
+    KEEP.push(im);
+  });
+}
 const MOON = { az: (13 * Math.PI) / 180, el: (32 * Math.PI) / 180 };
 
 // ── pezzi della scena ──────────────────────────────────────────────────────
@@ -261,10 +277,12 @@ function Strip({ v, name, n, bottom, halfW, filter }: { v: View; name: string; n
   const W = (2 * Math.PI * F) / n;
   const H = (W * img.h) / img.w;
   const off = ((((-F * v.psi) % W) + W) % W) - W;
+  // Numero fisso di tasselli con chiave stabile: scorrono, ma non vengono mai ricreati.
   const tiles: ReactNode[] = [];
-  for (let x = off - W; x < halfW + W; x += W) {
-    if (x + W < -halfW - 4) continue;
-    tiles.push(<image key={x.toFixed(1)} href={img.href} x={x} y={bottom - H} width={W + 1} height={H} preserveAspectRatio="none" />);
+  const count = Math.ceil((2 * halfW) / W) + 3;
+  for (let i = 0; i < count; i++) {
+    const x = off - W + i * W;
+    tiles.push(<image key={i} href={img.href} x={x} y={bottom - H} width={W + 1} height={H} preserveAspectRatio="none" />);
   }
   return <g style={filter ? { filter } : undefined}>{tiles}</g>;
 }
@@ -281,10 +299,28 @@ function BlockSprite({ sprites, angle, y0 }: { sprites: string[]; angle: number;
   const idx = (m: number) => (((-m) % n) + n) % n;
   const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
   const blend = u * u * (3 - 2 * u);
-  const img = (m: number, opacity: number) => (
-    <image href={sprites[idx(m)]} x={-SPRITE_CX * k} y={top} width={SPRITE_W * k} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
+  // Tutte le viste restano montate (nessun cambio di immagine = nessuno sfarfallio): cambia solo l'opacità.
+  // Delle due viste in gioco, quella più in basso nel disegno resta piena e quella sopra sfuma,
+  // così lo sfondo non traspare mai.
+  const out = idx(f);
+  const inc = idx(f + 1);
+  const op = (i: number) => {
+    if (t < 0.004) return i === out ? 1 : 0;
+    if (t > 0.996) return i === inc ? 1 : 0;
+    if (i !== out && i !== inc) return 0;
+    if (out === inc) return 1;
+    const lower = Math.min(out, inc);
+    if (i === lower) return 1;
+    return i === inc ? blend : 1 - blend;
+  };
+  return (
+    <>
+      {sprites.map((href, i) => {
+        const o = op(i);
+        return <image key={i} href={href} x={-SPRITE_CX * k} y={top} width={SPRITE_W * k} height={SPRITE_H * k} opacity={o} visibility={o > 0 ? 'visible' : 'hidden'} preserveAspectRatio="none" />;
+      })}
+    </>
   );
-  return <>{t < 0.004 ? img(f, 1) : t > 0.996 ? img(f + 1, 1) : (<>{img(f, 1 - blend * 0.6)}{img(f + 1, blend)}</>)}</>;
 }
 
 /** Basamento esagonale in prospettiva, ruota con il paesaggio. */
@@ -401,7 +437,9 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
       node: (
         <g key={`t${i}`}>
           <ellipse cx={base.x} cy={base.y} rx={wpx * 0.46} ry={wpx * 0.46 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.22} />
-          <image href={TENT_SPRITES[idx]} x={base.x - wpx / 2} y={base.y - TENT_H * k * 0.97} width={wpx} height={TENT_H * k} preserveAspectRatio="none" />
+          {TENT_SPRITES.map((href, j) => (
+            <image key={j} href={href} x={base.x - wpx / 2} y={base.y - TENT_H * k * 0.97} width={wpx} height={TENT_H * k} visibility={j === idx ? 'visible' : 'hidden'} preserveAspectRatio="none" />
+          ))}
         </g>
       ),
     });
