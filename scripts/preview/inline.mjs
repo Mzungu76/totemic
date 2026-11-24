@@ -20,6 +20,9 @@ const worker = assets.find((f) => f.startsWith('bot.worker') && f.endsWith('.js'
 // Il worker viene pubblicato accanto alla pagina.
 js = js.replace(/new URL\(["'`][^"'`]*bot\.worker[^"'`]*["'`],\s*import\.meta\.url\)/g, `new URL("${worker}", document.baseURI)`);
 copyFileSync(join(dir, 'assets', worker), join(outDir, worker));
+// Le immagini restano file separati accanto alla pagina (non incorporate): il browser le decodifica una volta sola e le tiene in cache.
+const images = assets.filter((f) => f.endsWith('.webp') || f.endsWith('.png') || (f.endsWith('.js') && f !== main && f !== worker));
+for (const f of images) copyFileSync(join(dir, 'assets', f), join(outDir, f));
 const page = `<title>TOTEM</title>
 <meta name="theme-color" content="#1f5f6b">
 <style>
@@ -33,4 +36,4 @@ ${js.replace(/<\/script/g, '<\\/script')}
 </script>
 `;
 writeFileSync(join(outDir, 'totem.html'), page);
-console.log(`Pagina: ${outDir}/totem.html (${(page.length / 1024).toFixed(0)} KB), worker: ${worker}`);
+console.log(`Pagina: ${outDir}/totem.html (${(page.length / 1024).toFixed(0)} KB), worker: ${worker}, immagini: ${images.length}`);

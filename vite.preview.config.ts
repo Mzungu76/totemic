@@ -19,6 +19,6 @@ export default defineConfig({
     alias: { 'virtual:pwa-register': new URL('./scripts/preview/pwa-stub.ts', import.meta.url).pathname },
   },
   worker: { format: 'es' },
-  build: { outDir: 'dist-preview', emptyOutDir: true, assetsInlineLimit: 100000, modulePreload: false },
+  build: { outDir: 'dist-preview', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: false },
   plugins: [react()],
 });
