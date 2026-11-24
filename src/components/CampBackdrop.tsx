@@ -24,9 +24,12 @@ interface Palette {
 
 const PAL: Record<SceneTime, Palette> = {
   dusk: { sky: ['#1F5F6B', '#E9A15A', '#F7D79A'], far: '#4a8a92', near: '#2b6169', forest: '#16454b', ground: ['#C88A45', '#8A5530'], tent: '#F4E3C1', band: '#E8573F', band2: '#2F8F9D', sun: '#FFE3A3' },
-  night: { sky: ['#0b1a2e', '#17304d', '#2c4a63'], far: '#1c3a52', near: '#12293d', forest: '#0c1d2b', ground: ['#4a301f', '#2a1a10'], tent: '#d9c9a4', band: '#b8472f', band2: '#2a6f7a', sun: '#F4EBD0' },
+  night: { sky: ['#0c1f43', '#1a3a6b', '#33669b'], far: '#1c3a52', near: '#12293d', forest: '#0c1d2b', ground: ['#9a6230', '#7a4a26'], tent: '#d9c9a4', band: '#b8472f', band2: '#2a6f7a', sun: '#F4EBD0' },
   day: { sky: ['#4FA6BE', '#9ED3DD', '#E9F2D8'], far: '#6ea7ad', near: '#3f858c', forest: '#256a58', ground: ['#C99B58', '#9a6a3a'], tent: '#FBF1DC', band: '#E8573F', band2: '#2F8F9D' },
 };
+
+/** Stelle a quattro punte: [ascissa, quota, raggio]. */
+const SPARKLES: [number, number, number][] = [[52, 210, 9], [118, 98, 7], [196, 288, 6], [260, 62, 7], [338, 238, 9], [372, 140, 6], [24, 330, 6], [160, 360, 7], [300, 330, 6]];
 
 /** Nuvole: [sprite, ascissa, quota, altezza]. */
 const CLOUDS: [string, number, number, number][] = [
@@ -120,6 +123,20 @@ export function CampBackdrop({ time, yaw = 0 }: { time: SceneTime; yaw?: number 
             return <circle key={i} className="camp-twinkle" cx={x} cy={y} r={i % 5 === 0 ? 1.8 : 1.1} fill="#fff6d8" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />;
           })}
         {night && <Moon x={wrapX(284 + yaw * 3.3, -330, 1188)} y={128} time={time} />}
+        {/* stelle a quattro punte, grandi e brillanti */}
+        {night &&
+          SPARKLES.map(([x0, y, s], i) => {
+            const x = wrapX(x0 + yaw * (400 / 360), 0, 400);
+            return (
+              <path
+                key={i}
+                className="camp-twinkle"
+                d={`M${x} ${y - s} Q${x + s * 0.18} ${y - s * 0.18} ${x + s} ${y} Q${x + s * 0.18} ${y + s * 0.18} ${x} ${y + s} Q${x - s * 0.18} ${y + s * 0.18} ${x - s} ${y} Q${x - s * 0.18} ${y - s * 0.18} ${x} ${y - s} Z`}
+                fill="#FFF3C4"
+                style={{ animationDelay: `${(i % 5) * 0.6}s` }}
+              />
+            );
+          })}
         {p.sun && !night && <circle cx={wrapX(300 + yaw * 3.3, -330, 1188)} cy={430} r={46} fill={p.sun} stroke={INK} strokeWidth={3} opacity={0.96} />}
         {time === 'day' && (
           <>
@@ -134,8 +151,8 @@ export function CampBackdrop({ time, yaw = 0 }: { time: SceneTime; yaw?: number 
           return <image key={i} href={img.href} x={wrapX(base + yaw * 2.2, -140, 792) - w / 2} y={y} width={w} height={h} opacity={night ? 0.78 : 0.95} preserveAspectRatio="none" />;
         })}
         {/* montagne e foresta: strisce che si ripetono, più vicine = più veloci */}
-        <Strip name="mountains" width={1800} bottom={548} offset={yaw * 4} dim={night ? 0.8 : 1} />
-        <Strip name="forest" width={1200} bottom={566} offset={yaw * 5.5} dim={night ? 0.7 : 1} />
+        <Strip name="mountains" width={2400} bottom={552} offset={yaw * 4} dim={night ? 0.92 : 1} />
+        <Strip name="forest" width={1200} bottom={568} offset={yaw * 5.5} dim={night ? 0.88 : 1} />
         {/* suolo */}
         <path d="M-20 548 Q120 532 200 542 Q300 554 420 538 L420 820 L-20 820 Z" fill={`url(#gr-${time})`} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
       </svg>

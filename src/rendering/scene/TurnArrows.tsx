@@ -44,10 +44,10 @@ function Arrow({ x, y, dir, label, testId, onPress }: { x: number; y: number; di
       <ellipse className="turn-arrow__halo" cx={0} cy={0} rx={62} ry={44} fill="url(#arrowHalo)" />
       {/* incisione: bordo scuro in basso a destra e incavo */}
       <path d={ARROW} transform="translate(2.5 4)" fill={INK} opacity={0.6} />
-      <path d={ARROW} fill="#4a2c18" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      <path d={ARROW} transform="scale(0.8)" fill="none" stroke="#2a180d" strokeWidth={2} strokeLinejoin="round" opacity={0.8} />
-      <path className="turn-arrow__glow" d={ARROW} transform="scale(0.8)" fill="#F6C445" fillOpacity={0.28} stroke="#FFE08A" strokeWidth={2.4} strokeLinejoin="round" filter="url(#arrowBlur)" />
-      <path className="turn-arrow__line" d={ARROW} transform="scale(0.8)" fill="none" stroke="#FFE08A" strokeWidth={1.6} strokeLinejoin="round" />
+      <path d={ARROW} fill="#3b2414" stroke={INK} strokeWidth={5.5} strokeLinejoin="round" />
+      <path className="turn-arrow__glow" d={ARROW} fill="#FFC93C" fillOpacity={0.25} stroke="#FFD84A" strokeWidth={7} strokeLinejoin="round" filter="url(#arrowBlur)" />
+      <path className="turn-arrow__line" d={ARROW} fill="#3b2414" stroke="#FFD84A" strokeWidth={3.4} strokeLinejoin="round" />
+      <path d={ARROW} transform="scale(0.72)" fill="none" stroke="#6b4426" strokeWidth={2} strokeLinejoin="round" />
       <rect x={-48} y={-34} width={96} height={68} fill="transparent" />
     </g>
   );

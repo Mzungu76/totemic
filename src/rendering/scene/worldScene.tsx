@@ -4,7 +4,6 @@
  * resta nella sua posizione vera (davanti al blocco 1, nella direzione dello 0°).
  */
 import type { ReactNode } from 'react';
-import { INK } from '../art/AnimalEmblem';
 import type { Camera } from '../geometry/cameraPresets';
 import { cameraBasis, project, type CameraBasis, type Vec3 } from '../geometry/projections';
 import { scenery } from '../sprites/scenery';
@@ -22,11 +21,11 @@ export interface SceneOptions {
   groundRadius: number;
 }
 
-export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 140, groundRadius: 400 };
+export const DEFAULT_SCENE: SceneOptions = { time: 'dusk', fireDistance: 140, groundRadius: 720 };
 
 const GROUND_FILL: Record<SceneTime, [string, string, string]> = {
   dusk: ['#E6B877', '#D49A5A', '#8a5530'],
-  night: ['#6b4630', '#533524', '#2c1b12'],
+  night: ['#B87A3E', '#A06832', '#9A6230'],
   day: ['#E8C88A', '#D9AE6A', '#9a6a3a'],
 };
 
@@ -69,7 +68,7 @@ export function SceneGround({ cam, opts }: { cam: Camera; opts: SceneOptions }) 
   const g = GROUND_FILL[opts.time];
   return (
     <g aria-hidden>
-      <polygon points={circle(basis, 0, 0, opts.groundRadius)} fill="url(#groundGrad)" stroke={INK} strokeWidth={3.4} strokeLinejoin="round" />
+      <polygon points={circle(basis, 0, 0, opts.groundRadius)} fill="url(#groundGrad)" />
       <polygon points={circle(basis, 0, 0, opts.groundRadius * 0.72)} fill="none" stroke={g[2]} strokeWidth={2.2} strokeDasharray="3 9" opacity={0.7} />
       {/* bagliore del fuoco sul suolo */}
       <GroundGlow cam={cam} opts={opts} />
@@ -91,14 +90,14 @@ interface Item {
 
 /** Tende: [angolo attorno al totem (°), distanza, scarto della porta (°), altezza]. */
 const TENTS: [number, number, number, number][] = [
-  [8, 300, 14, 138],
-  [52, 335, -18, 124],
-  [96, 305, 10, 140],
-  [140, 340, -12, 126],
-  [184, 300, 16, 138],
-  [228, 338, -14, 126],
-  [272, 304, 12, 140],
-  [316, 336, -16, 124],
+  [14, 270, 12, 170],
+  [62, 360, -20, 128],
+  [112, 300, 8, 156],
+  [160, 372, -10, 120],
+  [205, 285, 18, 164],
+  [248, 350, -14, 126],
+  [296, 310, 10, 150],
+  [338, 380, -16, 122],
 ];
 
 /** Oggetti di scena sparsi sul suolo: alberi, cespugli, sassi, erba, fiori (sprite illustrati). */
@@ -113,11 +112,11 @@ interface Prop {
 function makeProps(): Prop[] {
   const specs: [string, number, number, number, number, number, number][] = [
     // [prefisso, quanti, varianti, raggio min, raggio max, altezza min, altezza max]
-    ['pine', 9, 6, 350, 392, 190, 250],
-    ['bush', 7, 4, 140, 300, 34, 48],
-    ['rock', 6, 4, 130, 300, 26, 42],
-    ['grass', 12, 4, 105, 285, 20, 30],
-    ['flower', 7, 4, 110, 285, 22, 32],
+    ['pine', 6, 6, 360, 420, 110, 150],
+    ['bush', 5, 4, 150, 300, 32, 44],
+    ['rock', 4, 4, 130, 300, 24, 38],
+    ['grass', 8, 4, 105, 285, 18, 26],
+    ['flower', 4, 4, 120, 285, 20, 28],
   ];
   const out: Prop[] = [];
   const tooClose = (x: number, z: number, minD: number) => out.some((o) => Math.hypot(o.x - x, o.z - z) < minD);
