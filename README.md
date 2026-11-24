@@ -82,3 +82,7 @@ docs/            report di bilanciamento, benchmark, deploy
 - I riferimenti grafici `references/*.png|jpg` citati nella specifica non erano presenti nel repository: la grafica segue la direzione artistica testuale del prompt. Se vengono aggiunti, è possibile allineare palette e proporzioni.
 - Licenza: non ancora definita.
 - Deploy: vedi `docs/deployment.md`.
+
+## Nim a incastro
+
+Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non girano con quello scelto. Regole, misure e bot in `docs/regole-nim-a-incastro.md`; codice in `src/domain/interlock/` e `src/features/incastro/`.

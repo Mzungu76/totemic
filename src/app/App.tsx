@@ -16,6 +16,7 @@ import { NewMatchScreen } from '../features/secret/NewMatchScreen';
 import { DealScreen } from '../features/secret/DealScreen';
 import { MatchScreen } from '../features/secret/MatchScreen';
 import { TutorialScreen } from '../features/secret/TutorialScreen';
+import { IncastroScreen } from '../features/incastro/IncastroScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -66,6 +67,9 @@ export function App() {
       break;
     case 'match':
       screen = <MatchScreen />;
+      break;
+    case 'incastro':
+      screen = <IncastroScreen />;
       break;
     case 'tutorial':
       screen = <TutorialScreen />;

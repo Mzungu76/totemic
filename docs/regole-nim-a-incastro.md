@@ -1,0 +1,54 @@
+# Nim a incastro
+
+Il Nim del totem con **una sola regola cambiata**: quando giri un blocco, i blocchi sopra NON lo seguono. Il resto è come nel Nim:
+vince chi gira per ultimo, cioè chi incolla l'ultimo collegamento. Codice: `src/domain/interlock/`, schermata:
+`src/features/incastro/`.
+
+## Regole
+
+- Sei blocchi sopra il Fuoco. Ogni testa guarda in una di 6 direzioni (0 = verso il fuoco), un sesto di giro per scatto, solo in senso orario.
+- Due blocchi vicini che guardano nella stessa direzione sono **incollati per sempre**. La base si incolla al Fuoco con la direzione 0.
+  Un gruppo incollato si muove sempre insieme. Il gruppo incollato al Fuoco è fermo.
+- **Mossa:** si sceglie un gruppo e lo si gira di 1 o più scatti. Gira solo lui (i blocchi sopra e sotto restano fermi).
+  Si ferma appena si allinea con un vicino, **sopra o sotto**: il massimo è `min(scatti al blocco sotto, scatti al blocco sopra)`.
+- **Vince** chi incolla l'ultimo collegamento (tutte le teste guardano il fuoco).
+
+Ogni blocco ha due numeri: quanti scatti mancano per incollarsi al blocco sotto (a sinistra, dorato) e al blocco sopra (a destra, azzurro).
+Girare di un scatto riduce entrambi di uno: è qui che i collegamenti smettono di essere mucchi indipendenti.
+
+## Perché rompe la matematica del Nim
+
+Nel Nim classico ogni collegamento è un mucchio e una mossa ne tocca uno solo → somma di giochi indipendenti → XOR.
+Qui una mossa tocca due collegamenti (quello sotto e quello sopra il gruppo), quindi i mucchi non sono più indipendenti.
+
+Misure (tutte le posizioni, ricerca completa; `.scratch` non versionato):
+
+| | Nim classico | Nim a incastro |
+|---|---|---|
+| Un giocatore che conosce la formula del Nim contro il gioco perfetto | 50% | 2% |
+| Migliore formula XOR (anche i «gradini» di Staircase Nim) | 100% di posizioni indovinate | 78% (sotto il 86% del «vince sempre chi muove») |
+| Posizioni perse per chi muove | 13% | 14% |
+
+Il gioco resta risolto per un computer (6^6 posizioni), ma non esiste una formula da calcolare a mente (non dimostrato: ho provato le formule
+XOR plausibili).
+
+## Bot e partenze
+
+| Livello | Cosa fa |
+|---|---|
+| Facile | guarda 1 mossa avanti (prende la vittoria immediata, altrimenti a caso) |
+| Medio | 3 mosse avanti |
+| Difficile | 5 mosse avanti |
+| Maestro | gioco perfetto (solutore esatto) |
+
+Scala di abilità, con partenze equilibrate, alternando chi inizia: Medio batte Facile il 93%, Difficile batte Medio l'88%,
+Maestro batte Difficile il 94%. Una partita dura circa 11 mosse.
+
+**Partenza equilibrata:** almeno 4 collegamenti aperti e base libera. Metà delle partenze è persa per chi muove (con gioco perfetto),
+l'altra metà è vinta ma con al massimo 2 mosse vincenti, quindi chi muove può sbagliare. Chi inizia è scelto dal seme.
+
+## Da provare con persone
+
+- Se si capisce subito il pericolo di «lasciare un collegamento a un passo» per l'avversario.
+- Se due numeri per blocco sono troppi o aiutano a capire.
+- Se la partita, a livello Medio, è abbastanza breve e tesa.

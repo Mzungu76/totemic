@@ -38,7 +38,7 @@ export function MatchScreen() {
 }
 
 /** Orientamenti «morbidi» per testa: durante una rotazione scorrono scatto dopo scatto. */
-function useTweenedAngles(order: number[], o: number[], stepMs: number): number[] {
+export function useTweenedAngles(order: number[], o: number[], stepMs: number): number[] {
   const target = useMemo(() => {
     const t = new Array<number>(6).fill(0);
     order.forEach((h, pos) => (t[h] = o[pos]));
@@ -582,7 +582,7 @@ function Match() {
 }
 
 /** Per i bot: il numero degli scatti sale da 1 al valore scelto, come se qualcuno stesse toccando. */
-function CountBadge({ target, id }: { target: number; id: string }) {
+export function CountBadge({ target, id }: { target: number; id: string }) {
   const [tick, setTick] = useState({ id, n: 1 });
   useEffect(() => {
     const t = setInterval(() => setTick((s) => (s.id === id ? { id, n: Math.min(target, s.n + 1) } : { id, n: 2 > target ? target : 2 })), 300);

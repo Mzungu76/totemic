@@ -33,6 +33,9 @@ export function HomeScreen() {
           <MButton tone="pri" onClick={() => go('newmatch')} data-testid="new-match" style={{ minHeight: 50, fontSize: '1.3rem' }}>
             Nuova partita
           </MButton>
+          <MButton tone="gld" onClick={() => go('incastro')} data-testid="new-incastro" style={{ minHeight: 44, fontSize: '1.1rem' }}>
+            Nim a incastro · nuovo
+          </MButton>
           <MButton tone="tea" onClick={() => go('tutorial')} data-testid="open-tutorial" style={{ minHeight: 40, fontSize: '1rem' }}>
             Come si gioca
           </MButton>

@@ -273,3 +273,7 @@
 .mpl__tick.bet { background: var(--gold); }
 .mpl__tick.dead { background: var(--coral); color: #fff; }
 .mcount__row { flex-wrap: wrap; justify-content: center; }
+
+/* Nim a incastro: numero degli scatti per incollarsi al blocco SOPRA (a destra, azzurro) */
+.mneed.up { border-color: #8fe3ff; color: #e6fbff; text-shadow: 0 0 4px #4bc7ff, 0 0 8px #1f9fe0; box-shadow: 0 0 6px 1px rgba(110,210,255,.7), 0 0 12px 3px rgba(40,150,230,.35); }
+.mneed.up.match { background: #8fe3ff; color: var(--ink); text-shadow: none; }
