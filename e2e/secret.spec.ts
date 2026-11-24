@@ -271,3 +271,12 @@ test.describe('nuovo gioco: identità segrete', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 });
+
+test('accanto a ogni testa c\'è il numero di scatti per arrivare al fuoco', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '30'));
+  await startMatch(page, 3);
+  const needs = page.locator('[data-testid^="need-"]');
+  await expect(needs).toHaveCount(6);
+  const vals = await needs.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-need'))));
+  expect(vals.every((v) => v >= 0 && v <= 5)).toBe(true);
+});

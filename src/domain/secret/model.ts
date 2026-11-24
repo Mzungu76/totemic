@@ -34,6 +34,11 @@ export interface SecretRules {
   scoring: 'stop' | 'cross';
   /** Accuse permesse per giocatore (Infinity = senza limite). */
   maxAccusations: number;
+  /**
+   * Nella fase libera una rotazione si ferma comunque all'allineamento con il blocco sotto (come nel Nim, ma senza
+   * collegamento permanente): scatti da 1 a min(5, scatti che mancano all'allineamento). Per la base il riferimento è il Fuoco.
+   */
+  limitAtAlignment: boolean;
 }
 
 export const VALUES_LINEAR = [6, 5, 4, 3, 2, 1] as const;
@@ -43,7 +48,7 @@ export function roundsFor(players: number): number {
   return ({ 2: 8, 3: 7, 4: 6, 5: 5, 6: 4 } as Record<number, number>)[players] ?? 4;
 }
 
-export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: 99 };
+export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: 99, limitAtAlignment: false };
 
 export type SAction =
   | { kind: 'rotate'; pos: number; steps: number }
@@ -170,7 +175,11 @@ export function viewOf(s: SState, me: number): SView {
 export function legalFromView(v: SView): SAction[] {
   const out: SAction[] = [];
   if (v.phase === 'free') {
-    for (let pos = 0; pos < NUM; pos++) for (let steps = 1; steps <= 5; steps++) out.push({ kind: 'rotate', pos, steps });
+    for (let pos = 0; pos < NUM; pos++) {
+      const d = mod6(v.o[pos] - (pos === 0 ? 0 : v.o[pos - 1]));
+      const max = v.rules.limitAtAlignment && d !== 0 ? 6 - d : 5;
+      for (let steps = 1; steps <= max; steps++) out.push({ kind: 'rotate', pos, steps });
+    }
     for (let pos = 0; pos < NUM - 1; pos++) if (v.o[pos] === v.o[pos + 1]) out.push({ kind: 'swap', pos });
     const used = v.log.filter((e) => e.player === v.me && e.action.kind === 'accuse').length;
     for (let t = 0; t < v.players; t++) {

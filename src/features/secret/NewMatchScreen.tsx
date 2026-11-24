@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../../domain/model/constants';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
-import { BOT_LEVELS, loadSetup, saveSetup, setupSummary, setupValid, startMatch, type MatchSetup } from './matchStore';
+import { BOT_LEVELS, PACES, loadSetup, saveSetup, setupSummary, setupValid, startMatch, type MatchSetup } from './matchStore';
 import { MButton, MIconButton, SeatAvatar } from './ui';
 
 export function NewMatchScreen() {
@@ -65,6 +65,14 @@ export function NewMatchScreen() {
                   </div>
                 )}
               </div>
+            ))}
+          </div>
+          <div className="mlbl" style={{ margin: 0 }}>Ritmo dei bot</div>
+          <div className="mtokens" role="radiogroup" aria-label="Ritmo dei bot">
+            {PACES.map((p, k) => (
+              <button key={p.name} type="button" role="radio" aria-checked={k === setup.pace} className={`mtoken wide ${k === setup.pace ? 'on' : ''}`} onClick={() => update({ ...setup, pace: k })} data-testid={`pace-${k}`}>
+                {p.name}
+              </button>
             ))}
           </div>
           <div className="mnote">

@@ -274,6 +274,16 @@ function Match() {
             const r = api.blockRect(pos);
             return { left: Math.min(api.width - 168, r.left + r.width * 0.82), top: Math.max(128, r.top - 6) };
           };
+          const need = !final && !over ? Array.from({ length: 6 }, (_, pos) => {
+            const r = api.blockRect(pos);
+            const n = (6 - game.o[pos]) % 6;
+            return (
+              <span key={`need-${pos}`} className={`mneed ${n === 0 ? 'zero' : ''} ${sel === pos && steps === n ? 'match' : ''}`} data-testid={`need-${pos}`} data-need={n} aria-label={n === 0 ? 'Già rivolta al fuoco' : `${n} scatti per arrivare al fuoco`} style={{ left: Math.max(2, r.left - 12), top: r.top + r.height * 0.36, animationDelay: `${pos * -0.45}s` }}>
+                {n === 0 ? '★' : n}
+              </span>
+            );
+          }) : null;
+          const body = (() => {
           if (sel !== null && myTurn && steps !== null) {
             const at = place(sel);
             return (
@@ -316,6 +326,13 @@ function Match() {
             );
           }
           return null;
+          })();
+          return (
+            <>
+              {need}
+              {body}
+            </>
+          );
         }}
       />
 

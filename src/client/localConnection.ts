@@ -69,7 +69,8 @@ export class LocalConnection implements GameConnection {
   private scheduleBots(): void {
     if (this.closed || this.timer || this.room.nextBot() === null) return;
     const base = this.delay;
-    const wait = this.room.hasPending ? base * 1.0 : base * (1.5 + Math.random() * 0.8);
+    // Ogni azione dura circa 5 s a ritmo normale: ~2,7 s per vedere l'esito di quella prima e la riflessione, ~1,8 s di mossa annunciata.
+    const wait = this.room.hasPending ? base * 1.8 : base * (2.4 + Math.random() * 0.6);
     this.timer = setTimeout(() => {
       this.timer = null;
       if (this.closed) return;

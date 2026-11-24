@@ -26,7 +26,16 @@ export interface SeatSetup {
 export interface MatchSetup {
   players: number;
   seats: SeatSetup[];
+  /** Ritmo dei bot: 0 lento, 1 normale, 2 veloce. */
+  pace: number;
 }
+
+/** Moltiplicatore della pausa dei bot per ritmo. */
+export const PACES = [
+  { name: 'Lento', mult: 1.5 },
+  { name: 'Normale', mult: 1 },
+  { name: 'Veloce', mult: 0.6 },
+] as const;
 
 const KEY = 'totem.matchSetup.v1';
 const BOT_NAMES = ['Volpe Rossa', 'Segugio', 'Cacciatore', 'Cucciolo', 'Gufo Saggio', 'Luna'];
@@ -34,6 +43,7 @@ const BOT_NAMES = ['Volpe Rossa', 'Segugio', 'Cacciatore', 'Cucciolo', 'Gufo Sag
 export function defaultSetup(): MatchSetup {
   return {
     players: 4,
+    pace: 1,
     seats: [
       { name: 'Tu', kind: 'human', botLevel: 2 },
       { name: BOT_NAMES[0], kind: 'bot', botLevel: 3 },
@@ -50,7 +60,7 @@ export function loadSetup(): MatchSetup {
   const saved = readJSON<Partial<MatchSetup>>(KEY, {});
   const seats = d.seats.map((s, i) => ({ ...s, ...(saved.seats?.[i] ?? {}) }));
   const players = Math.min(6, Math.max(2, saved.players ?? d.players));
-  return { players, seats };
+  return { players, seats, pace: Math.min(PACES.length - 1, Math.max(0, saved.pace ?? d.pace)) };
 }
 
 export function saveSetup(s: MatchSetup): void {
@@ -86,7 +96,7 @@ let current: Match | null = null;
 export function startMatch(setup: MatchSetup, options: { botDelayMs?: number; seed?: number } = {}): Match {
   current?.conn.close();
   const seed = options.seed ?? takeTestSeed() ?? (Math.random() * 2 ** 32) >>> 0;
-  const conn = new LocalConnection({ seats: seatConfigs(setup), seed }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 1000 });
+  const conn = new LocalConnection({ seats: seatConfigs(setup), seed }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 1000 * PACES[setup.pace].mult });
   current = { conn, humans: [...conn.seats] };
   return current;
 }
