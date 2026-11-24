@@ -18,6 +18,7 @@ l'interfaccia riceve solo ciò che il suo giocatore può sapere.
 | `Room` | `src/online/room.ts` | Unica autorità: contiene le identità, valida le azioni, muove i bot, produce `RoomView` per posto. |
 | `RoomHost` | `src/online/host.ts` | Gettoni dei posti, collegamenti, messaggi, aggiornamento di ognuno con la SUA vista, snapshot/ripristino. Indipendente dal trasporto. |
 | Protocollo | `src/online/protocol.ts` | Messaggi `hello / act / ping` → `welcome / state / error / pong`, versionato. |
+| Mosse dei bot | `Room.planBot / commitBot` | Un bot prima ANNUNCIA la mossa (`RoomView.intent`: blocco, scatti, accusa), poi la compie dopo una pausa. Così gli umani capiscono cosa succede. Il Durable Object usa due allarmi (pensa 1,7 s, annuncia 1 s). |
 | `RoomDO` | `worker/room-do.ts` | Durable Object: WebSocket con hibernation, allarme per i bot, salvataggio dopo ogni azione. |
 | Worker | `worker/index.ts` | `POST /api/rooms` crea una stanza, `GET /api/rooms/:code/ws` apre il WebSocket. |
 | Connessioni | `src/client` | `GameConnection`: `LocalConnection` (bot nel browser, anche più posti umani su un telefono) e `RemoteConnection` (WebSocket, ricollegamento automatico). |

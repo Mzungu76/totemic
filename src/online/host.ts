@@ -74,7 +74,23 @@ export class RoomHost {
     this.peers.delete(peer);
   }
 
-  /** Fa muovere il bot di turno (se c'è) e aggiorna tutti. Restituisce true se ha mosso. */
+  /**
+   * Fa avanzare il bot di turno di un passo: prima ANNUNCIA la mossa, poi la COMPIE (due chiamate).
+   * Restituisce cosa ha fatto, o null se non tocca a un bot.
+   */
+  advanceBot(): 'planned' | 'committed' | null {
+    if (this.room.hasPending) {
+      const r = this.room.commitBot();
+      this.broadcast();
+      return r.ok ? 'committed' : null;
+    }
+    const r = this.room.planBot();
+    if (!r.ok) return null;
+    this.broadcast();
+    return 'planned';
+  }
+
+  /** Annuncio e mossa insieme. */
   stepBot(): boolean {
     const r = this.room.stepBot();
     if (r.ok) this.broadcast();

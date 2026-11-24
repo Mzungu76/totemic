@@ -27,6 +27,8 @@ export class Room {
   private s: SState;
   private bots: (SecretBot | null)[];
   private n = 0;
+  /** Mossa del bot già decisa ma non ancora compiuta (si annuncia, poi si esegue). */
+  private pending: { seat: number; action: SAction } | null = null;
 
   constructor(config: RoomConfig, snapshot?: RoomSnapshot) {
     this.config = config;
@@ -63,6 +65,7 @@ export class Room {
       over: this.s.over,
       winner: this.s.winner,
       reveal: this.s.over ? this.config.seats.map((_, p) => headOf(this.s, p)) : null,
+      intent: this.pending,
     };
   }
 
@@ -80,12 +83,32 @@ export class Room {
     return this.bots[this.s.current] ? this.s.current : null;
   }
 
-  /** Il bot di turno compie la sua mossa. */
-  stepBot(): ActResult {
+  /** Mossa annunciata e non ancora compiuta. */
+  get hasPending(): boolean {
+    return this.pending !== null;
+  }
+
+  /** Il bot di turno decide e ANNUNCIA la mossa: lo stato non cambia finché non viene compiuta (commitBot). */
+  planBot(): ActResult {
     const seat = this.nextBot();
     if (seat === null) return { ok: false, error: 'not-your-turn' };
-    const action = this.bots[seat]!.act(viewOf(this.s, seat));
-    return this.apply(seat, action);
+    if (this.pending) return { ok: true, seq: this.n };
+    this.pending = { seat, action: this.bots[seat]!.act(viewOf(this.s, seat)) };
+    return { ok: true, seq: this.n };
+  }
+
+  /** Compie la mossa annunciata. */
+  commitBot(): ActResult {
+    const p = this.pending;
+    if (!p) return { ok: false, error: 'illegal' };
+    this.pending = null;
+    return this.apply(p.seat, p.action);
+  }
+
+  /** Annuncio e mossa in un colpo solo (per i test e per le simulazioni). */
+  stepBot(): ActResult {
+    const planned = this.planBot();
+    return planned.ok ? this.commitBot() : planned;
   }
 
   private apply(seat: number, action: SAction): ActResult {

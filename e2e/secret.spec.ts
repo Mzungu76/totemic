@@ -42,20 +42,14 @@ async function myTurn(page: Page) {
   await expect.poll(async () => (await page.getByTestId('end').count()) > 0 || (await turnText(page)).includes('Tocca a te'), { timeout: 20_000 }).toBe(true);
 }
 
-/** Ruota un blocco con il primo numero di scatti permesso. */
+/** Ruota un blocco: lo sceglie (1 scatto) e conferma. */
 async function rotateSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= 6; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
-    const steps = page.locator('[data-testid^="step-"][data-testid$="1"], [data-testid="step-2"], [data-testid="step-3"], [data-testid="step-4"], [data-testid="step-5"]');
-    for (const n of [1, 2, 3, 4, 5]) {
-      const s = page.getByTestId(`step-${n}`);
-      if ((await s.count()) && (await s.isEnabled())) {
-        await s.click();
-        await page.getByTestId('rotate-confirm').click();
-        return true;
-      }
+    if (await page.getByTestId('rotate-confirm').count()) {
+      await page.getByTestId('rotate-confirm').click();
+      return true;
     }
-    void steps;
   }
   return false;
 }
@@ -90,15 +84,18 @@ test.describe('nuovo gioco: identità segrete', () => {
     await expect(page.getByTestId('deal-start')).toBeEnabled();
   });
 
-  test('ruotare: scegli blocco e scatti, vedi l’anteprima, poi muovono i bot e torna il tuo turno', async ({ page }) => {
+  test('ruotare: tocchi la testa e gli scatti crescono a ogni tocco; vedi l’anteprima, poi muovono i bot', async ({ page }) => {
     await prepare(page);
     await startMatch(page, 3);
     await myTurn(page);
     const seq0 = Number(await page.getByTestId('match').getAttribute('data-seq'));
     await page.getByTestId('hit-3').click();
     await expect(page.getByTestId('step-bubble')).toBeVisible();
-    await expect(page.getByTestId('rotate-confirm')).toBeDisabled();
-    await page.getByTestId('step-2').click();
+    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '1');
+    await page.getByTestId('hit-3').click();
+    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '2');
+    await page.getByTestId('step-badge').click(); // anche toccando il numero
+    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '3');
     await expect(page.getByTestId('step-preview')).toBeVisible();
     await page.getByTestId('rotate-confirm').click();
     await expect(page.getByTestId('caption')).toContainText('Tu ruota');
@@ -107,12 +104,58 @@ test.describe('nuovo gioco: identità segrete', () => {
     expect(seq1).toBeGreaterThanOrEqual(seq0 + 3); // la mia + due bot
   });
 
+  test('dopo l’ultimo scatto si riparte da 1; annullare toglie la selezione', async ({ page }) => {
+    await prepare(page);
+    await startMatch(page, 3);
+    await myTurn(page);
+    await page.getByTestId('hit-2').click();
+    for (const n of [2, 3, 4, 5, 1]) {
+      await page.getByTestId('hit-2').click();
+      await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', String(n));
+    }
+    await page.getByTestId('step-cancel').click();
+    await expect(page.getByTestId('step-bubble')).toHaveCount(0);
+  });
+
+  test('una testa che segna esplode: effetto sul totem, punti sulla testa e nel punteggio', async ({ page }) => {
+    await prepare(page);
+    await startMatch(page, 4);
+    await myTurn(page);
+    await page.getByTestId('hit-3').click();
+    await page.getByTestId('hit-3').click(); // 2 scatti
+    await expect(page.getByTestId('step-preview')).toContainText('Puma +2');
+    await expect(page.getByTestId('halo')).toBeVisible();
+    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('fx-moved').first()).toBeVisible();
+    await expect(page.getByTestId('fx-score').first()).toBeVisible();
+    await expect(page.getByTestId('fx-score').first()).toHaveAttribute('data-points', '2');
+    // i punti della testa salgono
+    await expect(page.locator('[data-testid^="chip-"][data-points="2"]').first()).toBeVisible();
+  });
+
+  test('i bot non sono istantanei: prima annunciano la mossa (blocco scelto, scatti che salgono), poi la compiono', async ({ page }) => {
+    await prepare(page);
+    await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '500'));
+    await startMatch(page, 3);
+    await myTurn(page);
+    await page.getByTestId('hit-1').click();
+    await page.getByTestId('rotate-confirm').click();
+    const seq = Number(await page.getByTestId('match').getAttribute('data-seq'));
+    // all'inizio il bot sta pensando: nessuna mossa ancora
+    await expect(page.getByTestId('turn-label')).toContainText('pensa');
+    expect(Number(await page.getByTestId('match').getAttribute('data-seq'))).toBe(seq);
+    // poi annuncia: compare l'annuncio, ma lo stato non è ancora cambiato
+    await expect(page.getByTestId('intent').first()).toBeVisible({ timeout: 5000 });
+    expect(Number(await page.getByTestId('match').getAttribute('data-seq'))).toBe(seq);
+    // infine compie la mossa
+    await expect(page.getByTestId('match')).not.toHaveAttribute('data-seq', String(seq), { timeout: 5000 });
+  });
+
   test('fuori dal proprio turno i comandi sono spenti', async ({ page }) => {
     await prepare(page);
     await startMatch(page, 4);
     await myTurn(page);
     await page.getByTestId('hit-1').click();
-    await page.getByTestId('step-1').click();
     await page.getByTestId('rotate-confirm').click();
     await expect(page.getByTestId('act-rotate')).toBeDisabled();
     await expect(page.getByTestId('act-accuse')).toBeDisabled();
@@ -194,7 +237,6 @@ test.describe('nuovo gioco: identità segrete', () => {
     await page.getByTestId('handoff-ready').click();
     await expect(page.locator('[data-testid^="chip-"][data-mine="true"]')).toHaveCount(0);
     await page.getByTestId('hit-2').click();
-    await page.getByTestId('step-1').click();
     await page.getByTestId('rotate-confirm').click();
     await expect(page.getByTestId('handoff')).toBeVisible();
     await expect(page.getByTestId('handoff')).toContainText('Passa il telefono');

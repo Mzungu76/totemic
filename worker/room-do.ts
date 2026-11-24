@@ -12,8 +12,12 @@ import { RoomHost, type HostSnapshot } from '../src/online/host';
 import { Room } from '../src/online/room';
 import type { ClientMsg, CreateRoomRequest, CreateRoomResponse, ServerMsg } from '../src/online/protocol';
 
-/** Pausa tra una mossa dei bot e la successiva, così gli altri giocatori la vedono. */
-const BOT_DELAY_MS = 1100;
+/**
+ * Tempi dei bot, perché gli umani capiscano cosa succede: pensano un po', ANNUNCIANO la mossa (blocco evidenziato,
+ * scatti che salgono), poi la compiono e lasciano il tempo di vederne l'effetto prima della mossa successiva.
+ */
+const BOT_THINK_MS = 1700;
+const BOT_ANNOUNCE_MS = 1000;
 
 interface Attachment {
   peer: string;
@@ -46,8 +50,8 @@ export class RoomDO extends DurableObject<Env> {
   private async save(): Promise<void> {
     if (!this.host) return;
     await this.ctx.storage.put('host', this.host.snapshot());
-    // se tocca a un bot, programma la sua mossa
-    if (this.host.room.nextBot() !== null) await this.ctx.storage.setAlarm(Date.now() + BOT_DELAY_MS);
+    // se tocca a un bot: prima pensa, poi annuncia, poi compie la mossa (due allarmi)
+    if (this.host.room.nextBot() !== null) await this.ctx.storage.setAlarm(Date.now() + (this.host.room.hasPending ? BOT_ANNOUNCE_MS : BOT_THINK_MS));
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -99,7 +103,7 @@ export class RoomDO extends DurableObject<Env> {
   async alarm(): Promise<void> {
     const host = await this.load();
     if (!host) return;
-    host.stepBot();
+    host.advanceBot();
     await this.save();
   }
 }

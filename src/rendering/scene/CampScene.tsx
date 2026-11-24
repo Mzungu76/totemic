@@ -371,6 +371,19 @@ export interface CampSceneProps {
   /** Spazio (px) in alto e in basso occupato dall'interfaccia: il totem resta tra i due. */
   insetTop?: number;
   insetBottom?: number;
+  /** Effetti in corso sulle teste (punteggio, rotazione, scambio, tocco): si disegnano sopra tutto e si spengono da soli. */
+  effects?: readonly SceneEffect[];
+  /** Anello pulsante attorno a un blocco (scelto da te o annunciato da un bot). */
+  haloPos?: number | null;
+}
+
+export interface SceneEffect {
+  /** Identificatore unico: un effetto nuovo riparte da capo. */
+  id: string;
+  /** Posizione del blocco (0 = base). */
+  pos: number;
+  kind: 'score' | 'moved' | 'swap' | 'touch';
+  points?: number;
 }
 
 export interface SceneOverlayApi {
@@ -397,7 +410,7 @@ function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; co
   );
 }
 
-function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0 }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, effects, haloPos = null }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -651,6 +664,59 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
 
       {/* fumetti e comandi ancorati ai blocchi: sopra a tutti gli oggetti del mondo */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 6100, pointerEvents: 'none' }}>
+        {haloPos !== null && haloPos >= 0 && (
+          <i
+            className="fx-halo"
+            data-testid="halo"
+            style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.2), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, haloPos) - SLIM_DIMS.height) , width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.4 * sx, height: SLIM_DIMS.height * sx }}
+          />
+        )}
+        {effects?.some((e) => e.kind === 'score') && (
+          <i key={effects.filter((e) => e.kind === 'score').map((e) => e.id).join()} className="fx-fire" style={{ position: 'absolute', left: px(fire.x) - 90 * fire.s * sx, top: py(fire.y) - 120 * fire.s * sx, width: 180 * fire.s * sx, height: 160 * fire.s * sx }} />
+        )}
+        {effects?.map((e) => {
+          const tw = TILE_W * (SPRITE_UNITS / TILE_H);
+          const y0 = blockBaseYOf(SLIM_DIMS, e.pos);
+          const left = px(-tw / 2);
+          const top = py(CAM_H - y0 - SPRITE_UNITS);
+          const W = tw * sx;
+          const H = SPRITE_UNITS * sx;
+          const box = { position: 'absolute' as const, left, top, width: W, height: H };
+          if (e.kind === 'score') {
+            return (
+              <div key={e.id} className="fx fx-score" data-testid="fx-score" data-points={e.points} style={box}>
+                <i className="fx-burst" />
+                <i className="fx-ring" />
+                {Array.from({ length: 10 }, (_, k) => (
+                  <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.45 + (k % 3) * 0.12)}px` }} />
+                ))}
+                <b className="fx-pts">+{e.points}</b>
+              </div>
+            );
+          }
+          if (e.kind === 'moved') {
+            return (
+              <div key={e.id} className="fx fx-moved" data-testid="fx-moved" style={box}>
+                <i className="fx-sweep" />
+                <svg className="fx-spin" viewBox="0 0 24 24" width={W * 0.5} height={W * 0.5} fill="none" stroke="#FFE27A" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M19 12 A7 7 0 1 0 12 19 M12 19 L15.5 15.5 M12 19 L8.5 15.5" />
+                </svg>
+              </div>
+            );
+          }
+          if (e.kind === 'swap') {
+            return (
+              <div key={e.id} className="fx fx-swap" data-testid="fx-swap" style={box}>
+                <i className="fx-sweep" />
+              </div>
+            );
+          }
+          return (
+            <div key={e.id} className="fx fx-touch" data-testid="fx-touch" style={box}>
+              <i className="fx-ripple" />
+            </div>
+          );
+        })}
         {swapMarks?.map((p) => (
           <button
             key={`s${p}`}

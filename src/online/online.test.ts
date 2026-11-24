@@ -164,3 +164,58 @@ describe('RoomHost', () => {
     expect(again.room.current).toBe(1);
   });
 });
+
+describe('mosse dei bot annunciate', () => {
+  it('prima si annuncia (lo stato non cambia), poi si compie', () => {
+    const room = new Room(cfg(1, 1));
+    room.act(0, { kind: 'rotate', pos: 5, steps: 1 });
+    expect(room.nextBot()).toBe(1);
+    const seq = room.seq;
+    expect(room.view(0).intent).toBeNull();
+    room.planBot();
+    const v = room.view(0);
+    expect(v.intent?.seat).toBe(1);
+    expect(room.seq).toBe(seq); // ancora nulla è cambiato
+    expect(room.current).toBe(1);
+    const planned = v.intent!.action;
+    expect(room.commitBot()).toEqual({ ok: true, seq: seq + 1 });
+    expect(room.view(0).intent).toBeNull();
+    expect(room.current).toBe(0);
+    expect(planned.kind).toMatch(/rotate|swap|accuse/);
+  });
+
+  it('annunciare due volte non cambia la mossa; commit senza annuncio è rifiutato', () => {
+    const room = new Room(cfg(1, 1));
+    room.act(0, { kind: 'rotate', pos: 5, steps: 1 });
+    room.planBot();
+    const first = room.view(0).intent;
+    room.planBot();
+    expect(room.view(0).intent).toEqual(first);
+    room.commitBot();
+    expect(room.commitBot()).toEqual({ ok: false, error: 'illegal' });
+  });
+
+  it('l’host fa avanzare il bot in due passi e avvisa tutti ogni volta', () => {
+    const sent: ServerMsg[] = [];
+    const room = new Room(cfg(1, 1));
+    const host = new RoomHost(room, ['t0', null], (_p, m) => sent.push(m), 'R');
+    host.message('a', { t: 'hello', v: PROTOCOL_VERSION, room: 'R', token: 't0' });
+    host.message('a', { t: 'act', seq: 0, action: { kind: 'rotate', pos: 5, steps: 1 } });
+    sent.length = 0;
+    expect(host.advanceBot()).toBe('planned');
+    expect(sent.at(-1)?.t === 'state' && sent.at(-1)).toBeTruthy();
+    const m = sent.at(-1);
+    expect(m?.t === 'state' && m.view.intent).not.toBeNull();
+    expect(host.advanceBot()).toBe('committed');
+    const m2 = sent.at(-1);
+    expect(m2?.t === 'state' && m2.view.intent).toBeNull();
+    expect(host.advanceBot()).toBeNull(); // ora tocca a un umano
+  });
+
+  it('un umano non può agire mentre un bot sta per muovere', () => {
+    const room = new Room(cfg(1, 1));
+    room.act(0, { kind: 'rotate', pos: 5, steps: 1 });
+    room.planBot();
+    expect(room.act(0, { kind: 'rotate', pos: 5, steps: 1 })).toEqual({ ok: false, error: 'not-your-turn' });
+  });
+});

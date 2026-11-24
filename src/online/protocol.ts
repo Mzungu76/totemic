@@ -32,6 +32,11 @@ export interface RoomView {
   winner: number;
   /** Solo a partita finita: la testa di ogni giocatore. */
   reveal: number[] | null;
+  /**
+   * Mossa che un bot ha deciso e sta per compiere. È annunciata un attimo prima, così chi guarda capisce cosa succede
+   * (blocco evidenziato, scatti che salgono). È già una informazione pubblica: tra poco sarà nel registro.
+   */
+  intent: { seat: number; action: SAction } | null;
 }
 
 export type ClientMsg =

@@ -8,7 +8,7 @@ import type { RoomView } from '../online/protocol';
 import type { ActOutcome, GameConnection } from './connection';
 
 export interface LocalOptions {
-  /** Pausa tra una mossa dei bot e la successiva (ms). 0 = subito. */
+  /** Unità di tempo dei bot (ms): pensano ~1,5–2,3 unità, annunciano per 1, poi compiono. Nei test si riduce. */
   botDelayMs?: number;
 }
 
@@ -24,7 +24,7 @@ export class LocalConnection implements GameConnection {
   constructor(config: RoomConfig, options: LocalOptions = {}) {
     this.room = new Room(config);
     this.seats = config.seats.map((s, p) => (s.kind === 'human' ? p : -1)).filter((p) => p >= 0);
-    this.delay = options.botDelayMs ?? 900;
+    this.delay = options.botDelayMs ?? 1000;
     this.refresh();
     this.scheduleBots();
   }
@@ -62,14 +62,21 @@ export class LocalConnection implements GameConnection {
     this.listeners.forEach((l) => l());
   }
 
+  /**
+   * I bot si comportano come persone: pensano, ANNUNCIANO la mossa (si vede il blocco scelto e gli scatti che salgono),
+   * la compiono, e poi lasciano il tempo di vedere cosa è successo prima che tocchi al prossimo.
+   */
   private scheduleBots(): void {
     if (this.closed || this.timer || this.room.nextBot() === null) return;
+    const base = this.delay;
+    const wait = this.room.hasPending ? base * 1.0 : base * (1.5 + Math.random() * 0.8);
     this.timer = setTimeout(() => {
       this.timer = null;
       if (this.closed) return;
-      this.room.stepBot();
+      if (this.room.hasPending) this.room.commitBot();
+      else this.room.planBot();
       this.refresh();
       this.scheduleBots();
-    }, this.delay);
+    }, wait);
   }
 }

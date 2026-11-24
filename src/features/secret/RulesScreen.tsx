@@ -42,7 +42,7 @@ export function RulesScreen() {
             Ogni giocatore riceve una testa del totem, diversa dalle altre. I punti vanno alle teste e sono visibili a tutti: nessuno sa di chi sono.
           </Card>
           <Card icon="rot" color="#E8573F" title="2 · Ruota e segna">
-            Ruoti un blocco, e quelli sopra con lui, di 1–5 scatti. Ogni testa che si ferma davanti al fuoco segna: {VALUES_LINEAR.join('-')} punti, dalla base alla cima.
+            Tocchi una testa: ogni tocco aggiunge uno scatto (1–5). Ruota con i blocchi sopra. Ogni testa che si ferma davanti al fuoco segna: {VALUES_LINEAR.join('-')} punti, dalla base alla cima.
           </Card>
           <Card icon="swap" color="#9A5B34" title="3 · Scambia">
             Due blocchi vicini che guardano nella stessa direzione si possono scambiare di posto. I punti restano alle teste.

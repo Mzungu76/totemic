@@ -86,7 +86,7 @@ let current: Match | null = null;
 export function startMatch(setup: MatchSetup, options: { botDelayMs?: number; seed?: number } = {}): Match {
   current?.conn.close();
   const seed = options.seed ?? takeTestSeed() ?? (Math.random() * 2 ** 32) >>> 0;
-  const conn = new LocalConnection({ seats: seatConfigs(setup), seed }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 900 });
+  const conn = new LocalConnection({ seats: seatConfigs(setup), seed }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 1000 });
   current = { conn, humans: [...conn.seats] };
   return current;
 }

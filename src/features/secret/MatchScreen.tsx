@@ -12,6 +12,7 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
+import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { useOrbit } from '../game/useOrbit';
 import { currentMatch, endMatch, loadSetup, startMatch } from './matchStore';
@@ -125,7 +126,6 @@ function Match() {
   const patch = (p: Partial<Ui>) => setUi({ ...ui, ...p, key: turnKey });
   const { sel, steps, mode } = ui;
   const setSel = (v: number | null | ((s: number | null) => number | null)) => patch({ sel: typeof v === 'function' ? v(sel) : v, steps: null });
-  const setSteps = (v: number | null) => patch({ steps: v });
   const setMode = (v: 'rotate' | 'swap' | ((m: 'rotate' | 'swap') => 'rotate' | 'swap')) => patch({ mode: typeof v === 'function' ? v(mode) : v });
   const [menuOpen, setMenuOpen] = useState(false);
   const sheet: Sheet = menuOpen ? 'menu' : ui.sheet;
@@ -138,9 +138,11 @@ function Match() {
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   const [floats, setFloats] = useState<Record<number, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [fx, setFx] = useState<SceneEffect[]>([]);
+  const [boom, setBoom] = useState<number | null>(null);
   const seen = useRef(view.seq);
 
-  // Eventi nuovi: didascalia, punti che salgono, esito delle accuse.
+  // Eventi nuovi: didascalia, effetti sulle teste mosse, punti che salgono, esito delle accuse.
   useEffect(() => {
     if (view.seq === seen.current) return;
     const fresh = game.log.slice(seen.current >= 0 ? Math.max(0, game.log.length - (view.seq - seen.current)) : 0);
@@ -149,14 +151,33 @@ function Match() {
     if (!last) return;
     const text = describe(last, view);
     if (text) setCaption({ text, key: view.seq });
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const rot = [...fresh].reverse().find((e) => e.action.kind === 'rotate');
+    const swap = [...fresh].reverse().find((e) => e.action.kind === 'swap');
+    // le teste che girano: effetto subito; i punti esplodono quando la rotazione si ferma
+    const moveMs = rot && rot.action.kind === 'rotate' && !reduced ? Math.min(1400, rot.action.steps * stepMs) : 0;
+    const now: SceneEffect[] = [];
+    if (rot && rot.action.kind === 'rotate') for (let pos = rot.action.pos; pos < 6; pos++) now.push({ id: `${view.seq}-m-${pos}`, pos, kind: 'moved' });
+    if (swap && swap.action.kind === 'swap') for (const pos of [swap.action.pos, swap.action.pos + 1]) now.push({ id: `${view.seq}-s-${pos}`, pos, kind: 'swap' });
+    setFx(now);
     const sc: Record<number, number> = {};
-    for (const e of fresh) for (const s of e.scored) sc[s.head] = (sc[s.head] ?? 0) + s.points;
-    setFloats(sc);
+    for (const e of fresh) for (const sco of e.scored) sc[sco.head] = (sc[sco.head] ?? 0) + sco.points;
+    timers.push(
+      setTimeout(() => {
+        setFloats(sc);
+        setFx((prev) => [...prev, ...Object.entries(sc).map(([h, pts]) => ({ id: `${view.seq}-p-${h}`, pos: game.order.indexOf(Number(h)), kind: 'score' as const, points: pts }))]);
+      }, moveMs),
+      setTimeout(() => (setFloats({}), setFx([])), moveMs + 1900),
+    );
     const acc = fresh.find((e) => e.accusation);
-    if (acc && acc.accusation && humans.includes(acc.player)) setNotice(describe(acc, view));
-    const t = setTimeout(() => setFloats({}), 1800);
-    return () => clearTimeout(t);
-  }, [view, game.log, humans]);
+    if (acc?.accusation) {
+      const dead = acc.accusation.eliminated;
+      setBoom(view.reveal ? view.reveal[dead] : acc.action.kind === 'accuse' && acc.accusation.correct ? acc.action.head : null);
+      timers.push(setTimeout(() => setBoom(null), 1400));
+      if (humans.includes(acc.player)) setNotice(describe(acc, view));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [view, game.log, game.order, humans, reduced, stepMs]);
 
   const legal = useMemo(() => (myTurn ? legalFromView(game) : []), [myTurn, game]);
   const act = useCallback(
@@ -179,13 +200,12 @@ function Match() {
   const canSwap = legal.some((a) => a.kind === 'swap');
   const canAccuse = legal.some((a) => a.kind === 'accuse');
 
-  /** Scatti ammessi per il blocco scelto. */
-  const allowedSteps = useMemo(() => {
-    if (sel === null) return [] as number[];
-    const pos = final ? groupBounds(game.locked, sel)[0] : sel;
-    return legal.filter((a) => a.kind === 'rotate' && a.pos === pos).map((a) => (a as { steps: number }).steps);
-  }, [sel, final, game.locked, legal]);
-  const rotPos = sel === null ? null : final ? groupBounds(game.locked, sel)[0] : sel;
+  /** Posizione che ruota davvero scegliendo il blocco `pos` (nel finale è il più basso del suo gruppo). */
+  const rotPosFor = (pos: number) => (final ? groupBounds(game.locked, pos)[0] : pos);
+  /** Scatti ammessi scegliendo il blocco `pos`. */
+  const stepsFor = (pos: number) => legal.filter((a) => a.kind === 'rotate' && a.pos === rotPosFor(pos)).map((a) => (a as { steps: number }).steps);
+  const allowedSteps = sel === null ? [] : stepsFor(sel);
+  const rotPos = sel === null ? null : rotPosFor(sel);
 
   const preview = useMemo(() => {
     if (rotPos === null || steps === null || final) return [] as { head: number; pts: number }[];
@@ -194,9 +214,14 @@ function Match() {
       .filter((x) => x.pts > 0);
   }, [rotPos, steps, final, game]);
 
+  /** Tocco su una testa: la sceglie; ogni tocco in più aumenta gli scatti (dopo l'ultimo si riparte da 1). */
   const onBlock = (pos: number) => {
     if (!myTurn || mode !== 'rotate') return;
-    setSel((s) => (s === pos ? null : pos));
+    const list = stepsFor(pos);
+    if (!list.length) return;
+    setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
+    if (sel === pos && steps !== null) patch({ steps: list[(list.indexOf(steps) + 1) % list.length] });
+    else patch({ sel: pos, steps: list[0] });
   };
 
   const confirmRotate = async () => {
@@ -204,6 +229,11 @@ function Match() {
     const ok = await act({ kind: 'rotate', pos: rotPos, steps });
     if (ok) patch({ sel: null, steps: null });
   };
+
+  // Mossa annunciata da un bot (se c'è): si vede quale blocco userà e quanti scatti.
+  const intent = view.intent && !over && view.intent.seat !== shownSeat ? view.intent : null;
+  const intentPos = intent && intent.action.kind === 'rotate' ? (final ? intent.action.pos : intent.action.pos) : intent && intent.action.kind === 'swap' ? intent.action.pos : null;
+  const intentName = intent ? view.seats[intent.seat].name : '';
 
   const rounds = game.rules.freeRounds || roundsFor(game.players);
   const roundNo = Math.min(game.round + 1, rounds);
@@ -220,7 +250,7 @@ function Match() {
 
   const chips = [5, 4, 3, 2, 1, 0].map((pos) => {
     const head = game.order[pos];
-    return { pos, head, pts: game.points[head], mine: head === myHead && showMine, out: out.has(head), hot: floats[head] };
+    return { pos, head, pts: game.points[head], mine: head === myHead && showMine, out: out.has(head), hot: floats[head], boom: boom === head };
   });
 
   return (
@@ -237,34 +267,56 @@ function Match() {
         onSwapPick={(pos) => void act({ kind: 'swap', pos })}
         insetTop={150}
         insetBottom={96}
-        overlay={(api) =>
-          sel !== null && myTurn ? (
-            <div className="mbubble" data-testid="step-bubble" style={{ position: 'absolute', left: Math.min(api.width - 150, api.blockRect(sel).left + api.blockRect(sel).width + 4), top: Math.max(130, api.blockRect(sel).top - 8), width: 142, pointerEvents: 'auto', zIndex: 40 }}>
-              <div className="mbubble__t">{final ? 'GIRA FINO A…' : `RUOTA IL ${animalName(game.order[sel]).toUpperCase()} DI…`}</div>
-              <div className="msteps" role="group" aria-label="Scatti">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" className={n === steps ? 'on' : ''} disabled={!allowedSteps.includes(n)} onClick={() => setSteps(n)} data-testid={`step-${n}`}>
-                    {n}
-                  </button>
-                ))}
-              </div>
-              {steps !== null && (
-                <p className="mbubble__p" data-testid="step-preview">
-                  {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? (
-                    <>
-                      Si fermano al fuoco: {preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}
-                    </>
-                  ) : (
-                    'Nessuna testa si ferma al fuoco.'
-                  )}
+        effects={fx}
+        haloPos={sel !== null && myTurn ? sel : intentPos}
+        overlay={(api) => {
+          const place = (pos: number) => {
+            const r = api.blockRect(pos);
+            return { left: Math.min(api.width - 168, r.left + r.width * 0.82), top: Math.max(128, r.top - 6) };
+          };
+          if (sel !== null && myTurn && steps !== null) {
+            const at = place(sel);
+            return (
+              <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
+                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={steps} aria-label={`Scatti: ${steps}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
+                  <span>
+                    {steps}
+                    <small>{steps === 1 ? 'SCATTO' : 'SCATTI'}</small>
+                  </span>
+                </button>
+                <p className="mcount__tip" data-testid="step-preview">
+                  {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? `Si fermano al fuoco: ${preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}` : 'Nessuna testa si ferma al fuoco.'}
                 </p>
-              )}
-              <MButton tone="gld" small disabled={steps === null} onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ width: '100%', marginTop: 6 }}>
-                Ruota
-              </MButton>
-            </div>
-          ) : null
-        }
+                <div className="mcount__row">
+                  <MButton tone="gld" small onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
+                    Ruota
+                  </MButton>
+                  <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
+                    ×
+                  </MButton>
+                </div>
+              </div>
+            );
+          }
+          if (intent && intent.action.kind === 'rotate' && intentPos !== null) {
+            const at = place(intentPos);
+            return (
+              <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
+                <CountBadge target={intent.action.steps} id={`${view.seq}-${intent.seat}`} />
+                <p className="mcount__tip">{`${intentName} ruota il ${animalName(game.order[intentPos])}…`}</p>
+              </div>
+            );
+          }
+          if (intent && intent.action.kind === 'swap' && intentPos !== null) {
+            const at = place(intentPos);
+            return (
+              <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
+                <p className="mcount__tip">{`${intentName} scambia due blocchi…`}</p>
+              </div>
+            );
+          }
+          return null;
+        }}
       />
 
       <div className="mtop">
@@ -296,7 +348,7 @@ function Match() {
 
       <div className="mscore" data-testid="scorestrip">
         {chips.map((c) => (
-          <div key={c.head} className={`mchip ${c.mine ? 'me' : ''} ${c.out ? 'out' : ''} ${c.hot ? 'hot' : ''}`} data-testid={`chip-${c.head}`} data-points={c.pts} data-mine={c.mine ? 'true' : 'false'}>
+          <div key={c.head} className={`mchip ${c.mine ? 'me' : ''} ${c.out ? 'out' : ''} ${c.hot ? 'hot' : ''} ${c.boom ? 'boom' : ''}`} data-testid={`chip-${c.head}`} data-points={c.pts} data-mine={c.mine ? 'true' : 'false'}>
             {c.hot ? <span className="mfloat">+{c.hot}</span> : null}
             <span className="mchip__img">
               <HeadImg head={c.head} width={34} />
@@ -321,7 +373,13 @@ function Match() {
         )}
       </div>
 
-      {caption && (
+      {intent && intent.action.kind === 'accuse' && (
+        <div className="mcaption mcaption--alert" data-testid="intent" key={`a-${view.seq}`} style={{ animation: 'none', opacity: 1 }}>
+          {intentName} sta per accusare {view.seats[intent.action.target].name}: è il {animalName(intent.action.head)}?
+        </div>
+      )}
+
+      {caption && !intent && (
         <div key={caption.key} className="mcaption" data-testid="caption" aria-live="polite">
           {caption.text}
         </div>
@@ -331,7 +389,7 @@ function Match() {
         <div className="mdock" data-testid="dock">
           {final ? (
             <>
-              <button type="button" className="mact on wide" disabled={!myTurn} onClick={() => setSel((s) => s ?? (legal.find((a) => a.kind === 'rotate') as { pos: number } | undefined)?.pos ?? null)} data-testid="act-turn">
+              <button type="button" className="mact on wide" disabled={!myTurn} onClick={() => { const r = legal.find((a) => a.kind === 'rotate') as { pos: number } | undefined; if (r) onBlock(r.pos); }} data-testid="act-turn">
                 <MIcon name="rot" size={24} />
                 Gira il blocco
               </button>
@@ -441,6 +499,24 @@ function Match() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Per i bot: il numero degli scatti sale da 1 al valore scelto, come se qualcuno stesse toccando. */
+function CountBadge({ target, id }: { target: number; id: string }) {
+  const [tick, setTick] = useState({ id, n: 1 });
+  useEffect(() => {
+    const t = setInterval(() => setTick((s) => (s.id === id ? { id, n: Math.min(target, s.n + 1) } : { id, n: 2 > target ? target : 2 })), 300);
+    return () => clearInterval(t);
+  }, [id, target]);
+  const n = tick.id === id ? tick.n : 1;
+  return (
+    <span className="mcount__badge bot" data-testid="intent-badge" data-steps={n}>
+      <span>
+        {n}
+        <small>{n === 1 ? 'SCATTO' : 'SCATTI'}</small>
+      </span>
+    </span>
   );
 }
 
