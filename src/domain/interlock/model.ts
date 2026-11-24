@@ -7,6 +7,10 @@
  * piccolo tra gli scatti che mancano per allinearsi col blocco SOTTO e quelli che mancano per allinearsi col blocco SOPRA.
  * Chi incolla l'ultimo collegamento vince.
  *
+ * Partenza: totem casuale con due regole di costruzione (almeno 4 collegamenti aperti, base non rivolta al fuoco). Per
+ * togliere il vantaggio di chi inizia, la PRIMA MOSSA della partita è di un solo scatto: con gioco perfetto chi inizia
+ * vince il 53% delle partenze invece dell'86%.
+ *
  * Differenza dal Nim classico: lì girano anche tutti i blocchi sopra, quindi ogni collegamento è un mucchio indipendente
  * e vale lo XOR. Qui una mossa tocca due collegamenti insieme e la formula non funziona più.
  *
@@ -68,14 +72,29 @@ export function turnGroup(o: readonly number[], m: IMove): number[] {
 
 export const isFinished = (o: readonly number[]): boolean => allLocked(locksFromOrientations(o));
 
+/** La prima mossa della partita è di un solo scatto. */
+export const FIRST_MOVE_STEPS = 1;
+
 export function createGame(seed: number): IState {
-  return { o: balancedStart(seed), current: seed % 2 === 0 ? 0 : 1, turn: 0, over: false, winner: -1, log: [] };
+  return { o: randomStart(seed), current: seed % 2 === 0 ? 0 : 1, turn: 0, over: false, winner: -1, log: [] };
+}
+
+/** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto). */
+export function movesFor(state: Pick<IState, 'o' | 'turn'>): IMove[] {
+  const all = legalMoves(state.o);
+  return state.turn === 0 ? all.filter((m) => m.steps <= FIRST_MOVE_STEPS) : all;
+}
+
+/** Massimo di scatti per il gruppo che contiene `pos` in questo momento della partita. */
+export function maxStepsFor(state: Pick<IState, 'o' | 'turn'>, pos: number): number {
+  const g = groupInfo(state.o, pos);
+  return state.turn === 0 ? Math.min(g.max, FIRST_MOVE_STEPS) : g.max;
 }
 
 export function applyMove(state: IState, m: IMove): IState {
   if (state.over) throw new Error('Partita finita');
   const g = groupInfo(state.o, m.pos);
-  if (g.anchored || m.steps < 1 || m.steps > g.max) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
+  if (g.anchored || m.steps < 1 || m.steps > maxStepsFor(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
   const o = turnGroup(state.o, { pos: g.lo, steps: m.steps });
   const done = isFinished(o);
   const locksAfter = locksFromOrientations(o);
@@ -144,14 +163,22 @@ function forcedLoss(o: readonly number[], depth: number): boolean {
 export const BOT_DEPTH = [1, 3, 5, 99] as const;
 export const BOT_NAMES = ['Facile', 'Medio', 'Difficile', 'Maestro'] as const;
 
-export function botMove(o: readonly number[], level: number, rand: () => number): IMove {
-  const moves = legalMoves(o);
+/** Mossa del bot rispettando le regole del momento (prima mossa di un solo scatto). */
+export function botMoveFor(state: Pick<IState, 'o' | 'turn'>, level: number, rand: () => number): IMove {
+  return botMove(state.o, level, rand, movesFor(state));
+}
+
+export function botMove(o: readonly number[], level: number, rand: () => number, allowed?: IMove[]): IMove {
+  const moves = allowed ?? legalMoves(o);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const depth = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
   const finishing = moves.filter((m) => isFinished(turnGroup(o, m)));
   if (finishing.length) return pick(finishing);
   if (depth >= 99) {
-    const w = winningMoves(o);
+    const w = moves.filter((m) => {
+      const n = turnGroup(o, m);
+      return isFinished(n) || !mustWin(n);
+    });
     return pick(w.length ? w : moves);
   }
   const winning = depth > 1 ? moves.filter((m) => forcedLoss(turnGroup(o, m), depth - 1)) : [];
@@ -160,7 +187,27 @@ export function botMove(o: readonly number[], level: number, rand: () => number)
   return pick(safe.length ? safe : moves);
 }
 
-// ───────────────────────────── Partenza equilibrata ─────────────────────────────
+// ───────────────────────────── Partenza ─────────────────────────────
+
+/**
+ * Totem casuale con le regole di costruzione (le stesse del setup manuale con i dadi): ogni direzione da 0 a 5 a caso;
+ * si rifà se la base guarda il fuoco o se ci sono meno di 4 collegamenti aperti (più di due blocchi già incollati).
+ */
+export function randomStart(seed: number): number[] {
+  const rng = createRng(seed >>> 0);
+  for (let i = 0; i < 1000; i++) {
+    const o = Array.from({ length: BLOCKS }, () => rng.int(6));
+    if (isValidStart(o)) return o;
+  }
+  return [3, 1, 4, 4, 2, 5];
+}
+
+/** Regole di costruzione: base non rivolta al fuoco e almeno 4 collegamenti aperti su 6. */
+export function isValidStart(o: readonly number[]): boolean {
+  return o[0] !== 0 && locksFromOrientations(o).filter((x) => !x).length >= 4;
+}
+
+// ───────────────────────────── Partenza equilibrata (non più usata dall'app) ─────────────────────────────
 
 /**
  * Partenza casuale ma «giusta»: almeno 4 collegamenti aperti e base non incollata al fuoco; una volta su due la posizione è

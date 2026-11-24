@@ -49,6 +49,9 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-rules')).toContainText("l'ultimo collegamento");
+    await expect(page.getByTestId('incastro-rules')).toContainText('un solo scatto');
+    await expect(page.getByTestId('incastro-setup-rules')).toContainText('tira un dado');
+    await expect(page.getByTestId('incastro-setup-rules')).toContainText('più di due');
     await page.getByTestId('incastro-help-close').click();
   });
 
@@ -106,5 +109,36 @@ test.describe('Nim a incastro', () => {
     expect(await turnSomething(page)).toBe(true);
     await expect.poll(() => turnText(page)).not.toBe(first);
     await expect(page.getByTestId('caption')).toContainText('Giocatore');
+  });
+
+  test('la prima mossa della partita è di un solo scatto, poi si torna al massimo normale', async ({ page }) => {
+    await prepare(page, 4); // seme pari: inizi tu
+    await begin(page, 4);
+    await expect(page.getByTestId('first-rule')).toBeVisible();
+    // il primo gruppo che si può muovere
+    let found = false;
+    for (let pos = 1; pos <= 6 && !found; pos++) {
+      await page.getByTestId(`hit-${pos}`).click();
+      if (await page.getByTestId('step-bubble').count()) found = true;
+      else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+    }
+    expect(found).toBe(true);
+    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-max', '1');
+    await expect(page.getByTestId('step-preview')).toContainText('un solo scatto');
+    // un altro tocco non aumenta gli scatti
+    await page.getByTestId('step-badge').click();
+    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '1');
+    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('first-rule')).toHaveCount(0);
+    // dalla seconda mossa il massimo torna quello del gruppo (in generale più di 1)
+    let maxSeen = 0;
+    for (let pos = 1; pos <= 6; pos++) {
+      await page.getByTestId(`hit-${pos}`).click();
+      if (await page.getByTestId('step-bubble').count()) {
+        maxSeen = Math.max(maxSeen, Number(await page.getByTestId('step-badge').getAttribute('data-max')));
+        await page.getByTestId('step-cancel').click();
+      } else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+    }
+    expect(maxSeen).toBeGreaterThan(1);
   });
 });

@@ -11,6 +11,7 @@ vince chi gira per ultimo, cioè chi incolla l'ultimo collegamento. Codice: `src
   Un gruppo incollato si muove sempre insieme. Il gruppo incollato al Fuoco è fermo.
 - **Mossa:** si sceglie un gruppo e lo si gira di 1 o più scatti. Gira solo lui (i blocchi sopra e sotto restano fermi).
   Si ferma appena si allinea con un vicino, **sopra o sotto**: il massimo è `min(scatti al blocco sotto, scatti al blocco sopra)`.
+- **Prima mossa:** chi inizia gira di **un solo scatto** (vedi sotto: toglie il vantaggio di chi apre).
 - **Vince** chi incolla l'ultimo collegamento (tutte le teste guardano il fuoco).
 
 Ogni blocco ha due numeri: quanti scatti mancano per incollarsi al blocco sotto (a sinistra, dorato) e al blocco sopra (a destra, azzurro).
@@ -44,8 +45,35 @@ XOR plausibili).
 Scala di abilità, con partenze equilibrate, alternando chi inizia: Medio batte Facile il 93%, Difficile batte Medio l'88%,
 Maestro batte Difficile il 94%. Una partita dura circa 11 mosse.
 
-**Partenza equilibrata:** almeno 4 collegamenti aperti e base libera. Metà delle partenze è persa per chi muove (con gioco perfetto),
-l'altra metà è vinta ma con al massimo 2 mosse vincenti, quindi chi muove può sbagliare. Chi inizia è scelto dal seme.
+## Partenza casuale e prima mossa di un solo scatto
+
+La partenza è un totem casuale con due regole di costruzione (le stesse del setup manuale): base non rivolta al fuoco e almeno
+4 collegamenti aperti su 6. Su 37.500 partenze valide, con gioco perfetto chi inizia vince:
+
+| Regola | Chi inizia vince |
+|---|---|
+| nessuna | 86% |
+| **prima mossa: un solo scatto** (adottata) | **53%** |
+| prima mossa: un solo scatto, non sulla cima | 46% |
+| prima mossa: un solo scatto e senza incollare | 39% |
+| prime tre mosse: un solo scatto | 31% |
+| il secondo può saltare il turno una volta | 0% |
+| direzione libera (oraria/antioraria) fissata alla prima rotazione | 89% |
+
+Con i bot di pari livello, chi inizia vince: Facile 48%, Medio 51%, Difficile 53%, Maestro 54% (senza la regola: 50%, 48%, 50%, 85%).
+È equo in media, non in ogni partita. Prima si usava una partenza «equilibrata» scelta dal computer (`balancedStart`, ancora nel codice):
+non serve più e non si potrebbe riprodurre a mano.
+
+## Setup manuale (gioco da tavolo)
+
+1. Impila i sei blocchi in un ordine qualsiasi sopra il Fuoco.
+2. Per ogni blocco, dalla base alla cima, tira un dado: il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al
+   Fuoco. Il 6 vale 0: la testa guarda il Fuoco.
+3. Se la base guarda il Fuoco, ritira il suo dado.
+4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due, ritira tutto il totem.
+5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto.
+
+Il risultato ha la stessa distribuzione del generatore dell'app (`randomStart`), quindi valgono gli stessi numeri.
 
 ## Da provare con persone
 

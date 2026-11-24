@@ -7,7 +7,7 @@ import { ANIMAL_IDS } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, BOT_NAMES, botMove, createGame, groupInfo, isFinished, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, BOT_NAMES, botMoveFor, createGame, groupInfo, isFinished, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -74,6 +74,8 @@ export function IncastroScreen() {
             <h1 className="mh1">Chi vince il totem?</h1>
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi incolla l'ultimo collegamento vince.
+              <br />
+              Totem casuale · la prima mossa è di un solo scatto.
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -157,7 +159,7 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
     const base = testNumber('totem.secretBotDelay') ?? 1000;
     const rng = createRng((seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0);
     const t1 = setTimeout(() => {
-      const m = botMove(game.o, opp, () => rng.next());
+      const m = botMoveFor(game, opp, () => rng.next());
       setUi({ turn: game.turn, sel: null, steps: null, intent: m });
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
     }, base * 2.4);
@@ -177,7 +179,8 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
       setNotice('Questo gruppo è incollato al Fuoco: non si muove più.');
       return;
     }
-    if (sel === g.lo && ui.steps !== null) patch({ steps: (ui.steps % g.max) + 1 });
+    const max = maxStepsFor(game, pos);
+    if (sel === g.lo && ui.steps !== null) patch({ steps: (ui.steps % max) + 1 });
     else patch({ sel: g.lo, steps: 1 });
   };
   const rotate = () => {
@@ -233,7 +236,10 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
             const at = place(sel, 160);
             const s = ui.steps;
             const done = isFinished(turnGroup(game.o, { pos: sel, steps: s }));
-            const tip = done
+            const max = maxStepsFor(game, sel);
+            const tip = game.turn === 0
+              ? `Prima mossa: un solo scatto. ${s === info.below ? 'Si incolla al blocco sotto.' : s === info.above ? 'Si incolla al blocco sopra.' : ''}`.trim()
+              : done
               ? 'Chiude il totem: vinci!'
               : s === info.below && s === info.above
                 ? 'Si incolla sopra e sotto.'
@@ -244,7 +250,7 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
                     : `Mancano ${info.below - s} al sotto${info.above === Infinity ? '' : `, ${info.above - s} al sopra`}.`;
             body = (
               <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
-                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={s} data-max={info.max} aria-label={`Scatti: ${s}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
+                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={s} data-max={max} aria-label={`Scatti: ${s}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
                   <span>
                     {s}
                     <small>{s === 1 ? 'SCATTO' : 'SCATTI'}</small>
@@ -303,6 +309,11 @@ function Play({ game0, seed, opp, onRestart, onChange, onHome, help, setHelp, me
         )}
       </div>
 
+      {game.turn === 0 && !game.over && !ui.intent && (
+        <div className="mcaption" data-testid="first-rule" style={{ animation: 'none', opacity: 1 }}>
+          Prima mossa della partita: un solo scatto.
+        </div>
+      )}
       {caption && !ui.intent && (
         <div key={caption.key} className="mcaption" data-testid="caption" aria-live="polite">
           {caption.text}
@@ -361,8 +372,19 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: a sinistra per il blocco sotto, a destra per il blocco sopra. Il massimo è il più piccolo dei due.
         </p>
         <p>
+          <b>La prima mossa.</b> Chi inizia gira di <b>un solo scatto</b>. Serve a togliere il vantaggio di chi apre: senza questa regola, da un totem casuale chi inizia vincerebbe quasi sempre con gioco perfetto (86%), con questa regola il 53%.
+        </p>
+        <p>
           <b>Strategia.</b> Girare un blocco lo avvicina contemporaneamente a entrambi i vicini: chiudere un collegamento cambia i numeri degli altri. Non c'è una formula: conta guardare avanti.
         </p>
+        <h3 style={{ margin: '6px 0 0' }}>Setup manuale (gioco da tavolo)</h3>
+        <ol data-testid="incastro-setup-rules" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
+          <li>Impila i sei blocchi in un ordine qualsiasi sopra il Fuoco.</li>
+          <li>Per ogni blocco, dalla base alla cima, tira un dado: il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al Fuoco. Il 6 vale 0: la testa guarda il Fuoco.</li>
+          <li>Se la base guarda il Fuoco, ritira il suo dado.</li>
+          <li>Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due, ritira tutto il totem.</li>
+          <li>Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto.</li>
+        </ol>
         <MButton tone="pri" onClick={onClose} data-testid="incastro-help-close">Ho capito</MButton>
       </div>
     </Modal>
