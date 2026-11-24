@@ -207,11 +207,11 @@ function buildWorld() {
     name: `cloud-${Math.floor(r() * 6)}`,
     w: 70 + r() * 60,
   }));
-  const stars: Star[] = Array.from({ length: 260 }, (_, i) => ({
+  const stars: Star[] = Array.from({ length: 720 }, (_, i) => ({
     az: r() * Math.PI * 2,
     el: (6 + r() * 58) * (Math.PI / 180),
-    r: i % 9 === 0 ? 7 + r() * 4 : 0.9 + r() * 1.2,
-    sparkle: i % 9 === 0,
+    r: i % 7 === 0 ? 6 + r() * 5 : 1 + r() * 1.6,
+    sparkle: i % 7 === 0,
   }));
   return { patches, tents, props, sky, stars };
 }
@@ -235,7 +235,7 @@ function skyPoint(v: View, az: number, el: number) {
 
 function Moon({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(0.74)`}>
       <g className="moon-halo">
         <circle r={220} fill="url(#moonHalo)" />
         <circle r={110} fill="url(#moonHalo)" />
@@ -374,6 +374,9 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
   const halfW = w / 2;
   const top = bottom - h;
 
+  // Frecce ad arco attorno alla base del totem, scavate nel terreno davanti.
+  const arc = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
+  const onArc = (x: number, y: number) => y > CAM_H + 20 && Math.abs(Math.hypot(x / arc.rx, (y - arc.cy) / arc.ry) - 1) < 0.4;
   // Profondità oltre la quale gli oggetti stanno «dietro» al totem.
   const items: { depth: number; node: ReactNode }[] = [];
   const offscreen = (p: Pt, width: number) => Math.abs(p.x) - width / 2 > halfW + 10;
@@ -415,7 +418,7 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
     const wpx = (hpx * img.w) / img.h;
     if (offscreen(base, wpx)) return;
     // niente oggetti sopra le frecce
-    if (base.y > 205 && Math.abs(Math.abs(base.x) - 128) < 70) return;
+    if (onArc(base.x, base.y)) return;
     if (Math.hypot(base.x - fire.x, base.y - fire.y) < 40 * fire.s) return;
     items.push({
       depth: base.depth,
@@ -552,7 +555,7 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
       {/* atmosfera: angoli più scuri */}
       <rect x={-halfW - 50} y={top - 50} width={w + 100} height={h + 100} fill="url(#campVignette)" pointerEvents="none" />
 
-      <TurnArrows onTurn={onTurn} y={248} x={Math.min(128, halfW - 60)} />
+      <TurnArrows onTurn={onTurn} arc={arc} />
     </svg>
   );
 }

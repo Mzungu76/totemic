@@ -1,31 +1,62 @@
 /**
- * Frecce per girare il paesaggio: incise sul terreno davanti al totem, illuminate da una luce
- * leggermente pulsante con alone. Restano ferme sullo schermo mentre l'accampamento ruota.
+ * Frecce per girare il paesaggio: due archi scavati nel terreno attorno alla base del totem,
+ * che seguono la curva della rotazione. Dentro lo scavo c'è una luce che pulsa piano, con alone.
+ * Restano ferme sullo schermo mentre l'accampamento ruota.
  */
 import { INK } from '../art/AnimalEmblem';
-
-const ARROW = 'M-30 -9 H6 V-19 L34 0 L6 19 V9 H-30 Z';
 
 export function TurnArrowDefs() {
   return (
     <>
-      <radialGradient id="arrowHalo" cx="50%" cy="50%" r="50%">
-        <stop offset="0" stopColor="#FFD27A" stopOpacity="0.9" />
-        <stop offset="0.5" stopColor="#F6C445" stopOpacity="0.35" />
-        <stop offset="1" stopColor="#F6C445" stopOpacity="0" />
-      </radialGradient>
       <filter id="arrowBlur" x="-30%" y="-60%" width="160%" height="220%">
-        <feGaussianBlur stdDeviation="2.4" />
+        <feGaussianBlur stdDeviation="3" />
+      </filter>
+      <filter id="arrowBlurSoft" x="-40%" y="-80%" width="180%" height="260%">
+        <feGaussianBlur stdDeviation="7" />
       </filter>
     </>
   );
 }
 
-function Arrow({ x, y, dir, label, testId, onPress }: { x: number; y: number; dir: 1 | -1; label: string; testId: string; onPress: () => void }) {
+export interface ArcSpec {
+  /** Centro dell'ellisse (base del totem sullo schermo). */
+  cx: number;
+  cy: number;
+  /** Semiassi dell'ellisse su cui corrono le frecce (il terreno visto di scorcio). */
+  rx: number;
+  ry: number;
+}
+
+const DEG = Math.PI / 180;
+
+/** Poligono di una freccia ad arco: corpo da t0 a t1 (gradi, 90 = davanti), punta in t1. */
+function arcArrow(a: ArcSpec, t0: number, t1: number, width: number, headW: number, headLen: number): string {
+  const q = a.ry / a.rx;
+  const pt = (t: number, d: number) => ({ x: a.cx + (a.rx + d) * Math.cos(t * DEG), y: a.cy + (a.ry + d * q) * Math.sin(t * DEG) });
+  const dir = Math.sign(t1 - t0);
+  const tb = t1 - dir * headLen; // dove inizia la punta
+  const n = 16;
+  const outer: { x: number; y: number }[] = [];
+  const inner: { x: number; y: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + ((tb - t0) * i) / n;
+    // coda appena rastremata
+    const w = width * (0.75 + 0.25 * (i / n));
+    outer.push(pt(t, w / 2));
+    inner.push(pt(t, -w / 2));
+  }
+  const head = [pt(tb, headW / 2), pt(t1, 0), pt(tb, -headW / 2)];
+  const pts = [...outer, ...head, ...inner.reverse()];
+  return pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+}
+
+function Arrow({ arc, t0, t1, label, testId, onPress }: { arc: ArcSpec; t0: number; t1: number; label: string; testId: string; onPress: () => void }) {
+  const body = arcArrow(arc, t0, t1, 26, 46, 14);
+  const light = arcArrow(arc, t0 + Math.sign(t1 - t0) * 2.5, t1 - Math.sign(t1 - t0) * 2.2, 12, 24, 10);
+  const core = arcArrow(arc, t0 + Math.sign(t1 - t0) * 4, t1 - Math.sign(t1 - t0) * 4, 4, 9, 6);
   return (
     <g
       className="turn-arrow"
-      transform={`translate(${x} ${y}) scale(${dir * 1.2} 0.78)`}
       role="button"
       tabIndex={0}
       aria-label={label}
@@ -41,24 +72,32 @@ function Arrow({ x, y, dir, label, testId, onPress }: { x: number; y: number; di
         }
       }}
     >
-      <ellipse className="turn-arrow__halo" cx={0} cy={0} rx={62} ry={44} fill="url(#arrowHalo)" />
-      {/* incisione: bordo scuro in basso a destra e incavo */}
-      <path d={ARROW} transform="translate(2.5 4)" fill={INK} opacity={0.6} />
-      <path d={ARROW} fill="#3b2414" stroke={INK} strokeWidth={5.5} strokeLinejoin="round" />
-      <path className="turn-arrow__glow" d={ARROW} fill="#FFC93C" fillOpacity={0.25} stroke="#FFD84A" strokeWidth={7} strokeLinejoin="round" filter="url(#arrowBlur)" />
-      <path className="turn-arrow__line" d={ARROW} fill="#3b2414" stroke="#FFD84A" strokeWidth={3.4} strokeLinejoin="round" />
-      <path d={ARROW} transform="scale(0.72)" fill="none" stroke="#6b4426" strokeWidth={2} strokeLinejoin="round" />
-      <rect x={-48} y={-34} width={96} height={68} fill="transparent" />
+      {/* alone di luce che esce dallo scavo */}
+      <polygon className="turn-arrow__halo" points={body} fill="#FFC93C" opacity={0.55} filter="url(#arrowBlurSoft)" />
+      {/* bordo inferiore illuminato (il labbro dello scavo verso di noi) */}
+      <polygon points={body} transform="translate(0 2.5)" fill="#D9A160" />
+      {/* lo scavo: pareti scure, la parete lontana in ombra */}
+      <polygon points={body} fill="#2a170c" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <polygon points={body} transform="translate(0 -2)" fill="#140b05" opacity={0.6} />
+      {/* luce sul fondo dello scavo */}
+      <polygon className="turn-arrow__glow" points={light} fill="#FFB637" filter="url(#arrowBlur)" />
+      <polygon className="turn-arrow__line" points={light} fill="#FFC94A" opacity={0.85} />
+      <polygon className="turn-arrow__line" points={core} fill="#FFF2B8" />
+      {/* area di tocco generosa */}
+      <polygon points={body} fill="transparent" stroke="transparent" strokeWidth={26} />
     </g>
   );
 }
 
-/** Due frecce ai lati del fuoco: la sinistra porta il paesaggio verso sinistra. */
-export function TurnArrows({ onTurn, y = 62, x = 92 }: { onTurn: (dir: 1 | -1) => void; y?: number; x?: number }) {
+/**
+ * Due frecce ad arco davanti al totem: la sinistra gira il paesaggio verso sinistra
+ * (il davanti scorre a sinistra), la destra verso destra.
+ */
+export function TurnArrows({ onTurn, arc }: { onTurn: (dir: 1 | -1) => void; arc: ArcSpec }) {
   return (
     <g>
-      <Arrow x={-x} y={y} dir={-1} label="Gira il paesaggio a sinistra" testId="turn-left" onPress={() => onTurn(-1)} />
-      <Arrow x={x} y={y} dir={1} label="Gira il paesaggio a destra" testId="turn-right" onPress={() => onTurn(1)} />
+      <Arrow arc={arc} t0={104} t1={164} label="Gira il paesaggio a sinistra" testId="turn-left" onPress={() => onTurn(-1)} />
+      <Arrow arc={arc} t0={76} t1={16} label="Gira il paesaggio a destra" testId="turn-right" onPress={() => onTurn(1)} />
     </g>
   );
 }
