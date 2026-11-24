@@ -215,9 +215,19 @@ export interface BetParams {
   /** Esponente con cui si pesa la scelta della testa su cui puntare (più alto = più prevedibile). */
   pickSharp: number;
   pickSharp5: number;
+  /** L5: peso del sospetto che gli altri hanno su di me nella scelta delle mosse (punti sacrificati per restare ambiguo). */
+  bluffBet: number;
+  /** L5: probabilità attribuita alla mia testa oltre la quale rischio l'accusa (centro della curva di rischio). */
+  riskAt: number;
+  /** L5: quanto si fida degli indizi (puntata e mosse) degli altri, sapendo che si camuffano (1 = come L3). */
+  trust5: number;
+  /** L5: quanto si fida della testa che l'altro ha scelto al momento della puntata (le Volpi scelgono teste imprevedibili). */
+  trustBet5: number;
+  /** L5: soglia di accusa. */
+  accuseAt5: number;
 }
 
-export const DEFAULT_BET: BetParams = { betP0: 0.55, crowdPenalty: 0.7, accuseAt: 0.75, jitter: 0.12, beta: 0.6, decoyRate: 0.2, betSharp: 2, pickSharp: 4, pickSharp5: 1.3 };
+export const DEFAULT_BET: BetParams = { betP0: 0.55, crowdPenalty: 0.7, accuseAt: 0.75, jitter: 0.12, beta: 0.6, decoyRate: 0.2, betSharp: 2, pickSharp: 4, pickSharp5: 1.3, bluffBet: 8, riskAt: 0.55, trust5: 1, trustBet5: 0, accuseAt5: 0.8 };
 
 /**
  * Bot per la scommessa. L1 casuale · L2 punta quando la sua testa preferita è abbastanza probabile e gioca per farla vincere ·
@@ -245,13 +255,37 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
   const ll: number[][] = Array.from({ length: 8 }, () => new Array<number>(NUM).fill(0));
   const myJitter = (rng.next() * 2 - 1) * params.jitter;
   const myBetRound = level === 1 ? rng.int(8) : -1;
+  /** llMe[h]: quanto un osservatore (che ragiona come me) attribuirebbe a me la testa h, in base alle mie puntate e mosse. */
+  const llMe = new Array<number>(NUM).fill(0);
+  const softmaxOver = (v: SView, x: number[]): number[] => {
+    const out = new Array<number>(NUM).fill(0);
+    const m = Math.max(...v.order.map((h) => x[h]));
+    let z = 0;
+    for (const h of v.order) z += out[h] = Math.exp(x[h] - m);
+    for (const h of v.order) out[h] /= z;
+    return out;
+  };
+  /** Come cambierebbero le convinzioni di un osservatore vedendo me fare `a`. */
+  const deltaFor = (v: SView, a: SAction, alts: SAction[]): number[] => {
+    const d = new Array<number>(NUM).fill(0);
+    const eps = params.decoyRate;
+    for (const h of v.order) {
+      let z = 0;
+      for (const x of alts) z += Math.exp(params.beta * utility(v, x, h));
+      const base = Math.exp(params.beta * utility(v, a, h)) / z;
+      d[h] = Math.log((1 - eps) * base + eps / alts.length);
+    }
+    return d;
+  };
+  const riskOf = (e: number) => 1 / (1 + Math.exp(-(e - params.riskAt) / 0.08));
 
   const observe: SecretBot['observe'] = (pre, actor, action) => {
     if (level < 3 || pre.phase !== 'free' || actor === player) return;
     if (action.kind === 'bet') {
       // chi punta sceglie, di solito, una testa che sembra vincere: la scelta è un indizio (la testa resta segreta)
       const P = winProbOf(pre);
-      for (const h of pre.order) ll[actor][h] += params.betSharp * Math.log(Math.max(1e-3, P[h]));
+      const tr = level >= 5 ? params.trustBet5 : 1;
+      for (const h of pre.order) ll[actor][h] += tr * params.betSharp * Math.log(Math.max(1e-3, P[h]));
       return;
     }
     if (!pre.hasBet[actor]) return;
@@ -262,7 +296,7 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
       let z = 0;
       for (const x of alts) z += Math.exp(params.beta * utility(pre, x, h));
       const base = Math.exp(params.beta * utility(pre, action, h)) / z;
-      ll[actor][h] += Math.log((1 - eps) * base + eps / alts.length);
+      ll[actor][h] += (level >= 5 ? params.trust5 : 1) * Math.log((1 - eps) * base + eps / alts.length);
     }
   };
 
@@ -300,7 +334,10 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
         const crowd = level >= 3 ? pHasBettor(v) : new Array<number>(NUM).fill(0);
         // si sceglie a sorte tra le teste buone, pesando di più le migliori: più imprevedibile (la Volpe lo è di più)
         const k = level >= 5 ? params.pickSharp5 : params.pickSharp;
-        const w = v.order.map((h) => Math.pow(Math.max(1e-6, P[h] * (1 - params.crowdPenalty * crowd[h])), k));
+        // L5: un osservatore dedurrebbe da questa scelta che ho puntato su h con probabilità ~ P^sharp: se è troppo alta rischio l'accusa
+        const Pk = v.order.map((h) => Math.pow(Math.max(1e-3, P[h]), params.betSharp));
+        const Pz = Pk.reduce((x, y) => x + y, 0);
+        const w = v.order.map((h, i) => Math.pow(Math.max(1e-6, P[h] * (1 - params.crowdPenalty * crowd[h]) * (level >= 5 ? 1 - riskOf(Pk[i] / Pz) : 1)), k));
         let r = rng.next() * w.reduce((x, y) => x + y, 0);
         let bestH = v.order[v.order.length - 1];
         for (let i = 0; i < v.order.length; i++) {
@@ -311,7 +348,10 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
           }
         }
         const need = Math.max(0, params.betP0 * (1 - v.round / Math.max(1, R - 1)) + myJitter);
-        if (P[bestH] >= need || v.round >= R - 1) return { kind: 'bet', head: bestH };
+        if (Math.max(...v.order.map((h) => P[h])) >= need || v.round >= R - 1) {
+          if (level >= 5) for (const h of v.order) llMe[h] += params.betSharp * Math.log(Math.max(1e-3, P[h]));
+          return { kind: 'bet', head: bestH };
+        }
       }
     }
 
@@ -319,7 +359,7 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
     if (level >= 3 && v.round >= v.rules.accuseFrom) {
       const pb = pHasBettor(v);
       let best = -1;
-      let bp = params.accuseAt;
+      let bp = level >= 5 ? params.accuseAt5 : params.accuseAt;
       for (const h of v.order) if (h !== v.myHead && pb[h] >= bp) {
         bp = pb[h];
         best = h;
@@ -331,16 +371,27 @@ function makeBetBot(level: number, player: number, seed: number, params: BetPara
     if (level === 1 || v.myHead < 0) return rot[rng.int(rot.length)];
     let bestA: SAction = rot[0];
     let bestS = -Infinity;
+    const alts = acts.filter((x) => x.kind === 'rotate' || x.kind === 'swap');
+    const eNow = level >= 5 ? softmaxOver(v, llMe)[v.myHead] : 0;
     for (const a of acts) {
       if (a.kind !== 'rotate' && a.kind !== 'swap') continue;
       const gains = a.kind === 'rotate' ? rotationGains(v, a.pos, a.steps) : new Array<number>(NUM).fill(0);
       const mineG = a.kind === 'rotate' ? gains[v.myHead] : utility(v, a, v.myHead) * 3;
       const others = gains.reduce((x, y) => x + y, 0) - gains[v.myHead];
-      const sc = mineG - 0.3 * others + rng.next() * 0.01;
+      let sc = mineG - 0.3 * others + rng.next() * 0.01;
+      if (level >= 5) {
+        const d = deltaFor(v, a, alts);
+        const eNew = softmaxOver(v, llMe.map((x, h) => x + d[h]))[v.myHead];
+        sc -= params.bluffBet * (riskOf(eNew) - riskOf(eNow)) * 3;
+      }
       if (sc > bestS) {
         bestS = sc;
         bestA = a;
       }
+    }
+    if (level >= 5 && (bestA.kind === 'rotate' || bestA.kind === 'swap')) {
+      const d = deltaFor(v, bestA, alts);
+      d.forEach((x, h) => (llMe[h] += x));
     }
     return bestA;
   };

@@ -103,6 +103,8 @@ export interface SState {
   phase: 'free' | 'final';
   locked: boolean[];
   current: number;
+  /** Chi ha aperto la partita: un round finisce quando si torna a lui. */
+  start: number;
   turn: number;
   /** Round completati nella fase libera. */
   round: number;
@@ -124,6 +126,7 @@ export function createSecretGame(players: number, seed: number, rules: SecretRul
   const heads = shuffle([0, 1, 2, 3, 4, 5], rng).slice(0, players);
   const owner = new Array<number>(NUM).fill(-1);
   heads.forEach((h, p) => (owner[h] = p));
+  const first = rules.mode === 'bet' ? rng.int(players) : 0;
   return {
     rules,
     players,
@@ -137,7 +140,9 @@ export function createSecretGame(players: number, seed: number, rules: SecretRul
     points: new Array<number>(NUM).fill(0),
     phase: 'free',
     locked: new Array<boolean>(NUM).fill(false),
-    current: 0,
+    // in scommessa chi apre è a sorte (il primo ha un piccolo vantaggio): in identità resta il posto 0
+    current: first,
+    start: first,
     turn: 0,
     round: 0,
     starter: -1,
@@ -369,7 +374,8 @@ export function applyAction(state: SState, a: SAction): SState {
   if (!s.over) {
     s.current = nextAlive(s, me);
     // un round finisce quando si torna a un giocatore con indice minore o uguale (giro completo)
-    if (s.phase === 'free' && s.current <= me) {
+    const rel = (p: number) => (p - s.start + s.players) % s.players;
+    if (s.phase === 'free' && rel(s.current) <= rel(me)) {
       s.round++;
       if (s.round >= s.rules.freeRounds) {
         s.phase = 'final';

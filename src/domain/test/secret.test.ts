@@ -140,7 +140,8 @@ describe('identità segrete — motore', () => {
 });
 
 describe('variante scommessa', () => {
-  const mk = (players = 3, seed = 5): SState => createSecretGame(players, seed, BET_RULES);
+  // l'apertura è a sorte: nei test si parte sempre dal posto 0
+  const mk = (players = 3, seed = 5): SState => ({ ...createSecretGame(players, seed, BET_RULES), current: 0, start: 0 });
   const act = (s: SState, a: SAction) => applyAction(s, a);
 
   it('la puntata è gratis (non passa il turno), la testa non compare nel registro né nella vista degli altri', () => {
