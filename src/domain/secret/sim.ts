@@ -8,6 +8,12 @@ export interface SecretResult {
   /** Turno in cui è stato piazzato il segnalino (−1 se non successo). */
   closeTurn: number;
   turns: number;
+  /** Il segnalino è scattato per fine round. */
+  timeUp: boolean;
+  /** Round completati nella fase libera. */
+  freeRounds: number;
+  /** Azioni del finale Nim. */
+  finalActions: number;
   accusations: { correct: number; wrong: number };
   ownerPos: number[];
 }
@@ -32,7 +38,9 @@ export function playSecret(levels: number[], seed: number, rules: SecretRules = 
   let closeTurn = -1;
   for (const e of s.log) {
     if (e.accusation) acc[e.accusation.correct ? 'correct' : 'wrong']++;
-    if (e.action.kind === 'close') closeTurn = e.turn;
+    if (e.action.kind === 'close' && e.player >= 0) closeTurn = e.turn;
   }
-  return { state: s, winner: s.winner, closeTurn, turns: s.turn, accusations: acc, ownerPos };
+  const finalStart = s.log.findIndex((e) => e.action.kind === 'close');
+  const finalActions = finalStart < 0 ? 0 : s.log.length - finalStart - 1;
+  return { state: s, winner: s.winner, closeTurn, turns: s.turn, timeUp: s.timeUp, freeRounds: s.round, finalActions, accusations: acc, ownerPos };
 }

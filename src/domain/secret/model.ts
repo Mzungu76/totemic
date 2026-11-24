@@ -23,8 +23,11 @@ export interface SecretRules {
   values: readonly number[];
   /** Punti a chi crea l'ultimo collegamento. */
   closeBonus: number;
-  /** Dopo questi turni totali nella fase libera il segnalino è obbligatorio. */
-  maxFreeTurns: number;
+  /**
+   * Round della fase libera (un round = ogni giocatore ancora in gioco ha agito una volta).
+   * Finiti i round, il segnalino scatta da solo e inizia il finale. Dipende dal numero di giocatori (vedi roundsFor).
+   */
+  freeRounds: number;
   /** Si può accusare solo chi ha una testa con almeno questi punti visibili (0 = sempre). */
   accuseMinPoints: number;
   /** 'stop': segna chi si ferma davanti al fuoco; 'cross': segna anche chi lo attraversa durante la mossa. */
@@ -35,7 +38,12 @@ export interface SecretRules {
 
 export const VALUES_LINEAR = [6, 5, 4, 3, 2, 1] as const;
 export const VALUES_FLAT = [6, 3, 2, 2, 1, 1] as const;
-export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, maxFreeTurns: 60, accuseMinPoints: 0, scoring: 'stop', maxAccusations: Infinity };
+/** Round della fase libera consigliati per numero di giocatori (partita né troppo breve né troppo lunga). */
+export function roundsFor(players: number): number {
+  return ({ 2: 8, 3: 7, 4: 6 } as Record<number, number>)[players] ?? 6;
+}
+
+export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: Infinity };
 
 export type SAction =
   | { kind: 'rotate'; pos: number; steps: number }
@@ -72,8 +80,12 @@ export interface SState {
   locked: boolean[];
   current: number;
   turn: number;
-  /** Chi ha piazzato il segnalino. */
+  /** Round completati nella fase libera. */
+  round: number;
+  /** Chi ha piazzato il segnalino (−1 se è scattato da solo a fine round). */
   starter: number;
+  /** Il segnalino è scattato per fine round. */
+  timeUp: boolean;
   over: boolean;
   winner: number;
   log: PublicEvent[];
@@ -82,6 +94,7 @@ export interface SState {
 export function createSecretGame(players: number, seed: number, rules: SecretRules = DEFAULT_SECRET_RULES): SState {
   if (players < 2 || players > 6) throw new Error('2–6 giocatori');
   const rng = createRng(seed);
+  rules = { ...rules, freeRounds: rules.freeRounds || roundsFor(players) };
   const order = shuffle([0, 1, 2, 3, 4, 5], rng);
   const o = Array.from({ length: NUM }, () => rng.int(6));
   const heads = shuffle([0, 1, 2, 3, 4, 5], rng).slice(0, players);
@@ -99,7 +112,9 @@ export function createSecretGame(players: number, seed: number, rules: SecretRul
     locked: new Array<boolean>(NUM).fill(false),
     current: 0,
     turn: 0,
+    round: 0,
     starter: -1,
+    timeUp: false,
     over: false,
     winner: -1,
     log: [],
@@ -124,6 +139,7 @@ export interface SView {
   locked: boolean[];
   current: number;
   turn: number;
+  round: number;
   starter: number;
   log: PublicEvent[];
 }
@@ -143,6 +159,7 @@ export function viewOf(s: SState, me: number): SView {
     locked: s.locked,
     current: s.current,
     turn: s.turn,
+    round: s.round,
     starter: s.starter,
     log: s.log,
   };
@@ -152,7 +169,6 @@ export function viewOf(s: SState, me: number): SView {
 export function legalFromView(v: SView): SAction[] {
   const out: SAction[] = [];
   if (v.phase === 'free') {
-    if (v.turn >= v.rules.maxFreeTurns) return [{ kind: 'close' }];
     for (let pos = 0; pos < NUM; pos++) for (let steps = 1; steps <= 5; steps++) out.push({ kind: 'rotate', pos, steps });
     for (let pos = 0; pos < NUM - 1; pos++) if (v.o[pos] === v.o[pos + 1]) out.push({ kind: 'swap', pos });
     const used = v.log.filter((e) => e.player === v.me && e.action.kind === 'accuse').length;
@@ -258,6 +274,19 @@ export function applyAction(state: SState, a: SAction): SState {
     finish(s, me);
   }
   s.turn++;
-  if (!s.over) s.current = nextAlive(s, me);
+  if (!s.over) {
+    s.current = nextAlive(s, me);
+    // un round finisce quando si torna a un giocatore con indice minore o uguale (giro completo)
+    if (s.phase === 'free' && s.current <= me) {
+      s.round++;
+      if (s.round >= s.rules.freeRounds) {
+        s.phase = 'final';
+        s.timeUp = true;
+        s.locked = locksFromOrientations(s.o);
+        s.log.push({ turn: s.turn, player: -1, action: { kind: 'close' }, scored: [], finished: allLocked(s.locked) });
+        if (allLocked(s.locked)) finish(s, -1);
+      }
+    }
+  }
   return s;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createSecretGame, DEFAULT_SECRET_RULES, headOf, legalActions, viewOf, VALUES_LINEAR, type SState } from '../secret/model';
+import { applyAction, createSecretGame, DEFAULT_SECRET_RULES, headOf, legalActions, roundsFor, viewOf, VALUES_LINEAR, type SState } from '../secret/model';
+import { locksFromOrientations } from '../rules/kernel';
 import { playSecret } from '../secret/sim';
 
 const base = (players = 3, seed = 1): SState => createSecretGame(players, seed);
@@ -84,9 +85,33 @@ describe('identità segrete — motore', () => {
     expect(s.winner).toBe(1);
   });
 
-  it('dopo il limite di turni liberi il segnalino è obbligatorio', () => {
-    const s = set(base(2), { turn: DEFAULT_SECRET_RULES.maxFreeTurns });
-    expect(legalActions(s)).toEqual([{ kind: 'close' }]);
+  it('finiti i round della fase libera il segnalino scatta da solo e nessuno perde un turno', () => {
+    for (const players of [2, 3, 4]) {
+      let s = base(players, 11);
+      const rounds = roundsFor(players);
+      let actions = 0;
+      while (s.phase === 'free') {
+        s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 });
+        actions++;
+      }
+      expect(actions).toBe(rounds * players);
+      expect(s.round).toBe(rounds);
+      expect(s.timeUp).toBe(true);
+      expect(s.starter).toBe(-1);
+      expect(s.locked).toEqual(locksFromOrientations(s.o));
+      expect(s.over).toBe(false);
+    }
+  });
+
+  it('i round contano solo i giocatori ancora in gioco', () => {
+    let s = base(3, 4);
+    const wrong = [0, 1, 2, 3, 4, 5].find((h) => h !== headOf(s, 0) && h !== headOf(s, 1) && h !== headOf(s, 2))!;
+    s = applyAction(s, { kind: 'accuse', target: 1, head: wrong }); // sbagliata: il giocatore 0 è eliminato
+    expect(s.alive).toEqual([false, true, true]);
+    expect(s.round).toBe(0);
+    s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 }); // giocatore 1
+    s = applyAction(s, { kind: 'rotate', pos: 5, steps: 1 }); // giocatore 2 → giro completo
+    expect(s.round).toBe(1);
   });
 
   it('i valori di default sono 6-5-4-3-2-1', () => {

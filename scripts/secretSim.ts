@@ -113,6 +113,33 @@ for (const a of [1, 2, 3, 4, 5]) {
   out(`| L${a} | ${row.join(' | ')} |`);
 }
 out('');
+// 4. round
+out('## 4. Quanti round nella fase libera');
+out('');
+out('Bot L5 (bluffano), regole di base. Un round = ogni giocatore vivo agisce una volta. Finiti i round il segnalino scatta da solo. «Per tempo» = % di partite che arrivano al limite; «azioni» = azioni totali per partita (tutti i giocatori, finale incluso); p90 = il 10% delle partite più lunghe. I valori consigliati (8 / 7 / 6 round per 2 / 3 / 4 giocatori) sono in grassetto.');
+out('');
+out('| Giocatori | Round | Per tempo | Decise da eliminazione | Azioni medie | Azioni p90 | Azioni del finale |');
+out('|---|---|---|---|---|---|---|');
+const rec: Record<number, number> = { 2: 8, 3: 7, 4: 6 };
+for (const players of [2, 3, 4]) {
+  for (const R of [4, 6, 8, 10, 12]) {
+    let up = 0;
+    let el = 0;
+    let fin = 0;
+    const tot: number[] = [];
+    for (let g = 0; g < N; g++) {
+      const r = playSecret(new Array(players).fill(5), 120000 + g, { ...DEFAULT_SECRET_RULES, freeRounds: R }, DEFAULT_BOT);
+      if (r.timeUp) up++;
+      if (r.state.log.at(-1)?.accusation) el++;
+      fin += r.finalActions;
+      tot.push(r.turns);
+    }
+    tot.sort((a, b) => a - b);
+    const mk = R === rec[players] ? '**' : '';
+    out(`| ${mk}${players}${mk} | ${mk}${R}${mk} | ${pct(up, N)} | ${pct(el, N)} | ${(tot.reduce((a, b) => a + b, 0) / N).toFixed(1)} | ${tot[Math.floor(N * 0.9)]} | ${(fin / N).toFixed(1)} |`);
+  }
+}
+out('');
 out(`_Tempo di calcolo: ${((Date.now() - t0) / 1000).toFixed(0)} s._`);
 writeFileSync('docs/identita-segrete-simulazione.md', L.join('\n') + '\n');
 console.log(L.join('\n'));
