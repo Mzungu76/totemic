@@ -39,5 +39,5 @@ for i, n in enumerate(names):
         for x in range(mid - 88, mid + 88):
             if r[y, x, 3] > 0:
                 r[y, x] = [29, 19, 13, 255]
-    Image.fromarray(r).save(f'src/assets/art/{animal}-{n}.webp', quality=88, method=6)
+    Image.fromarray(r).save(f'art-src/{animal}-{n}.webp', quality=88, method=6)
 print('ok', animal)

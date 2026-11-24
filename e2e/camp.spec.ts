@@ -57,9 +57,11 @@ test.describe('accampamento', () => {
     const views = async () =>
       Promise.all(
         [1, 2, 3, 4, 5, 6].map(async (i) => {
-          const href = (await page.locator(`[data-testid="block-${i}"] image[visibility="visible"]`).last().getAttribute('href')) ?? '';
-          const m = href.match(/(eagle|wolf|bear|owl|bison|puma)-(\d+)/);
-          return m ? `${m[1]}-${m[2]}` : href;
+          const blk = page.locator(`[data-testid="block-${i}"]`);
+          const animal = await blk.getAttribute('data-animal');
+          // vista in primo piano = l'ultima finestra sull'atlante: tessera = angolo/30 (4 colonne, tessere 352×240)
+          const vb = ((await blk.locator('svg').last().getAttribute('viewBox')) ?? '0 0 0 0').split(' ').map(Number);
+          return `${animal}-${((vb[1] / 240) * 4 + vb[0] / 352) * 30}`;
         }),
       );
     let prev = await views();

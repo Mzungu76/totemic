@@ -12,7 +12,7 @@ import { memo, useMemo, type ReactNode } from 'react';
 import type { RenderBlock } from '../components/TotemRenderer';
 import { INK } from '../art/AnimalEmblem';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
-import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_UNITS, SPRITE_W, TENT_H, TENT_SPRITES, TENT_W } from '../sprites/blockSprites';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_H, TENT_SPRITES, TENT_W, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
 import { allSceneryUrls, scenery } from '../sprites/scenery';
 import { SacredFireSprite } from './SacredFire';
 import { TurnArrowDefs, TurnArrows } from './TurnArrows';
@@ -224,7 +224,7 @@ const WORLD = buildWorld();
  */
 const KEEP: HTMLImageElement[] = [];
 if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
-  const urls = new Set<string>([...Object.values(BLOCK_SPRITES).flat(), ...TENT_SPRITES, ...allSceneryUrls()]);
+  const urls = new Set<string>([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...TENT_SPRITES, ...allSceneryUrls()]);
   urls.forEach((u) => {
     if (!u) return;
     const im = new Image();
@@ -287,38 +287,33 @@ function Strip({ v, name, n, bottom, halfW }: { v: View; name: string; n: number
   return <g>{tiles}</g>;
 }
 
-function BlockSprite({ sprites, angle, y0 }: { sprites: string[]; angle: number; y0: number }) {
+function BlockSprite({ atlas, angle, y0 }: { atlas: BlockAtlas; angle: number; y0: number }) {
   // Sull'asse la scala è 1: la base del blocco è a (CAM_H − y0) sotto l'orizzonte.
-  const bottom = CAM_H - y0;
-  const top = bottom - SPRITE_UNITS;
-  const k = SPRITE_UNITS / SPRITE_H;
-  const n = sprites.length;
+  const top = CAM_H - y0 - SPRITE_UNITS;
+  const k = SPRITE_UNITS / TILE_H;
+  const tw = TILE_W * k;
+  const n = atlas.tiles.length;
   const pos = (angle * n) / 6;
   const f = Math.floor(pos);
   const t = pos - f;
-  const idx = (m: number) => (((-m) % n) + n) % n;
+  const slot = (m: number) => atlas.tiles[(((-m) % n) + n) % n];
   const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
   const blend = u * u * (3 - 2 * u);
-  // Tutte le viste restano montate (nessun cambio di immagine = nessuno sfarfallio): cambia solo l'opacità.
-  // Delle due viste in gioco, quella più in basso nel disegno resta piena e quella sopra sfuma,
-  // così lo sfondo non traspare mai.
-  const out = idx(f);
-  const inc = idx(f + 1);
-  const op = (i: number) => {
-    if (t < 0.004) return i === out ? 1 : 0;
-    if (t > 0.996) return i === inc ? 1 : 0;
-    if (i !== out && i !== inc) return 0;
-    if (out === inc) return 1;
-    const lower = Math.min(out, inc);
-    if (i === lower) return 1;
-    return i === inc ? blend : 1 - blend;
-  };
+  // Una sola immagine (l'atlante) che non viene mai sostituita: ogni vista è una finestra sull'atlante.
+  // La vista che arriva sfuma sopra quella che se ne va, che resta piena: lo sfondo non traspare mai.
+  const view = (tile: number, opacity: number, key: string) => (
+    <svg key={key} x={-tw / 2} y={top} width={tw} height={SPRITE_UNITS} viewBox={`${(tile % ATLAS_COLS) * TILE_W} ${Math.floor(tile / ATLAS_COLS) * TILE_H} ${TILE_W} ${TILE_H}`} overflow="hidden" opacity={opacity}>
+      <image href={atlas.href} width={ATLAS_COLS * TILE_W} height={ATLAS_ROWS * TILE_H} preserveAspectRatio="none" />
+    </svg>
+  );
+  const a = slot(f);
+  const b = slot(f + 1);
+  if (t < 0.004 || a === b) return view(a, 1, 'a');
+  if (t > 0.996) return view(b, 1, 'a');
   return (
     <>
-      {sprites.map((href, i) => {
-        const o = op(i);
-        return <image key={i} href={href} x={-SPRITE_CX * k} y={top} width={SPRITE_W * k} height={SPRITE_H * k} opacity={o} visibility={o > 0 ? 'visible' : 'hidden'} preserveAspectRatio="none" />;
-      })}
+      {view(a, 1, 'a')}
+      {view(b, blend, 'b')}
     </>
   );
 }
@@ -498,7 +493,7 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
               aria-label={`Blocco ${b.stackIndex + 1}`}
               onClick={interactive && onSelect ? () => onSelect(b.stackIndex) : undefined}
             >
-              {sprites && <BlockSprite sprites={sprites} angle={b.angle - yawDeg / 60} y0={y0} />}
+              {sprites && <BlockSprite atlas={sprites} angle={b.angle - yawDeg / 60} y0={y0} />}
               <rect x={-34} y={CAM_H - y0 - SLIM_DIMS.height} width={68} height={SLIM_DIMS.height} fill="transparent" />
             </g>
           );
