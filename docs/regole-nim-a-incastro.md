@@ -14,7 +14,7 @@ vince chi gira per ultimo, cioè chi incolla l'ultimo collegamento. Codice: `src
 - **Prima mossa:** chi inizia gira di **un solo scatto** (vedi sotto: toglie il vantaggio di chi apre).
 - **Vince** chi incolla l'ultimo collegamento (tutte le teste guardano il fuoco).
 
-Ogni blocco ha due numeri: quanti scatti mancano per incollarsi al blocco sotto (a sinistra, azzurro) e al blocco sopra (a destra, giallo). Una punta attaccata al numero dice dove guarda: verso l'alto il blocco sopra, verso il basso il blocco sotto.
+Ogni blocco ha due numeri, posti sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, gli scatti che mancano per incollarsi al blocco sotto; in alto a destra, in giallo, quelli per il blocco sopra.
 Girare di un scatto riduce entrambi di uno: è qui che i collegamenti smettono di essere mucchi indipendenti.
 
 ## Perché rompe la matematica del Nim
@@ -67,7 +67,7 @@ non serve più e non si potrebbe riprodurre a mano.
 ## Meglio di tre
 
 Si può giocare una partita singola o una serie al meglio di tre: vince chi ne vince due. Ogni partita ha un totem nuovo; chi perde una
-partita inizia la successiva (la prima la inizia chi decide il seme). I puntini sotto gli sciamani contano le partite vinte.
+partita inizia la successiva (la prima la inizia chi decide il seme). In alto si vede il punteggio della serie.
 
 ## Setup manuale (gioco da tavolo)
 

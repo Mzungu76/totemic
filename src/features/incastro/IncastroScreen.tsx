@@ -3,7 +3,7 @@
  * l'ultimo collegamento vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ANIMAL_IDS } from '../../domain/model/constants';
+import { ANIMAL_NAMES_IT, TOTEM_ORDER } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
@@ -12,13 +12,14 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
-import type { SceneActor, SceneEffect } from '../../rendering/scene/CampScene';
+import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
-import { useOrbit } from '../game/useOrbit';
-import { CountBadge, useTweenedAngles } from '../secret/MatchScreen';
-import { animalName, MButton, MIcon, MIconButton, SeatAvatar } from '../secret/ui';
-import { PlayerTag, ShamanFigure, shamanBox } from './Shaman';
+import { useOrbit } from './useOrbit';
+import { CountBadge, useTweenedAngles } from './motion';
+import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
+import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
+import { MButton, MIcon, MIconButton, SeatAvatar } from './ui';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
@@ -158,28 +159,50 @@ interface PlayProps {
   settings: ReturnType<typeof useApp>['settings'];
 }
 
+/** Dalla base alla cima: l'aquila sta sempre in cima. */
+const BLOCK_ORDER = TOTEM_ORDER;
+const nameAt = (pos: number) => ANIMAL_NAMES_IT[BLOCK_ORDER[pos]];
+const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+
 function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const human2 = opp === 4;
   const names = useMemo(() => (human2 ? ['Giocatore 1', 'Giocatore 2'] : ['Tu', BOT_NAMES[opp]]), [human2, opp]);
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const stepMs = stepDuration(settings) * 2.2;
-  const angles = useTweenedAngles(BASE, game.o, reduced ? 0 : stepMs);
+  /** Unità di tempo (ms) e scala delle animazioni: nei test si riducono. */
+  const base = testNumber('totem.secretBotDelay') ?? 1000;
+  const k = reduced ? 0.02 : Math.max(0.04, base / 1000);
+
+  // preparazione del totem: i blocchi cadono uno dopo l'altro (girati a caso), poi si mettono nella posizione di partenza
+  const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced ? 'done' : 'drop');
+  const intro = phase !== 'done';
+  const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : game.o;
+  const angles = useTweenedAngles(BASE, shown, reduced ? 0 : stepMs);
   const orbit = useOrbit(reduced, { yawDeg: 0, pitchDeg: 0 });
   const botTurn = !game.over && !human2 && game.current === 1 ? true : false;
-  const myTurn = !game.over && !botTurn;
+  const myTurn = !game.over && !botTurn && !intro;
 
   // interfaccia legata al turno: cambiando turno si azzera
   const [uiRaw, setUi] = useState<{ turn: number; sel: number | null; steps: number | null; intent: IMove | null }>({ turn: -1, sel: null, steps: null, intent: null });
   const ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
-  /** Ultimo allineamento: quale sciamano lo ha fatto e quando (per la luce sullo sciamano). */
-  const [flash, setFlash] = useState<{ player: 0 | 1; id: number }>({ player: 0, id: 0 });
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Fine partita: prima l'animazione di vittoria, poi compare il risultato. */
+  const [showEnd, setShowEnd] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (reduced) return;
+    const t1 = setTimeout(() => setPhase('spin'), 1900 * k);
+    const t2 = setTimeout(() => setPhase('done'), 1900 * k + 1250);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [reduced, k]);
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
@@ -196,25 +219,27 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       const who = names[ev.player];
       const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
       const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
-      setCaption({ text: `${who} gira il ${animalName(g.lo)}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
-      // niente effetti sulla rotazione: solo quando una testa si allinea (sulle due teste che si incollano e sullo sciamano)
+      setCaption({ text: `${who} gira il ${nameAt(g.lo)}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
+      // nessun effetto sulla rotazione: solo quando due teste si incollano (onda di luce sul giunto) o la base si incolla al Fuoco
       const eff: SceneEffect[] = [];
-      if (ev.gluedBelow) [g.lo, g.lo - 1].filter((p) => p >= 0).forEach((p) => eff.push({ id: `${next.turn}-b-${p}`, pos: p, kind: 'align' }));
-      if (ev.gluedAbove) [g.hi, g.hi + 1].forEach((p) => eff.push({ id: `${next.turn}-a-${p}`, pos: p, kind: 'align' }));
+      if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
+      if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
+      if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
       setFx(eff);
-      if (eff.length) setFlash({ player: ev.player, id: next.turn });
       if (fxTimer.current) clearTimeout(fxTimer.current);
-      fxTimer.current = setTimeout(() => setFx([]), 2600);
-      if (next.over) onGameOver(next.winner as 0 | 1);
+      fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
+      if (next.over) {
+        onGameOver(next.winner as 0 | 1);
+        timers.current.push(setTimeout(() => setShowEnd(true), Math.max(150, 3000 * k)));
+      }
       setGame(next);
     },
-    [names, onGameOver],
+    [names, onGameOver, k],
   );
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira
   useEffect(() => {
-    if (!botTurn) return;
-    const base = testNumber('totem.secretBotDelay') ?? 1000;
+    if (!botTurn || intro) return;
     const rng = createRng((seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0);
     const t1 = setTimeout(() => {
       const m = botMoveFor(game, opp, () => rng.next());
@@ -222,13 +247,14 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
     }, base * 2.4);
     return () => clearTimeout(t1);
-  }, [botTurn, game, opp, seed, commit]);
+  }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const locked = locksFromOrientations(game.o);
   const sel = ui.sel;
   const info = sel === null ? null : groupInfo(game.o, sel);
   const intentInfo = ui.intent ? groupInfo(game.o, ui.intent.pos) : null;
-  const blocks: RenderBlock[] = useMemo(() => ANIMAL_IDS.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i })), [angles]);
+  const active = info ?? intentInfo;
+  const blocks: RenderBlock[] = useMemo(() => BLOCK_ORDER.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i })), [angles]);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
@@ -238,6 +264,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       return;
     }
     const max = maxStepsFor(game, pos);
+    setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
     if (sel === g.lo && ui.steps !== null) patch({ steps: (ui.steps % max) + 1 });
     else patch({ sel: g.lo, steps: 1 });
   };
@@ -246,59 +273,49 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
     commit(game, { pos: sel, steps: ui.steps });
   };
 
-  // due sciamani nel campo, ai lati del totem (dietro, in diagonale: si vedono di tre quarti), che guardano il totem
-  const actors: SceneActor[] = [0, 1].map((p) => {
-    const th = ((p === 0 ? 240 : 120) * Math.PI) / 180;
-    const box = shamanBox(p === 0 ? 'a' : 'b');
-    return {
-      id: `shaman-${p}`,
-      x: 178 * Math.sin(th),
-      z: 178 * Math.cos(th),
-      ...box,
-      render: (view) => <ShamanFigure look={p === 0 ? 'a' : 'b'} casting={!game.over && game.current === p} pos={view.pos} flash={flash.player === p ? flash.id + 1 : 0} testId={`shaman-${p}`} />,
-    };
-  });
-
   const showWinner = game.over ? names[game.winner as 0 | 1] : '';
   const youWon = game.over && game.winner === 0 && !human2;
+  const score = series.fmt === 'bo3' ? ` · ${series.wins[0]}–${series.wins[1]}` : '';
 
   return (
-    <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current}>
+    <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'}>
       <CampStage
         blocks={blocks}
         yawDeg={orbit.cam.yawDeg}
         onTurn={(d) => orbit.nudge(d * 60)}
         interactive={myTurn}
         onSelect={onBlock}
-        selected={sel}
+        selected={active ? range(active.lo, active.hi) : null}
         locked={locked}
-        insetTop={96}
+        insetTop={146}
         insetBottom={0}
         effects={fx}
-        haloPos={sel ?? intentInfo?.lo ?? null}
-        actors={actors}
+        intro={phase === 'drop' ? k : 0}
+        victory={game.over}
+        haloPos={active ? active.lo : null}
         overlay={(api) => {
           const place = (pos: number, h = 150) => {
             const r = api.blockRect(pos);
-            return { left: Math.min(api.width - 168, r.left + r.width + 30), top: Math.min(api.height - h, Math.max(92, r.top - 6)) };
+            return { left: Math.min(api.width - 168, r.left + r.width + 30), top: Math.min(api.height - h, Math.max(150, r.top - 6)) };
           };
-          const numbers = game.over
+          // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO
+          const numbers = game.over || intro
             ? null
             : BASE.map((i) => {
                 const r = api.blockRect(i);
+                const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
+                const bottom = r.top + r.height;
                 const below = locked[i] ? null : ((i === 0 ? 0 : game.o[i - 1]) - game.o[i] + 6) % 6;
                 const above = i < 5 && !locked[i + 1] ? (game.o[i + 1] - game.o[i] + 6) % 6 : null;
                 return (
                   <span key={`n-${i}`}>
                     {below !== null && below > 0 && (
-                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 26), top: r.top + r.height * 0.4, animationDelay: `${i * -0.45}s` }}>
-                        <Tip dir="down" />
+                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 22), top: bottom - bodyH * 0.2 - 9, animationDelay: `${i * -0.45}s` }}>
                         {below}
                       </span>
                     )}
                     {above !== null && above > 0 && (
-                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 4, top: r.top + r.height * 0.4, animationDelay: `${i * -0.45 + 0.7}s` }}>
-                        <Tip dir="up" />
+                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 6, top: bottom - bodyH + bodyH * 0.2 - 9, animationDelay: `${i * -0.45 + 0.7}s` }}>
                         {above}
                       </span>
                     )}
@@ -308,26 +325,17 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
           let body = null;
           if (sel !== null && myTurn && ui.steps !== null && info) {
             const at = place(sel, 160);
-            const s = ui.steps;
-            const done = isFinished(turnGroup(game.o, { pos: sel, steps: s }));
+            const st = ui.steps;
+            const done = isFinished(turnGroup(game.o, { pos: sel, steps: st }));
             const max = maxStepsFor(game, sel);
-            const tip = game.turn === 0
-              ? `Prima mossa: un solo scatto. ${s === info.below ? 'Si incolla al blocco sotto.' : s === info.above ? 'Si incolla al blocco sopra.' : ''}`.trim()
-              : done
-              ? 'Chiude il totem: vinci!'
-              : s === info.below && s === info.above
-                ? 'Si incolla sopra e sotto.'
-                : s === info.below
-                  ? 'Si incolla al blocco sotto.'
-                  : s === info.above
-                    ? 'Si incolla al blocco sopra.'
-                    : `Mancano ${info.below - s} al sotto${info.above === Infinity ? '' : `, ${info.above - s} al sopra`}.`;
+            const glueTxt = st === info.below && st === info.above ? 'Si incolla sopra e sotto.' : st === info.below ? 'Si incolla al blocco sotto.' : st === info.above ? 'Si incolla al blocco sopra.' : '';
+            const tip = done ? 'Chiude il totem: vinci!' : game.turn === 0 ? `Prima mossa: un solo scatto. ${glueTxt}`.trim() : glueTxt || `Mancano ${info.below - st} al sotto${info.above === Infinity ? '' : `, ${info.above - st} al sopra`}.`;
             body = (
               <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
-                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={s} data-max={max} aria-label={`Scatti: ${s}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
+                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={st} data-max={max} aria-label={`Scatti: ${st}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
                   <span>
-                    {s}
-                    <small>{s === 1 ? 'SCATTO' : 'SCATTI'}</small>
+                    {st}
+                    <small>{st === 1 ? 'SCATTO' : 'SCATTI'}</small>
                   </span>
                 </button>
                 <p className="mcount__tip" data-testid="step-preview">
@@ -348,7 +356,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
             body = (
               <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
                 <CountBadge target={ui.intent.steps} id={`${game.turn}`} />
-                <p className="mcount__tip">{`${names[1]} gira il ${animalName(intentInfo.lo)}…`}</p>
+                <p className="mcount__tip">{`${names[1]} gira il ${nameAt(intentInfo.lo)}…`}</p>
               </div>
             );
           }
@@ -364,39 +372,39 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       <div className="mtop">
         <MIconButton icon="home" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
-          {series.fmt === 'bo3' ? `Partita ${series.game} di 3` : `Nim a incastro · mossa ${game.turn + 1}`}
+          {series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
         </span>
         <MIconButton icon="book" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
 
-      <div className="mturn" data-testid="turn-label">
-        {game.over ? (
-          <span>Partita finita</span>
-        ) : (
-          <>
-            <SeatAvatar name={names[game.current]} seat={game.current} size={26} />
-            <span>
-              {myTurn && !human2 ? 'Tocca a te' : `Tocca a ${names[game.current]}`}
-              {botTurn && !ui.intent ? ' · pensa…' : ''}
-            </span>
-          </>
+      {/* tutti i messaggi in una fascia sotto la barra, sopra il totem: non coprono mai le teste */}
+      <div className="minfo">
+        <div className="minfo__turn" data-testid="turn-label">
+          {intro ? (
+            <span>Si prepara il totem…</span>
+          ) : game.over ? (
+            <span>{youWon ? 'Hai incollato l’ultimo collegamento!' : `${showWinner} ha incollato l’ultimo collegamento`}</span>
+          ) : (
+            <>
+              <SeatAvatar name={names[game.current]} seat={game.current} size={24} />
+              <span>
+                {game.current === 0 && !human2 ? 'Tocca a te' : `Tocca a ${names[game.current]}`}
+                {botTurn && !ui.intent ? ' · pensa…' : ''}
+              </span>
+            </>
+          )}
+        </div>
+        {!intro && game.turn === 0 && !game.over && !ui.intent && (
+          <div className="minfo__msg" data-testid="first-rule">
+            Prima mossa della partita: un solo scatto.
+          </div>
+        )}
+        {!intro && caption && !ui.intent && !game.over && (
+          <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
+            {caption.text}
+          </div>
         )}
       </div>
-
-      {[0, 1].map((p) => (
-        <PlayerTag key={p} look={p === 0 ? 'a' : 'b'} name={names[p]} casting={!game.over && game.current === p} wins={series.wins[p]} needed={series.fmt === 'bo3' ? 2 : null} testId={`tag-${p}`} />
-      ))}
-
-      {game.turn === 0 && !game.over && !ui.intent && (
-        <div className="mcaption" data-testid="first-rule" style={{ animation: 'none', opacity: 1 }}>
-          Prima mossa della partita: un solo scatto.
-        </div>
-      )}
-      {caption && !ui.intent && (
-        <div key={caption.key} className="mcaption" data-testid="caption" aria-live="polite">
-          {caption.text}
-        </div>
-      )}
 
       {notice && (
         <Modal title="Gruppo fermo" onClose={() => setNotice(null)}>
@@ -416,10 +424,12 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         </Modal>
       )}
 
-      {game.over && (
-        <div className="mend" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
+      {game.over && showEnd && (
+        <div className="mend mend--in" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
           <div className="mend__in">
-            <MIcon name="crown" size={44} />
+            <span className="mend__crown">
+              <MIcon name="crown" size={52} />
+            </span>
             {series.done ? (
               <>
                 <h2 className="mend__h" data-testid="winner">
@@ -453,16 +463,6 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   );
 }
 
-/** Punta attaccata al numero, con un lampo di energia dentro: verso l'alto = blocco sopra (giallo), verso il basso = blocco sotto (azzurro). */
-function Tip({ dir }: { dir: 'up' | 'down' }) {
-  return (
-    <svg className={`mneed__tip ${dir}`} viewBox="0 0 24 40" aria-hidden>
-      <path d="M2 38 C 5 26 9 12 12 2 C 15 12 19 26 22 38 Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-      <path className="mneed__zig" d="M12 35 L8 27 L15 22 L9 15 L13 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function HelpModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Come si gioca" onClose={onClose}>
@@ -474,7 +474,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           <b>La mossa.</b> Tocca un blocco: gira lui, con quelli già incollati a lui, in senso orario. Ogni tocco in più aggiunge uno scatto. I blocchi sopra e sotto restano fermi.
         </p>
         <p>
-          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano: l'azzurro (a sinistra) per il blocco sotto, il giallo (a destra) per il blocco sopra. La punta del numero indica dove guarda: verso l'alto il blocco sopra, verso il basso il blocco sotto. Il massimo è il più piccolo dei due.
+          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano, e stanno sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, per il blocco sotto; in alto a destra, in giallo, per il blocco sopra. Il massimo è il più piccolo dei due.
         </p>
         <p>
           <b>La prima mossa.</b> Chi inizia gira di <b>un solo scatto</b>. Serve a togliere il vantaggio di chi apre: senza questa regola, da un totem casuale chi inizia vincerebbe quasi sempre con gioco perfetto (86%), con questa regola il 53%.
@@ -483,7 +483,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
           <b>Strategia.</b> Girare un blocco lo avvicina contemporaneamente a entrambi i vicini: chiudere un collegamento cambia i numeri degli altri. Non c'è una formula: conta guardare avanti.
         </p>
         <p>
-          <b>Meglio di tre.</b> Vince la serie chi vince due partite. Chi perde una partita inizia la successiva. Ogni partita ha un totem nuovo. I puntini sotto gli sciamani contano le partite vinte.
+          <b>Meglio di tre.</b> Vince la serie chi vince due partite. Chi perde una partita inizia la successiva. Ogni partita ha un totem nuovo. In alto vedi il punteggio della serie.
         </p>
         <h3 style={{ margin: '6px 0 0' }}>Setup manuale (gioco da tavolo)</h3>
         <ol data-testid="incastro-setup-rules" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>

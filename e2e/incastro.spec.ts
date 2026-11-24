@@ -13,11 +13,16 @@ async function prepare(page: Page, seed = 5) {
 
 async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single') {
   await page.goto('/');
-  await page.getByTestId('new-incastro').click();
+  await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId(`fmt-${fmt}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
+}
+
+/** Aspetta la fine dell'animazione di preparazione del totem. */
+async function ready(page: Page) {
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
 }
 
 const turnText = async (page: Page) => (await page.getByTestId('turn-label').textContent()) ?? '';
@@ -45,7 +50,7 @@ test.describe('Nim a incastro', () => {
   test('creazione: scelta dell\'avversario e regole', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
-    await page.getByTestId('new-incastro').click();
+    await page.getByTestId('play').click();
     await expect(page.getByTestId('incastro-setup')).toBeVisible();
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(2);
@@ -66,12 +71,21 @@ test.describe('Nim a incastro', () => {
     expect(await belows.count()).toBeGreaterThan(0);
     const vals = await belows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-n'))));
     expect(vals.every((v) => v >= 1 && v <= 5)).toBe(true);
-    // azzurro = scatti al blocco sotto (punta in basso), giallo = al blocco sopra (punta in alto)
+    // azzurro = scatti al blocco sotto, giallo = al blocco sopra; stanno sul giunto: il giallo in alto a destra, l'azzurro in basso a sinistra
     await expect(belows.first()).toHaveClass(/blue/);
     const aboves = page.locator('[data-testid^="above-"]');
     if (await aboves.count()) await expect(aboves.first()).not.toHaveClass(/blue/);
-    await expect(belows.first().locator('.mneed__tip.down')).toHaveCount(1);
-    if (await aboves.count()) await expect(aboves.first().locator('.mneed__tip.up')).toHaveCount(1);
+    await expect(page.locator('.mneed__tip, .mneed__arc')).toHaveCount(0); // niente frecce né punte
+    const i0 = Number((await belows.first().getAttribute('data-testid'))!.replace('below-', ''));
+    const blk = (await page.getByTestId(`block-${i0 + 1}`).boundingBox())!;
+    const bb = (await belows.first().boundingBox())!;
+    expect(bb.x + bb.width / 2).toBeLessThan(blk.x + blk.width / 2); // a sinistra del totem
+    const up = page.getByTestId(`above-${i0}`);
+    if (await up.count()) {
+      const ub = (await up.boundingBox())!;
+      expect(ub.x + ub.width / 2).toBeGreaterThan(blk.x + blk.width / 2); // a destra
+      expect(ub.y).toBeLessThan(bb.y); // il giunto sopra sta più in alto di quello sotto
+    }
     // scatti: salgono a ogni tocco, ripartono da 1 dopo il massimo
     await page.getByTestId('hit-1').click();
     if (await page.getByTestId('step-bubble').count()) {
@@ -94,10 +108,9 @@ test.describe('Nim a incastro', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible();
     await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
-    // l'ultima mossa incolla un collegamento: effetto sulle teste e luce sullo sciamano che l'ha fatta; nessun effetto di rotazione
-    await expect(page.getByTestId('fx-align').first()).toBeAttached();
-    await expect(page.locator('[data-testid^="shaman-"][data-testid$="-flash"]')).toHaveCount(1);
+    // nessun effetto di rotazione: solo incastri e vittoria
     await expect(page.getByTestId('fx-moved')).toHaveCount(0);
+    await expect(page.getByTestId('victory-fx')).toBeAttached(); // animazione di vittoria dietro il risultato
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('incastro-end')).toHaveCount(0);
   });
@@ -116,6 +129,7 @@ test.describe('Nim a incastro', () => {
   test('due persone: i turni si alternano sullo stesso telefono', async ({ page }) => {
     await prepare(page);
     await begin(page, 4);
+    await ready(page);
     const first = await turnText(page);
     expect(first).toMatch(/Giocatore [12]/);
     expect(await turnSomething(page)).toBe(true);
@@ -154,19 +168,6 @@ test.describe('Nim a incastro', () => {
     expect(maxSeen).toBeGreaterThan(1);
   });
 
-  test('gli sciamani: a braccia aperte solo quello di chi muove', async ({ page }) => {
-    await prepare(page, 4);
-    await begin(page, 4);
-    await expect(page.getByTestId('shaman-0')).toBeVisible();
-    await expect(page.getByTestId('shaman-1')).toBeVisible();
-    await expect(page.locator('[data-testid^="shaman-"][data-casting="true"]')).toHaveCount(1);
-    await expect(page.getByTestId('tag-0')).toHaveClass(/on/);
-    await expect(page.getByTestId('shaman-0')).toHaveAttribute('data-casting', 'true'); // seme pari: inizia il giocatore 1
-    expect(await turnSomething(page)).toBe(true);
-    await expect(page.getByTestId('shaman-1')).toHaveAttribute('data-casting', 'true');
-    await expect(page.getByTestId('shaman-0')).toHaveAttribute('data-casting', 'false');
-  });
-
   test('meglio di tre: serie fino a due partite vinte, chi perde inizia la successiva', async ({ page }) => {
     await prepare(page);
     await begin(page, 0, 'bo3');
@@ -195,25 +196,61 @@ test.describe('Nim a incastro', () => {
     // nuova serie: si riparte da 1 a 0 puntini
     await page.getByTestId('rematch').click();
     await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
-    await expect(page.locator('[data-testid^="tag-"] [data-wins="0"]')).toHaveCount(2);
+    await expect(page.getByTestId('round-pill')).toContainText('0–0');
   });
 
-  test('gli sciamani stanno nel campo e cambiano vista quando la camera gira lato', async ({ page }) => {
-    await prepare(page, 4);
+  test('l\'aquila sta sempre in cima al totem', async ({ page }) => {
+    await prepare(page);
     await begin(page, 4);
-    const sh = page.getByTestId('shaman-0');
-    await expect(sh).toBeAttached();
-    const views = async () => [await page.getByTestId('shaman-0').getAttribute('data-view'), await page.getByTestId('shaman-1').getAttribute('data-view')];
-    const v0 = await views();
-    // le due figure non si guardano allo stesso modo: sono ai due lati del totem e guardano verso di lui
-    expect(v0[0]).not.toBe(v0[1]);
-    await page.locator('[data-testid^="view-stone-"][data-turns="1"]').dispatchEvent('click');
-    await expect.poll(async () => (await views()).join()).not.toBe(v0.join());
-    // dopo un giro intero (sei passi) tornano alla vista di partenza
-    for (let k = 0; k < 5; k++) {
-      await page.locator('[data-testid^="view-stone-"][data-turns="1"]').dispatchEvent('click');
-      await page.waitForTimeout(450);
+    await expect(page.getByTestId('block-6')).toHaveAttribute('data-animal', 'eagle');
+    await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'eagle');
+  });
+
+  test('preparazione del totem: i blocchi cadono, poi si può giocare; la selezione illumina tutto il gruppo', async ({ page }) => {
+    await prepare(page, 4);
+    await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '300'));
+    await begin(page, 4);
+    await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'true');
+    await expect(page.getByTestId('turn-label')).toContainText('Si prepara il totem');
+    await expect(page.locator('.camp-block--drop')).toHaveCount(6);
+    // durante la preparazione i blocchi non si toccano
+    await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(0);
+    await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 8000 });
+    await expect(page.getByTestId('turn-label')).toContainText('Tocca a');
+    await expect(page.locator('.camp-block--drop')).toHaveCount(0);
+    // selezione: tutti i blocchi del gruppo brillano
+    for (let pos = 1; pos <= 6; pos++) {
+      await page.getByTestId(`hit-${pos}`).click();
+      if (await page.getByTestId('step-bubble').count()) break;
+      if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
     }
-    await expect.poll(async () => (await views()).join()).toBe(v0.join());
+    expect(await page.locator('.camp-block--sel').count()).toBeGreaterThanOrEqual(1);
+  });
+
+  test('vittoria: prima l\'animazione, poi compare il risultato; incastri con effetto sul giunto', async ({ page }) => {
+    await prepare(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('totem.secretBotDelay', '250');
+      // registra l'istante in cui compaiono animazione di vittoria, risultato ed effetti di incastro
+      const t: Record<string, number> = {};
+      (window as unknown as { __t: Record<string, number> }).__t = t;
+      new MutationObserver(() => {
+        const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+        if (q('victory-fx') && t.victory === undefined) t.victory = performance.now();
+        if (q('incastro-end') && t.end === undefined) t.end = performance.now();
+        if ((q('fx-glue') || q('fx-fire')) && t.glue === undefined) t.glue = performance.now();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await begin(page, 0);
+    for (let i = 0; i < 60; i++) {
+      await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await page.getByTestId('victory-fx').count()) > 0 || (await turnText(page)).includes('Tocca a te'), { timeout: 40_000 }).toBe(true);
+      if ((await page.getByTestId('victory-fx').count()) || (await page.getByTestId('incastro-end').count())) break;
+      if (!(await turnSomething(page))) break;
+    }
+    await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 10_000 });
+    const t = await page.evaluate(() => (window as unknown as { __t: Record<string, number> }).__t);
+    expect(t.victory).toBeDefined();
+    expect(t.end).toBeGreaterThan(t.victory + 300); // il risultato arriva dopo l'animazione, non subito
+    expect(t.glue).toBeDefined(); // almeno un incastro ha avuto il suo effetto
   });
 });

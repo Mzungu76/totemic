@@ -19,7 +19,7 @@ export interface StoneSpec {
 }
 
 function Stone({ st, onPick }: { st: StoneSpec; onPick: (turns: number) => void }) {
-  const r = 22 * st.s;
+  const r = 12.5 * st.s;
   const here = st.turns === 0;
   return (
     <g
@@ -44,16 +44,13 @@ function Stone({ st, onPick }: { st: StoneSpec; onPick: (turns: number) => void 
       }}
       style={{ ['--r' as string]: `${r}px` }}
     >
-      {/* alone che pulsa */}
-      <ellipse className="view-stone__halo" rx={r * 1.9} ry={r * 1.05} cy={r * 0.25} fill="#FFC93C" />
-      <ellipse className="view-stone__halo2" rx={r * 1.35} ry={r * 0.78} cy={r * 0.25} fill="#FFE9A0" />
-      {/* ombra sul terreno */}
-      <ellipse rx={r * 1.15} ry={r * 0.5} cy={r * 0.62} fill={INK} opacity={0.3} />
-      {/* pietra: massa scura con spigoli, faccia superiore chiara */}
-      <path d={`M ${-r} ${r * 0.25} L ${-r * 0.78} ${-r * 0.55} L ${-r * 0.2} ${-r * 0.95} L ${r * 0.55} ${-r * 0.8} L ${r} ${-r * 0.05} L ${r * 0.8} ${r * 0.6} L ${-r * 0.5} ${r * 0.72} Z`} fill="#6e4a2e" stroke={INK} strokeWidth={Math.max(1.6, r * 0.14)} strokeLinejoin="round" />
-      <path d={`M ${-r * 0.78} ${-r * 0.55} L ${-r * 0.2} ${-r * 0.95} L ${r * 0.55} ${-r * 0.8} L ${r * 0.18} ${-r * 0.25} Z`} fill="#a87a4e" opacity={0.9} />
-      {/* luce incisa: due chevron, come i motivi del totem */}
-      <path className="view-stone__rune" d={`M ${-r * 0.42} ${r * 0.1} L ${0} ${-r * 0.22} L ${r * 0.42} ${r * 0.1} M ${-r * 0.42} ${r * 0.42} L ${0} ${r * 0.1} L ${r * 0.42} ${r * 0.42}`} fill="none" stroke="#FFE9A0" strokeWidth={Math.max(1.6, r * 0.16)} strokeLinecap="round" strokeLinejoin="round" />
+      {/* alone che pulsa: due strati, più luminosi */}
+      <ellipse className="view-stone__halo" rx={r * 2.6} ry={r * 1.5} cy={r * 0.2} fill="#FFC93C" />
+      <ellipse className="view-stone__halo2" rx={r * 1.7} ry={r * 1.0} cy={r * 0.2} fill="#FFF3B0" />
+      {/* pietra luminosa: cristallo caldo con la luce che viene da dentro */}
+      <path d={`M ${-r} ${r * 0.2} L ${-r * 0.75} ${-r * 0.6} L ${-r * 0.2} ${-r * 0.98} L ${r * 0.55} ${-r * 0.82} L ${r} ${-r * 0.05} L ${r * 0.78} ${r * 0.62} L ${-r * 0.5} ${r * 0.74} Z`} fill="url(#viewStoneGrad)" stroke={INK} strokeWidth={Math.max(1.3, r * 0.12)} strokeLinejoin="round" />
+      <path d={`M ${-r * 0.75} ${-r * 0.6} L ${-r * 0.2} ${-r * 0.98} L ${r * 0.55} ${-r * 0.82} L ${r * 0.15} ${-r * 0.22} Z`} fill="#FFFBE0" opacity={0.85} />
+      <path className="view-stone__rune" d={`M ${-r * 0.4} ${r * 0.08} L 0 ${-r * 0.22} L ${r * 0.4} ${r * 0.08} M ${-r * 0.4} ${r * 0.4} L 0 ${r * 0.1} L ${r * 0.4} ${r * 0.4}`} fill="none" stroke="#7A3B1C" strokeWidth={Math.max(1.4, r * 0.15)} strokeLinecap="round" strokeLinejoin="round" />
       {/* area di tocco generosa */}
       <circle r={r * 1.7} fill="transparent" />
     </g>
@@ -65,6 +62,13 @@ export function ViewStones({ stones, onPick }: { stones: readonly StoneSpec[]; o
   const sorted = [...stones].sort((a, b) => Number(b.behind) - Number(a.behind) || a.y - b.y);
   return (
     <g>
+      <defs>
+        <radialGradient id="viewStoneGrad" cx="45%" cy="40%" r="70%">
+          <stop offset="0" stopColor="#FFF3B0" />
+          <stop offset="0.55" stopColor="#F6C445" />
+          <stop offset="1" stopColor="#D9802A" />
+        </radialGradient>
+      </defs>
       {sorted.map((st) => (
         <Stone key={st.side} st={st} onPick={onPick} />
       ))}

@@ -11,7 +11,7 @@ import { IconButton } from '../../components/Button';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { CAMP_STEP_DEG, CampScene } from '../../rendering/scene/CampScene';
 import { systemPrefersReducedMotion } from '../../services/settings';
-import { useOrbit } from '../game/useOrbit';
+import { useOrbit } from '../incastro/useOrbit';
 
 /** Rotazione (scatti da 60°) con cui ogni testa si presenta all'inizio. */
 const START_ANGLES = [0, 2, 4, 1, 5, 3];

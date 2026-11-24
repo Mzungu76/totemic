@@ -361,7 +361,12 @@ export interface CampSceneProps {
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
   /** Blocco evidenziato (posizione, 0 = base). */
-  selected?: number | null;
+  /** Blocco (o gruppo di blocchi) scelto: brilla con una luce che pulsa. */
+  selected?: number | readonly number[] | null;
+  /** Preparazione del totem: i blocchi cadono uno dopo l'altro. Valore = scala dei tempi (1 = normale), 0/assente = niente. */
+  intro?: number;
+  /** Vittoria: raggi di luce dietro il totem, i blocchi si accendono a ondata dal basso, faville che salgono. */
+  victory?: boolean;
   /** locked[i]: il collegamento sotto il blocco i è chiuso (collare dorato). */
   locked?: readonly boolean[];
   /** Posizioni p per cui è possibile scambiare i blocchi p e p+1: compare un pulsante tra i due. */
@@ -378,36 +383,6 @@ export interface CampSceneProps {
   effects?: readonly SceneEffect[];
   /** Anello pulsante attorno a un blocco (scelto da te o annunciato da un bot). */
   haloPos?: number | null;
-  /** Personaggi nel campo (es. gli sciamani). */
-  actors?: readonly SceneActor[];
-}
-
-/**
- * Un personaggio che sta nel campo (come una tenda): ha una posizione sul terreno, guarda sempre verso il totem e mostra la
- * vista giusta (a passi di 60°) secondo da dove lo guarda la camera. Si disegna con `render`.
- */
-export interface SceneActor {
-  id: string;
-  /** Posizione sul terreno, in unità del mondo (il totem è nell'origine). */
-  x: number;
-  z: number;
-  /** Altezza in unità del mondo e rapporto larghezza/altezza della tela. */
-  h: number;
-  aspect: number;
-  /** Dove stanno i piedi nella tela (0..1 dall'alto): di solito 0.98. */
-  anchor?: number;
-  render: (view: ActorView) => ReactNode;
-}
-
-export interface ActorView {
-  /**
-   * Vista frazionaria 0..6: k = il personaggio, visto dalla camera, è girato di k·60° verso la DESTRA dello schermo
-   * (0 = guarda la camera, 3 = di schiena, 1–2 = guarda a destra, 4–5 = guarda a sinistra).
-   */
-  pos: number;
-  /** Dimensioni (px) della tela. */
-  w: number;
-  h: number;
 }
 
 export interface SceneEffect {
@@ -415,7 +390,8 @@ export interface SceneEffect {
   id: string;
   /** Posizione del blocco (0 = base). */
   pos: number;
-  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align';
+  /** 'glue': due blocchi si incollano (pos = il blocco sotto il giunto); 'fire': la base si incolla al Fuoco. */
+  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire';
   points?: number;
 }
 
@@ -443,7 +419,7 @@ function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; co
   );
 }
 
-function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null, actors }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -527,36 +503,6 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
     };
   });
 
-  // ── personaggi: guardano il totem, la vista dipende dalla camera ──
-  const actorEls = (actors ?? []).map((a, i) => {
-    const base = v.project({ x: a.x, y: 0, z: a.z });
-    const aw = a.h * a.aspect;
-    const hidden = base.depth < CAM_D - 80 || offscreen(base, aw * base.s);
-    const r = Math.hypot(a.x, a.z) || 1;
-    const c = v.toCam({ x: a.x, y: 0, z: a.z });
-    const look = v.toCam({ x: a.x - a.x / r, y: 0, z: a.z - a.z / r });
-    const dx = look.x - c.x;
-    const dz = c.depth - look.depth;
-    // angolo tra la direzione in cui guarda e la direzione verso la camera (stessa formula delle tende)
-    const phi = Math.atan2(dx * c.depth - dz * -c.x, dx * -c.x + dz * c.depth);
-    const pos = ((((phi * 180) / Math.PI) / 60) % 6 + 6) % 6;
-    const W = aw * sx;
-    const H = a.h * sx;
-    return {
-      shadow: hidden ? null : <ellipse key={`as${i}`} cx={base.x} cy={base.y} rx={aw * base.s * 0.34} ry={aw * base.s * 0.34 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.26} />,
-      el: (
-        <div
-          key={`a${i}`}
-          className="camp-item camp-actor"
-          data-actor={a.id}
-          style={{ ...ITEM, width: W, height: H, visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -${((a.anchor ?? 0.98) * 100).toFixed(1)}%)` }}
-        >
-          {a.render({ pos, w: W, h: H })}
-        </div>
-      ),
-    };
-  });
-
   // ── oggetti: alberi, cespugli, sassi, erba, fiori ──
   const propEls = WORLD.props.map((o, i) => {
     const base = v.project({ x: o.x, y: 0, z: o.z });
@@ -624,10 +570,13 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
       if (t > 0.996) a = c;
       if (a === c) blend = 0;
     }
+    const isSel = Array.isArray(selected) ? selected.includes(b.stackIndex) : selected === b.stackIndex;
+    const glue = effects?.find((e) => (e.kind === 'glue' && (e.pos === b.stackIndex || e.pos + 1 === b.stackIndex)) || (e.kind === 'fire' && b.stackIndex === 0));
+    const glueClass = glue ? ` camp-block--glue${Number.parseInt(glue.id, 10) % 2 ? 'B' : 'A'}` : '';
     return (
       <div
         key={b.def.id}
-        className={`block camp-block${interactive ? ' block--interactive' : ''}`}
+        className={`block camp-block${interactive ? ' block--interactive' : ''}${isSel ? ' camp-block--sel' : ''}${glueClass}${victory ? ' camp-block--victory' : ''}${intro ? ' camp-block--drop' : ''}`}
         data-testid={`block-${b.stackIndex + 1}`}
         data-animal={b.def.animal}
         data-tile={blend > 0.5 ? c : a}
@@ -640,7 +589,8 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
           width: W,
           height: H,
           pointerEvents: 'none',
-          filter: selected === b.stackIndex ? 'drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 10px #ffe27a)' : undefined,
+          ['--i' as string]: b.stackIndex,
+          ['--k' as string]: intro || 1,
         }}
       >
         {interactive && (
@@ -712,20 +662,31 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
         })}
         <ellipse className="fire-ground" cx={fire.x} cy={fire.y} rx={230 * fire.s} ry={230 * fire.s * (CAM_H / fire.depth)} fill="url(#campFireGround)" />
         {tentEls.map((t) => t.shadow)}
-        {actorEls.map((t) => t.shadow)}
         <ellipse cx={0} cy={CAM_H + 4} rx={92} ry={20} fill={INK} opacity={0.3} />
       </svg>
 
       {/* oggetti del mondo: elementi stabili, ordinati con z-index */}
       {tentEls.map((t) => t.el)}
-      {actorEls.map((t) => t.el)}
       {propEls}
       {fireEl}
       <svg viewBox={vbox} preserveAspectRatio="xMidYMid meet" aria-hidden style={{ ...layer, zIndex: zOf(CAM_D), pointerEvents: 'none' }}>
         <Plinth v={v} />
       </svg>
+      {victory && (
+        <div className="camp-victory" data-testid="victory-fx" style={{ position: 'absolute', left: px(0), top: py(CAM_H - (blockBaseYOf(SLIM_DIMS, 0) + TOTEM_TOP) / 2), width: 0, height: 0, zIndex: zOf(CAM_D) }}>
+          <i className="camp-victory__rays" style={{ width: (TOTEM_TOP + 120) * sx * 1.5, height: (TOTEM_TOP + 120) * sx * 1.5 }} />
+          {Array.from({ length: 22 }, (_, k) => (
+            <i key={k} className="camp-ember" style={{ ['--x' as string]: `${((k * 37) % 70) - 35}px`, ['--d' as string]: `${(k % 11) * 0.22}s`, left: (((k * 53) % 100) - 50) * sx * 1.1, top: (((k * 29) % 100) - 20) * sx * 2.4 }} />
+          ))}
+        </div>
+      )}
       <div style={{ position: 'absolute', inset: 0, zIndex: zOf(CAM_D) + 1, pointerEvents: 'none' }} data-testid="camp-totem">
         {blockEls}
+        {/* preparazione: ogni blocco, atterrando, solleva un anello di polvere */}
+        {intro > 0 &&
+          [0, 1, 2, 3, 4, 5].map((i) => (
+            <i key={`l${i}`} className="camp-landing" style={{ ['--i' as string]: i, ['--k' as string]: intro, left: px(0), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)), width: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.9, height: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.22 }} />
+          ))}
         {/* collari dorati: collegamenti chiusi */}
         {locked?.map((on, i) =>
           on ? (
@@ -767,6 +728,32 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
                   <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.45 + (k % 3) * 0.12)}px` }} />
                 ))}
                 <b className="fx-pts">+{e.points}</b>
+              </div>
+            );
+          }
+          if (e.kind === 'glue') {
+            // incastro: onda di luce lungo il giunto tra i due blocchi, lampo e scintille
+            const jy = py(CAM_H - blockBaseYOf(SLIM_DIMS, e.pos + 1));
+            return (
+              <div key={e.id} className="fx fx-glue" data-testid="fx-glue" style={{ position: 'absolute', left: px(0), top: jy, width: 0, height: 0 }}>
+                <i className="fx-glue__wave" style={{ width: W * 1.7, height: W * 0.5 }} />
+                <i className="fx-glue__flash" style={{ width: W * 0.95 }} />
+                {Array.from({ length: 10 }, (_, k) => (
+                  <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.5 + (k % 3) * 0.13)}px` }} />
+                ))}
+              </div>
+            );
+          }
+          if (e.kind === 'fire') {
+            // la base si incolla al Fuoco: il fuoco divampa, onda calda sul terreno, braci che salgono
+            return (
+              <div key={e.id} className="fx fx-firewave" data-testid="fx-fire" style={{ position: 'absolute', left: px(fire.x), top: py(fire.y), width: 0, height: 0 }}>
+                <i className="fx-firewave__ring" style={{ width: 340 * fire.s * sx, height: 340 * fire.s * sx * 0.36 }} />
+                <i className="fx-firewave__ring two" style={{ width: 260 * fire.s * sx, height: 260 * fire.s * sx * 0.36 }} />
+                <i className="fx-firewave__flare" style={{ width: 210 * fire.s * sx, height: 240 * fire.s * sx }} />
+                {Array.from({ length: 12 }, (_, k) => (
+                  <i key={k} className="camp-ember" style={{ ['--x' as string]: `${(k - 5.5) * 9}px`, ['--d' as string]: `${(k % 4) * 0.1}s`, left: (k - 5.5) * 7 * fire.s * sx, top: -10 * fire.s * sx }} />
+                ))}
               </div>
             );
           }

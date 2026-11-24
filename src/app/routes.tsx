@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Route = 'home' | 'setup' | 'game' | 'rules' | 'stats' | 'settings' | 'lab' | 'camp' | 'newmatch' | 'deal' | 'match' | 'tutorial' | 'rulesclassic' | 'incastro';
+export type Route = 'home' | 'incastro' | 'settings' | 'camp';
 
-const ROUTES: Route[] = ['home', 'setup', 'game', 'rules', 'stats', 'settings', 'lab', 'camp', 'newmatch', 'deal', 'match', 'tutorial', 'rulesclassic', 'incastro'];
+const ROUTES: Route[] = ['home', 'incastro', 'settings', 'camp'];
 
 /**
  * Nella build di anteprima (pagina incorporata in un frame) la navigazione resta

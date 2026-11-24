@@ -217,12 +217,12 @@
 .view-stone:hover .view-stone__halo,
 .view-stone:focus-visible .view-stone__halo { animation: none; opacity: 0.75; }
 .view-stone.here .view-stone__halo,
-.view-stone.here .view-stone__halo2 { animation: none; opacity: 0.55; }
+.view-stone.here .view-stone__halo2 { animation: none; opacity: 0.8; }
 .view-stone.here { cursor: default; }
-.view-stone.behind { opacity: 0.55; }
+.view-stone.behind { opacity: 0.6; }
 @keyframes stone-pulse {
-  0%, 100% { opacity: 0.12; transform: scale(0.92); }
-  50% { opacity: 0.55; transform: scale(1.08); }
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50% { opacity: 0.95; transform: scale(1.18); }
 }
 @keyframes stone-rune {
   0%, 100% { opacity: 0.55; }

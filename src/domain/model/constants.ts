@@ -25,6 +25,9 @@ export const NUM_LINKS = NUM_BLOCKS;
 
 export const ANIMAL_IDS = ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma'] as const;
 
+/** Il totem del gioco, dalla base alla cima: l'aquila sta sempre in cima. */
+export const TOTEM_ORDER = ['bear', 'bison', 'wolf', 'puma', 'owl', 'eagle'] as const;
+
 export const ANIMAL_NAMES_IT: Record<(typeof ANIMAL_IDS)[number], string> = {
   eagle: 'Aquila',
   wolf: 'Lupo',

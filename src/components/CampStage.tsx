@@ -3,7 +3,7 @@
  * schermate del nuovo gioco: home, creazione, partita, regole, tutorial.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ANIMAL_IDS } from '../domain/model/constants';
+import { TOTEM_ORDER } from '../domain/model/constants';
 import { makeBlockDefinition } from '../domain/model/blocks';
 import { CampScene, type CampSceneProps } from '../rendering/scene/CampScene';
 import type { RenderBlock } from '../rendering/components/TotemRenderer';
@@ -27,7 +27,7 @@ export function useElementSize<T extends HTMLElement>() {
 }
 
 /** Totem di sei teste in posa, per gli sfondi delle schermate che non sono la partita. */
-export const DISPLAY_BLOCKS: RenderBlock[] = ANIMAL_IDS.map((id, pos) => ({ def: makeBlockDefinition(id), angle: [0, 2, 4, 1, 5, 3][pos], stackIndex: pos }));
+export const DISPLAY_BLOCKS: RenderBlock[] = TOTEM_ORDER.map((id, pos) => ({ def: makeBlockDefinition(id), angle: [0, 2, 4, 1, 5, 3][pos], stackIndex: pos }));
 
 export function CampStage({ blocks, yawDeg = 0, ...rest }: { blocks?: readonly RenderBlock[]; yawDeg?: number } & Omit<CampSceneProps, 'blocks' | 'yawDeg' | 'width' | 'height'>) {
   const [ref, size] = useElementSize<HTMLDivElement>();
