@@ -104,19 +104,7 @@
 }
 
 /* ── Sfondo dell'accampamento ── */
-.camp-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
 
-.camp-scene svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 
 .camp-smoke {
   animation: smoke 5s ease-out infinite;
@@ -192,25 +180,8 @@
   touch-action: none;
 }
 
-.scene-stage {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: calc(var(--safe-bottom) + 6px);
-  z-index: 1;
-  display: flex;
-}
 
-.scene-stage .totem-stage {
-  flex: 1;
-  height: 100%;
-  padding: 0;
-}
 
-.scene-stage .totem-svg {
-  overflow: visible;
-}
 
 /* barra minima */
 .scene-hud {
@@ -285,4 +256,18 @@
 .reduce-motion .turn-arrow__glow,
 .reduce-motion .turn-arrow__line {
   animation: none;
+}
+
+/* Accampamento in prospettiva: la scena riempie lo schermo */
+.camp-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #0b1b3d;
+}
+
+.camp-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

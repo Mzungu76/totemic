@@ -40,7 +40,7 @@ test.describe('accampamento', () => {
 
   test('girando cambia la vista degli sprite e compaiono le tende', async ({ page }) => {
     await page.goto('/#/camp');
-    const tents = () => page.locator('svg.totem-svg image[href*="tent"]').count();
+    const tents = () => page.locator('svg.camp-svg image[href*="tent"]').count();
     // le tende sono immagini del mondo: ne compare almeno una in qualche angolo del giro
     let max = 0;
     for (let i = 0; i < 12; i++) {

@@ -54,11 +54,11 @@ function Arrow({ x, y, dir, label, testId, onPress }: { x: number; y: number; di
 }
 
 /** Due frecce ai lati del fuoco: la sinistra porta il paesaggio verso sinistra. */
-export function TurnArrows({ onTurn, y = 62 }: { onTurn: (dir: 1 | -1) => void; y?: number }) {
+export function TurnArrows({ onTurn, y = 62, x = 92 }: { onTurn: (dir: 1 | -1) => void; y?: number; x?: number }) {
   return (
     <g>
-      <Arrow x={-92} y={y} dir={-1} label="Gira il paesaggio a sinistra" testId="turn-left" onPress={() => onTurn(-1)} />
-      <Arrow x={92} y={y} dir={1} label="Gira il paesaggio a destra" testId="turn-right" onPress={() => onTurn(1)} />
+      <Arrow x={-x} y={y} dir={-1} label="Gira il paesaggio a sinistra" testId="turn-left" onPress={() => onTurn(-1)} />
+      <Arrow x={x} y={y} dir={1} label="Gira il paesaggio a destra" testId="turn-right" onPress={() => onTurn(1)} />
     </g>
   );
 }

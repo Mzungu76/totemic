@@ -1,50 +1,58 @@
 /**
- * Accampamento: il totem al centro, il fuoco sacro davanti, le tende attorno. Le frecce incise
- * sul terreno fanno girare tutto il paesaggio insieme al totem. Qui non c'è ancora una partita:
- * le regole del nuovo gioco (identità segrete) sono in definizione.
+ * Accampamento: il totem al centro di un paesaggio in prospettiva che gira tutto insieme a lui
+ * (frecce incise a terra). Qui non c'è ancora una partita: le regole del nuovo gioco
+ * (identità segrete) sono in definizione.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { useApp } from '../../app/AppContext';
 import { IconButton } from '../../components/Button';
-import { CampBackdrop } from '../../components/CampBackdrop';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
+import { CAMP_STEP_DEG, CampScene } from '../../rendering/scene/CampScene';
 import { systemPrefersReducedMotion } from '../../services/settings';
-import { TotemStage } from '../game/TotemStage';
+import { useOrbit } from '../game/useOrbit';
 
-/** Inclinazione fissa della camera: è quella delle illustrazioni. */
-const PITCH = 14;
 /** Rotazione (scatti da 60°) con cui ogni testa si presenta all'inizio. */
 const START_ANGLES = [0, 2, 4, 1, 5, 3];
 
 export function CampScreen() {
   const { settings, go } = useApp();
-  const [yaw, setYaw] = useState(0);
+  const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
+  const orbit = useOrbit(reduced, { yawDeg: 0, pitchDeg: 0 });
+  const stageRef = useRef<HTMLElement>(null);
+  const [aspect, setAspect] = useState(0.55);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setAspect(r.width / r.height);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { nudge } = orbit;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') nudge(-CAMP_STEP_DEG);
+      else if (e.key === 'ArrowRight') nudge(CAMP_STEP_DEG);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nudge]);
+
   const blocks: RenderBlock[] = useMemo(
     () => ANIMAL_IDS.map((id, pos) => ({ def: makeBlockDefinition(id), angle: START_ANGLES[pos], stackIndex: pos })),
     [],
   );
   return (
     <main className="scene" data-testid="camp-screen">
-      <CampBackdrop time="night" yaw={yaw} />
-      <div className="scene-stage">
-        <TotemStage
-          blocks={blocks}
-          locks={[false, false, false, false, false, false]}
-          selected={[]}
-          selectable={[]}
-          flashLinks={[]}
-          fireLit={false}
-          interactive={false}
-          onSelect={() => undefined}
-          showRuler={false}
-          reducedMotion={settings.reducedMotion ?? systemPrefersReducedMotion()}
-          home={{ yawDeg: 0, pitchDeg: PITCH }}
-          onYaw={setYaw}
-          scene={{ time: 'night', fireDistance: 140, groundRadius: 400 }}
-        />
-      </div>
+      <section ref={stageRef} className="camp-stage" data-testid="totem-stage" data-yaw={orbit.cam.yawDeg.toFixed(1)} data-pitch="0">
+        <CampScene blocks={blocks} yawDeg={orbit.cam.yawDeg} aspect={aspect} onTurn={(d) => nudge(d * CAMP_STEP_DEG)} />
+      </section>
       <div className="scene-hud">
         <IconButton icon="home" label="Home" onClick={() => go('home')} />
       </div>

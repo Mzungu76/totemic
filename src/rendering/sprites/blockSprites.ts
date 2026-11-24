@@ -34,14 +34,6 @@ function build(): Partial<Record<AnimalId, string[]>> {
 
 export const BLOCK_SPRITES = build();
 
-/**
- * Passo del piatto rotante in scena: il piatto si ferma su tutte le viste che TUTTI gli animali hanno
- * (30° se ogni animale ha 12 viste, altrimenti 60°), così a riposo nessun blocco è una sfumatura.
- */
-export const TURNTABLE_STEP_DEG = (() => {
-  const counts = (Object.keys(NAMES) as AnimalId[]).map((a) => BLOCK_SPRITES[a]?.length ?? 6);
-  return 360 / Math.min(...counts);
-})();
 export const SPRITE_W = 469;
 export const SPRITE_H = 320;
 /** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */

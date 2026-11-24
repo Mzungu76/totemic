@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { TotemRenderer, type RenderBlock, type SceneProps } from '../../rendering/components/TotemRenderer';
+import { TotemRenderer, type RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { Camera } from '../../rendering/geometry/cameraPresets';
 import type { ViewId } from '../../domain';
 import { ViewSelector } from '../../components/ViewSelector';
 import { getAvailableViews } from '../../domain';
 import { useOrbit } from './useOrbit';
-import { TURNTABLE_STEP_DEG } from '../../rendering/sprites/blockSprites';
 
 interface Props {
   blocks: readonly RenderBlock[];
@@ -22,12 +21,8 @@ interface Props {
   overlay?: ReactNode;
   /** 'row': riga di preset sotto il Totem; 'menu': un pulsante «Vista» che apre i preset (più spazio al Totem). */
   viewMode?: 'row' | 'menu';
-  /** Accampamento 3D con fuoco sacro esterno (modalità «scena»). */
-  scene?: SceneProps;
   /** Camera «di casa» (inclinazione e rotazione iniziali). */
   home?: Camera;
-  /** Notifica la rotazione corrente (gradi): serve a far scorrere il cielo insieme al paesaggio. */
-  onYaw?: (yawDeg: number) => void;
   /** Permette a chi sta fuori di cambiare vista (menu). */
   onApi?: (api: StageApi) => void;
 }
@@ -53,14 +48,9 @@ export function TotemStage(props: Props) {
   const suppressClick = useRef(false);
   const [hint, setHint] = useState(true);
   const [viewMenu, setViewMenu] = useState(false);
-  const menuMode = props.viewMode === 'menu' && !props.scene;
-  // In scena (accampamento) la camera ha inclinazione fissa e il paesaggio gira solo con le frecce a terra.
-  const inScene = !!props.scene;
+  const menuMode = props.viewMode === 'menu';
   const { preset: presetView } = orbit;
-  const { onApi, onYaw } = props;
-  useEffect(() => {
-    onYaw?.(cam.yawDeg);
-  }, [onYaw, cam.yawDeg]);
+  const { onApi } = props;
   useEffect(() => {
     onApi?.({ preset: presetView });
   }, [onApi, presetView]);
@@ -75,7 +65,7 @@ export function TotemStage(props: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      const step = inScene ? TURNTABLE_STEP_DEG : 30;
+      const step = 30;
       if (e.key === 'ArrowLeft') nudge(step);
       else if (e.key === 'ArrowRight') nudge(-step);
       else if (e.key === 'ArrowUp') nudge(0, -10);
@@ -86,10 +76,9 @@ export function TotemStage(props: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [nudge, inScene]);
+  }, [nudge]);
 
   const down = (e: React.PointerEvent<HTMLElement>) => {
-    if (inScene) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     start.current = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: cam.yawDeg, pitch: cam.pitchDeg, dragging: false };
   };
@@ -152,13 +141,11 @@ export function TotemStage(props: Props) {
           selectable={props.selectable}
           flashLinks={props.flashLinks}
           fireLit={props.fireLit}
-          scene={props.scene && { ...props.scene, onTurn: (dir) => nudge(dir * TURNTABLE_STEP_DEG) }}
           interactive={props.interactive}
           onSelect={props.onSelect}
           showRuler={props.showRuler}
           title="Totem: tocca un blocco per selezionarlo, trascina per farlo girare"
         />
-        {!inScene && (
         <div className="orbit-controls">
           <button type="button" className="orbit-btn orbit-btn--left" aria-label="Ruota il piatto a sinistra" data-testid="orbit-left" onClick={() => orbit.nudge(60)}>
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -185,7 +172,6 @@ export function TotemStage(props: Props) {
             </svg>
           </button>
         </div>
-        )}
         {props.overlay}
         {menuMode && (
           <div className="view-menu">
@@ -205,13 +191,13 @@ export function TotemStage(props: Props) {
             )}
           </div>
         )}
-        {hint && !inScene && (
+        {hint && (
           <div className="orbit-hint" aria-hidden>
             Trascina per girare il Totem
           </div>
         )}
       </section>
-      {!menuMode && !inScene && <ViewSelector value={view} onChange={orbit.preset} />}
+      {!menuMode && <ViewSelector value={view} onChange={orbit.preset} />}
     </>
   );
 }

@@ -22,7 +22,6 @@ import {
   blockBaseYOf,
   totalHeightOf,
   LEGACY_DIMS,
-  SLIM_DIMS,
   type TotemDims,
   pointsAttr,
   prismGeometry,
@@ -31,9 +30,6 @@ import {
   type PrismGeometry,
 } from '../geometry/hexPrism';
 import { cameraBasis, project } from '../geometry/projections';
-import { BLOCK_SPRITES, SPRITE_CX, SPRITE_H, SPRITE_UNITS, SPRITE_W } from '../sprites/blockSprites';
-import { TurnArrows } from '../scene/TurnArrows';
-import { SceneDefs, SceneGround, SceneObjects, sceneViewBox, DEFAULT_SCENE, type SceneOptions } from '../scene/worldScene';
 import { shade } from './color';
 
 export interface RenderBlock {
@@ -44,14 +40,6 @@ export interface RenderBlock {
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */
-/** Modalità «scena»: accampamento 3D, fuoco sacro esterno, nessun righello. */
-export interface SceneProps extends Partial<SceneOptions> {
-  /** Totem intagliato in 3D (becchi, musi, ali, corna…). Predefinito: sì. */
-  carved?: boolean;
-  /** Frecce a terra per girare il paesaggio: chiamata con +1 (sinistra) o −1 (destra). */
-  onTurn?: (dir: 1 | -1) => void;
-}
-
 export interface TotemRendererProps {
   blocks: readonly RenderBlock[];
   /** locks[i]: collegamento i (0 = base ↔ blocco 1). */
@@ -66,8 +54,6 @@ export interface TotemRendererProps {
   /** Collegamenti appena creati da evidenziare. */
   flashLinks?: readonly number[];
   fireLit?: boolean;
-  /** Se presente, il Totem è disegnato dentro un accampamento (vedi worldScene). */
-  scene?: SceneProps;
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
   /** Mostra il righello laterale con i numeri dei blocchi. */
@@ -131,17 +117,11 @@ function viewBoxFor(cam: Camera, top: boolean): string {
 }
 
 function TotemRendererImpl(props: TotemRendererProps) {
-  const { view, scene } = props;
-  let cam = props.camera ?? CAMERA_PRESETS[view === 'free' ? 'front' : view];
+  const { view } = props;
+  const cam = props.camera ?? CAMERA_PRESETS[view === 'free' ? 'front' : view];
   // In scena la vista «Alto» è una camera molto alta (la pianta a griglia non ha il fuoco).
-  if (scene && view === 'top') cam = { yawDeg: 0, pitchDeg: 76 };
-  const useTop = view === 'top' && !scene;
-  const sceneOpts: SceneOptions | null = scene ? { ...DEFAULT_SCENE, ...scene } : null;
-  let vb = viewBoxFor(cam, useTop);
-  if (sceneOpts) {
-    const b = sceneViewBox(cam, sceneOpts, totalHeightOf(SLIM_DIMS), SLIM_DIMS.radius);
-    vb = `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`;
-  }
+  const useTop = view === 'top';
+  const vb = viewBoxFor(cam, useTop);
   return (
     <svg
       className="totem-svg"
@@ -152,7 +132,6 @@ function TotemRendererImpl(props: TotemRendererProps) {
       data-view={view}
     >
       <defs>
-        {sceneOpts && <SceneDefs time={sceneOpts.time} />}
         <radialGradient id="fireGlow" cx="50%" cy="55%" r="50%">
           <stop offset="0%" stopColor="#fff6c8" stopOpacity="0.9" />
           <stop offset="100%" stopColor="#F39A2E" stopOpacity="0" />
@@ -166,7 +145,7 @@ function TotemRendererImpl(props: TotemRendererProps) {
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      {useTop ? <TopView {...props} /> : <LateralView {...props} cam={cam} sceneOpts={sceneOpts} />}
+      {useTop ? <TopView {...props} /> : <LateralView {...props} cam={cam} />}
     </svg>
   );
 }
@@ -175,13 +154,13 @@ export const TotemRenderer = memo(TotemRendererImpl);
 
 // ── Viste laterali e assonometrica ───────────────────────────────────────────
 
-function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: SceneOptions | null }) {
-  const { blocks: blocksIn, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect, sceneOpts } = props;
+function LateralView(props: TotemRendererProps & { cam: Camera }) {
+  const { blocks: blocksIn, locks, selected = [], selectable, flashLinks = [], fireLit, interactive, onSelect } = props;
   const cam = props.cam;
   const blocks = blocksIn;
-  const showRuler = props.showRuler !== false && !sceneOpts;
+  const showRuler = props.showRuler !== false;
   const basis = useMemo(() => cameraBasis(cam), [cam]);
-  const D: TotemDims = sceneOpts ? SLIM_DIMS : LEGACY_DIMS;
+  const D: TotemDims = LEGACY_DIMS;
   const baseGeom = useMemo(() => prismGeometry(cam, 0, 0, D.baseHeight, D.baseRadius), [cam, D]);
   const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
   const geoms = ordered.map((b) => prismGeometry(cam, b.angle, blockBaseYOf(D, b.stackIndex), D.height, D.radius));
@@ -193,8 +172,6 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
 
   return (
     <g>
-      {sceneOpts && <SceneGround cam={cam} opts={sceneOpts} />}
-      {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="behind" />}
       {/* ombra a terra */}
       <ellipse cx={ground.x} cy={ground.y + 10} rx={D.baseRadius * 1.25} ry={20 + 30 * Math.sin((cam.pitchDeg * Math.PI) / 180)} fill={INK} opacity={0.28} />
       {fireLit && (
@@ -208,8 +185,8 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
         />
       )}
       {/* asse centrale visibile negli spazi tra i blocchi */}
-      <line x1={ground.x} y1={ground.y - D.baseHeight} x2={topCenter.x} y2={topCenter.y} stroke="#3b2414" strokeWidth={sceneOpts ? 14 : 26} />
-      <BasePrism geom={baseGeom} lit={!!fireLit} plain={!!sceneOpts} />
+      <line x1={ground.x} y1={ground.y - D.baseHeight} x2={topCenter.x} y2={topCenter.y} stroke="#3b2414" strokeWidth={26} />
+      <BasePrism geom={baseGeom} lit={!!fireLit} />
       {ordered.map((b, i) => {
         const g = geoms[i];
         const linkBelowLocked = locks[b.stackIndex];
@@ -219,8 +196,6 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
             <PrismBlock
               block={b}
               geom={g}
-              carved={!!sceneOpts && props.scene?.carved !== false}
-              dims={D}
               cam={cam}
               selected={selSet.has(b.stackIndex)}
               anchored={b.stackIndex <= anchoredUpTo}
@@ -241,8 +216,6 @@ function LateralView(props: TotemRendererProps & { cam: Camera; sceneOpts: Scene
           onSelect={onSelect}
         />
       )}
-      {sceneOpts && <SceneObjects cam={cam} opts={sceneOpts} lit={!!fireLit} where="front" />}
-      {sceneOpts && props.scene?.onTurn && <TurnArrows onTurn={props.scene.onTurn} />}
     </g>
   );
 }
@@ -306,8 +279,6 @@ function Collar({ cam, dims, stackIndex, locked, flash }: { cam: Camera; dims: T
 }
 
 interface PrismBlockProps {
-  carved?: boolean;
-  dims?: TotemDims;
   cam?: Camera;
   block: RenderBlock;
   geom: PrismGeometry;
@@ -318,7 +289,7 @@ interface PrismBlockProps {
   onSelect?: (stackIndex: number) => void;
 }
 
-function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect, carved, cam, dims }: PrismBlockProps) {
+function PrismBlock({ block, geom, selected, anchored, disabled, interactive, onSelect }: PrismBlockProps) {
   const { def } = block;
   const name = ANIMAL_NAMES_IT[def.animal];
   const label = `Blocco ${block.stackIndex + 1}: ${name}${anchored ? ', collegato al Fuoco Sacro' : ''}`;
@@ -355,44 +326,13 @@ function PrismBlock({ block, geom, selected, anchored, disabled, interactive, on
           <polygon points={pointsAttr(geom.hull)} fill="none" stroke="#FFF3B0" strokeWidth={9} strokeLinejoin="round" />
         </g>
       )}
-      {carved && cam && BLOCK_SPRITES[def.animal] ? (
-        <SpriteBody sprites={BLOCK_SPRITES[def.animal]!} angle={block.angle - cam.yawDeg / 60} y0={blockBaseYOf(dims ?? LEGACY_DIMS, block.stackIndex)} basis={cameraBasis(cam)} />
-      ) : (
-        <>
-          {geom.faces.map((f) => (
-            <Face key={f.faceIndex} face={f} def={def} />
-          ))}
-          {geom.cap.visible && <Cap geom={geom} def={def} />}
-        </>
-      )}
+      {geom.faces.map((f) => (
+        <Face key={f.faceIndex} face={f} def={def} />
+      ))}
+      {geom.cap.visible && <Cap geom={geom} def={def} />}
       {anchored && <LockBadge geom={geom} />}
       {/* area di tocco: tutta la sagoma del blocco */}
       <polygon points={pointsAttr(geom.hull)} fill="transparent" stroke="none" />
-    </g>
-  );
-}
-
-/** Blocco illustrato: sceglie l'immagine più vicina all'angolo di rotazione rispetto alla camera. */
-function SpriteBody({ sprites, angle, y0, basis }: { sprites: string[]; angle: number; y0: number; basis: ReturnType<typeof cameraBasis> }) {
-  const bottom = project({ x: 0, y: y0, z: 0 }, basis);
-  const top = project({ x: 0, y: y0 + SPRITE_UNITS, z: 0 }, basis);
-  const k = (bottom.y - top.y) / SPRITE_H;
-  // `sprites` contiene n viste equidistanti su 360°: la vista cambia ogni 6/n scatti di gioco.
-  const n = sprites.length;
-  const pos = (angle * n) / 6;
-  const f = Math.floor(pos);
-  const t = pos - f;
-  const idx = (m: number) => (((-m) % n) + n) % n;
-  // Tra due viste: la successiva sfuma sopra la precedente (che resta opaca, senza buchi). La sagoma non si stringe.
-  const w = SPRITE_W * k;
-  const img = (n: number, opacity: number) => (
-    <image href={sprites[idx(n)]} x={bottom.x - SPRITE_CX * k} y={top.y} width={w} height={SPRITE_H * k} opacity={opacity} preserveAspectRatio="none" />
-  );
-  const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
-  const blend = u * u * (3 - 2 * u);
-  return (
-    <g className="carved carved--sprite">
-      {t < 0.004 ? img(f, 1) : t > 0.996 ? img(f + 1, 1) : (<>{img(f, 1 - blend * 0.6)}{img(f + 1, blend)}</>)}
     </g>
   );
 }
