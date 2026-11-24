@@ -26,6 +26,8 @@ interface Props {
   scene?: SceneProps;
   /** Camera «di casa» (inclinazione e rotazione iniziali). */
   home?: Camera;
+  /** Notifica la rotazione corrente (gradi): serve a far scorrere il cielo insieme al paesaggio. */
+  onYaw?: (yawDeg: number) => void;
   /** Permette a chi sta fuori di cambiare vista (menu). */
   onApi?: (api: StageApi) => void;
 }
@@ -55,7 +57,10 @@ export function TotemStage(props: Props) {
   // In scena (accampamento) la camera ha inclinazione fissa e il paesaggio gira solo con le frecce a terra.
   const inScene = !!props.scene;
   const { preset: presetView } = orbit;
-  const { onApi } = props;
+  const { onApi, onYaw } = props;
+  useEffect(() => {
+    onYaw?.(cam.yawDeg);
+  }, [onYaw, cam.yawDeg]);
   useEffect(() => {
     onApi?.({ preset: presetView });
   }, [onApi, presetView]);

@@ -151,12 +151,30 @@
   }
 }
 
+.moon-halo {
+  animation: moon-breathe 7s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes moon-breathe {
+  from {
+    opacity: 0.8;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 .camp-window {
   animation: glow 2.2s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .camp-smoke,
+  .moon-halo,
   .camp-twinkle,
   .camp-window {
     animation: none;

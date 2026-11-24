@@ -36,7 +36,51 @@ function Pine({ x, y, s = 1, c }: { x: number; y: number; s?: number; c: string 
   );
 }
 
-export function CampBackdrop({ time }: { time: SceneTime }) {
+/** Porta `x` nell'intervallo [lo, lo+period): il cielo si ripete dopo un giro completo del paesaggio. */
+const wrapX = (x: number, lo: number, period: number) => ((((x - lo) % period) + period) % period) + lo;
+
+/** Luna piena, gialla e luminosa, con un alone che sfuma nel cielo. Sta in un punto fisso dell'orizzonte. */
+function Moon({ x, y, time }: { x: number; y: number; time: SceneTime }) {
+  const id = `moon-${time}`;
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y})`}>
+      <defs>
+        <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#FFF0B0" stopOpacity="0.85" />
+          <stop offset="0.28" stopColor="#FFE27A" stopOpacity="0.5" />
+          <stop offset="0.62" stopColor="#F6C445" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#F6C445" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-disc`} cx="40%" cy="36%" r="70%">
+          <stop offset="0" stopColor="#FFF6C8" />
+          <stop offset="0.6" stopColor="#FFE680" />
+          <stop offset="1" stopColor="#F7C94B" />
+        </radialGradient>
+      </defs>
+      <g className="moon-halo">
+        <circle r={230} fill={`url(#${id}-halo)`} />
+        <circle r={120} fill={`url(#${id}-halo)`} />
+      </g>
+      {/* anelli di luce, appena accennati */}
+      <circle r={96} fill="none" stroke="#FFE9A0" strokeWidth={1.6} opacity={0.22} />
+      <circle r={132} fill="none" stroke="#FFE9A0" strokeWidth={1.2} strokeDasharray="2 9" opacity={0.28} />
+      <circle r={58} fill={`url(#${id}-disc)`} stroke={INK} strokeWidth={4} />
+      {/* crateri e riflesso, a tinte piatte */}
+      <g fill="#F0C040" opacity={0.85}>
+        <ellipse cx={-18} cy={-14} rx={11} ry={9} />
+        <ellipse cx={20} cy={4} rx={14} ry={11} />
+        <ellipse cx={-6} cy={26} rx={8} ry={6.5} />
+        <ellipse cx={26} cy={-28} rx={6} ry={5} />
+      </g>
+      <g fill="#FFF6C8" opacity={0.9}>
+        <path d="M-36 -30 Q-22 -46 -4 -48 Q-24 -40 -34 -22 Z" />
+      </g>
+      <path d="M40 22 Q30 44 6 52 Q36 52 46 26 Z" fill="#E8B83A" opacity={0.7} />
+    </g>
+  );
+}
+
+export function CampBackdrop({ time, yaw = 0 }: { time: SceneTime; yaw?: number }) {
   const p = PAL[time];
   const night = time === 'night';
   return (
@@ -56,12 +100,12 @@ export function CampBackdrop({ time }: { time: SceneTime }) {
         <rect width={400} height={800} fill={`url(#sky-${time})`} />
         {night &&
           Array.from({ length: 46 }, (_, i) => {
-            const x = (i * 97) % 400;
+            const x = wrapX((i * 97) % 400 + yaw * (400 / 360), 0, 400);
             const y = 14 + ((i * 53) % 360);
             return <circle key={i} className="camp-twinkle" cx={x} cy={y} r={i % 5 === 0 ? 1.8 : 1.1} fill="#fff6d8" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />;
           })}
-        {p.sun && <circle cx={night ? 318 : 300} cy={night ? 118 : 430} r={night ? 28 : 46} fill={p.sun} stroke={INK} strokeWidth={3} opacity={0.96} />}
-        {night && <circle cx={308} cy={112} r={24} fill={p.sky[0]} opacity={0.55} />}
+        {night && <Moon x={wrapX(284 + yaw * 3.3, -330, 1188)} y={128} time={time} />}
+        {p.sun && !night && <circle cx={wrapX(300 + yaw * 3.3, -330, 1188)} cy={430} r={46} fill={p.sun} stroke={INK} strokeWidth={3} opacity={0.96} />}
         {time === 'day' && (
           <>
             <path d="M30 150 Q42 128 68 138 Q84 116 112 134 Q136 130 138 152 Z" fill="#fff" stroke={INK} strokeWidth={3} strokeLinejoin="round" />

@@ -3,7 +3,7 @@
  * sul terreno fanno girare tutto il paesaggio insieme al totem. Qui non c'è ancora una partita:
  * le regole del nuovo gioco (identità segrete) sono in definizione.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { useApp } from '../../app/AppContext';
@@ -20,13 +20,14 @@ const START_ANGLES = [0, 2, 4, 1, 5, 3];
 
 export function CampScreen() {
   const { settings, go } = useApp();
+  const [yaw, setYaw] = useState(0);
   const blocks: RenderBlock[] = useMemo(
     () => ANIMAL_IDS.map((id, pos) => ({ def: makeBlockDefinition(id), angle: START_ANGLES[pos], stackIndex: pos })),
     [],
   );
   return (
     <main className="scene" data-testid="camp-screen">
-      <CampBackdrop time="night" />
+      <CampBackdrop time="night" yaw={yaw} />
       <div className="scene-stage">
         <TotemStage
           blocks={blocks}
@@ -40,6 +41,7 @@ export function CampScreen() {
           showRuler={false}
           reducedMotion={settings.reducedMotion ?? systemPrefersReducedMotion()}
           home={{ yawDeg: 0, pitchDeg: PITCH }}
+          onYaw={setYaw}
           scene={{ time: 'night', fireDistance: 140, groundRadius: 400 }}
         />
       </div>
