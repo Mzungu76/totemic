@@ -1,8 +1,9 @@
 /** Regolamento del gioco a identità segrete: poche carte, una frase ciascuna. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { roundsFor, VALUES_LINEAR } from '../../domain/secret/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { loadSetup } from './matchStore';
 import { MButton, MIcon, MIconButton } from './ui';
 
 type Ico = Parameters<typeof MIcon>[0]['name'];
@@ -23,6 +24,8 @@ function Card({ icon, color, title, children }: { icon: Ico; color: string; titl
 
 export function RulesScreen() {
   const { back, go } = useApp();
+  const [mode, setMode] = useState<'identity' | 'bet'>(() => loadSetup().mode);
+  const stakes = [6, 5, 4, 3, 2, 1].join(' · ');
   return (
     <main className="mscreen" data-testid="rules">
       <CampStage />
@@ -34,6 +37,37 @@ export function RulesScreen() {
       </div>
       <div className="mscroll" style={{ zIndex: 10 }}>
         <div className="mcol">
+          <div className="mtokens" role="tablist" aria-label="Modalità">
+            {([['identity', 'Identità segrete'], ['bet', 'Scommessa']] as const).map(([m, name]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} className={`mtoken wide ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)} data-testid={`rules-tab-${m}`}>
+                {name}
+              </button>
+            ))}
+          </div>
+          {mode === 'bet' ? (
+            <>
+              <div className="mpanel mbrief" data-testid="rules-bet">
+                <div className="mbrief__k">IN BREVE</div>
+                <p>Nessuno ha una testa. Punti in segreto su quella che pensi vincerà: prima lo fai, più vale. Accusa una testa per eliminare chi ci ha puntato.</p>
+              </div>
+              <Card icon="eye" color="#2F8F9D" title="1 · Punta in segreto">
+                Una volta sola, all'inizio del tuo turno, gratis: scegli una testa. Nessuno sa quale, ma tutti vedono chi ha già puntato. Puoi puntare anche sulla stessa testa di un altro.
+              </Card>
+              <Card icon="flag" color="#D9A13B" title="2 · Aspettare costa">
+                La puntata vale quanti round restano: {stakes} con sei round. Chi non punta entro la fine dei round non può vincere.
+              </Card>
+              <Card icon="rot" color="#E8573F" title="3 · Ruota e scambia">
+                Come nell'altra modalità: ogni testa che si ferma davanti al fuoco segna, {VALUES_LINEAR.join('-')} dalla base alla cima. Le teste sono di tutti: aiuta la tua e ostacola le altre.
+              </Card>
+              <Card icon="acc" color="#1F5F6B" title="4 · Accusa una testa">
+                Dal secondo round puoi accusare una testa (usa il turno). Se qualcuno ci ha puntato, la testa esce dal totem con i suoi punti e chi ci aveva puntato è fuori. Se nessuno ci aveva puntato, esci tu.
+              </Card>
+              <Card icon="crown" color="#6F8F2F" title="5 · Chi vince">
+                Dopo i round c'è il finale (Nim, +3 a chi chiude per la sua testa). Vince chi ha puntato sulla testa con più punti; se sono in due, la puntata più alta. Se resta uno solo, vince subito.
+              </Card>
+            </>
+          ) : (
+            <>
           <div className="mpanel mbrief">
             <div className="mbrief__k">IN BREVE</div>
             <p>Hai una testa segreta. Fai segnare punti alla tua senza farti scoprire. Chi chiude il totem prende +3.</p>
@@ -56,6 +90,8 @@ export function RulesScreen() {
           <Card icon="crown" color="#6F8F2F" title="6 · Chi vince">
             Vince il giocatore ancora in gioco la cui testa ha più punti. Se tutti gli altri vengono eliminati, vince lui subito.
           </Card>
+            </>
+          )}
           <section className="mrcard mrcard--table">
             <div>
               <h2>Quanto dura</h2>

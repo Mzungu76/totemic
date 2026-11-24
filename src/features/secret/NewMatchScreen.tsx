@@ -19,7 +19,7 @@ export function NewMatchScreen() {
 
   const start = () => {
     startMatch(setup);
-    go('deal');
+    go(setup.mode === 'bet' ? 'match' : 'deal');
   };
 
   return (
@@ -34,6 +34,15 @@ export function NewMatchScreen() {
       <div className="mscroll" style={{ zIndex: 10 }}>
         <div className="mpanel mcol" style={{ padding: '12px 12px 14px' }}>
           <h1 className="mh1">Chi si siede al fuoco?</h1>
+          <div className="mlbl" style={{ margin: 0 }}>Modalità</div>
+          <div className="mtokens" role="radiogroup" aria-label="Modalità di gioco">
+            {([['identity', 'Identità segrete', 'Hai una testa segreta'], ['bet', 'Scommessa', 'Punti su una testa quando vuoi']] as const).map(([m, name, hint]) => (
+              <button key={m} type="button" role="radio" aria-checked={setup.mode === m} className={`mtoken wide mmode ${setup.mode === m ? 'on' : ''}`} onClick={() => update({ ...setup, mode: m })} data-testid={`mode-${m}`}>
+                <b>{name}</b>
+                <small>{hint}</small>
+              </button>
+            ))}
+          </div>
           <div className="mlbl" style={{ margin: 0 }}>Quanti giocatori</div>
           <div className="mtokens" role="radiogroup" aria-label="Numero di giocatori">
             {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map((n) => (
@@ -80,11 +89,11 @@ export function NewMatchScreen() {
             <span>
               <b>{setupSummary(setup)}</b>
               <br />
-              {humans > 1 ? 'Si passa il telefono: ognuno vede la sua carta in privato.' : 'Le teste si distribuiscono in segreto.'}
+              {setup.mode === 'bet' ? 'Nessuna carta: punti su una testa quando vuoi, in segreto.' : humans > 1 ? 'Si passa il telefono: ognuno vede la sua carta in privato.' : 'Le teste si distribuiscono in segreto.'}
             </span>
           </div>
           <MButton tone="pri" onClick={start} disabled={!ok} data-testid="deal-start" style={{ fontSize: '1.2rem' }}>
-            Distribuisci le teste
+            {setup.mode === 'bet' ? 'Inizia la partita' : 'Distribuisci le teste'}
           </MButton>
           {!ok && <p className="mhint">Serve almeno una persona al tavolo.</p>}
           <p className="mhint">Online: in arrivo. L'app è già pronta, la partita gira in una stanza che custodisce i segreti.</p>

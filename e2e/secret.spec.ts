@@ -289,3 +289,63 @@ test('accanto a ogni testa c\'è il numero di scatti per arrivare al fuoco', asy
   const vals = await needs.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-need'))));
   expect(vals.every((v) => v >= 0 && v <= 5)).toBe(true);
 });
+
+test.describe('modalità scommessa', () => {
+  async function startBet(page: Page, players = 3) {
+    await prepare(page);
+    await page.goto('/');
+    await page.getByTestId('new-match').click();
+    await page.getByTestId('mode-bet').click();
+    await page.getByTestId(`players-${players}`).click();
+    await page.getByTestId('deal-start').click();
+  }
+
+  test('niente carta: si va dritti alla partita; puntare è gratis e resta segreto', async ({ page }) => {
+    await startBet(page);
+    await expect(page.getByTestId('match')).toBeVisible();
+    await expect(page.getByTestId('deal')).toHaveCount(0);
+    await expect(page.getByTestId('players-strip')).toBeVisible();
+    await myTurn(page);
+    await page.getByTestId('hit-3').click();
+    await expect(page.getByTestId('act-bet')).toBeVisible();
+    await expect(page.getByTestId('act-accuse')).toHaveCount(0); // primo round: niente accuse
+    await page.getByTestId('act-bet').click();
+    await expect(page.getByTestId('ask-text')).toContainText('Resta segreto');
+    await page.getByTestId('ask-confirm').click();
+    await expect(page.getByTestId('pl-0')).toHaveAttribute('data-bet', 'true');
+    await expect(page.getByTestId('caption')).toContainText('puntato');
+    // il turno è ancora mio: la puntata non lo consuma
+    await expect(page.getByTestId('turn-label')).toContainText('Tocca a te');
+    await page.getByTestId('hit-1').click();
+    await page.getByTestId('rotate-confirm').click();
+    // non si può puntare due volte
+    await myTurn(page);
+    await page.getByTestId('hit-3').click();
+    await expect(page.getByTestId('act-bet')).toHaveCount(0);
+  });
+
+  test('accusa una testa: dal secondo round, con conferma', async ({ page }) => {
+    await startBet(page, 2);
+    await myTurn(page);
+    for (let i = 0; i < 20; i++) {
+      await myTurn(page);
+      if (await page.getByTestId('end').count()) return;
+      if (Number(await page.getByTestId('match').getAttribute('data-round')) >= 1) break;
+      if (!(await rotateSomething(page))) break;
+    }
+    await page.getByTestId('hit-2').click();
+    await page.getByTestId('act-accuse').click();
+    await expect(page.getByTestId('ask-text')).toContainText('esci tu');
+    await page.getByTestId('ask-confirm').click();
+    // o la accusa è giusta (la testa esce dal totem) o sbagliata (esco io): con due giocatori la partita finisce
+    await expect(page.getByTestId('end')).toBeVisible();
+    await expect(page.getByTestId('winner')).toContainText(/Vince|Hai vinto/);
+  });
+
+  test('le regole hanno la scheda Scommessa', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('open-rules').click();
+    await page.getByTestId('rules-tab-bet').click();
+    await expect(page.getByTestId('rules-bet')).toContainText('Nessuno ha una testa');
+  });
+});

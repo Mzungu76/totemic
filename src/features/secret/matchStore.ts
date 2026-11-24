@@ -24,6 +24,8 @@ export interface SeatSetup {
 }
 
 export interface MatchSetup {
+  /** 'identity': ognuno riceve una testa segreta. 'bet': si punta su una testa durante la partita. */
+  mode: 'identity' | 'bet';
   players: number;
   seats: SeatSetup[];
   /** Ritmo dei bot: 0 lento, 1 normale, 2 veloce. */
@@ -42,6 +44,7 @@ const BOT_NAMES = ['Volpe Rossa', 'Segugio', 'Cacciatore', 'Cucciolo', 'Gufo Sag
 
 export function defaultSetup(): MatchSetup {
   return {
+    mode: 'identity',
     players: 4,
     pace: 1,
     seats: [
@@ -60,7 +63,7 @@ export function loadSetup(): MatchSetup {
   const saved = readJSON<Partial<MatchSetup>>(KEY, {});
   const seats = d.seats.map((s, i) => ({ ...s, ...(saved.seats?.[i] ?? {}) }));
   const players = Math.min(6, Math.max(2, saved.players ?? d.players));
-  return { players, seats, pace: Math.min(PACES.length - 1, Math.max(0, saved.pace ?? d.pace)) };
+  return { mode: saved.mode === 'bet' ? 'bet' : 'identity', players, seats, pace: Math.min(PACES.length - 1, Math.max(0, saved.pace ?? d.pace)) };
 }
 
 export function saveSetup(s: MatchSetup): void {
@@ -82,7 +85,7 @@ export function setupValid(setup: MatchSetup): boolean {
 
 export function setupSummary(setup: MatchSetup): string {
   const r = roundsFor(setup.players);
-  return `${r} round + finale · circa ${Math.round(setup.players * r * 0.3 + 3)} minuti`;
+  return `${setup.mode === 'bet' ? 'Scommessa · ' : ''}${r} round + finale · circa ${Math.round(setup.players * r * 0.3 + 3)} minuti`;
 }
 
 export interface Match {
@@ -96,7 +99,7 @@ let current: Match | null = null;
 export function startMatch(setup: MatchSetup, options: { botDelayMs?: number; seed?: number } = {}): Match {
   current?.conn.close();
   const seed = options.seed ?? takeTestSeed() ?? (Math.random() * 2 ** 32) >>> 0;
-  const conn = new LocalConnection({ seats: seatConfigs(setup), seed }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 1000 * PACES[setup.pace].mult });
+  const conn = new LocalConnection({ seats: seatConfigs(setup), seed, rules: setup.mode === 'bet' ? { mode: 'bet' } : undefined }, { botDelayMs: options.botDelayMs ?? takeTestDelay() ?? 1000 * PACES[setup.pace].mult });
   current = { conn, humans: [...conn.seats] };
   return current;
 }

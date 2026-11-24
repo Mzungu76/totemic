@@ -65,7 +65,8 @@ export class Room {
       over: this.s.over,
       winner: this.s.winner,
       reveal: this.s.over ? this.config.seats.map((_, p) => headOf(this.s, p)) : null,
-      intent: this.pending,
+      // la testa di una puntata resta segreta anche mentre un bot la sta per compiere
+      intent: this.pending ? { seat: this.pending.seat, action: publicAction(this.pending.action) } : null,
     };
   }
 

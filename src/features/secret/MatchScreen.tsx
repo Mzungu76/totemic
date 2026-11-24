@@ -82,6 +82,13 @@ function describe(e: PublicEvent, v: RoomView): string {
     return v.game.phase === 'final' && !e.scored.length ? `${who} gira un blocco` : `${who} ruota${sc ? ` · ${sc}` : ''}`;
   }
   if (a.kind === 'swap') return `${who} scambia due blocchi`;
+  if (a.kind === 'bet') return `${who} ${who === 'Tu' ? 'hai' : 'ha'} puntato su una testa · vale ${Math.max(1, v.game.rules.freeRounds - v.game.betRound[e.player])}`;
+  if (a.kind === 'accuseHead' && e.accusation) {
+    const names = (e.accusation.eliminatedAll ?? []).map((p) => v.seats[p].name);
+    return e.accusation.correct
+      ? `${who} accusa il ${animalName(a.head)}: ${joinIt(names)} ${names.length > 1 ? 'erano' : 'era'} su quella testa ${names.length > 1 ? 'e sono fuori' : 'ed è fuori'}. La testa esce dal totem.`
+      : `${who} accusa il ${animalName(a.head)}, ma nessuno ci aveva puntato: ${who} è fuori.`;
+  }
     if (a.kind === 'accuse' && e.accusation) {
     const t = v.seats[a.target].name;
     return e.accusation.correct ? `${who} accusa ${t}: era il ${animalName(a.head)}. ${t} è fuori.` : `${who} accusa ${t}, ma sbaglia: ${who} è fuori.`;
@@ -119,12 +126,15 @@ function Match() {
     sel: number | null;
     steps: number | null;
     sheet: 'accuse' | null;
+    /** Scommessa: conferma in corso (puntare o accusare la testa scelta). */
+    ask: 'bet' | 'accuse' | null;
   }
   const turnKey = `${cur}:${view.seq}`;
-  const [uiRaw, setUi] = useState<Ui>({ key: '', sel: null, steps: null, sheet: null });
-  const ui: Ui = uiRaw.key === turnKey ? uiRaw : { key: turnKey, sel: null, steps: null, sheet: null };
+  const [uiRaw, setUi] = useState<Ui>({ key: '', sel: null, steps: null, sheet: null, ask: null });
+  const ui: Ui = uiRaw.key === turnKey ? uiRaw : { key: turnKey, sel: null, steps: null, sheet: null, ask: null };
   const patch = (p: Partial<Ui>) => setUi({ ...ui, ...p, key: turnKey });
-  const { sel, steps } = ui;
+  const { sel, steps, ask } = ui;
+  const bet = game.rules.mode === 'bet';
   const [menuOpen, setMenuOpen] = useState(false);
   const sheet: Sheet = menuOpen ? 'menu' : ui.sheet;
   const setSheet = (v: Sheet) => {
@@ -217,7 +227,7 @@ function Match() {
     if (!list.length) return;
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
     if (sel === pos && steps !== null) patch({ steps: list[(list.indexOf(steps) + 1) % list.length] });
-    else patch({ sel: pos, steps: list[0] });
+    else patch({ sel: pos, steps: list[0], ask: null });
   };
 
   const confirmRotate = async () => {
@@ -240,13 +250,14 @@ function Match() {
   const botThinking = !over && !myTurn && view.seats[cur]?.kind === 'bot';
 
   const restart = () => {
-    startMatch(loadSetup());
-    go('deal');
+    const setup = loadSetup();
+    startMatch(setup);
+    go(setup.mode === 'bet' ? 'match' : 'deal');
   };
 
-  const chips = [0, 1, 2, 3, 4, 5].map((pos) => {
+  const chips = Array.from({ length: game.order.length }, (_, pos) => pos).map((pos) => {
     const head = game.order[pos];
-    return { pos, head, pts: game.points[head], mine: head === myHead && showMine, out: out.has(head), hot: floats[head], boom: boom === head };
+    return { pos, head, pts: game.points[head], mine: head === myHead && showMine, out: !bet && out.has(head), hot: floats[head], boom: boom === head };
   });
 
   return (
@@ -277,7 +288,7 @@ function Match() {
               </span>
             );
           });
-          const need = !final && !over ? Array.from({ length: 6 }, (_, pos) => {
+          const need = !final && !over ? Array.from({ length: game.order.length }, (_, pos) => {
             const r = api.blockRect(pos);
             const n = (6 - game.o[pos]) % 6;
             return (
@@ -288,7 +299,7 @@ function Match() {
           }) : null;
           const body = (() => {
             if (sel !== null && myTurn && steps !== null) {
-              const at = place(sel, final ? 130 : 178);
+              const at = place(sel, final ? 130 : 214);
               return (
                 <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
                   <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={steps} aria-label={`Scatti: ${steps}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
@@ -297,35 +308,72 @@ function Match() {
                       <small>{steps === 1 ? 'SCATTO' : 'SCATTI'}</small>
                     </span>
                   </button>
-                  <p className="mcount__tip" data-testid="step-preview">
-                    {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? `Si fermano al fuoco: ${preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}` : 'Nessuna testa si ferma al fuoco.'}
-                  </p>
-                  <div className="mcount__row">
-                    <MButton tone="gld" small onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
-                      Ruota
-                    </MButton>
-                    <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
-                      ×
-                    </MButton>
-                  </div>
-                  {!final && (
-                    <div className="mcount__row">
-                      {sel < 5 && canSwapAt(sel) && (
-                        <MButton small onClick={() => void act({ kind: 'swap', pos: sel })} data-testid="act-swap-up" aria-label="Scambia con la testa sopra" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
-                          ⇅ sopra
+                  {bet && ask ? (
+                    <>
+                      <p className="mcount__tip" data-testid="ask-text">
+                        {ask === 'bet'
+                          ? `Punti sul ${animalName(game.order[sel])}? Vale ${Math.max(1, game.rules.freeRounds - game.round)}. Resta segreto.`
+                          : `Accusi il ${animalName(game.order[sel])}? Se nessuno ci ha puntato esci tu.`}
+                      </p>
+                      <div className="mcount__row">
+                        <MButton
+                          tone={ask === 'bet' ? 'gld' : 'pri'}
+                          small
+                          onClick={() => void act(ask === 'bet' ? { kind: 'bet', head: game.order[sel] } : { kind: 'accuseHead', head: game.order[sel] })}
+                          data-testid="ask-confirm"
+                          style={{ minHeight: 34, padding: '0 14px' }}
+                        >
+                          {ask === 'bet' ? 'Punta' : 'Accusa'}
                         </MButton>
-                      )}
-                      {sel > 0 && canSwapAt(sel - 1) && (
-                        <MButton small onClick={() => void act({ kind: 'swap', pos: sel - 1 })} data-testid="act-swap-down" aria-label="Scambia con la testa sotto" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
-                          ⇅ sotto
+                        <MButton small onClick={() => patch({ ask: null })} data-testid="ask-cancel" aria-label="Indietro" style={{ minHeight: 34, padding: '0 10px' }}>
+                          ×
                         </MButton>
-                      )}
-                      {legal.some((a) => a.kind === 'accuse') && (
-                        <MButton small onClick={() => setSheet('accuse')} data-testid="act-accuse" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
-                          Accusa
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mcount__tip" data-testid="step-preview">
+                        {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? `Si fermano al fuoco: ${preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}` : 'Nessuna testa si ferma al fuoco.'}
+                      </p>
+                      <div className="mcount__row">
+                        <MButton tone="gld" small onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
+                          Ruota
                         </MButton>
+                        <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
+                          ×
+                        </MButton>
+                      </div>
+                      {!final && (
+                        <div className="mcount__row">
+                          {bet && legal.some((a) => a.kind === 'bet' && a.head === game.order[sel]) && (
+                            <MButton small tone="tea" onClick={() => patch({ ask: 'bet' })} data-testid="act-bet" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                              Punta
+                            </MButton>
+                          )}
+                          {sel < game.order.length - 1 && canSwapAt(sel) && (
+                            <MButton small onClick={() => void act({ kind: 'swap', pos: sel })} data-testid="act-swap-up" aria-label="Scambia con la testa sopra" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                              ⇅ sopra
+                            </MButton>
+                          )}
+                          {sel > 0 && canSwapAt(sel - 1) && (
+                            <MButton small onClick={() => void act({ kind: 'swap', pos: sel - 1 })} data-testid="act-swap-down" aria-label="Scambia con la testa sotto" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                              ⇅ sotto
+                            </MButton>
+                          )}
+                          {bet
+                            ? legal.some((a) => a.kind === 'accuseHead' && a.head === game.order[sel]) && (
+                                <MButton small onClick={() => patch({ ask: 'accuse' })} data-testid="act-accuse" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                                  Accusa
+                                </MButton>
+                              )
+                            : legal.some((a) => a.kind === 'accuse') && (
+                                <MButton small onClick={() => setSheet('accuse')} data-testid="act-accuse" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                                  Accusa
+                                </MButton>
+                              )}
+                        </div>
                       )}
-                    </div>
+                    </>
                   )}
                 </div>
               );
@@ -406,6 +454,27 @@ function Match() {
           {intentName} sta per accusare {view.seats[intent.action.target].name}: è il {animalName(intent.action.head)}?
         </div>
       )}
+      {intent && intent.action.kind === 'accuseHead' && (
+        <div className="mcaption mcaption--alert" data-testid="intent" key={`a-${view.seq}`} style={{ animation: 'none', opacity: 1 }}>
+          {intentName} sta per accusare il {animalName(intent.action.head)}: c'è qualcuno su quella testa?
+        </div>
+      )}
+      {intent && intent.action.kind === 'bet' && (
+        <div className="mcaption" data-testid="intent" key={`b-${view.seq}`} style={{ animation: 'none', opacity: 1 }}>
+          {intentName} sta per puntare su una testa…
+        </div>
+      )}
+
+      {bet && (
+        <div className="mplayers" data-testid="players-strip">
+          {view.seats.map((st, p) => (
+            <div key={p} className={`mpl ${p === cur && !over ? 'cur' : ''} ${!st.alive ? 'out' : ''}`} data-testid={`pl-${p}`} data-bet={game.hasBet[p] ? 'true' : 'false'} data-alive={st.alive ? 'true' : 'false'} title={st.name}>
+              <SeatAvatar name={st.name} seat={p} size={30} />
+              {!st.alive ? <span className="mpl__tick dead">✕</span> : game.hasBet[p] ? <span className="mpl__tick bet">✓</span> : null}
+            </div>
+          ))}
+        </div>
+      )}
 
       {caption && !intent && (
         <div key={caption.key} className="mcaption" data-testid="caption" aria-live="polite">
@@ -415,7 +484,13 @@ function Match() {
 
       {peek && (
         <div className="mpeek" data-testid="peek-card">
-          La tua testa: <b>{animalName(myHead)}</b>
+          {myHead >= 0 ? (
+            <>
+              {bet ? 'Hai puntato sul' : 'La tua testa:'} <b>{animalName(myHead)}</b>
+            </>
+          ) : (
+            'Non hai ancora puntato'
+          )}
         </div>
       )}
 
@@ -455,31 +530,39 @@ function Match() {
           <div className="mend__in">
             <MIcon name="crown" size={44} />
             <h2 className="mend__h" data-testid="winner">{view.winner === shownSeat && !hot ? 'Hai vinto!' : `Vince ${view.seats[view.winner].name}!`}</h2>
-            <p className="mend__s">{view.winner === shownSeat && !hot ? 'La tua testa ha vinto.' : 'Ecco chi era chi.'}</p>
+            <p className="mend__s">
+              {bet
+                ? `${view.winner === shownSeat && !hot ? 'Avevi' : 'Aveva'} puntato sul ${animalName(view.reveal![view.winner])} · vale ${Math.max(1, game.rules.freeRounds - game.betRound[view.winner])}.`
+                : view.winner === shownSeat && !hot
+                  ? 'La tua testa ha vinto.'
+                  : 'Ecco chi era chi.'}
+            </p>
             <div className="mrank">
               {[...view.seats.keys()]
-                .sort((a, b) => game.points[view.reveal![b]] - game.points[view.reveal![a]])
+                .sort((a, b) => (game.points[view.reveal![b]] ?? -1) - (game.points[view.reveal![a]] ?? -1))
                 .map((p) => {
                   const head = view.reveal![p];
                   const mx = Math.max(1, ...game.points);
                   return (
                     <div key={p} className={`mrk ${p === view.winner ? 'win' : ''} ${!view.seats[p].alive ? 'out' : ''}`} data-testid={`rank-${p}`}>
                       <span className="mchip" style={{ width: 34, height: 34, boxShadow: 'none' }}>
-                        <span className="mchip__img"><HeadImg head={head} width={30} /></span>
+                        {head >= 0 && (
+                          <span className="mchip__img"><HeadImg head={head} width={30} /></span>
+                        )}
                       </span>
                       <div>
                         <div style={{ lineHeight: 1 }}>
-                          {view.seats[p].name} <span className="msub">· {animalName(head)}</span>
+                          {view.seats[p].name} <span className="msub">· {head >= 0 ? animalName(head) : 'non ha puntato'}</span>
                         </div>
-                        <div className="mbar"><i style={{ width: `${(100 * game.points[head]) / mx}%` }} /></div>
+                        <div className="mbar"><i style={{ width: `${(100 * (game.points[head] ?? 0)) / mx}%` }} /></div>
                         {!view.seats[p].alive && <div className="msub red">eliminato</div>}
                       </div>
-                      <b>{game.points[head]}</b>
+                      <b>{game.points[head] ?? 0}</b>
                     </div>
                   );
                 })}
             </div>
-            {view.reveal && ANIMAL_IDS.some((_, h) => !view.reveal!.includes(h)) && (
+            {!bet && view.reveal && ANIMAL_IDS.some((_, h) => !view.reveal!.includes(h)) && (
               <p className="msub" style={{ textAlign: 'center' }}>
                 {joinIt(ANIMAL_IDS.map((_, h) => h).filter((h) => !view.reveal!.includes(h)).map(animalName))} non {ANIMAL_IDS.filter((_, h) => !view.reveal!.includes(h)).length > 1 ? 'erano' : 'era'} di nessuno.
               </p>
