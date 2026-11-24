@@ -40,7 +40,7 @@ test.describe('accampamento', () => {
 
   test('girando cambia la vista degli sprite e compaiono le tende', async ({ page }) => {
     await page.goto('/#/camp');
-    const tents = () => page.locator('svg.camp-svg image[href*="tent"][visibility="visible"]').count();
+    const tents = () => page.locator('.camp-item[data-tile]:not([style*="hidden"])').count();
     // le tende sono immagini del mondo: ne compare almeno una in qualche angolo del giro
     let max = 0;
     for (let i = 0; i < 12; i++) {
@@ -59,9 +59,8 @@ test.describe('accampamento', () => {
         [1, 2, 3, 4, 5, 6].map(async (i) => {
           const blk = page.locator(`[data-testid="block-${i}"]`);
           const animal = await blk.getAttribute('data-animal');
-          // vista in primo piano = l'ultima finestra sull'atlante: tessera = angolo/30 (4 colonne, tessere 352×240)
-          const vb = ((await blk.locator('svg').last().getAttribute('viewBox')) ?? '0 0 0 0').split(' ').map(Number);
-          return `${animal}-${((vb[1] / 240) * 4 + vb[0] / 352) * 30}`;
+          // vista in primo piano: tessera dell'atlante = angolo/30
+          return `${animal}-${Number(await blk.getAttribute('data-tile')) * 30}`;
         }),
       );
     let prev = await views();

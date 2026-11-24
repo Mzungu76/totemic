@@ -14,3 +14,12 @@ for animal in ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma']:
         sheet.paste(im, ((i % COLS) * TW, (i // COLS) * TH))
     sheet.save(f'src/assets/art/{animal}-atlas.webp', quality=88, method=6)
     print(animal, sheet.size)
+
+# Tenda: 6 viste (0°,60°,…,300°) in un atlante 3x2 con tessere 300x265
+TTW, TTH = 300, 265
+sheet = Image.new('RGBA', (TTW * 3, TTH * 2), (0, 0, 0, 0))
+for i in range(6):
+    im = Image.open(f'art-src/tent-{i * 60}.webp').convert('RGBA').resize((TTW, TTH), Image.LANCZOS)
+    sheet.paste(im, ((i % 3) * TTW, (i // 3) * TTH))
+sheet.save('src/assets/art/tent-atlas.webp', quality=88, method=6)
+print('tent', sheet.size)

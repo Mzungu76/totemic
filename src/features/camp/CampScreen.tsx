@@ -21,13 +21,13 @@ export function CampScreen() {
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const orbit = useOrbit(reduced, { yawDeg: 0, pitchDeg: 0 });
   const stageRef = useRef<HTMLElement>(null);
-  const [aspect, setAspect] = useState(0.55);
+  const [size, setSize] = useState({ w: 360, h: 640 });
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const update = () => {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setAspect(r.width / r.height);
+      if (r.width > 0 && r.height > 0) setSize({ w: r.width, h: r.height });
     };
     update();
     const ro = new ResizeObserver(update);
@@ -51,7 +51,7 @@ export function CampScreen() {
   return (
     <main className="scene" data-testid="camp-screen">
       <section ref={stageRef} className="camp-stage" data-testid="totem-stage" data-yaw={orbit.cam.yawDeg.toFixed(1)} data-pitch="0">
-        <CampScene blocks={blocks} yawDeg={orbit.cam.yawDeg} aspect={aspect} onTurn={(d) => nudge(d * CAMP_STEP_DEG)} />
+        <CampScene blocks={blocks} yawDeg={orbit.cam.yawDeg} width={size.w} height={size.h} onTurn={(d) => nudge(d * CAMP_STEP_DEG)} />
       </section>
       <div className="scene-hud">
         <IconButton icon="home" label="Home" onClick={() => go('home')} />

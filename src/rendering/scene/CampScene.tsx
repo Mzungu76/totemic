@@ -8,14 +8,14 @@
  * e altezza CAM_H. Il fuoco è a z = +FIRE_Z, davanti al totem. La rotazione del paesaggio `yawDeg`
  * usa la stessa convenzione della vecchia camera orbitale (x' = x·cos + z·sin).
  */
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { RenderBlock } from '../components/TotemRenderer';
 import { INK } from '../art/AnimalEmblem';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
-import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_H, TENT_SPRITES, TENT_W, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
 import { allSceneryUrls, scenery } from '../sprites/scenery';
 import { SacredFireSprite } from './SacredFire';
-import { TurnArrowDefs, TurnArrows } from './TurnArrows';
+import { TurnArrows, type ArcSpec } from './TurnArrows';
 
 /** Focale (unità schermo): con F = CAM_D il totem sull'asse ha scala 1. */
 const F = 560;
@@ -193,12 +193,12 @@ function buildWorld() {
     }
   };
   // I pini: una corona fitta sul bordo del campo, che riempie l'orizzonte, e qualcuno più dentro.
-  scatter('pine', 6, 78, RIM * 0.95, RIM * 1.15, 160, 260, 34, true);
+  scatter('pine', 6, 64, RIM * 0.95, RIM * 1.15, 160, 260, 34, true);
   scatter('pine', 6, 6, 460, 540, 200, 260, 80);
-  scatter('bush', 4, 30, 300, 600, 34, 52, 30);
+  scatter('bush', 4, 24, 300, 600, 34, 52, 30);
   scatter('bush', 4, 10, 140, 300, 30, 44, 30);
   scatter('rock', 4, 16, 120, 560, 22, 42, 30);
-  scatter('grass', 4, 46, 105, 600, 16, 28, 22);
+  scatter('grass', 4, 34, 105, 600, 16, 28, 22);
   scatter('flower', 4, 14, 140, 560, 18, 28, 26);
 
   const sky: SkyThing[] = Array.from({ length: 12 }, (_, i) => ({
@@ -224,7 +224,7 @@ const WORLD = buildWorld();
  */
 const KEEP: HTMLImageElement[] = [];
 if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
-  const urls = new Set<string>([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...TENT_SPRITES, ...allSceneryUrls()]);
+  const urls = new Set<string>([...Object.values(BLOCK_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()]);
   urls.forEach((u) => {
     if (!u) return;
     const im = new Image();
@@ -285,37 +285,6 @@ function Strip({ v, name, n, bottom, halfW }: { v: View; name: string; n: number
     tiles.push(<image key={i} href={img.href} x={x} y={bottom - H} width={W + 1} height={H} preserveAspectRatio="none" />);
   }
   return <g>{tiles}</g>;
-}
-
-function BlockSprite({ atlas, angle, y0 }: { atlas: BlockAtlas; angle: number; y0: number }) {
-  // Sull'asse la scala è 1: la base del blocco è a (CAM_H − y0) sotto l'orizzonte.
-  const top = CAM_H - y0 - SPRITE_UNITS;
-  const k = SPRITE_UNITS / TILE_H;
-  const tw = TILE_W * k;
-  const n = atlas.tiles.length;
-  const pos = (angle * n) / 6;
-  const f = Math.floor(pos);
-  const t = pos - f;
-  const slot = (m: number) => atlas.tiles[(((-m) % n) + n) % n];
-  const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
-  const blend = u * u * (3 - 2 * u);
-  // Una sola immagine (l'atlante) che non viene mai sostituita: ogni vista è una finestra sull'atlante.
-  // La vista che arriva sfuma sopra quella che se ne va, che resta piena: lo sfondo non traspare mai.
-  const view = (tile: number, opacity: number, key: string) => (
-    <svg key={key} x={-tw / 2} y={top} width={tw} height={SPRITE_UNITS} viewBox={`${(tile % ATLAS_COLS) * TILE_W} ${Math.floor(tile / ATLAS_COLS) * TILE_H} ${TILE_W} ${TILE_H}`} overflow="hidden" opacity={opacity}>
-      <image href={atlas.href} width={ATLAS_COLS * TILE_W} height={ATLAS_ROWS * TILE_H} preserveAspectRatio="none" />
-    </svg>
-  );
-  const a = slot(f);
-  const b = slot(f + 1);
-  if (t < 0.004 || a === b) return view(a, 1, 'a');
-  if (t > 0.996) return view(b, 1, 'a');
-  return (
-    <>
-      {view(a, 1, 'a')}
-      {view(b, blend, 'b')}
-    </>
-  );
 }
 
 /** Basamento esagonale in prospettiva, ruota con il paesaggio. */
@@ -382,16 +351,35 @@ function shadeHex(hex: string, k: number) {
 export interface CampSceneProps {
   blocks: readonly RenderBlock[];
   yawDeg: number;
-  /** Rapporto larghezza/altezza del contenitore: la vista lo riempie senza bande. */
-  aspect: number;
+  /** Dimensioni in pixel del contenitore: la vista lo riempie senza bande. */
+  width: number;
+  height: number;
   onTurn: (dir: 1 | -1) => void;
   fireLit?: boolean;
   interactive?: boolean;
   onSelect?: (stackIndex: number) => void;
 }
 
-function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, interactive = false, onSelect }: CampSceneProps) {
+/**
+ * Gli oggetti del mondo (tende, alberi, cespugli, sassi, il totem, il fuoco) sono elementi HTML che restano
+ * SEMPRE nello stesso posto dell'albero DOM: a ogni fotogramma cambiano solo trasformazione, z-index e
+ * visibilità. Se invece si riordinassero i nodi per la profondità (come in un SVG), il browser toglierebbe e
+ * rimetterebbe le immagini ad ogni fotogramma, ridecodificandole: era quello a far sfarfallare totem e tende.
+ */
+const ITEM: CSSProperties = { position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', pointerEvents: 'none', userSelect: 'none' };
+const zOf = (depth: number) => Math.max(1, Math.round(3000 - depth));
+
+function Atlas({ href, cols, rows, tile, w, h, opacity = 1 }: { href: string; cols: number; rows: number; tile: number; w: number; h: number; opacity?: number }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity }}>
+      <img src={href} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: 0, width: w * cols, height: h * rows, maxWidth: 'none', transform: `translate(${-(tile % cols) * w}px, ${-Math.floor(tile / cols) * h}px)` }} />
+    </div>
+  );
+}
+
+function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false, interactive = false, onSelect }: CampSceneProps) {
   const v = useMemo(() => makeView(yawDeg), [yawDeg]);
+  const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
   // Riquadro: dal cielo sopra il totem alle frecce in basso; la larghezza segue lo schermo.
   const bottom = 286;
@@ -404,107 +392,19 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
   }
   const halfW = w / 2;
   const top = bottom - h;
+  const sx = (width > 0 ? width : 360) / w;
+  // coordinate scena → pixel nel contenitore
+  const px = (x: number) => (x + halfW) * sx;
+  const py = (y: number) => (y - top) * sx;
+  const vbox = `${(-halfW).toFixed(1)} ${top.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
 
   // Frecce ad arco attorno alla base del totem, scavate nel terreno davanti.
-  const arc = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
+  const arc: ArcSpec = { cx: 0, cy: CAM_H + 2, rx: Math.min(168, halfW - 26), ry: 104 };
   const onArc = (x: number, y: number) => y > CAM_H + 20 && Math.abs(Math.hypot(x / arc.rx, (y - arc.cy) / arc.ry) - 1) < 0.4;
-  // Profondità oltre la quale gli oggetti stanno «dietro» al totem.
-  const items: { depth: number; node: ReactNode }[] = [];
-  const offscreen = (p: Pt, width: number) => Math.abs(p.x) - width / 2 > halfW + 10;
-
-  // Tende
-  WORLD.tents.forEach((t, i) => {
-    const base = v.project({ x: t.x, y: 0, z: t.z });
-    if (base.depth < CAM_D - 80) return; // davanti, troppo vicine alla camera
-    const k = (base.s * t.h) / TENT_H;
-    const wpx = TENT_W * k;
-    if (offscreen(base, wpx)) return;
-    const c = v.toCam({ x: t.x, y: 0, z: t.z });
-    const door = v.toCam({ x: t.x + Math.sin(t.door), y: 0, z: t.z + Math.cos(t.door) });
-    const dx = door.x - c.x;
-    const dz = c.depth - door.depth; // + verso la camera
-    const tx = -c.x;
-    const tz = c.depth; // dal centro della tenda verso la camera
-    const phi = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz);
-    const idx = ((Math.round((phi * 180) / Math.PI / 60) % 6) + 6) % 6;
-    items.push({
-      depth: base.depth,
-      node: (
-        <g key={`t${i}`}>
-          <ellipse cx={base.x} cy={base.y} rx={wpx * 0.46} ry={wpx * 0.46 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.22} />
-          {/* le sei viste restano montate con misure fisse: a ogni fotogramma cambia solo la trasformazione */}
-          <g transform={`translate(${(base.x - wpx / 2).toFixed(1)} ${(base.y - TENT_H * k * 0.97).toFixed(1)}) scale(${k.toFixed(4)})`}>
-            {TENT_SPRITES.map((href, j) => (
-              <image key={j} href={href} width={TENT_W} height={TENT_H} visibility={j === idx ? 'visible' : 'hidden'} preserveAspectRatio="none" />
-            ))}
-          </g>
-        </g>
-      ),
-    });
-  });
-
-  // Alberi, cespugli, sassi, erba, fiori
+  const offscreen = (p: Pt, wd: number) => Math.abs(p.x) - wd / 2 > halfW + 10;
   const fire = v.project({ x: 0, y: 0, z: FIRE_Z });
-  WORLD.props.forEach((o, i) => {
-    const base = v.project({ x: o.x, y: 0, z: o.z });
-    const tall = o.name.startsWith('pine') || o.name.startsWith('bush');
-    if (base.depth < (tall ? CAM_D - 60 : 330)) return;
-    const img = scenery(o.rim ? `${o.name}-far` : o.name);
-    const hpx = o.h * base.s;
-    const wpx = (hpx * img.w) / img.h;
-    if (offscreen(base, wpx)) return;
-    // niente oggetti sopra le frecce
-    if (onArc(base.x, base.y)) return;
-    if (Math.hypot(base.x - fire.x, base.y - fire.y) < 40 * fire.s) return;
-    items.push({
-      depth: base.depth,
-      node: <image key={`p${i}`} href={img.href} x={base.x - wpx / 2} y={base.y - hpx * 0.96} width={wpx} height={hpx} preserveAspectRatio="none" />,
-    });
-  });
 
-  // Fuoco sacro
-  items.push({
-    depth: fire.depth,
-    node: (
-      <g key="fire" transform={`translate(${fire.x.toFixed(1)} ${fire.y.toFixed(1)}) scale(${fire.s.toFixed(3)})`}>
-        <SacredFireSprite lit={fireLit} />
-      </g>
-    ),
-  });
-
-  // Totem (basamento + blocchi) sull'asse
-  const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
-  items.push({
-    depth: CAM_D,
-    node: (
-      <g key="totem" className="camp-totem">
-        <ellipse cx={0} cy={CAM_H + 4} rx={92} ry={20} fill={INK} opacity={0.3} />
-        <Plinth v={v} />
-        {ordered.map((b) => {
-          const sprites = BLOCK_SPRITES[b.def.animal];
-          const y0 = blockBaseYOf(SLIM_DIMS, b.stackIndex);
-          return (
-            <g
-              key={b.def.id}
-              className={`block${interactive ? ' block--interactive' : ''}`}
-              data-testid={`block-${b.stackIndex + 1}`}
-              data-animal={b.def.animal}
-              role={interactive ? 'button' : undefined}
-              aria-label={`Blocco ${b.stackIndex + 1}`}
-              onClick={interactive && onSelect ? () => onSelect(b.stackIndex) : undefined}
-            >
-              {sprites && <BlockSprite atlas={sprites} angle={b.angle - yawDeg / 60} y0={y0} />}
-              <rect x={-34} y={CAM_H - y0 - SLIM_DIMS.height} width={68} height={SLIM_DIMS.height} fill="transparent" />
-            </g>
-          );
-        })}
-      </g>
-    ),
-  });
-
-  items.sort((a, b) => b.depth - a.depth);
-
-  // Cielo: le stelle piccole sono un solo tracciato (molto più leggero di centinaia di cerchi).
+  // ── cielo (stelle, luna, nuvole): elementi sempre presenti ──
   const moon = skyPoint(v, MOON.az, MOON.el);
   const dots: string[] = [];
   const sparkles: ReactNode[] = [];
@@ -516,85 +416,205 @@ function CampSceneImpl({ blocks, yawDeg, aspect, onTurn, fireLit = false, intera
   });
   const starDots = dots.join('');
 
-  return (
-    <svg className="camp-svg" viewBox={`${(-halfW).toFixed(1)} ${top.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Il totem al centro dell'accampamento">
+  // ── oggetti: tende ──
+  const tentEls = WORLD.tents.map((t, i) => {
+    const base = v.project({ x: t.x, y: 0, z: t.z });
+    const th = t.h;
+    const tw = (th * TENT_ATLAS.tw) / TENT_ATLAS.th;
+    let hidden = base.depth < CAM_D - 80;
+    if (!hidden && offscreen(base, tw * base.s)) hidden = true;
+    const c = v.toCam({ x: t.x, y: 0, z: t.z });
+    const door = v.toCam({ x: t.x + Math.sin(t.door), y: 0, z: t.z + Math.cos(t.door) });
+    const dx = door.x - c.x;
+    const dz = c.depth - door.depth;
+    const phi = Math.atan2(dx * c.depth - dz * -c.x, dx * -c.x + dz * c.depth);
+    const idx = ((Math.round((phi * 180) / Math.PI / 60) % 6) + 6) % 6;
+    const W = tw * sx;
+    const H = th * sx;
+    return {
+      shadow: hidden ? null : <ellipse key={`ts${i}`} cx={base.x} cy={base.y} rx={tw * base.s * 0.46} ry={tw * base.s * 0.46 * (CAM_H / base.depth) * 1.4} fill={INK} opacity={0.22} />,
+      el: (
+        <div
+          key={`t${i}`}
+          className="camp-item"
+          data-tile={idx}
+          style={{ ...ITEM, width: W, height: H, visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -97%)` }}
+        >
+          <Atlas href={TENT_ATLAS.href} cols={TENT_ATLAS.cols} rows={TENT_ATLAS.rows} tile={idx} w={W} h={H} />
+        </div>
+      ),
+    };
+  });
+
+  // ── oggetti: alberi, cespugli, sassi, erba, fiori ──
+  const propEls = WORLD.props.map((o, i) => {
+    const base = v.project({ x: o.x, y: 0, z: o.z });
+    const tall = o.name.startsWith('pine') || o.name.startsWith('bush');
+    const s = scenery(o.rim ? `${o.name}-far` : o.name);
+    const hw = (o.h * s.w) / s.h;
+    let hidden = base.depth < (tall ? CAM_D - 60 : 330) || offscreen(base, hw * base.s) || onArc(base.x, base.y);
+    if (!hidden && Math.hypot(base.x - fire.x, base.y - fire.y) < 40 * fire.s) hidden = true;
+    return (
+      <img
+        key={`p${i}`}
+        className="camp-item"
+        src={s.href}
+        alt=""
+        draggable={false}
+        style={{ ...ITEM, width: hw * sx, height: o.h * sx, maxWidth: 'none', visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -96%)` }}
+      />
+    );
+  });
+
+  // ── fuoco ──
+  const fireEl = (
+    <svg
+      key="fire"
+      width={1}
+      height={1}
+      overflow="visible"
+      style={{ ...ITEM, zIndex: zOf(fire.depth), transform: `translate(${px(fire.x).toFixed(1)}px, ${py(fire.y).toFixed(1)}px) scale(${(fire.s * sx).toFixed(4)})` }}
+    >
       <defs>
-        <linearGradient id="campSky" gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2="0">
-          <stop offset="0" stopColor="#0B1B3D" />
-          <stop offset="0.55" stopColor="#173868" />
-          <stop offset="1" stopColor="#3A6C9E" />
-        </linearGradient>
-        <linearGradient id="campMeadow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="120">
-          <stop offset="0" stopColor="#3E4B35" />
-          <stop offset="1" stopColor="#5E6A35" />
-        </linearGradient>
-        <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#FFF0B0" stopOpacity="0.8" />
-          <stop offset="0.3" stopColor="#FFE27A" stopOpacity="0.45" />
-          <stop offset="0.65" stopColor="#F6C445" stopOpacity="0.14" />
-          <stop offset="1" stopColor="#F6C445" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="moonDisc" cx="40%" cy="36%" r="70%">
-          <stop offset="0" stopColor="#FFF6C8" />
-          <stop offset="0.6" stopColor="#FFE680" />
-          <stop offset="1" stopColor="#F7C94B" />
-        </radialGradient>
         <radialGradient id="fireAir" cx="50%" cy="55%" r="50%">
           <stop offset="0" stopColor="#FFD27A" stopOpacity="0.85" />
           <stop offset="0.55" stopColor="#F39A2E" stopOpacity="0.35" />
           <stop offset="1" stopColor="#F39A2E" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="campFireGround" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#FFC260" stopOpacity="0.7" />
-          <stop offset="0.5" stopColor="#F39A2E" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#F39A2E" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="campVignette" cx="50%" cy="45%" r="75%">
-          <stop offset="0.55" stopColor="#0B1430" stopOpacity="0" />
-          <stop offset="1" stopColor="#0B1430" stopOpacity="0.55" />
-        </radialGradient>
-        <TurnArrowDefs />
       </defs>
+      <SacredFireSprite lit={fireLit} />
+    </svg>
+  );
 
-      {/* cielo, stelle, luna, nuvole */}
-      <rect x={-halfW - 50} y={top - 50} width={w + 100} height={-top + 52} fill="url(#campSky)" />
-      <g aria-hidden>
+  // ── totem: basamento (SVG) e blocchi (atlanti) ──
+  const ordered = [...blocks].sort((a, b) => a.stackIndex - b.stackIndex);
+  const blockEls = ordered.map((b) => {
+    const atlas: BlockAtlas | undefined = BLOCK_SPRITES[b.def.animal];
+    const y0 = blockBaseYOf(SLIM_DIMS, b.stackIndex);
+    const k = SPRITE_UNITS / TILE_H;
+    const tw = TILE_W * k;
+    const W = tw * sx;
+    const H = SPRITE_UNITS * sx;
+    const angle = b.angle - yawDeg / 60;
+    let a = 0;
+    let c = 0;
+    let blend = 0;
+    if (atlas) {
+      const n = atlas.tiles.length;
+      const pos = (angle * n) / 6;
+      const f = Math.floor(pos);
+      const t = pos - f;
+      const slot = (m: number) => atlas.tiles[(((-m) % n) + n) % n];
+      a = slot(f);
+      c = slot(f + 1);
+      const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
+      blend = t < 0.004 ? 0 : t > 0.996 ? 1 : u * u * (3 - 2 * u);
+      // la vista che arriva sfuma sopra quella che se ne va, che resta piena: lo sfondo non traspare mai
+      if (t > 0.996) a = c;
+      if (a === c) blend = 0;
+    }
+    return (
+      <div
+        key={b.def.id}
+        className={`block camp-block${interactive ? ' block--interactive' : ''}`}
+        data-testid={`block-${b.stackIndex + 1}`}
+        data-animal={b.def.animal}
+        data-tile={blend > 0.5 ? c : a}
+        role={interactive ? 'button' : undefined}
+        aria-label={`Blocco ${b.stackIndex + 1}`}
+        onClick={interactive && onSelect ? () => onSelect(b.stackIndex) : undefined}
+        style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: interactive ? 'auto' : 'none' }}
+      >
+        {atlas && <Atlas href={atlas.href} cols={ATLAS_COLS} rows={ATLAS_ROWS} tile={a} w={W} h={H} />}
+        {atlas && <Atlas href={atlas.href} cols={ATLAS_COLS} rows={ATLAS_ROWS} tile={c} w={W} h={H} opacity={blend} />}
+      </div>
+    );
+  });
+
+  // Nuvole: stesso elemento sempre presente, fuori campo diventa invisibile
+  const cloudEls = WORLD.sky.map((c, i) => {
+    const p = skyPoint(v, c.az, c.el);
+    const img = scenery(c.name);
+    const cw = c.w * (p ? p.k : 1);
+    const ch = (cw * img.h) / img.w;
+    const hidden = !p || Math.abs(p.x) - cw / 2 > halfW;
+    return <image key={i} href={img.href} x={p ? p.x - cw / 2 : 0} y={p ? p.y - ch / 2 : 0} width={cw} height={ch} opacity={hidden ? 0 : 0.85} preserveAspectRatio="none" />;
+  });
+
+  const layer: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' };
+  return (
+    <div className="camp-layers" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', isolation: 'isolate' }}>
+      {/* sfondo: cielo, montagne, foresta lontana, terreno, ombre (nessuna immagine cambia di posto nell'albero) */}
+      <svg className="camp-svg" viewBox={vbox} preserveAspectRatio="xMidYMid meet" aria-hidden style={{ ...layer, zIndex: 0 }}>
+        <defs>
+          <linearGradient id="campSky" gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2="0">
+            <stop offset="0" stopColor="#0B1B3D" />
+            <stop offset="0.55" stopColor="#173868" />
+            <stop offset="1" stopColor="#3A6C9E" />
+          </linearGradient>
+          <linearGradient id="campMeadow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="120">
+            <stop offset="0" stopColor="#3E4B35" />
+            <stop offset="1" stopColor="#5E6A35" />
+          </linearGradient>
+          <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#FFF0B0" stopOpacity="0.8" />
+            <stop offset="0.3" stopColor="#FFE27A" stopOpacity="0.45" />
+            <stop offset="0.65" stopColor="#F6C445" stopOpacity="0.14" />
+            <stop offset="1" stopColor="#F6C445" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="moonDisc" cx="40%" cy="36%" r="70%">
+            <stop offset="0" stopColor="#FFF6C8" />
+            <stop offset="0.6" stopColor="#FFE680" />
+            <stop offset="1" stopColor="#F7C94B" />
+          </radialGradient>
+          <radialGradient id="campFireGround" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#FFC260" stopOpacity="0.7" />
+            <stop offset="0.5" stopColor="#F39A2E" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#F39A2E" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect x={-halfW - 50} y={top - 50} width={w + 100} height={-top + 52} fill="url(#campSky)" />
         <path d={starDots} fill="none" stroke="#FFF6D8" strokeWidth={2.6} strokeLinecap="round" />
         {sparkles}
         {moon && Math.abs(moon.x) < halfW + 240 && <Moon x={moon.x} y={moon.y} />}
-        {WORLD.sky.map((c, i) => {
-          const p = skyPoint(v, c.az, c.el);
-          if (!p) return null;
-          const img = scenery(c.name);
-          const cw = c.w * p.k;
-          const ch = (cw * img.h) / img.w;
-          if (Math.abs(p.x) - cw / 2 > halfW) return null;
-          return <image key={i} href={img.href} x={p.x - cw / 2} y={p.y - ch / 2} width={cw} height={ch} opacity={0.85} preserveAspectRatio="none" />;
-        })}
-      </g>
-
-      {/* lontano: montagne e foresta all'orizzonte, velate dalla foschia */}
-      <Strip v={v} name="mountains-far" n={2} bottom={14} halfW={halfW} />
-      <rect x={-halfW - 50} y={-2} width={w + 100} height={bottom + 60} fill="url(#campMeadow)" />
-      <Strip v={v} name="forest-far" n={8} bottom={34} halfW={halfW} />
-
-      {/* terreno: campo di terra battuta con macchie di colore e d'erba, che ruota */}
-      <g aria-hidden>
+        {cloudEls}
+        <Strip v={v} name="mountains-far" n={2} bottom={14} halfW={halfW} />
+        <rect x={-halfW - 50} y={-2} width={w + 100} height={bottom + 60} fill="url(#campMeadow)" />
+        <Strip v={v} name="forest-far" n={8} bottom={34} halfW={halfW} />
         {WORLD.patches.map((p, i) => {
           const pts = v.projectPoly(p.pts);
-          return pts ? <polygon key={i} points={pts} fill={p.fill} opacity={p.opacity} /> : null;
+          return pts ? <polygon key={i} points={pts} fill={p.fill} opacity={p.opacity} /> : <polygon key={i} points="0,0" opacity={0} />;
         })}
         <ellipse className="fire-ground" cx={fire.x} cy={fire.y} rx={230 * fire.s} ry={230 * fire.s * (CAM_H / fire.depth)} fill="url(#campFireGround)" />
-      </g>
+        {tentEls.map((t) => t.shadow)}
+        <ellipse cx={0} cy={CAM_H + 4} rx={92} ry={20} fill={INK} opacity={0.3} />
+      </svg>
 
-      {/* oggetti del mondo e totem, dal più lontano al più vicino */}
-      {items.map((it) => it.node)}
+      {/* oggetti del mondo: elementi stabili, ordinati con z-index */}
+      {tentEls.map((t) => t.el)}
+      {propEls}
+      {fireEl}
+      <svg viewBox={vbox} preserveAspectRatio="xMidYMid meet" aria-hidden style={{ ...layer, zIndex: zOf(CAM_D), pointerEvents: 'none' }}>
+        <Plinth v={v} />
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, zIndex: zOf(CAM_D) + 1, pointerEvents: 'none' }} data-testid="camp-totem">
+        {blockEls}
+      </div>
 
-      {/* atmosfera: angoli più scuri */}
-      <rect x={-halfW - 50} y={top - 50} width={w + 100} height={h + 100} fill="url(#campVignette)" pointerEvents="none" />
-
-      <TurnArrows onTurn={onTurn} arc={arc} />
-    </svg>
+      {/* atmosfera e comandi, sopra a tutto */}
+      <svg className="camp-svg" viewBox={vbox} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Il totem al centro dell'accampamento" style={{ ...layer, zIndex: 6000, pointerEvents: 'none' }}>
+        <defs>
+          <radialGradient id="campVignette" cx="50%" cy="45%" r="75%">
+            <stop offset="0.55" stopColor="#0B1430" stopOpacity="0" />
+            <stop offset="1" stopColor="#0B1430" stopOpacity="0.55" />
+          </radialGradient>
+        </defs>
+        <rect x={-halfW - 50} y={top - 50} width={w + 100} height={h + 100} fill="url(#campVignette)" />
+        <g style={{ pointerEvents: 'auto' }}>
+          <TurnArrows onTurn={onTurn} arc={arc} />
+        </g>
+      </svg>
+    </div>
   );
 }
 
