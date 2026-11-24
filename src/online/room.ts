@@ -3,7 +3,7 @@
  * i bot, e produce per ogni posto una vista che non rivela mai ciò che quel posto non può sapere.
  * Puro TypeScript: gira nel browser (partita locale) e in un Durable Object (online).
  */
-import { applyAction, createSecretGame, DEFAULT_SECRET_RULES, headOf, viewOf, type SAction, type SecretRules, type SState } from '../domain/secret/model';
+import { applyAction, createSecretGame, DEFAULT_SECRET_RULES, headOf, publicAction, viewOf, type SAction, type SecretRules, type SState } from '../domain/secret/model';
 import { makeSecretBot, type SecretBot } from '../domain/secret/bots';
 import type { ErrorCode, RoomView, SeatConfig, SeatInfo } from './protocol';
 
@@ -122,7 +122,7 @@ export class Room {
     this.n++;
     // i bot osservano l'azione dal proprio punto di vista (mai quello della stanza)
     this.bots.forEach((b, p) => {
-      if (b && p !== seat) b.observe(viewOf(pre, p), seat, action);
+      if (b && p !== seat) b.observe(viewOf(pre, p), seat, publicAction(action));
     });
     return { ok: true, seq: this.n };
   }

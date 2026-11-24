@@ -39,6 +39,13 @@ export interface SecretRules {
    * collegamento permanente): scatti da 1 a min(5, scatti che mancano all'allineamento). Per la base il riferimento è il Fuoco.
    */
   limitAtAlignment: boolean;
+  /**
+   * 'identity': ogni giocatore riceve in segreto una testa (variante base).
+   * 'bet': nessuna carta; i giocatori puntano in segreto su una testa durante la partita (vedi docs/regole-scommessa.md).
+   */
+  mode: 'identity' | 'bet';
+  /** Solo 'bet': primo round (0 = il primo) in cui si può accusare una testa. */
+  accuseFrom: number;
 }
 
 export const VALUES_LINEAR = [6, 5, 4, 3, 2, 1] as const;
@@ -48,12 +55,17 @@ export function roundsFor(players: number): number {
   return ({ 2: 8, 3: 7, 4: 6, 5: 5, 6: 4 } as Record<number, number>)[players] ?? 4;
 }
 
-export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: 99, limitAtAlignment: false };
+export const DEFAULT_SECRET_RULES: SecretRules = { values: VALUES_LINEAR, closeBonus: 3, freeRounds: 0, accuseMinPoints: 0, scoring: 'stop', maxAccusations: 99, limitAtAlignment: false, mode: 'identity', accuseFrom: 1 };
+export const BET_RULES: SecretRules = { ...DEFAULT_SECRET_RULES, mode: 'bet', accuseFrom: 1 };
 
 export type SAction =
   | { kind: 'rotate'; pos: number; steps: number }
   | { kind: 'swap'; pos: number }
   | { kind: 'accuse'; target: number; head: number }
+  /** Solo 'bet': puntare su una testa (gratis, una volta sola, non consuma il turno). Nel registro pubblico `head` è −1. */
+  | { kind: 'bet'; head: number }
+  /** Solo 'bet': accusare una testa (se qualcuno vi ha puntato esce la testa e escono i votanti; altrimenti esce chi accusa). */
+  | { kind: 'accuseHead'; head: number }
   /** Solo come evento di registro: il finale scatta da solo dopo l'ultimo round, nessuno può chiederlo. */
   | { kind: 'close' };
 
@@ -65,7 +77,7 @@ export interface PublicEvent {
   /** Punti segnati: teste che si sono fermate davanti al fuoco. */
   scored: { head: number; points: number }[];
   /** Esito di un'accusa. */
-  accusation?: { correct: boolean; eliminated: number };
+  accusation?: { correct: boolean; eliminated: number; /** 'bet': tutti gli eliminati */ eliminatedAll?: number[]; /** 'bet': testa tolta dal totem */ removedHead?: number };
   /** Il totem è stato completato da questa mossa. */
   finished?: boolean;
 }
@@ -79,6 +91,12 @@ export interface SState {
   o: number[];
   /** owner[testa] = giocatore, oppure −1 se la testa non è di nessuno. SEGRETO. */
   owner: number[];
+  /** 'bet' SEGRETO: bets[giocatore] = testa su cui ha puntato, oppure −1. */
+  bets: number[];
+  /** 'bet': round in cui ha puntato (−1 = non ha puntato). Pubblico. */
+  betRound: number[];
+  /** 'bet': ordine delle puntate (0 = la prima), −1 = non ha puntato. Pubblico. */
+  betSeq: number[];
   alive: boolean[];
   /** points[testa]. */
   points: number[];
@@ -111,7 +129,10 @@ export function createSecretGame(players: number, seed: number, rules: SecretRul
     players,
     order,
     o,
-    owner,
+    owner: rules.mode === 'bet' ? new Array<number>(NUM).fill(-1) : owner,
+    bets: new Array<number>(players).fill(-1),
+    betRound: new Array<number>(players).fill(-1),
+    betSeq: new Array<number>(players).fill(-1),
     alive: new Array<boolean>(players).fill(true),
     points: new Array<number>(NUM).fill(0),
     phase: 'free',
@@ -127,7 +148,14 @@ export function createSecretGame(players: number, seed: number, rules: SecretRul
   };
 }
 
-export const headOf = (s: SState, player: number): number => s.owner.indexOf(player);
+/** Testa di un giocatore: quella ricevuta (identità) o quella su cui ha puntato (scommessa); −1 se non ne ha. */
+export const headOf = (s: SState, player: number): number => (s.rules.mode === 'bet' ? s.bets[player] : s.owner.indexOf(player));
+
+/** Puntata (punti) che vale un giocatore: più presto ha puntato più vale. 0 se non ha puntato. */
+export const stakeOf = (s: Pick<SState, 'betRound' | 'rules'>, player: number): number => (s.betRound[player] < 0 ? 0 : Math.max(1, s.rules.freeRounds - s.betRound[player]));
+
+/** Come un'azione appare agli altri: la testa di una puntata resta segreta. */
+export const publicAction = (a: SAction): SAction => (a.kind === 'bet' ? { kind: 'bet', head: -1 } : a);
 
 /** Ciò che un giocatore può sapere: tutto tranne le identità degli altri (finché non eliminati). */
 export interface SView {
@@ -139,6 +167,10 @@ export interface SView {
   o: number[];
   points: number[];
   alive: boolean[];
+  /** 'bet': chi ha già puntato (non su cosa) e quando. */
+  hasBet: boolean[];
+  betRound: number[];
+  betSeq: number[];
   /** Teste rivelate (giocatori eliminati): reveal[player] = testa oppure −1. */
   revealed: number[];
   phase: 'free' | 'final';
@@ -160,6 +192,9 @@ export function viewOf(s: SState, me: number): SView {
     o: s.o,
     points: s.points,
     alive: s.alive,
+    hasBet: s.bets.map((b) => b >= 0),
+    betRound: s.betRound,
+    betSeq: s.betSeq,
     revealed: s.alive.map((a, p) => (a ? -1 : headOf(s, p))),
     phase: s.phase,
     locked: s.locked,
@@ -175,12 +210,18 @@ export function viewOf(s: SState, me: number): SView {
 export function legalFromView(v: SView): SAction[] {
   const out: SAction[] = [];
   if (v.phase === 'free') {
-    for (let pos = 0; pos < NUM; pos++) {
+    const n = v.order.length;
+    for (let pos = 0; pos < n; pos++) {
       const d = mod6(v.o[pos] - (pos === 0 ? 0 : v.o[pos - 1]));
       const max = v.rules.limitAtAlignment && d !== 0 ? 6 - d : 5;
       for (let steps = 1; steps <= max; steps++) out.push({ kind: 'rotate', pos, steps });
     }
-    for (let pos = 0; pos < NUM - 1; pos++) if (v.o[pos] === v.o[pos + 1]) out.push({ kind: 'swap', pos });
+    for (let pos = 0; pos < n - 1; pos++) if (v.o[pos] === v.o[pos + 1]) out.push({ kind: 'swap', pos });
+    if (v.rules.mode === 'bet') {
+      if (!v.hasBet[v.me]) for (const h of v.order) out.push({ kind: 'bet', head: h });
+      if (v.round >= v.rules.accuseFrom) for (const h of v.order) if (h !== v.myHead) out.push({ kind: 'accuseHead', head: h });
+      return out;
+    }
     const used = v.log.filter((e) => e.player === v.me && e.action.kind === 'accuse').length;
     for (let t = 0; t < v.players; t++) {
       if (t === v.me || !v.alive[t] || used >= v.rules.maxAccusations) continue;
@@ -189,7 +230,7 @@ export function legalFromView(v: SView): SAction[] {
     return out;
   }
   const seen = new Set<number>();
-  for (let pos = 0; pos < NUM; pos++) {
+  for (let pos = 0; pos < v.order.length; pos++) {
     const [lo] = groupBounds(v.locked, pos);
     if (isAnchoredBounds(v.locked, lo) || seen.has(lo)) continue;
     seen.add(lo);
@@ -206,12 +247,17 @@ export function legalActions(s: SState): SAction[] {
 /** Punti che ogni testa segnerebbe con una rotazione libera (indicizzati per testa). */
 export function rotationGains(v: Pick<SView, 'order' | 'o' | 'rules'>, pos: number, steps: number): number[] {
   const g = new Array<number>(NUM).fill(0);
-  for (let k = pos; k < NUM; k++) {
+  const n = v.order.length;
+  for (let k = pos; k < n; k++) {
     const hit = v.rules.scoring === 'stop' ? mod6(v.o[k] + steps) === 0 : ((6 - v.o[k]) % 6 || 6) <= steps;
-    if (hit) g[v.order[k]] = v.rules.values[k];
+    // con meno teste sul totem i valori sono quelli più bassi (5-4-3-2-1 con cinque teste)
+    if (hit) g[v.order[k]] = valueAt(v.rules.values, n, k);
   }
   return g;
 }
+
+/** Valore della posizione `k` (0 = base) quando sul totem restano `n` teste. */
+export const valueAt = (values: readonly number[], n: number, k: number): number => values[k + values.length - n];
 
 function nextAlive(s: SState, from: number): number {
   for (let i = 1; i <= s.players; i++) {
@@ -224,10 +270,29 @@ function nextAlive(s: SState, from: number): number {
 function finish(s: SState, finisher: number): void {
   s.over = true;
   const alive = s.alive.map((a, p) => (a ? p : -1)).filter((p) => p >= 0);
+  if (s.rules.mode === 'bet') {
+    s.winner = betWinner(s, alive);
+    return;
+  }
   const score = (p: number) => s.points[headOf(s, p)];
   const best = Math.max(...alive.map(score));
   const tied = alive.filter((p) => score(p) === best);
   s.winner = tied.includes(finisher) ? finisher : tied[0];
+}
+
+/**
+ * Scommessa: vince chi vivo ha puntato sulla testa vincente (la più alta di punti tra quelle sul totem);
+ * se più giocatori hanno puntato su quella testa, la puntata maggiore (cioè la più precoce). Se nessuno vivo ha puntato
+ * sulla testa prima in classifica, si scende alla successiva. Senza alcun puntatore vivo vince il primo giocatore vivo.
+ */
+export function betWinner(s: SState, alive: number[]): number {
+  const levels = [...new Set(s.order.map((h) => s.points[h]))].sort((a, b) => b - a);
+  for (const pts of levels) {
+    const heads = s.order.filter((h) => s.points[h] === pts);
+    const bettors = alive.filter((p) => heads.includes(s.bets[p]));
+    if (bettors.length) return bettors.sort((x, y) => stakeOf(s, y) - stakeOf(s, x) || s.betSeq[x] - s.betSeq[y])[0];
+  }
+  return alive[0];
 }
 
 export function applyAction(state: SState, a: SAction): SState {
@@ -235,13 +300,22 @@ export function applyAction(state: SState, a: SAction): SState {
   const legal = legalActions(state);
   const ok = legal.some((x) => JSON.stringify(x) === JSON.stringify(a));
   if (!ok) throw new Error(`Azione illegale: ${JSON.stringify(a)}`);
-  const s: SState = { ...state, order: [...state.order], o: [...state.o], points: [...state.points], alive: [...state.alive], locked: [...state.locked], log: [...state.log] };
-  const ev: PublicEvent = { turn: s.turn, player: s.current, action: a, scored: [] };
+  const s: SState = { ...state, order: [...state.order], o: [...state.o], points: [...state.points], alive: [...state.alive], locked: [...state.locked], bets: [...state.bets], betRound: [...state.betRound], betSeq: [...state.betSeq], log: [...state.log] };
+  const ev: PublicEvent = { turn: s.turn, player: s.current, action: publicAction(a), scored: [] };
   const me = s.current;
+
+  if (a.kind === 'bet') {
+    // la puntata è gratis: non consuma il turno (chi punta poi agisce)
+    s.bets[me] = a.head;
+    s.betRound[me] = s.round;
+    s.betSeq[me] = s.bets.filter((b) => b >= 0).length - 1;
+    s.log.push(ev);
+    return s;
+  }
 
   if (a.kind === 'rotate' && s.phase === 'free') {
     const gains = rotationGains(s, a.pos, a.steps);
-    for (let k = a.pos; k < NUM; k++) s.o[k] = mod6(s.o[k] + a.steps);
+    for (let k = a.pos; k < s.order.length; k++) s.o[k] = mod6(s.o[k] + a.steps);
     gains.forEach((pts, head) => {
       if (pts > 0) {
         s.points[head] += pts;
@@ -253,11 +327,25 @@ export function applyAction(state: SState, a: SAction): SState {
     s.o = r.orientations;
     s.locked = r.locked;
     if (allLocked(s.locked)) {
-      s.points[headOf(s, me)] += s.rules.closeBonus;
+      if (headOf(s, me) >= 0) s.points[headOf(s, me)] += s.rules.closeBonus;
       ev.finished = true;
     }
   } else if (a.kind === 'swap') {
     [s.order[a.pos], s.order[a.pos + 1]] = [s.order[a.pos + 1], s.order[a.pos]];
+  } else if (a.kind === 'accuseHead') {
+    const voters = s.alive.map((al, p) => (al && s.bets[p] === a.head ? p : -1)).filter((p) => p >= 0);
+    if (voters.length) {
+      const idx = s.order.indexOf(a.head);
+      s.order.splice(idx, 1);
+      s.o.splice(idx, 1);
+      s.locked.splice(idx, 1);
+      s.points[a.head] = 0;
+      voters.forEach((p) => (s.alive[p] = false));
+      ev.accusation = { correct: true, eliminated: voters[0], eliminatedAll: voters, removedHead: a.head };
+    } else {
+      s.alive[me] = false;
+      ev.accusation = { correct: false, eliminated: me, eliminatedAll: [me] };
+    }
   } else if (a.kind === 'accuse') {
     const correct = s.owner[a.head] === a.target;
     const dead = correct ? a.target : me;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createSecretGame, DEFAULT_SECRET_RULES, headOf, legalActions, roundsFor, viewOf, VALUES_LINEAR, type SState } from '../secret/model';
+import { applyAction, betWinner, BET_RULES, createSecretGame, DEFAULT_SECRET_RULES, headOf, legalActions, rotationGains, roundsFor, viewOf, VALUES_LINEAR, type SAction, type SState } from '../secret/model';
 import { locksFromOrientations } from '../rules/kernel';
 import { playSecret } from '../secret/sim';
 
@@ -134,6 +134,109 @@ describe('identità segrete — motore', () => {
         const r = playSecret(lv, 300 + g);
         expect(r.state.over).toBe(true);
         expect(r.state.alive[r.winner]).toBe(true);
+      }
+    }
+  });
+});
+
+describe('variante scommessa', () => {
+  const mk = (players = 3, seed = 5): SState => createSecretGame(players, seed, BET_RULES);
+  const act = (s: SState, a: SAction) => applyAction(s, a);
+
+  it('la puntata è gratis (non passa il turno), la testa non compare nel registro né nella vista degli altri', () => {
+    let s = mk();
+    const head = s.order[2];
+    const cur = s.current;
+    s = act(s, { kind: 'bet', head });
+    expect(s.current).toBe(cur);
+    expect(s.turn).toBe(0);
+    expect(s.log.at(-1)!.action).toEqual({ kind: 'bet', head: -1 });
+    const v = viewOf(s, (cur + 1) % 3);
+    expect(v.hasBet[cur]).toBe(true);
+    expect(JSON.stringify(v)).not.toContain('"bets"');
+    expect(viewOf(s, cur).myHead).toBe(head);
+    // una volta sola
+    expect(legalActions(s).some((a) => a.kind === 'bet')).toBe(false);
+  });
+
+  it('niente accuse nel primo round; poi si accusa una testa, mai la propria', () => {
+    let s = mk(3);
+    expect(legalActions(s).some((a) => a.kind === 'accuseHead')).toBe(false);
+    for (let i = 0; i < 3; i++) s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    expect(s.round).toBe(1);
+    s = act(s, { kind: 'bet', head: s.order[0] });
+    const acc = legalActions(s).filter((a) => a.kind === 'accuseHead') as { head: number }[];
+    expect(acc.length).toBe(5);
+    expect(acc.some((a) => a.head === s.bets[s.current])).toBe(false);
+  });
+
+  const tillRound1 = (s: SState): SState => {
+    for (let i = 0; i < 3; i++) s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    return s;
+  };
+
+  it('accusa giusta: la testa esce dal totem (restano 5, i valori scalano) e i votanti sono eliminati', () => {
+    let s = tillRound1(mk(3));
+    const target = s.order[3];
+    // il giocatore 1 e il giocatore 2 puntano sulla stessa testa
+    s = act(s, { kind: 'bet', head: s.order[0] });
+    s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    s = act(s, { kind: 'bet', head: target });
+    s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    s = act(s, { kind: 'bet', head: target });
+    s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    expect(s.current).toBe(0);
+    s = act(s, { kind: 'accuseHead', head: target });
+    expect(s.order).toHaveLength(5);
+    expect(s.order).not.toContain(target);
+    expect(s.o).toHaveLength(5);
+    expect(s.alive).toEqual([true, false, false]);
+    expect(s.over).toBe(true);
+    expect(s.winner).toBe(0);
+    expect(s.log.at(-1)!.accusation).toMatchObject({ correct: true, eliminatedAll: [1, 2], removedHead: target });
+  });
+
+  it('accusa sbagliata: esce chi accusa', () => {
+    let s = tillRound1(mk(3));
+    const nobody = s.order[4];
+    s = act(s, { kind: 'accuseHead', head: nobody });
+    expect(s.alive).toEqual([false, true, true]);
+    expect(s.order).toHaveLength(6);
+    expect(s.log.at(-1)!.accusation).toMatchObject({ correct: false, eliminated: 0 });
+  });
+
+  it('con cinque teste i punti per posizione sono 5-4-3-2-1', () => {
+    const v = { order: [0, 1, 2, 3, 4], o: [0, 0, 0, 0, 0], rules: BET_RULES };
+    const g = rotationGains({ ...v, o: [5, 5, 5, 5, 5] }, 0, 1);
+    expect(g.slice(0, 5)).toEqual([5, 4, 3, 2, 1]);
+  });
+
+  it('vince chi ha puntato sulla testa vincente; se sono in più, la puntata più alta (più precoce)', () => {
+    let s = mk(3);
+    const head = s.order[1];
+    s = act(s, { kind: 'bet', head: s.order[4] }); // giocatore 0, round 0
+    for (let i = 0; i < 3; i++) s = act(s, { kind: 'rotate', pos: 0, steps: 1 });
+    s = { ...s, bets: [...s.bets], betRound: [...s.betRound], betSeq: [...s.betSeq], points: [...s.points], alive: [...s.alive] };
+    s.bets[1] = head; s.betRound[1] = 1; s.betSeq[1] = 1;
+    s.bets[2] = head; s.betRound[2] = 0; s.betSeq[2] = 2; // stessa testa, ma puntata prima (round 0)
+    s.points = s.points.map(() => 0);
+    s.points[head] = 9;
+    expect(betWinner(s, [0, 1, 2])).toBe(2);
+    s.bets[2] = -1; s.betRound[2] = -1;
+    expect(betWinner(s, [0, 1, 2])).toBe(1);
+    // nessuno ha puntato sulla prima: si scende alla successiva
+    s.bets[1] = -1; s.betRound[1] = -1;
+    s.points[s.order[4]] = 3;
+    expect(betWinner(s, [0, 1, 2])).toBe(0);
+  });
+
+  it('partite di bot da 2 a 6 giocatori arrivano sempre alla fine, anche con teste tolte', () => {
+    for (let players = 2; players <= 6; players++) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const r = playSecret(new Array(players).fill(1 + (seed % 5 === 4 ? 4 : seed % 5)), 400 + seed, BET_RULES);
+        expect(r.state.over).toBe(true);
+        expect(r.state.alive[r.winner]).toBe(true);
+        expect(r.state.order.length).toBeGreaterThanOrEqual(1);
       }
     }
   });

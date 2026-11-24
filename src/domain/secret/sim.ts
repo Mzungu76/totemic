@@ -1,6 +1,6 @@
-import { applyAction, createSecretGame, headOf, viewOf, type SAction, type SState, type SecretRules } from './model';
+import { applyAction, createSecretGame, headOf, publicAction, viewOf, type SAction, type SState, type SecretRules } from './model';
 import { DEFAULT_SECRET_RULES } from './model';
-import { makeSecretBot, type BotParams, DEFAULT_BOT } from './bots';
+import { makeSecretBot, type BotParams, type BetParams, DEFAULT_BOT, DEFAULT_BET } from './bots';
 
 export interface SecretResult {
   state: SState;
@@ -19,9 +19,9 @@ export interface SecretResult {
 }
 
 /** Gioca una partita: levels[p] = livello del bot al posto p. */
-export function playSecret(levels: number[], seed: number, rules: SecretRules = DEFAULT_SECRET_RULES, params: BotParams = DEFAULT_BOT): SecretResult {
+export function playSecret(levels: number[], seed: number, rules: SecretRules = DEFAULT_SECRET_RULES, params: BotParams = DEFAULT_BOT, betParams: BetParams = DEFAULT_BET): SecretResult {
   let s = createSecretGame(levels.length, seed, rules);
-  const bots = levels.map((l, p) => makeSecretBot(l, p, seed, params));
+  const bots = levels.map((l, p) => makeSecretBot(l, p, seed, params, betParams));
   const ownerPos = levels.map((_, p) => s.order.indexOf(headOf(s, p)));
   let guard = 0;
   while (!s.over) {
@@ -31,7 +31,7 @@ export function playSecret(levels: number[], seed: number, rules: SecretRules = 
     const pre = s;
     s = applyAction(s, a);
     bots.forEach((b, p) => {
-      if (p !== actor) b.observe(viewOf(pre, p), actor, a);
+      if (p !== actor) b.observe(viewOf(pre, p), actor, publicAction(a));
     });
   }
   const acc = { correct: 0, wrong: 0 };

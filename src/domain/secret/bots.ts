@@ -13,7 +13,7 @@
 import { createRng } from '../model/rng';
 import type { Rng } from '../model/rng';
 import { groupBounds, stepsToAlignment } from '../rules/kernel';
-import { legalFromView, NUM, rotationGains, type SAction, type SView } from './model';
+import { legalFromView, NUM, rotationGains, valueAt, type SAction, type SView } from './model';
 
 export interface SecretBot {
   level: number;
@@ -38,7 +38,7 @@ export interface BotParams {
 export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
 
 /** Valore atteso (per mossa) di avere la propria testa in una posizione. */
-const posValue = (v: Pick<SView, 'rules'>, pos: number) => ((pos + 1) / NUM) * v.rules.values[pos];
+const posValue = (v: Pick<SView, 'rules' | 'order'>, pos: number) => ((pos + 1) / v.order.length) * valueAt(v.rules.values, v.order.length, pos);
 
 /** Utilità «per la testa h» di un'azione libera. */
 function utility(v: SView, a: SAction, h: number): number {
@@ -69,7 +69,7 @@ function nimMove(v: SView, rng: Rng): SAction {
   return acts[rng.int(acts.length)];
 }
 
-export function makeSecretBot(level: number, player: number, seed: number, params: BotParams = DEFAULT_BOT): SecretBot {
+function makeIdentityBot(level: number, player: number, seed: number, params: BotParams = DEFAULT_BOT): SecretBot {
   const rng = createRng((seed ^ Math.imul(player + 1, 0x9e3779b1)) >>> 0);
   /** ll[giocatore][testa]: log-verosimiglianza che il giocatore abbia quella testa. */
   const ll: number[][] = Array.from({ length: 8 }, () => new Array<number>(NUM).fill(0));
@@ -193,4 +193,167 @@ export function makeSecretBot(level: number, player: number, seed: number, param
     return bestA;
   };
   return { level, observe, act };
+}
+
+// ───────────────────────────── Scommessa ─────────────────────────────
+
+export interface BetParams {
+  /** Probabilità richiesta di vittoria della testa scelta al primo round (scende linearmente fino a 0 all'ultimo round). */
+  betP0: number;
+  /** Quanto si evitano le teste su cui probabilmente ha già puntato qualcuno (rischio di accusa). */
+  crowdPenalty: number;
+  /** Probabilità (stimata) che una testa abbia un votante, oltre la quale si accusa. */
+  accuseAt: number;
+  /** Variazione casuale della soglia di puntata (i bot non puntano tutti insieme). */
+  jitter: number;
+  /** Peso delle mosse degli altri come indizio. */
+  beta: number;
+  /** L5: quota di mosse «di depistaggio» attese. */
+  decoyRate: number;
+  /** Quanto la testa scelta da chi punta (verosimilmente una che sembra vincere) è un indizio. */
+  betSharp: number;
+  /** Esponente con cui si pesa la scelta della testa su cui puntare (più alto = più prevedibile). */
+  pickSharp: number;
+  pickSharp5: number;
+}
+
+export const DEFAULT_BET: BetParams = { betP0: 0.55, crowdPenalty: 0.7, accuseAt: 0.75, jitter: 0.12, beta: 0.6, decoyRate: 0.2, betSharp: 2, pickSharp: 4, pickSharp5: 1.3 };
+
+/**
+ * Bot per la scommessa. L1 casuale · L2 punta quando la sua testa preferita è abbastanza probabile e gioca per farla vincere ·
+ * L3 in più deduce chi ha puntato su cosa (dalle mosse dopo la puntata) ed evita le teste affollate, accusa se molto sicuro ·
+ * L5 come L3 ma tiene conto dei depistaggi.
+ */
+/** Probabilità di vittoria di ogni testa sul totem (stima: punti + guadagno atteso nel tempo che resta). */
+const winProbOf = (v: SView): number[] => {
+  const n = v.order.length;
+  const aliveN = v.alive.filter(Boolean).length;
+  const horizon = Math.max(0, v.rules.freeRounds - v.round) * aliveN;
+  const score = v.order.map((h, k) => v.points[h] + horizon * ((k + 1) / n) * 0.2 * valueAt(v.rules.values, n, k));
+  const T = 1.5 + 0.9 * Math.sqrt(horizon);
+  const m = Math.max(...score);
+  const e = score.map((x) => Math.exp((x - m) / T));
+  const z = e.reduce((a, b) => a + b, 0);
+  const out = new Array<number>(NUM).fill(0);
+  v.order.forEach((h, k) => (out[h] = e[k] / z));
+  return out;
+};
+
+
+function makeBetBot(level: number, player: number, seed: number, params: BetParams = DEFAULT_BET): SecretBot {
+  const rng = createRng((seed ^ Math.imul(player + 11, 0x85ebca6b)) >>> 0);
+  const ll: number[][] = Array.from({ length: 8 }, () => new Array<number>(NUM).fill(0));
+  const myJitter = (rng.next() * 2 - 1) * params.jitter;
+  const myBetRound = level === 1 ? rng.int(8) : -1;
+
+  const observe: SecretBot['observe'] = (pre, actor, action) => {
+    if (level < 3 || pre.phase !== 'free' || actor === player) return;
+    if (action.kind === 'bet') {
+      // chi punta sceglie, di solito, una testa che sembra vincere: la scelta è un indizio (la testa resta segreta)
+      const P = winProbOf(pre);
+      for (const h of pre.order) ll[actor][h] += params.betSharp * Math.log(Math.max(1e-3, P[h]));
+      return;
+    }
+    if (!pre.hasBet[actor]) return;
+    if (action.kind !== 'rotate' && action.kind !== 'swap') return;
+    const alts = legalFromView({ ...pre, me: actor, myHead: -1 }).filter((x) => x.kind === 'rotate' || x.kind === 'swap');
+    const eps = level >= 5 ? params.decoyRate : 0;
+    for (const h of pre.order) {
+      let z = 0;
+      for (const x of alts) z += Math.exp(params.beta * utility(pre, x, h));
+      const base = Math.exp(params.beta * utility(pre, action, h)) / z;
+      ll[actor][h] += Math.log((1 - eps) * base + eps / alts.length);
+    }
+  };
+
+  /** Probabilità che almeno un giocatore vivo (non io) abbia puntato su ogni testa. */
+  const pHasBettor = (v: SView): number[] => {
+    const out = new Array<number>(NUM).fill(0);
+    const none = new Array<number>(NUM).fill(1);
+    for (let p = 0; p < v.players; p++) {
+      if (p === v.me || !v.alive[p] || !v.hasBet[p]) continue;
+      let z = 0;
+      const w = new Array<number>(NUM).fill(0);
+      for (const h of v.order) {
+        w[h] = Math.exp(ll[p][h]);
+        z += w[h];
+      }
+      for (const h of v.order) none[h] *= 1 - w[h] / z;
+    }
+    for (const h of v.order) out[h] = 1 - none[h];
+    return out;
+  };
+
+  const act: SecretBot['act'] = (v) => {
+    const acts = legalFromView(v);
+    if (acts.length === 1) return acts[0];
+    if (v.phase === 'final') return nimMove(v, rng);
+    const rot = acts.filter((x) => x.kind === 'rotate');
+    const R = v.rules.freeRounds;
+
+    // 1) puntata (gratis, all'inizio del turno)
+    if (!v.hasBet[v.me]) {
+      if (level === 1) {
+        if (v.round >= myBetRound || v.round >= R - 1) return { kind: 'bet', head: v.order[rng.int(v.order.length)] };
+      } else {
+        const P = winProbOf(v);
+        const crowd = level >= 3 ? pHasBettor(v) : new Array<number>(NUM).fill(0);
+        // si sceglie a sorte tra le teste buone, pesando di più le migliori: più imprevedibile (la Volpe lo è di più)
+        const k = level >= 5 ? params.pickSharp5 : params.pickSharp;
+        const w = v.order.map((h) => Math.pow(Math.max(1e-6, P[h] * (1 - params.crowdPenalty * crowd[h])), k));
+        let r = rng.next() * w.reduce((x, y) => x + y, 0);
+        let bestH = v.order[v.order.length - 1];
+        for (let i = 0; i < v.order.length; i++) {
+          r -= w[i];
+          if (r <= 0) {
+            bestH = v.order[i];
+            break;
+          }
+        }
+        const need = Math.max(0, params.betP0 * (1 - v.round / Math.max(1, R - 1)) + myJitter);
+        if (P[bestH] >= need || v.round >= R - 1) return { kind: 'bet', head: bestH };
+      }
+    }
+
+    // 2) accusa se molto sicuro che qualcuno abbia puntato su una testa
+    if (level >= 3 && v.round >= v.rules.accuseFrom) {
+      const pb = pHasBettor(v);
+      let best = -1;
+      let bp = params.accuseAt;
+      for (const h of v.order) if (h !== v.myHead && pb[h] >= bp) {
+        bp = pb[h];
+        best = h;
+      }
+      if (best >= 0) return { kind: 'accuseHead', head: best };
+    }
+
+    // 3) mossa
+    if (level === 1 || v.myHead < 0) return rot[rng.int(rot.length)];
+    let bestA: SAction = rot[0];
+    let bestS = -Infinity;
+    for (const a of acts) {
+      if (a.kind !== 'rotate' && a.kind !== 'swap') continue;
+      const gains = a.kind === 'rotate' ? rotationGains(v, a.pos, a.steps) : new Array<number>(NUM).fill(0);
+      const mineG = a.kind === 'rotate' ? gains[v.myHead] : utility(v, a, v.myHead) * 3;
+      const others = gains.reduce((x, y) => x + y, 0) - gains[v.myHead];
+      const sc = mineG - 0.3 * others + rng.next() * 0.01;
+      if (sc > bestS) {
+        bestS = sc;
+        bestA = a;
+      }
+    }
+    return bestA;
+  };
+  return { level, observe, act };
+}
+
+/** Bot per la partita: sceglie da solo il comportamento (identità o scommessa) dalla vista che riceve. */
+export function makeSecretBot(level: number, player: number, seed: number, params: BotParams = DEFAULT_BOT, betParams: BetParams = DEFAULT_BET): SecretBot {
+  const identity = makeIdentityBot(level, player, seed, params);
+  const bet = makeBetBot(level, player, seed, betParams);
+  return {
+    level,
+    observe: (pre, actor, action) => (pre.rules.mode === 'bet' ? bet : identity).observe(pre, actor, action),
+    act: (v) => (v.rules.mode === 'bet' ? bet : identity).act(v),
+  };
 }

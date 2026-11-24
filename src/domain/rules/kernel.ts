@@ -28,7 +28,7 @@
  *
  * Invariante: locked[i] ⇔ d[i] = 0 in ogni stato raggiunto.
  */
-import { BASE_ORIENTATION, NUM_BLOCKS, NUM_ORIENTATIONS } from '../model/constants';
+import { BASE_ORIENTATION, NUM_ORIENTATIONS } from '../model/constants';
 import { mod6 } from '../model/orientation';
 
 export function relativeOrientations(o: readonly number[]): number[] {
@@ -51,7 +51,7 @@ export function groupBounds(locked: readonly boolean[], index: number): [number,
   let lo = index;
   while (lo > 0 && locked[lo]) lo--;
   let hi = index;
-  while (hi < NUM_BLOCKS - 1 && locked[hi + 1]) hi++;
+  while (hi < locked.length - 1 && locked[hi + 1]) hi++;
   return [lo, hi];
 }
 
@@ -64,7 +64,7 @@ export function isAnchoredBounds(locked: readonly boolean[], lo: number): boolea
 export function movingIndices(locked: readonly boolean[], index: number): number[] {
   const [lo] = groupBounds(locked, index);
   const out: number[] = [];
-  for (let k = lo; k < NUM_BLOCKS; k++) out.push(k);
+  for (let k = lo; k < locked.length; k++) out.push(k);
   return out;
 }
 
