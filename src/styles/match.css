@@ -251,3 +251,13 @@
 @keyframes mneedfloat { 0%, 100% { translate: 0 -2px; filter: brightness(1); } 50% { translate: 0 2px; filter: brightness(1.3); } }
 @media (prefers-reduced-motion: reduce) { .mneed { animation: none; } }
 .mtoken.wide { width: auto; flex: 1; border-radius: 22px; font-size: .95rem; }
+
+/* punteggio di ogni testa, sul totem */
+.mpts { position: absolute; z-index: 30; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 2px 0 var(--ink); font: 400 .9rem/1 var(--font-display); color: var(--ink); pointer-events: none; }
+.mpts.me { outline: 3px dashed var(--gold); outline-offset: 2px; }
+.mpts.out { filter: grayscale(1) brightness(.7); text-decoration: line-through; }
+.mpts.hot { box-shadow: 0 0 0 3px var(--glow), 0 0 14px 4px rgba(255,226,122,.8); animation: mboom 1.4s ease-out; }
+.mpts.boom { animation: mboom .9s ease-out; }
+.mpts .mfloat { top: -22px; }
+.mturn { top: calc(var(--safe-top) + 62px); }
+.mcaption { top: calc(var(--safe-top) + 92px); }

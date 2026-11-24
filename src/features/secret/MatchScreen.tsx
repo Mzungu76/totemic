@@ -57,7 +57,7 @@ function useTweenedAngles(order: number[], o: number[], stepMs: number): number[
       setAngles(target);
       return;
     }
-    const dur = Math.min(1400, maxSteps * stepMs);
+    const dur = Math.min(3000, maxSteps * stepMs);
     const t0 = performance.now();
     const tick = (now: number) => {
       const k = Math.min(1, (now - t0) / dur);
@@ -109,7 +109,8 @@ function Match() {
 
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const stepMs = stepDuration(settings);
-  const angles = useTweenedAngles(game.order, game.o, reduced ? 0 : stepMs);
+  const moveStep = stepMs * 2.2; // rotazioni lente: si deve capire cosa si muove
+  const angles = useTweenedAngles(game.order, game.o, reduced ? 0 : moveStep);
   const orbit = useOrbit(reduced, { yawDeg: 0, pitchDeg: 0 });
 
   // Stato dell'interfaccia legato al turno: cambiando turno (o stato di gioco) torna ai valori iniziali.
@@ -117,16 +118,13 @@ function Match() {
     key: string;
     sel: number | null;
     steps: number | null;
-    mode: 'rotate' | 'swap';
     sheet: 'accuse' | null;
   }
   const turnKey = `${cur}:${view.seq}`;
-  const [uiRaw, setUi] = useState<Ui>({ key: '', sel: null, steps: null, mode: 'rotate', sheet: null });
-  const ui: Ui = uiRaw.key === turnKey ? uiRaw : { key: turnKey, sel: null, steps: null, mode: 'rotate', sheet: null };
+  const [uiRaw, setUi] = useState<Ui>({ key: '', sel: null, steps: null, sheet: null });
+  const ui: Ui = uiRaw.key === turnKey ? uiRaw : { key: turnKey, sel: null, steps: null, sheet: null };
   const patch = (p: Partial<Ui>) => setUi({ ...ui, ...p, key: turnKey });
-  const { sel, steps, mode } = ui;
-  const setSel = (v: number | null | ((s: number | null) => number | null)) => patch({ sel: typeof v === 'function' ? v(sel) : v, steps: null });
-  const setMode = (v: 'rotate' | 'swap' | ((m: 'rotate' | 'swap') => 'rotate' | 'swap')) => patch({ mode: typeof v === 'function' ? v(mode) : v });
+  const { sel, steps } = ui;
   const [menuOpen, setMenuOpen] = useState(false);
   const sheet: Sheet = menuOpen ? 'menu' : ui.sheet;
   const setSheet = (v: Sheet) => {
@@ -155,7 +153,7 @@ function Match() {
     const rot = [...fresh].reverse().find((e) => e.action.kind === 'rotate');
     const swap = [...fresh].reverse().find((e) => e.action.kind === 'swap');
     // le teste che girano: effetto subito; i punti esplodono quando la rotazione si ferma
-    const moveMs = rot && rot.action.kind === 'rotate' && !reduced ? Math.min(1400, rot.action.steps * stepMs) : 0;
+    const moveMs = rot && rot.action.kind === 'rotate' && !reduced ? Math.min(3000, rot.action.steps * moveStep) : 0;
     const now: SceneEffect[] = [];
     if (rot && rot.action.kind === 'rotate') for (let pos = rot.action.pos; pos < 6; pos++) now.push({ id: `${view.seq}-m-${pos}`, pos, kind: 'moved' });
     if (swap && swap.action.kind === 'swap') for (const pos of [swap.action.pos, swap.action.pos + 1]) now.push({ id: `${view.seq}-s-${pos}`, pos, kind: 'swap' });
@@ -167,7 +165,7 @@ function Match() {
         setFloats(sc);
         setFx((prev) => [...prev, ...Object.entries(sc).map(([h, pts]) => ({ id: `${view.seq}-p-${h}`, pos: game.order.indexOf(Number(h)), kind: 'score' as const, points: pts }))]);
       }, moveMs),
-      setTimeout(() => (setFloats({}), setFx([])), moveMs + 1900),
+      setTimeout(() => (setFloats({}), setFx([])), moveMs + 2600),
     );
     const acc = fresh.find((e) => e.accusation);
     if (acc?.accusation) {
@@ -177,7 +175,7 @@ function Match() {
       if (humans.includes(acc.player)) setNotice(describe(acc, view));
     }
     return () => timers.forEach(clearTimeout);
-  }, [view, game.log, game.order, humans, reduced, stepMs]);
+  }, [view, game.log, game.order, humans, reduced, moveStep]);
 
   const legal = useMemo(() => (myTurn ? legalFromView(game) : []), [myTurn, game]);
   const act = useCallback(
@@ -196,9 +194,7 @@ function Match() {
     [game.order, angles],
   );
 
-  const swapMarks = useMemo(() => (myTurn && mode === 'swap' ? legal.filter((a) => a.kind === 'swap').map((a) => (a as { pos: number }).pos) : []), [legal, mode, myTurn]);
-  const canSwap = legal.some((a) => a.kind === 'swap');
-  const canAccuse = legal.some((a) => a.kind === 'accuse');
+  const canSwapAt = (pos: number) => legal.some((a) => a.kind === 'swap' && a.pos === pos);
 
   /** Posizione che ruota davvero scegliendo il blocco `pos` (nel finale è il più basso del suo gruppo). */
   const rotPosFor = (pos: number) => (final ? groupBounds(game.locked, pos)[0] : pos);
@@ -216,7 +212,7 @@ function Match() {
 
   /** Tocco su una testa: la sceglie; ogni tocco in più aumenta gli scatti (dopo l'ultimo si riparte da 1). */
   const onBlock = (pos: number) => {
-    if (!myTurn || mode !== 'rotate') return;
+    if (!myTurn) return;
     const list = stepsFor(pos);
     if (!list.length) return;
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -248,7 +244,7 @@ function Match() {
     go('deal');
   };
 
-  const chips = [5, 4, 3, 2, 1, 0].map((pos) => {
+  const chips = [0, 1, 2, 3, 4, 5].map((pos) => {
     const head = game.order[pos];
     return { pos, head, pts: game.points[head], mine: head === myHead && showMine, out: out.has(head), hot: floats[head], boom: boom === head };
   });
@@ -259,22 +255,28 @@ function Match() {
         blocks={blocks}
         yawDeg={orbit.cam.yawDeg}
         onTurn={(d) => orbit.nudge(d * 60)}
-        interactive={myTurn && !handoff && !sheet && !(mode === 'swap')}
+        interactive={myTurn && !handoff && !sheet}
         onSelect={onBlock}
         selected={sel}
         locked={final ? game.locked : undefined}
-        swapMarks={swapMarks}
-        onSwapPick={(pos) => void act({ kind: 'swap', pos })}
-        insetTop={150}
-        insetBottom={96}
-        zoom={1.2}
+        insetTop={96}
+        insetBottom={0}
         effects={fx}
         haloPos={sel !== null && myTurn ? sel : intentPos}
         overlay={(api) => {
-          const place = (pos: number) => {
+          const place = (pos: number, h = 150) => {
             const r = api.blockRect(pos);
-            return { left: Math.min(api.width - 168, r.left + r.width * 0.82), top: Math.max(128, r.top - 6) };
+            return { left: Math.min(api.width - 168, r.left + r.width + 30), top: Math.min(api.height - h, Math.max(92, r.top - 6)) };
           };
+          const marks = chips.map((c) => {
+            const r = api.blockRect(c.pos);
+            return (
+              <span key={`pts-${c.pos}`} className={`mpts ${c.mine ? 'me' : ''} ${c.out ? 'out' : ''} ${c.hot ? 'hot' : ''} ${c.boom ? 'boom' : ''}`} data-testid={`chip-${c.head}`} data-points={c.pts} data-mine={c.mine ? 'true' : 'false'} aria-label={`${animalName(c.head)}: ${c.pts} punti`} style={{ left: r.left + r.width + 4, top: r.top + r.height * 0.4 }}>
+                {c.hot ? <span className="mfloat">+{c.hot}</span> : null}
+                {c.pts}
+              </span>
+            );
+          });
           const need = !final && !over ? Array.from({ length: 6 }, (_, pos) => {
             const r = api.blockRect(pos);
             const n = (6 - game.o[pos]) % 6;
@@ -285,51 +287,71 @@ function Match() {
             );
           }) : null;
           const body = (() => {
-          if (sel !== null && myTurn && steps !== null) {
-            const at = place(sel);
-            return (
-              <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
-                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={steps} aria-label={`Scatti: ${steps}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
-                  <span>
-                    {steps}
-                    <small>{steps === 1 ? 'SCATTO' : 'SCATTI'}</small>
-                  </span>
-                </button>
-                <p className="mcount__tip" data-testid="step-preview">
-                  {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? `Si fermano al fuoco: ${preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}` : 'Nessuna testa si ferma al fuoco.'}
-                </p>
-                <div className="mcount__row">
-                  <MButton tone="gld" small onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
-                    Ruota
-                  </MButton>
-                  <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
-                    ×
-                  </MButton>
+            if (sel !== null && myTurn && steps !== null) {
+              const at = place(sel, final ? 130 : 178);
+              return (
+                <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
+                  <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={steps} aria-label={`Scatti: ${steps}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
+                    <span>
+                      {steps}
+                      <small>{steps === 1 ? 'SCATTO' : 'SCATTI'}</small>
+                    </span>
+                  </button>
+                  <p className="mcount__tip" data-testid="step-preview">
+                    {final ? (steps === allowedSteps.at(-1) ? 'Chiude il collegamento.' : `Mancano ${allowedSteps.at(-1)! - steps} scatti.`) : preview.length ? `Si fermano al fuoco: ${preview.map((p) => `${animalName(p.head)} +${p.pts}`).join(', ')}` : 'Nessuna testa si ferma al fuoco.'}
+                  </p>
+                  <div className="mcount__row">
+                    <MButton tone="gld" small onClick={() => void confirmRotate()} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
+                      Ruota
+                    </MButton>
+                    <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
+                      ×
+                    </MButton>
+                  </div>
+                  {!final && (
+                    <div className="mcount__row">
+                      {sel < 5 && canSwapAt(sel) && (
+                        <MButton small onClick={() => void act({ kind: 'swap', pos: sel })} data-testid="act-swap-up" aria-label="Scambia con la testa sopra" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                          ⇅ sopra
+                        </MButton>
+                      )}
+                      {sel > 0 && canSwapAt(sel - 1) && (
+                        <MButton small onClick={() => void act({ kind: 'swap', pos: sel - 1 })} data-testid="act-swap-down" aria-label="Scambia con la testa sotto" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                          ⇅ sotto
+                        </MButton>
+                      )}
+                      {legal.some((a) => a.kind === 'accuse') && (
+                        <MButton small onClick={() => setSheet('accuse')} data-testid="act-accuse" style={{ minHeight: 30, padding: '0 8px', fontSize: '.72rem' }}>
+                          Accusa
+                        </MButton>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-            );
-          }
-          if (intent && intent.action.kind === 'rotate' && intentPos !== null) {
-            const at = place(intentPos);
-            return (
-              <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
-                <CountBadge target={intent.action.steps} id={`${view.seq}-${intent.seat}`} />
-                <p className="mcount__tip">{`${intentName} ruota il ${animalName(game.order[intentPos])}…`}</p>
-              </div>
-            );
-          }
-          if (intent && intent.action.kind === 'swap' && intentPos !== null) {
-            const at = place(intentPos);
-            return (
-              <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
-                <p className="mcount__tip">{`${intentName} scambia due blocchi…`}</p>
-              </div>
-            );
-          }
-          return null;
+              );
+            }
+            if (intent && intent.action.kind === 'rotate' && intentPos !== null) {
+              const at = place(intentPos, 110);
+              return (
+                <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
+                  <CountBadge target={intent.action.steps} id={`${view.seq}-${intent.seat}`} />
+                  <p className="mcount__tip">{`${intentName} ruota il ${animalName(game.order[intentPos])}…`}</p>
+                </div>
+              );
+            }
+            if (intent && intent.action.kind === 'swap' && intentPos !== null) {
+              const at = place(intentPos, 80);
+              return (
+                <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
+                  <p className="mcount__tip">{`${intentName} scambia due blocchi…`}</p>
+                </div>
+              );
+            }
+            return null;
           })();
           return (
             <>
+              {marks}
               {need}
               {body}
             </>
@@ -364,18 +386,6 @@ function Match() {
         )}
       </div>
 
-      <div className="mscore" data-testid="scorestrip">
-        {chips.map((c) => (
-          <div key={c.head} className={`mchip ${c.mine ? 'me' : ''} ${c.out ? 'out' : ''} ${c.hot ? 'hot' : ''} ${c.boom ? 'boom' : ''}`} data-testid={`chip-${c.head}`} data-points={c.pts} data-mine={c.mine ? 'true' : 'false'}>
-            {c.hot ? <span className="mfloat">+{c.hot}</span> : null}
-            <span className="mchip__img">
-              <HeadImg head={c.head} width={34} />
-            </span>
-            <span className="mpt">{c.pts}</span>
-          </div>
-        ))}
-      </div>
-
       <div className="mturn" data-testid="turn-label">
         {over ? (
           <span>Partita finita</span>
@@ -400,38 +410,6 @@ function Match() {
       {caption && !intent && (
         <div key={caption.key} className="mcaption" data-testid="caption" aria-live="polite">
           {caption.text}
-        </div>
-      )}
-
-      {!over && (
-        <div className="mdock" data-testid="dock">
-          {final ? (
-            <>
-              <button type="button" className="mact on wide" disabled={!myTurn} onClick={() => { const r = legal.find((a) => a.kind === 'rotate') as { pos: number } | undefined; if (r) onBlock(r.pos); }} data-testid="act-turn">
-                <MIcon name="rot" size={24} />
-                Gira il blocco
-              </button>
-              <button type="button" className="mact dis" disabled aria-label="Accuse chiuse">
-                <MIcon name="lock" size={22} />
-                Accuse off
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className={`mact ${mode === 'rotate' && myTurn ? 'on' : ''}`} disabled={!myTurn} onClick={() => setMode('rotate')} data-testid="act-rotate">
-                <MIcon name="rot" size={24} />
-                Ruota
-              </button>
-              <button type="button" className={`mact ${mode === 'swap' ? 'on' : ''}`} disabled={!myTurn || !canSwap} onClick={() => (setSel(null), setMode((m) => (m === 'swap' ? 'rotate' : 'swap')))} data-testid="act-swap">
-                <MIcon name="swap" size={24} />
-                Scambia
-              </button>
-              <button type="button" className="mact" disabled={!myTurn || !canAccuse} onClick={() => setSheet('accuse')} data-testid="act-accuse">
-                <MIcon name="acc" size={24} />
-                Accusa
-              </button>
-            </>
-          )}
         </div>
       )}
 

@@ -153,20 +153,24 @@ test.describe('nuovo gioco: identità segrete', () => {
 
   test('fuori dal proprio turno i comandi sono spenti', async ({ page }) => {
     await prepare(page);
-    await startMatch(page, 4);
+    await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '500')); // bot lenti: il tempo di provare
+    await startMatch(page, 3);
     await myTurn(page);
     await page.getByTestId('hit-1').click();
     await page.getByTestId('rotate-confirm').click();
-    await expect(page.getByTestId('act-rotate')).toBeDisabled();
-    await expect(page.getByTestId('act-accuse')).toBeDisabled();
+    // dopo la mossa i comandi spariscono e fuori turno non ricompaiono
+    await expect(page.getByTestId('step-bubble')).toHaveCount(0);
+    await expect(page.getByTestId('act-accuse')).toHaveCount(0);
     await myTurn(page);
-    await expect(page.getByTestId('act-accuse')).toBeEnabled();
+    await page.getByTestId('hit-1').click();
+    await expect(page.getByTestId('act-accuse')).toBeVisible();
   });
 
   test('accusa: serve scegliere giocatore e testa; con 2 giocatori decide la partita', async ({ page }) => {
     await prepare(page);
     await startMatch(page, 2);
     await myTurn(page);
+    await page.getByTestId('hit-2').click();
     await page.getByTestId('act-accuse').click();
     await expect(page.getByTestId('accuse-sheet')).toBeVisible();
     await expect(page.getByTestId('accuse-confirm')).toBeDisabled();
@@ -191,9 +195,11 @@ test.describe('nuovo gioco: identità segrete', () => {
     await myTurn(page);
     // non esiste più il comando «Chiudi»
     await expect(page.getByTestId('act-close')).toHaveCount(0);
-    await expect(page.getByTestId('act-rotate')).toBeVisible();
-    await expect(page.getByTestId('act-swap')).toBeVisible();
+    // i comandi compaiono toccando una testa: Ruota (+ Scambia se possibile) e Accusa
+    await page.getByTestId('hit-2').click();
+    await expect(page.getByTestId('rotate-confirm')).toBeVisible();
     await expect(page.getByTestId('act-accuse')).toBeVisible();
+    await page.getByTestId('step-cancel').click();
     await expect(page.getByTestId('round-pill')).toContainText('Round 1/8');
     let sawFinal = false;
     for (let i = 0; i < 80; i++) {
@@ -203,7 +209,10 @@ test.describe('nuovo gioco: identità segrete', () => {
       if (phase === 'final' && !sawFinal) {
         sawFinal = true;
         await expect(page.getByTestId('round-pill')).toContainText('Finale');
+        await page.getByTestId('hit-2').click();
+        await expect(page.getByTestId('rotate-confirm')).toBeVisible();
         await expect(page.getByTestId('act-accuse')).toHaveCount(0);
+        await page.getByTestId('step-cancel').click();
         await expect(page.getByTestId('caption')).toContainText('inizia il finale');
       } else if (phase === 'free') {
         // fino al finale il numero del round non supera il limite

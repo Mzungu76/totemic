@@ -417,12 +417,12 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
   // Riquadro: dal cielo sopra il totem alle frecce in basso; la larghezza segue lo schermo.
-  const bottom = 286;
-  const needTop = -(TOTEM_TOP - CAM_H) - 46;
+  const bottom = 262;
+  const needTop = -(TOTEM_TOP - CAM_H) - 8;
   const baseH = bottom - needTop;
   const frac = height > 0 ? Math.min(0.7, (insetTop + insetBottom) / height) : 0;
   const hMin = baseH / (1 - frac);
-  let w = Math.max(380, hMin * aspect);
+  let w = Math.max(300, hMin * aspect);
   let h = w / aspect;
   if (h < hMin) {
     h = hMin;
