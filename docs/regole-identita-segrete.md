@@ -41,5 +41,5 @@ altrimenti il pari con il numero di posto più basso (da rivedere).
 
 ## Parametri aperti (vedi simulazione)
 - Valori per posizione: con 6-5-4-3-2-1 la testa in cima non vince quasi mai (3–4 giocatori); 6-3-2-2-1-1 favorisce la base.
-- L'accusa decide la maggior parte delle partite simulate (i bot deducono con facilità): ipotesi di freno nel rapporto.
+- L'accusa decide la maggior parte delle partite simulate **se i bot non bluffano**; con bot che fingono (L5) la partita dura circa tre volte di più e meno della metà finisce per eliminazione (vedi il rapporto). Quindi i freni all'accusa possono non servire.
 - Punteggio in attraversamento invece che a fermata, soglia di punti per poter essere accusati, limite di accuse.

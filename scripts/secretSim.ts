@@ -48,7 +48,7 @@ out('');
 // 2. accuse
 out('## 2. Con l\'accusa: quanto decide la partita');
 out('');
-out('Bot che deducono le identità (L3) e bot che deducono e si mascherano (L4). «Eliminazione» = partita decisa da un\'accusa (ultimo sopravvissuto). Regola di base: accusa sbagliata = elimina chi accusa.');
+out('Bot che deducono le identità (L3), che deducono e si mascherano in modo semplice (L4) e che **bluffano** (L5: tengono il conto di quanto gli altri sospettano di loro e scelgono mosse che li tengono ambigui, anche rinunciando a punti). «Eliminazione» = partita decisa da un\'accusa (ultimo sopravvissuto). Regola di base: accusa sbagliata = elimina chi accusa.');
 out('');
 out('| Variante | Bot | Giocatori | Turni medi | 1ª accusa (turno) | Accuse giuste/sbagliate | Decise da eliminazione | Vince il posto 1 |');
 out('|---|---|---|---|---|---|---|---|');
@@ -60,7 +60,7 @@ const variants: [string, Partial<SecretRules>][] = [
   ['una sola accusa a testa', { maxAccusations: 1 }],
 ];
 for (const [label, patch] of variants) {
-  for (const lv of [3, 4]) {
+  for (const lv of [3, 4, 5]) {
     for (const players of [2, 3, 4]) {
       let turns = 0;
       let ok = 0;
@@ -93,11 +93,11 @@ out('## 3. L\'abilità conta?');
 out('');
 out('2 giocatori, posti alternati, regole di base. Percentuale di vittorie del livello in riga contro quello in colonna.');
 out('');
-out('| | L1 | L2 | L3 | L4 |');
-out('|---|---|---|---|---|');
-for (const a of [1, 2, 3, 4]) {
+out('| | L1 | L2 | L3 | L4 | L5 |');
+out('|---|---|---|---|---|---|');
+for (const a of [1, 2, 3, 4, 5]) {
   const row: string[] = [];
-  for (const b of [1, 2, 3, 4]) {
+  for (const b of [1, 2, 3, 4, 5]) {
     if (a === b) {
       row.push('—');
       continue;

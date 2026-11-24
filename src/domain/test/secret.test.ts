@@ -94,7 +94,7 @@ describe('identità segrete — motore', () => {
   });
 
   it('partite fra bot: finiscono sempre e hanno un solo vincitore vivo', () => {
-    for (const lv of [[1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4, 4], [1, 3, 4]]) {
+    for (const lv of [[1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4, 4], [1, 3, 4], [5, 5], [5, 5, 5, 5], [5, 3, 1]]) {
       for (let g = 0; g < 25; g++) {
         const r = playSecret(lv, 300 + g);
         expect(r.state.over).toBe(true);

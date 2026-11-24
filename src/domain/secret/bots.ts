@@ -2,7 +2,10 @@
  * Bot per la variante «identità segrete». Ogni bot vede SOLO ciò che può vedere un giocatore (SView).
  *  L1 casuale · L2 avido (massimizza i punti della propria testa) ·
  *  L3 deduce le identità dalle scelte degli altri e accusa quando è molto sicuro ·
- *  L4 come L3, ma evita le mosse che lo smascherano.
+ *  L4 come L3, ma evita le mosse che lo smascherano (mascheramento semplice) ·
+ *  L5 BLUFFA: tiene il conto di quanto gli altri sospettano di lui (stesso ragionamento che usa per gli altri) e sceglie
+ *     mosse che lo tengono ambiguo, anche rinunciando a punti; inoltre sa che gli altri possono fingere, quindi non si fida
+ *     ciecamente degli indizi.
  *
  * Deduzione: si assume che chi gioca preferisca mosse che fanno segnare la propria testa (scelta «softmax»).
  * Dalle mosse osservate si ricava la probabilità di ogni assegnazione giocatore→testa (tutte diverse).
@@ -28,9 +31,13 @@ export interface BotParams {
   closeLead: number;
   /** Peso del mascheramento (solo L4). */
   disguise: number;
+  /** L5: quanto pesa il sospetto che gli altri hanno su di lui (punti sacrificati per restare ambiguo). */
+  bluff: number;
+  /** L5: probabilità che un avversario faccia una mossa «di depistaggio» (rende gli indizi meno affidabili). */
+  decoyRate: number;
 }
 
-export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, closeLead: 3, disguise: 0.5 };
+export const DEFAULT_BOT: BotParams = { beta: 0.6, accuseAt: 0.85, closeLead: 3, disguise: 0.5, bluff: 12, decoyRate: 0.2 };
 
 /** Valore atteso (per mossa) di avere la propria testa in una posizione. */
 const posValue = (v: Pick<SView, 'rules'>, pos: number) => ((pos + 1) / NUM) * v.rules.values[pos];
@@ -76,7 +83,9 @@ export function makeSecretBot(level: number, player: number, seed: number, param
       if (h === pre.myHead) continue;
       let z = 0;
       for (const x of alts) z += Math.exp(params.beta * utility(pre, x, h));
-      ll[actor][h] += params.beta * utility(pre, action, h) - Math.log(z);
+      const base = Math.exp(params.beta * utility(pre, action, h)) / z;
+      const eps = level >= 5 ? params.decoyRate : 0;
+      ll[actor][h] += Math.log((1 - eps) * base + eps / alts.length);
     }
   };
 
@@ -107,6 +116,24 @@ export function makeSecretBot(level: number, player: number, seed: number, param
     if (!total) return null;
     for (const p of opp) for (let h = 0; h < NUM; h++) marg[p][h] /= total;
     return marg;
+  };
+
+  /** ll_me[h]: quanto un osservatore attribuirebbe a me la testa h, in base alle MIE mosse passate (L5). */
+  const llMe = new Array<number>(NUM).fill(0);
+  const deltaMe = (v: SView, a: SAction, alts: SAction[]): number[] => {
+    const d = new Array<number>(NUM).fill(0);
+    for (let h = 0; h < NUM; h++) {
+      let z = 0;
+      for (const x of alts) z += Math.exp(params.beta * utility(v, x, h));
+      d[h] = params.beta * utility(v, a, h) - Math.log(z);
+    }
+    return d;
+  };
+  const softmaxP = (x: number[]) => {
+    const m = Math.max(...x);
+    const e = x.map((y) => Math.exp(y - m));
+    const z = e.reduce((a, b) => a + b, 0);
+    return e.map((y) => y / z);
   };
 
   const exposure = (v: SView, a: SAction): number => {
@@ -147,17 +174,29 @@ export function makeSecretBot(level: number, player: number, seed: number, param
 
     let bestA: SAction = acts[0];
     let bestS = -Infinity;
+    const free = acts.filter((x) => x.kind !== 'accuse' && x.kind !== 'close');
+    const pNow = level >= 5 ? softmaxP(llMe)[v.myHead] : 0;
     for (const a of acts) {
       if (a.kind === 'accuse' || a.kind === 'close') continue;
       const gains = a.kind === 'rotate' ? rotationGains(v, a.pos, a.steps) : new Array<number>(NUM).fill(0);
       const mineG = a.kind === 'rotate' ? gains[v.myHead] : utility(v, a, v.myHead) * 3;
       const others = gains.reduce((x, y) => x + y, 0) - gains[v.myHead];
       let sc = mineG - 0.3 * others + rng.next() * 0.01;
-      if (level >= 4) sc -= params.disguise * exposure(v, a) * 3;
+      if (level === 4) sc -= params.disguise * exposure(v, a) * 3;
+      if (level >= 5) {
+        const d = deltaMe(v, a, free);
+        const pNew = softmaxP(llMe.map((x, h) => x + d[h]))[v.myHead];
+        // sospetto: costo crescente quando gli altri sono già molto sicuri
+        sc -= params.bluff * Math.max(0, pNew * pNew - pNow * pNow);
+      }
       if (sc > bestS) {
         bestS = sc;
         bestA = a;
       }
+    }
+    if (level >= 5) {
+      const d = deltaMe(v, bestA, free);
+      d.forEach((x, h) => (llMe[h] += x));
     }
     return bestA;
   };
