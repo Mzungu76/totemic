@@ -22,7 +22,7 @@ export default defineConfig({
       // così una partita in corso non viene interrotta.
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'MAKOKA',
         short_name: 'MAKOKA',

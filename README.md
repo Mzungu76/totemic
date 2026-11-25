@@ -109,3 +109,7 @@ Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella
 
 Stanza privata con codice o link, oppure «Trova avversario» (coda con le stesse scelte di altezza e formato). Il server (Cloudflare Worker + Durable Object) salva solo seme, chi inizia e mosse, e controlla ogni mossa con lo stesso motore: vedi `docs/architettura-online.md`. Il Worker si chiama `totemic` (`wrangler.jsonc`) e si pubblica con Workers Builds collegato a GitHub, oppure con i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (`docs/deployment.md`). Nell'anteprima incorporata il tasto «Gioca online» non compare, perché lì non c'è un server.
 
+### Come si gioca per immagini e partita guidata
+
+`features/incastro/HowTo.tsx`: cinque schede con disegni (una riga ciascuna), il resto delle regole è nel riquadro «Altre regole». La **partita guidata** (`coach` in `IncastroScreen.tsx`) parte da sola alla prima partita locale, con Nonno Luna Grigia che spiega le prime mosse; si può saltare e si richiama da «Come si gioca → Prova con una partita guidata». In home, chi non ha ancora scelto nome e volto vede il suggerimento sul proprio profilo. Le icone dell'app (testa d'aquila di fronte e titolo) si rigenerano con `node scripts/icons/make.mjs`.
+

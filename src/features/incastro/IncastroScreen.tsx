@@ -7,7 +7,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, botMoveFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, movesFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -21,6 +21,8 @@ import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon, MIconButton } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
+import { HowTo } from './HowTo';
+import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -77,16 +79,23 @@ const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 export function IncastroScreen() {
   const { go, back, settings } = useApp();
-  const [opp, setOpp] = useState<number>(() => Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1))));
-  const [game, setGame] = useState<IState | null>(null);
-  const [seed, setSeed] = useState(0);
-  const [gameId, setGameId] = useState(0);
+  // «Prova con una partita guidata»: parte subito, contro Lepre Veloce, con un totem da 3 blocchi
+  const [boot] = useState(peekTutorialRequest);
+  useEffect(() => {
+    clearTutorialRequest();
+  }, []);
+  const [bootSeed] = useState(() => (Math.random() * 2 ** 32) >>> 0);
+  const [opp, setOpp] = useState<number>(() => (boot ? 0 : Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1)))));
+  const [game, setGame] = useState<IState | null>(() => (boot ? createGame(bootSeed, undefined, 3) : null));
+  const [seed, setSeed] = useState(() => (boot ? bootSeed : 0));
+  const [gameId, setGameId] = useState(boot ? 1 : 0);
   const [height, setHeight] = useState<number>(() => {
+    if (boot) return 3;
     const h = readJSON<number>(HEIGHT_KEY, MAX_BLOCKS);
     return (HEIGHTS as readonly number[]).includes(h) ? h : MAX_BLOCKS;
   });
-  const [fmt, setFmt] = useState<Fmt>(() => (readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
-  const [series, setSeries] = useState<Series>(() => NEW_SERIES('bo3'));
+  const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
+  const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -224,6 +233,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const names = useMemo(() => (remote ? remote.names : human2 ? [profile.nick, GUEST.name] : [profile.nick, BOT_CHARS[Math.min(3, opp)].name]), [remote, human2, opp, profile.nick]);
   const faceSrc = useMemo(() => (remote ? remote.faces : [PLAYER_FACES[profile.face].src, human2 ? GUEST.src : BOT_CHARS[Math.min(3, opp)].src]), [remote, human2, opp, profile.face]);
   const [replay, setReplay] = useState(false);
+  // partita guidata: le prime mosse sono spiegate da Nonno Luna Grigia
+  const { updateSettings } = useApp();
+  const [tutDone, setTutDone] = useState(false);
+  const coachOn = !remote && !settings.tutorialSeen && !tutDone;
+  const finishTutorial = () => {
+    setTutDone(true);
+    updateSettings({ tutorialSeen: true });
+  };
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const stepMs = stepDuration(settings) * 2.2;
   /** Unità di tempo (ms) e scala delle animazioni: nei test si riducono. */
@@ -391,6 +408,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     commit(game, { pos: sel, steps: ui.steps });
   };
 
+  const myMoves = game.log.filter((e) => e.player === 0).length;
+  let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'numbers' | 'goal' | null = null;
+  if (coachOn && !intro && !game.over) {
+    if (myMoves >= 2) coachStep = 'goal';
+    else if (myTurn) coachStep = sel !== null && ui.steps !== null ? 'turn' : myMoves === 0 ? 'tap' : 'numbers';
+    else coachStep = myMoves === 0 ? 'first' : 'opp';
+  }
+  const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
+    first: 'Comincia l’avversario: guarda come gira.',
+    tap: 'Tocca la testa che pulsa.',
+    turn: 'Tocca la pietra con le frecce ↻ per girare. Azzurra e oro incollano.',
+    opp: 'Ora gioca l’avversario.',
+    numbers: 'I numeri accanto ai blocchi dicono quanti scatti servono: azzurri sotto, oro sopra.',
+    goal: 'Incolla tutte le teste e fai MAKOKA! Buona partita.',
+  };
+
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
   const showWinner = game.over || remote?.forfeitWinner != null ? names[endWinner] : '';
   const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;
@@ -464,9 +497,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             const max = maxStepsFor(game, intentInfo.lo);
             body = <SpiritRing watch head={api.blockRect(intentInfo.lo)} group={api.blockRect(intentInfo.lo)} stageWidth={api.width} max={max} facing={game.o[intentInfo.lo] * 60 - api.yaw} steps={ui.intent.steps} below={intentInfo.below} above={intentInfo.above === Infinity ? 0 : intentInfo.above} holdMs={0} />;
           }
+          let spot = null;
+          if (coachStep === 'tap') {
+            const mv = movesFor(game)[0];
+            if (mv) {
+              const r = api.blockRect(mv.pos);
+              const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
+              spot = <i className="coach__pulse" aria-hidden style={{ left: r.left + r.width * 0.08, top: r.top + r.height - bodyH, width: r.width * 0.84, height: bodyH }} />;
+            }
+          }
           return (
             <>
               {numbers}
+              {spot}
               {body}
             </>
           );
@@ -509,7 +552,25 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
       </div>
 
-      {dragHint && !intro && !game.over && (
+      {coachStep && (
+        <div className="coach" data-testid="coach" data-step={coachStep} role="status">
+          <Face src={BOT_CHARS[3].src} size={46} />
+          <p>{COACH_TEXT[coachStep]}</p>
+          <div className="coach__btns">
+            {coachStep === 'goal' ? (
+              <MButton tone="gld" small onClick={finishTutorial} data-testid="coach-done">
+                Ho capito
+              </MButton>
+            ) : (
+              <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
+                Salta
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {dragHint && !intro && !game.over && !coachOn && (
         <div className="mdraghint" data-testid="drag-hint" aria-hidden>
           <span>⟵</span> Trascina per girare il totem <span>⟶</span>
         </div>
@@ -589,49 +650,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   );
 }
 
-/** Con gioco perfetto, quanti punti percentuali di partenze vince chi inizia con la regola della prima mossa, per altezza. */
-const FIRST_WINS: Record<number, number> = { 3: 46, 4: 49, 5: 51, 6: 53 };
-/** Blocchi già incollati ammessi in partenza: nessuno con 3 blocchi, al più uno con 4, al più due con 5 e 6. */
-const GLUED_OK: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 2 };
-
-export function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
-  return (
-    <Modal title="Come si gioca" onClose={onClose}>
-      <div style={{ display: 'grid', gap: 8, textAlign: 'left' }} data-testid="incastro-rules">
-        <p>
-          <b>Chi incolla l'ultimo collegamento vince.</b> Due blocchi vicini che guardano nella stessa direzione si incollano per sempre. La base si incolla quando guarda il Fuoco.
-        </p>
-        <p>
-          <b>La mossa.</b> Tocca un blocco: gira lui, con quelli già incollati a lui, in senso orario. Ogni tocco in più aggiunge uno scatto. I blocchi sopra e sotto restano fermi.
-        </p>
-        <p>
-          <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano, e stanno sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, per il blocco sotto; in alto a destra, in giallo, per il blocco sopra. Il massimo è il più piccolo dei due.
-        </p>
-        <p>
-          <b>Guardare il totem.</b> Trascina il dito a destra o a sinistra per girare il paesaggio: il totem segue il dito e, rilasciando, si ferma su una faccia. Con la tastiera usa le frecce.
-        </p>
-        <p>
-          <b>L'altezza.</b> Il totem può avere 3, 4, 5 o 6 blocchi, con l'aquila sempre in cima. Con meno blocchi la partita è più breve: 3 è una partita lampo, 6 è il totem intero.
-        </p>
-        <p>
-          <b>La prima mossa.</b> Chi inizia gira {firstMoveText(n)}. Serve a togliere il vantaggio di chi apre: senza questa regola, da un totem casuale chi inizia vincerebbe quasi sempre con gioco perfetto (83–86%), con questa regola circa il {FIRST_WINS[n]}%.
-        </p>
-        <p>
-          <b>Strategia.</b> Girare un blocco lo avvicina contemporaneamente a entrambi i vicini: chiudere un collegamento cambia i numeri degli altri. Non c'è una formula: conta guardare avanti.
-        </p>
-        <p>
-          <b>Meglio di tre.</b> Vince la serie chi vince due partite. Chi perde una partita inizia la successiva. Ogni partita ha un totem nuovo. In alto vedi il punteggio della serie.
-        </p>
-        <h3 style={{ margin: '6px 0 0' }}>Setup manuale (gioco da tavolo)</h3>
-        <ol data-testid="incastro-setup-rules" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
-          <li>Impila {n} blocchi sopra il Fuoco: l'aquila in cima, gli altri in un ordine qualsiasi.</li>
-          <li>Per ogni blocco, dalla base alla cima, tira un dado ({n} dadi in tutto): il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al Fuoco. Il 6 vale 0: la testa guarda il Fuoco.</li>
-          <li>Se la base guarda il Fuoco, ritira il suo dado.</li>
-          <li>Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. {GLUED_OK[n] === 0 ? 'Se ce n\'è anche solo uno, ritira tutto il totem.' : `Se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}, ritira tutto il totem.`}</li>
-          <li>Tirate una moneta per decidere chi inizia. La prima mossa è di {firstMoveText(n)}.</li>
-        </ol>
-        <MButton tone="pri" onClick={onClose} data-testid="incastro-help-close">Ho capito</MButton>
-      </div>
-    </Modal>
-  );
+export function HelpModal({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
+  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} />;
 }

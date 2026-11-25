@@ -1,0 +1,234 @@
+/**
+ * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Il regolamento completo
+ * (prima mossa, setup da tavolo) sta in fondo, chiuso. Pensato perché un neofita sia pronto a giocare in un minuto.
+ */
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ANIMAL_IDS } from '../../domain/model/constants';
+import { Modal } from '../../components/Modal';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
+import { SacredFireSprite } from '../../rendering/scene/SacredFire';
+import { MButton, MIcon } from './ui';
+
+type Animal = (typeof ANIMAL_IDS)[number];
+
+/** Blocchi già incollati ammessi in partenza: nessuno con 3 blocchi, al più uno con 4, al più due con 5 e 6. */
+const GLUED_OK: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 2 };
+
+/** Una vista (tessera) di una testa dall'atlante: 0 = di fronte, 3 = di profilo a destra, 9 = di profilo a sinistra. */
+function Tile({ animal, tile = 0, width = 128, style }: { animal: Animal; tile?: number; width?: number; style?: CSSProperties }) {
+  const atlas = BLOCK_SPRITES[animal];
+  const h = (width * TILE_H) / TILE_W;
+  return (
+    <span
+      aria-hidden
+      className="howto__tile"
+      style={{ width, height: h * 0.78, backgroundImage: atlas ? `url(${atlas.href})` : undefined, backgroundSize: `${ATLAS_COLS * width}px ${ATLAS_ROWS * h}px`, backgroundPosition: `${-(tile % ATLAS_COLS) * width}px ${-Math.floor(tile / ATLAS_COLS) * h}px`, backgroundRepeat: 'no-repeat', ...style }}
+    />
+  );
+}
+
+function Hex({ n, tone, chosen }: { n: number; tone: 'free' | 'below' | 'above'; chosen?: boolean }) {
+  return (
+    <span className={`howto__hex howto__hex--${tone}${chosen ? ' is-chosen' : ''}`}>
+      <svg viewBox="0 0 48 48" aria-hidden>
+        <polygon points="12,3 36,3 46,24 36,45 12,45 2,24" />
+        <polygon points="15,9 33,9 40,24 33,39 15,39 8,24" className="howto__facet" />
+      </svg>
+      <b>{n}</b>
+      {chosen && (
+        <svg className="howto__spin" viewBox="0 0 80 80" aria-hidden>
+          <path d="M 18.3 17.3 A 34 34 0 0 1 72.0 51.1" />
+          <polygon points="68.3,54.9 76.5,52.7 67.9,43.7" />
+          <path d="M 61.7 62.7 A 34 34 0 0 1 8.0 28.9" />
+          <polygon points="11.7,25.1 3.5,27.3 12.1,36.3" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function Lock() {
+  return (
+    <span className="howto__lock" aria-hidden>
+      <svg viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </svg>
+    </span>
+  );
+}
+
+function Finger() {
+  return (
+    <span className="howto__finger" aria-hidden>
+      <i />
+      <svg viewBox="0 0 32 32">
+        <path d="M13 5a2 2 0 0 1 4 0v9l2.5-.8c1.300-.4 2.500.3 2.900 1.500l1.300 6.500c.4 2-1 4-3.200 4H14.500c-1 0-1.900-.5-2.500-1.300L6.800 18c-.7-1 0-2.300 1.200-2.300.5 0 .9.200 1.300.6L13 19z" />
+      </svg>
+    </span>
+  );
+}
+
+function Slide({ art, title, hint }: { art: ReactNode; title: ReactNode; hint?: ReactNode }) {
+  return (
+    <section className="howto__slide">
+      <div className="howto__art">{art}</div>
+      <h3>{title}</h3>
+      {hint && <p>{hint}</p>}
+    </section>
+  );
+}
+
+export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [idx, setIdx] = useState(0);
+  const COUNT = 5;
+  const go = useCallback((i: number) => {
+    const el = track.current;
+    if (!el) return;
+    const t = Math.max(0, Math.min(COUNT - 1, i));
+    el.scrollTo({ left: t * el.clientWidth, behavior: 'smooth' });
+    setIdx(t);
+  }, []);
+
+  const slides: ReactNode[] = [
+    <Slide
+      key="s1"
+      art={
+        <div className="howto__stack">
+          <Tile animal="eagle" />
+          <div className="howto__tapped">
+            <Tile animal="owl" />
+            <Finger />
+          </div>
+          <Tile animal="puma" />
+        </div>
+      }
+      title="Tocca una testa"
+      hint="Si accende un cerchio di pietre intorno a lei."
+    />,
+    <Slide
+      key="s2"
+      art={
+        <div className="howto__ring">
+          <div className="howto__orbit" />
+          <span className="howto__pos p1"><Hex n={1} tone="free" chosen /></span>
+          <span className="howto__pos p2"><Hex n={2} tone="below" /></span>
+          <span className="howto__pos p3"><Hex n={3} tone="above" /></span>
+          <Tile animal="wolf" width={124} />
+        </div>
+      }
+      title="Tocca una pietra, poi toccala ancora per girare"
+      hint={
+        <>
+          <span className="howto__dot howto__dot--below" /> azzurra: si incolla al blocco sotto · <span className="howto__dot howto__dot--above" /> oro: si incolla al blocco sopra
+        </>
+      }
+    />,
+    <Slide
+      key="s3"
+      art={
+        <div className="howto__pairs">
+          <div className="howto__pair">
+            <Tile animal="wolf" tile={0} width={100} />
+            <Tile animal="bear" tile={3} width={100} />
+            <span className="howto__no" aria-hidden>✕</span>
+          </div>
+          <div className="howto__pair howto__pair--ok">
+            <Tile animal="wolf" tile={0} width={100} />
+            <Tile animal="bear" tile={0} width={100} />
+            <Lock />
+          </div>
+        </div>
+      }
+      title="Teste che guardano dalla stessa parte si incollano"
+      hint="Per sempre: da lì in poi girano insieme."
+    />,
+    <Slide
+      key="s4"
+      art={
+        <div className="howto__fire">
+          <Tile animal="bear" width={124} />
+          <svg viewBox="-70 -86 140 100" className="howto__flame" aria-hidden>
+            <defs>
+              <radialGradient id="fireAir" cx="50%" cy="55%" r="50%">
+                <stop offset="0" stopColor="#FFD27A" stopOpacity="0.85" />
+                <stop offset="1" stopColor="#F39A2E" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <SacredFireSprite lit />
+          </svg>
+          <Lock />
+        </div>
+      }
+      title="La base si incolla guardando il Fuoco"
+    />,
+    <Slide
+      key="s5"
+      art={
+        <div className="howto__win">
+          <div className="howto__rays" aria-hidden />
+          <div className="howto__stack howto__stack--win">
+            <Tile animal="eagle" width={104} />
+            <Tile animal="owl" width={104} />
+            <Tile animal="puma" width={104} />
+          </div>
+          <div className="howto__word" aria-hidden>MAKOKA</div>
+        </div>
+      }
+      title="Chi incolla l'ultimo collegamento fa MAKOKA e vince!"
+    />,
+  ];
+
+  return (
+    <Modal title="Come si gioca" onClose={onClose}>
+      <div className="howto" data-testid="incastro-rules">
+        <div
+          className="howto__track"
+          ref={track}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+          }}
+        >
+          {slides}
+        </div>
+        <div className="howto__nav">
+          <button type="button" className="mibtn" aria-label="Scheda precedente" onClick={() => go(idx - 1)} disabled={idx === 0}>
+            <MIcon name="back" size={20} />
+          </button>
+          <div className="howto__dots" aria-hidden>
+            {slides.map((_, i) => (
+              <i key={i} className={i === idx ? 'on' : ''} />
+            ))}
+          </div>
+          <button type="button" className="mibtn" aria-label="Scheda successiva" onClick={() => go(idx + 1)} disabled={idx === COUNT - 1} style={{ transform: 'scaleX(-1)' }}>
+            <MIcon name="back" size={20} />
+          </button>
+        </div>
+
+        <details className="howto__more" data-testid="incastro-setup-rules">
+          <summary>Altre regole</summary>
+          <ul>
+            <li>La prima mossa della partita è di un solo scatto.</li>
+            <li>Ti fermi appena la testa si allinea con una vicina: i numeri accanto ai blocchi dicono quanti scatti mancano (azzurri sotto, oro sopra).</li>
+            <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
+            <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già incollati; una moneta decide chi inizia.</li>
+          </ul>
+        </details>
+
+        <div className="howto__cta">
+          {onTutorial && (
+            <MButton tone="gld" onClick={onTutorial} data-testid="howto-tutorial">
+              Prova con una partita guidata
+            </MButton>
+          )}
+          <MButton tone="pri" onClick={onClose} data-testid="incastro-help-close">
+            Ho capito
+          </MButton>
+        </div>
+      </div>
+    </Modal>
+  );
+}

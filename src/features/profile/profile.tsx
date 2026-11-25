@@ -42,12 +42,26 @@ const clean = (p: Partial<Profile> | null): Profile => ({
 
 let cache: Profile | null = null;
 const listeners = new Set<() => void>();
+/** Vero se il giocatore ha già scelto nome e volto (altrimenti in home lo si invita a farlo). */
+export const hasSavedProfile = (): boolean => readJSON<unknown>(KEY, null) !== null;
 export const getProfile = (): Profile => (cache ??= clean(readJSON<Partial<Profile> | null>(KEY, null)));
 export function saveProfile(p: Profile): void {
   cache = clean(p);
   writeJSON(KEY, cache);
   listeners.forEach((l) => l());
 }
+/** Si aggiorna quando il profilo viene salvato per la prima volta. */
+export function useHasProfile(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    hasSavedProfile,
+    () => true,
+  );
+}
+
 export function useProfile(): Profile {
   return useSyncExternalStore(
     (cb) => {
