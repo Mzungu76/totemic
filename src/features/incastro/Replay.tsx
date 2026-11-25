@@ -82,8 +82,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const caption = (() => {
     if (!entry || !before || !info) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
-    const group = info.hi > info.lo ? ' (con i blocchi incollati)' : '';
-    const glue = entry.gluedBelow && entry.gluedAbove ? ' e si incolla sopra e sotto' : entry.gluedBelow ? ' e si incolla al blocco sotto' : entry.gluedAbove ? ' e si incolla al blocco sopra' : '';
+    const group = info.hi > info.lo ? ' (con i blocchi già allineati)' : '';
+    const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;

@@ -107,8 +107,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <div className="howto__word" aria-hidden>MAKOKA</div>
         </div>
       }
-      title="Chi incolla l'ultimo collegamento vince"
-      hint="Quando tutte le teste sono incollate, hai fatto MAKOKA!"
+      title="Chi allinea tutto il totem fa MAKOKA e vince"
+      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco."
     />,
     <Slide
       key="s2"
@@ -139,7 +139,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       title="Tocca una pietra, poi toccala ancora per girare"
       hint={
         <>
-          <span className="howto__dot howto__dot--below" /> azzurra: si incolla al blocco sotto · <span className="howto__dot howto__dot--above" /> oro: si incolla al blocco sopra
+          <span className="howto__dot howto__dot--below" /> azzurra: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> oro: si allinea al blocco sopra
         </>
       }
     />,
@@ -161,8 +161,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </div>
         </div>
       }
-      title="Teste che guardano dalla stessa parte si incollano"
-      hint="Per sempre: da lì in poi girano insieme."
+      title="Teste che guardano dalla stessa parte si allineano"
+      hint="Restano allineate per sempre: da lì in poi girano insieme."
     />,
     <Slide
       key="s5"
@@ -180,8 +180,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </svg>
         </div>
       }
-      title="La base si incolla guardando il Fuoco"
-      hint="Anche lei conta come un collegamento."
+      title="La base si allinea guardando il Fuoco"
+      hint="Anche lei conta: l'allineamento completo parte dalla base."
     />,
   ];
 
@@ -219,7 +219,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Ti fermi appena la testa si allinea con una vicina: i numeri accanto ai blocchi dicono quanti scatti mancano (azzurri sotto, oro sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già incollati; una moneta decide chi inizia.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>
           </ul>
         </details>
 
