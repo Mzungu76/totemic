@@ -72,3 +72,23 @@ sceglie se legarlo o lasciarlo libero (una sola volta per partita: con rifiuti r
 | tutti e sei | 17,8% | 50% | 22,0 | 21,5 | 4,5 milioni |
 
 Il bis del Bisonte sposta quasi sempre la vittoria al secondo giocatore: è un controllo di tempo, come il passo del Gufo.
+
+## Quinta tornata: teste «con personalità» (pezzi che si muovono in modo diverso, `scripts/lab/pieceLab.ts`)
+Analisi a ritroso su tutti gli stati (orientamenti × ordine degli animali), perché con mosse reversibili la partita può non finire.
+Percentuali sulle partenze valide, SENZA la regola della prima mossa di un solo scatto (per questo chi muove vince ~85% anche nel classico).
+
+| Cambiamento (altezza 5) | Vince chi muove | Patta | Mosse medie | Mosse per turno |
+|---|---|---|---|---|
+| classico | 85,3% | 0% | 11,6 | 10,0 |
+| Orso solo 1 | 85,3% | 0% | 11,6 | 10,0 |
+| Lupo solo 3 | 84,6% | 0% | 10,5 | 8,7 |
+| Lupo fino a 3 | 85,3% | 0% | 11,6 | 9,8 |
+| Bisonte muove anche i vicini di 1 | 85,9% | 0% | 11,0 | 10,8 |
+| Puma anche indietro di 1 | 5,8% | 94% | – | 10,9 |
+| Aquila ±2 | 0% | 100% | – | 11,0 |
+| Aquila solo verso il basso di 2 | 85,9% | 0% | 23,3 | 11,0 |
+| Gufo ±1 | 0% | 100% | – | 12,0 |
+| Gufo solo verso il basso di 1 | 85,9% | 0% | 29,0 | 11,0 |
+
+Conclusione: ogni mossa reversibile (Puma indietro, spostamenti verticali in su e in giù) rende la partita pattabile all'infinito.
+Il passo fisso (Orso 1, Lupo 3) quasi non cambia gli esiti.
