@@ -361,7 +361,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         haloPos={active ? active.lo : null}
         overlay={(api) => {
           // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO
-          const numbers = game.over || intro
+          const numbers = game.over || intro || !settings.showRuler
             ? null
             : base0.map((i) => {
                 const r = api.blockRect(i);
@@ -394,9 +394,10 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
                 group={groupRect(api, info.lo, info.hi)}
                 stageWidth={api.width}
                 max={max}
+                facing={game.o[info.lo] * 60 - api.yaw}
                 steps={ui.steps}
-                below={info.below}
-                above={info.above === Infinity ? 0 : info.above}
+                below={settings.showRuler ? info.below : 0}
+                above={settings.showRuler && info.above !== Infinity ? info.above : 0}
                 winning={win}
                 holdMs={Math.max(150, 800 * k)}
                 onPick={pick}
@@ -406,7 +407,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
             );
           } else if (ui.intent && intentInfo) {
             const max = maxStepsFor(game, intentInfo.lo);
-            body = <SpiritRing watch head={api.blockRect(intentInfo.lo)} group={api.blockRect(intentInfo.lo)} stageWidth={api.width} max={max} steps={ui.intent.steps} below={intentInfo.below} above={intentInfo.above === Infinity ? 0 : intentInfo.above} holdMs={0} />;
+            body = <SpiritRing watch head={api.blockRect(intentInfo.lo)} group={api.blockRect(intentInfo.lo)} stageWidth={api.width} max={max} facing={game.o[intentInfo.lo] * 60 - api.yaw} steps={ui.intent.steps} below={intentInfo.below} above={intentInfo.above === Infinity ? 0 : intentInfo.above} holdMs={0} />;
           }
           return (
             <>

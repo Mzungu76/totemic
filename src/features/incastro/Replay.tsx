@@ -109,6 +109,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
               group={api.blockRect(info.lo)}
               stageWidth={api.width}
               max={maxStepsFor(before, info.lo)}
+              facing={before.o[info.lo] * 60 - api.yaw}
               steps={entry.move.steps}
               below={info.below}
               above={info.above === Infinity ? 0 : info.above}

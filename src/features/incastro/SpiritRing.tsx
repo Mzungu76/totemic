@@ -20,8 +20,10 @@ interface Props {
   group: RingRect;
   /** Larghezza del contenitore: l'anello resta sempre dentro lo schermo. */
   stageWidth: number;
-  /** Scatti possibili (1…max). */
+  /** Scatti possibili (1…max): le pietre fuori portata non si disegnano. */
   max: number;
+  /** Direzione (gradi, 0 = verso chi guarda, positivo = verso sinistra) verso cui guarda ora la testa: le pietre stanno dove arriverà la faccia. */
+  facing: number;
   /** Scatti scelti (evidenziati); null = nessuno. */
   steps: number | null;
   /** Scatti che incollano col blocco sotto / sopra (0 o Infinity = mai). */
@@ -61,13 +63,14 @@ function arrowRing() {
   return [arc(-70, 40), arc(110, 220)];
 }
 const ARROWS = arrowRing();
-const angleOf = (k: number) => Math.PI / 2 + (k * Math.PI * 2) / N;
+/** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm }: Props) {
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
   const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
   const ry = rx * 0.34;
+  const angleOf = (k: number) => Math.PI / 2 + ((facing + k * 60) * Math.PI) / 180;
   const at = (k: number) => ({ x: cx + Math.cos(angleOf(k)) * rx, y: cy + Math.sin(angleOf(k)) * ry, back: Math.sin(angleOf(k)) < -0.2 });
 
   // anello d'oro che si chiude tenendo premuto sulla testa
@@ -144,12 +147,18 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
         />
       )}
 
-      {Array.from({ length: N }, (_, k) => {
+      {/* dove guarda ora la testa */}
+      {(() => {
+        const o = at(0);
+        return <i className="ring__origin" aria-hidden style={{ left: o.x - 9, top: o.y - 9, opacity: o.back ? 0.6 : 1 }} />;
+      })()}
+
+      {/* una pietra per ogni scatto possibile, nel punto in cui la faccia arriverebbe */}
+      {Array.from({ length: Math.max(0, Math.min(max, N - 1)) }, (_, i) => i + 1).map((k) => {
         const p = at(k);
-        const on = k === 0 || k <= max;
-        const kind = k === 0 ? 'zero' : !on ? 'off' : k === winning ? 'win' : k === below && k === above ? 'both' : k === below ? 'below' : k === above ? 'above' : 'free';
+        const kind = k === winning ? 'win' : k === below && k === above ? 'both' : k === below ? 'below' : k === above ? 'above' : 'free';
         const size = p.back ? 34 : 40;
-        const style: CSSProperties = { left: p.x - size / 2, top: p.y - size / 2, width: size, height: size, opacity: p.back ? 0.75 : 1, animationDelay: `${-k * 0.4}s` };
+        const style: CSSProperties = { left: p.x - size / 2, top: p.y - size / 2, width: size, height: size, opacity: p.back ? 0.8 : 1, animationDelay: `${-k * 0.4}s` };
         const cls = `ring__stone ring__stone--${kind}${steps === k ? ' is-chosen' : ''}`;
         return (
           <button
@@ -157,12 +166,12 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
             type="button"
             className={cls}
             style={style}
-            disabled={watch || !on}
+            disabled={watch}
             data-testid={`stone-${k}`}
             data-kind={kind}
-            aria-label={k === 0 ? 'Annulla' : `${k} ${k === 1 ? 'scatto' : 'scatti'}`}
+            aria-label={`${k} ${k === 1 ? 'scatto' : 'scatti'}`}
             aria-pressed={steps === k}
-            onClick={() => (k === 0 ? onCancel?.() : steps === k ? onConfirm?.() : onPick?.(k))}
+            onClick={() => (steps === k ? onConfirm?.() : onPick?.(k))}
           >
             <svg className="ring__hex" viewBox="0 0 48 48" aria-hidden>
               <defs>
@@ -175,8 +184,8 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
               <polygon points={FACET} fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" strokeLinejoin="round" />
               <path d="M12 6 H36 L41 15" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" strokeLinecap="round" />
             </svg>
-            <span>{k === 0 ? '×' : k}</span>
-            {steps === k && k > 0 && (
+            <span>{k}</span>
+            {steps === k && (
               <svg className="ring__spin" viewBox="0 0 80 80" aria-hidden>
                 {ARROWS.map((a, i) => (
                   <g key={i}>
@@ -189,6 +198,14 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
           </button>
         );
       })}
+
+      {!watch && (
+        <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()} style={{ left: Math.min(stageWidth - 30, cx + rx + 4), top: Math.max(4, cy - ry - 34) }}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }

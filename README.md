@@ -101,3 +101,7 @@ Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non gi
 - **Profilo** (`features/profile/profile.tsx`): venti volti e un soprannome (14 caratteri al massimo), salvati in `localStorage` (`totem.profile.v1`), scelti toccando il proprio volto in home. Gli avversari hanno un volto e un nome ciascuno: Lepre Veloce (Facile), Fiume Calmo (Medio), Falco Notturno (Difficile), Nonno Luna Grigia (Maestro). Le immagini stanno in `src/assets/faces` (WebP quadrati, generati nello stile del gioco).
 - **Rivedi** (`features/incastro/Replay.tsx`): si rigioca il registro della partita da capo, mossa per mossa, con frecce, Play e una barra con un segno per mossa. L'analisi usa il solutore esatto (`mustWin`, `winningMoves`): ★ mossa vincente, · neutra, ! errore che ha perso la partita (la prima mossa, limitata a uno scatto, non è mai giudicata errore).
 
+### Cerchio degli spiriti: dove arriva la faccia
+
+Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella direzione verso cui guarderà la testa dopo *k* scatti (direzione attuale + k·60°, verso sinistra di chi guarda), e segue la rotazione del paesaggio. Un puntino luminoso segna dove guarda adesso; le pietre fuori portata non si disegnano, e la × per annullare sta fuori dall'anello, in alto a destra. Le Opzioni (`SettingsScreen.tsx`) nascondono numeri e colori di aiuto se «Aiuti sul totem» è su Nascondi.
+

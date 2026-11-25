@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+
+test('opzioni: nuovo stile, le scelte restano e il sottotitolo della home è quello nuovo', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })); });
+  await page.goto('/');
+  await expect(page.getByText('Sei tu il migliore sciamano?')).toBeVisible();
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('settings')).toBeVisible();
+  await expect(page.locator('[role="radio"][aria-checked="true"]').first()).toBeVisible();
+  await page.getByTestId('speed-fast').click();
+  await expect(page.getByTestId('speed-fast')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('ruler-false').click();
+  await page.reload();
+  await expect(page.getByTestId('speed-fast')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('ruler-false')).toHaveAttribute('aria-checked', 'true');
+  // si cambia il volto anche da qui
+  await page.getByTestId('settings-profile').click();
+  await page.getByTestId('profile-nick').fill('Mzu');
+  await page.getByTestId('profile-save').click();
+  await page.getByTestId('settings-back').click();
+  await expect(page.getByTestId('open-profile')).toContainText('Mzu');
+});

@@ -1,95 +1,97 @@
+/**
+ * Opzioni, nello stesso stile del resto di Makoka: sfondo dell'accampamento, pannello di pergamena, scelte a pulsanti.
+ * Restano solo le opzioni che cambiano davvero il gioco.
+ */
+import { useState, type ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
-import { IconButton, Button } from '../../components/Button';
-import { CampBackground } from '../../components/CampBackground';
+import { CampStage } from '../../components/CampStage';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
+import { Face, PLAYER_FACES, ProfileModal, useProfile } from '../profile/profile';
+import { MButton, MIconButton } from '../incastro/ui';
+
+function Choice<T extends string | boolean | null>({ label, value, options, onChange, id, hint }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void; id: string; hint?: ReactNode }) {
+  return (
+    <section className="set__sec">
+      <div className="mlbl" id={id} style={{ margin: 0 }}>
+        {label}
+      </div>
+      <div className="mtokens" role="radiogroup" aria-labelledby={id}>
+        {options.map(([v, text]) => (
+          <button key={String(v)} type="button" role="radio" aria-checked={value === v} className={`mtoken wide ${value === v ? 'on' : ''}`} data-testid={`${id}-${String(v)}`} onClick={() => onChange(v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+      {hint && <p className="set__hint">{hint}</p>}
+    </section>
+  );
+}
 
 export function SettingsScreen() {
-  const { back, settings, updateSettings, toast } = useApp();
+  const { back, settings, updateSettings } = useApp();
+  const profile = useProfile();
+  const [editing, setEditing] = useState(false);
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();
   return (
-    <main className="screen" data-testid="settings">
-      <CampBackground />
-      <div className="screen__content">
-        <header className="topbar">
-          <IconButton icon="back" label="Indietro" onClick={back} />
-          <h1 className="topbar__title">Impostazioni</h1>
-        </header>
-        <section className="panel">
-          <span className="label" id="speed">
-            Velocità delle rotazioni
-          </span>
-          <div className="segmented" role="group" aria-labelledby="speed">
-            {(
-              [
-                ['normal', 'Normale'],
-                ['fast', 'Veloce'],
-                ['instant', 'Istantanea'],
-              ] as [AnimationSpeed, string][]
-            ).map(([k, l]) => (
-              <button key={k} type="button" aria-pressed={settings.animationSpeed === k} onClick={() => updateSettings({ animationSpeed: k })}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="panel">
-          <span className="label" id="motion">
-            Riduci animazioni
-          </span>
-          <div className="segmented" role="group" aria-labelledby="motion">
-            <button type="button" aria-pressed={settings.reducedMotion === null} onClick={() => updateSettings({ reducedMotion: null })}>
-              Come il sistema
-            </button>
-            <button type="button" aria-pressed={settings.reducedMotion === true} onClick={() => updateSettings({ reducedMotion: true })}>
-              Sì
-            </button>
-            <button type="button" aria-pressed={settings.reducedMotion === false} onClick={() => updateSettings({ reducedMotion: false })}>
-              No
-            </button>
-          </div>
-          <p className="note">Attualmente: {reducedEffective ? 'animazioni ridotte' : 'animazioni complete'}.</p>
-        </section>
-        <section className="panel">
-          <span className="label" id="ruler">
-            Numeri dei blocchi accanto al Totem
-          </span>
-          <div className="segmented" role="group" aria-labelledby="ruler">
-            <button type="button" aria-pressed={settings.showRuler} onClick={() => updateSettings({ showRuler: true })}>
-              Mostra
-            </button>
-            <button type="button" aria-pressed={!settings.showRuler} onClick={() => updateSettings({ showRuler: false })}>
-              Nascondi
-            </button>
-          </div>
-        </section>
-        <section className="panel">
-          <span className="label" id="stepsleft">
-            Scatti che mancano all’allineamento
-          </span>
-          <div className="segmented" role="group" aria-labelledby="stepsleft">
-            <button type="button" aria-pressed={settings.showStepsLeft} onClick={() => updateSettings({ showStepsLeft: true })}>
-              Mostra
-            </button>
-            <button type="button" aria-pressed={!settings.showStepsLeft} onClick={() => updateSettings({ showStepsLeft: false })}>
-              Nascondi
-            </button>
-          </div>
-          <p className="note">Se li nascondi devi contare da solo: puoi chiedere fino a 5 scatti e la rotazione si ferma comunque all’allineamento.</p>
-        </section>
-        <section className="panel">
-          <span className="label">Tutorial</span>
-          <p className="note">Il tutorial in 4 passaggi compare all’inizio della prossima partita.</p>
-          <Button
-            onClick={() => {
-              updateSettings({ tutorialSeen: false });
-              toast('Il tutorial verrà mostrato alla prossima partita.');
-            }}
-          >
-            Rivedi il tutorial
-          </Button>
-        </section>
-        <p className="note note--light">MAKOKA v{__APP_VERSION__} · funziona offline dopo il primo caricamento.</p>
+    <main className="mscreen" data-testid="settings">
+      <CampStage />
+      <div className="mdim" style={{ background: 'rgba(7,14,26,.6)' }} />
+      <div className="mtop">
+        <MIconButton icon="back" label="Indietro" onClick={back} data-testid="settings-back" />
+        <span className="mpill">Opzioni</span>
+        <span style={{ width: 40 }} aria-hidden />
       </div>
+      <div className="mscroll" style={{ zIndex: 10 }}>
+        <div className="mpanel mcol set" style={{ padding: '14px 12px' }}>
+          <section className="set__me">
+            <Face src={PLAYER_FACES[profile.face].src} size={64} />
+            <div>
+              <b>{profile.nick}</b>
+              <small>Il tuo volto e il tuo soprannome</small>
+            </div>
+            <MButton small onClick={() => setEditing(true)} data-testid="settings-profile">
+              Cambia
+            </MButton>
+          </section>
+
+          <Choice<AnimationSpeed>
+            id="speed"
+            label="Velocità delle rotazioni"
+            value={settings.animationSpeed}
+            onChange={(v) => updateSettings({ animationSpeed: v })}
+            options={[
+              ['normal', 'Normale'],
+              ['fast', 'Veloce'],
+              ['instant', 'Istantanea'],
+            ]}
+          />
+          <Choice<boolean | null>
+            id="motion"
+            label="Riduci animazioni"
+            value={settings.reducedMotion}
+            onChange={(v) => updateSettings({ reducedMotion: v })}
+            options={[
+              [null, 'Sistema'],
+              [true, 'Sì'],
+              [false, 'No'],
+            ]}
+            hint={`Ora: ${reducedEffective ? 'animazioni ridotte, senza fulmini né scosse' : 'animazioni complete'}.`}
+          />
+          <Choice<boolean>
+            id="ruler"
+            label="Aiuti sul totem"
+            value={settings.showRuler}
+            onChange={(v) => updateSettings({ showRuler: v })}
+            options={[
+              [true, 'Mostra'],
+              [false, 'Nascondi'],
+            ]}
+            hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per incollarsi. Se li nascondi devi contare da solo."
+          />
+          <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>
+        </div>
+      </div>
+      {editing && <ProfileModal onClose={() => setEditing(false)} />}
     </main>
   );
 }

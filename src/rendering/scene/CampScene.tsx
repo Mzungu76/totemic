@@ -69,6 +69,8 @@ export interface SceneEffect {
 export interface SceneOverlayApi {
   width: number;
   height: number;
+  /** Rotazione attuale del paesaggio (gradi). */
+  yaw: number;
   /** Rettangolo (px) del blocco in posizione `pos`. */
   blockRect: (pos: number) => { left: number; top: number; width: number; height: number };
 }
@@ -425,6 +427,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         {overlay?.({
           width,
           height,
+          yaw: yawDeg,
           blockRect: (pos) => {
             const tw = TILE_W * (SPRITE_UNITS / TILE_H);
             const y0 = blockBaseYOf(SLIM_DIMS, pos);

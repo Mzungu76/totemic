@@ -42,7 +42,9 @@ async function hold(page: Page) {
       for (const dx of [0, -0.25, 0.25]) {
         const x = r.left + r.width * (0.5 + dx);
         const y = r.top + r.height * f;
-        if (document.elementFromPoint(x, y) === el) return { x, y };
+        // il punto e i suoi vicini devono essere liberi: le pietre pulsano e ingrandiscono il loro bordo
+        const free = [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].every(([ox, oy]) => document.elementFromPoint(x + ox, y + oy) === el);
+        if (free) return { x, y };
       }
     }
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -189,8 +191,9 @@ test.describe('Nim a incastro', () => {
     expect(found).toBe(true);
     await expect(page.getByTestId('ring')).toHaveAttribute('data-max', '1');
     await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', '1');
-    // la prima mossa è di un solo scatto: le pietre oltre la prima sono spente
-    await expect(page.getByTestId('stone-2')).toBeDisabled();
+    // la prima mossa è di un solo scatto: le pietre fuori portata non compaiono nemmeno
+    await expect(page.getByTestId('stone-2')).toHaveCount(0);
+    await expect(page.getByTestId('stone-1')).toHaveCount(1);
     await hold(page);
     await expect(page.getByTestId('first-rule')).toHaveCount(0);
     // dalla seconda mossa il massimo torna quello del gruppo (in generale più di 1)

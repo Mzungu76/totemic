@@ -27,9 +27,7 @@ export function HomeScreen() {
           MAKOKA
         </div>
         <p className="mtag">
-          Gira, incastra.
-          <br />
-          Chi chiude il totem fa Makoka.
+          Sei tu il migliore sciamano?
         </p>
         <nav className="mhome__menu" aria-label="Menu principale">
           <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" style={{ minHeight: 60, fontSize: '1.6rem' }}>
