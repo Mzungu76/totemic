@@ -11,7 +11,7 @@ import { BLOCK_SPRITES, SPRITE_UNITS, TILE_H, TILE_W, type BlockAtlas } from '..
 import { ViewStones, type StoneSpec } from './ViewStones';
 import { drawCamp, type BlockDraw } from './campCanvas';
 import { sceneImagesReady } from './campImages';
-import { CAM_H, CAMP_STEP_DEG, FIRE_Z, makeView } from './campWorld';
+import { CAM_H, CAMP_STEP_DEG, makeView } from './campWorld';
 
 export { CAMP_STEP_DEG };
 
@@ -52,6 +52,8 @@ export interface CampSceneProps {
   effects?: readonly SceneEffect[];
   /** Anello pulsante attorno a un blocco (scelto da te o annunciato da un bot). */
   haloPos?: number | null;
+  /** Pagina iniziale: braci che salgono dal fuoco e una scintilla che risale il totem. */
+  ambient?: boolean;
 }
 
 export interface SceneEffect {
@@ -88,9 +90,10 @@ interface Live {
   intro: number;
   victory: boolean;
   fireLit: boolean;
+  ambient: boolean;
 }
 
-function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null, ambient = false }: CampSceneProps) {
   const v = makeView(yawDeg);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -117,7 +120,6 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
   // coordinate scena → pixel nel contenitore
   const px = (x: number) => (x + halfW) * sx;
   const py = (y: number) => (y - top) * sx;
-  const fire = v.project({ x: 0, y: 0, z: FIRE_Z });
 
   // pietre luminose attorno al basamento (solo nel banco di prova): una per lato dell'esagono
   const STONE_R = Math.min(190, halfW * 0.86);
@@ -134,6 +136,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
 
   // ── canvas: i dati più recenti restano in un riferimento, il ciclo di disegno li legge a ogni fotogramma ──
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const layersRef = useRef<HTMLDivElement>(null);
   const live = useRef<Live | null>(null);
   const starts = useRef({ fx: new Map<string, number>(), intro: null as number | null, victory: null as number | null });
   useEffect(() => {
@@ -167,6 +170,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       intro,
       victory,
       fireLit,
+      ambient,
     };
   });
 
@@ -206,7 +210,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         }
       }
       lastFrame = now;
-      const busy = moving || L.intro > 0 || L.victory || L.selected.length > 0 || L.effects.length > 0 || !ready;
+      const busy = moving || L.intro > 0 || L.victory || L.selected.length > 0 || L.effects.length > 0 || L.ambient || !ready;
       // a riposo (solo fuoco e stelle) bastano 30 fotogrammi al secondo
       if (!busy && now - last < 32) return;
       last = now;
@@ -221,6 +225,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       const ctx = cv.getContext('2d', { alpha: false });
       if (!ctx) return;
       const glueAge = new Map<number, number>();
+      const fxList: { id: string; kind: 'glue' | 'fire'; pos: number; age: number }[] = [];
       L.effects.forEach((e) => {
         const t0 = st.fx.get(e.id);
         if (t0 === undefined) return;
@@ -228,9 +233,13 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         if (e.kind === 'glue') {
           glueAge.set(e.pos, age);
           glueAge.set(e.pos + 1, age);
-        } else if (e.kind === 'fire') glueAge.set(0, age);
+          fxList.push({ id: e.id, kind: 'glue', pos: e.pos, age });
+        } else if (e.kind === 'fire') {
+          glueAge.set(0, age);
+          fxList.push({ id: e.id, kind: 'fire', pos: 0, age });
+        }
       });
-      drawCamp(ctx, {
+      const shake = drawCamp(ctx, {
         width: L.width,
         height: L.height,
         dpr,
@@ -247,16 +256,19 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         victoryAge: st.victory === null ? null : now - st.victory,
         intro: st.intro === null ? null : { k: Math.max(0.04, L.intro), age: now - st.intro },
         fireLit: L.fireLit,
+        effects: fxList,
+        ambient: L.ambient,
         time: now,
         reduced,
       });
+      if (layersRef.current) layersRef.current.style.transform = shake > 0.2 ? `translate(${((Math.random() - 0.5) * 2 * shake).toFixed(1)}px, ${((Math.random() - 0.5) * 2 * shake).toFixed(1)}px)` : '';
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
 
   return (
-    <div className="camp-layers" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', isolation: 'isolate' }}>
+    <div ref={layersRef} className="camp-layers" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', isolation: 'isolate' }}>
       <canvas ref={canvasRef} className="camp-canvas" data-testid="camp-canvas" role="img" aria-label="Il totem al centro dell'accampamento" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', zIndex: 0 }} />
 
       {/* vignetta: un velo scuro ai bordi, fisso (lo disegna la scheda grafica, non il canvas) */}
@@ -333,9 +345,6 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
             style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.2), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, haloPos) - SLIM_DIMS.height) , width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.4 * sx, height: SLIM_DIMS.height * sx }}
           />
         )}
-        {effects?.some((e) => e.kind === 'score') && (
-          <i key={effects.filter((e) => e.kind === 'score').map((e) => e.id).join()} className="fx-fire" style={{ position: 'absolute', left: px(fire.x) - 90 * fire.s * sx, top: py(fire.y) - 120 * fire.s * sx, width: 180 * fire.s * sx, height: 160 * fire.s * sx }} />
-        )}
         {effects?.map((e) => {
           const tw = TILE_W * (SPRITE_UNITS / TILE_H);
           const y0 = blockBaseYOf(SLIM_DIMS, e.pos);
@@ -356,31 +365,9 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               </div>
             );
           }
-          if (e.kind === 'glue') {
-            // incastro: onda di luce lungo il giunto tra i due blocchi, lampo e scintille
-            const jy = py(CAM_H - blockBaseYOf(SLIM_DIMS, e.pos + 1));
-            return (
-              <div key={e.id} className="fx fx-glue" data-testid="fx-glue" style={{ position: 'absolute', left: px(0), top: jy, width: 0, height: 0 }}>
-                <i className="fx-glue__wave" style={{ width: W * 1.7, height: W * 0.5 }} />
-                <i className="fx-glue__flash" style={{ width: W * 0.95 }} />
-                {Array.from({ length: 10 }, (_, k) => (
-                  <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.5 + (k % 3) * 0.13)}px` }} />
-                ))}
-              </div>
-            );
-          }
-          if (e.kind === 'fire') {
-            // la base si incolla al Fuoco: il fuoco divampa, onda calda sul terreno, braci che salgono
-            return (
-              <div key={e.id} className="fx fx-firewave" data-testid="fx-fire" style={{ position: 'absolute', left: px(fire.x), top: py(fire.y), width: 0, height: 0 }}>
-                <i className="fx-firewave__ring" style={{ width: 340 * fire.s * sx, height: 340 * fire.s * sx * 0.36 }} />
-                <i className="fx-firewave__ring two" style={{ width: 260 * fire.s * sx, height: 260 * fire.s * sx * 0.36 }} />
-                <i className="fx-firewave__flare" style={{ width: 210 * fire.s * sx, height: 240 * fire.s * sx }} />
-                {Array.from({ length: 12 }, (_, k) => (
-                  <i key={k} className="camp-ember" style={{ ['--x' as string]: `${(k - 5.5) * 9}px`, ['--d' as string]: `${(k % 4) * 0.1}s`, left: (k - 5.5) * 7 * fire.s * sx, top: -10 * fire.s * sx }} />
-                ))}
-              </div>
-            );
+          if (e.kind === 'glue' || e.kind === 'fire') {
+            // l'effetto vero (fulmini, onde, fuoco) è disegnato sul canvas; qui resta solo il segno per i test
+            return <i key={e.id} data-testid={e.kind === 'glue' ? 'fx-glue' : 'fx-fire'} aria-hidden style={{ display: 'none' }} />;
           }
           if (e.kind === 'align') {
             // una testa si è allineata: lampo di luce e scintille, senza punti

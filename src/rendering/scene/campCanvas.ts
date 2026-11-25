@@ -10,6 +10,7 @@ import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { getImage, isDrawable, mipFor } from './campImages';
+import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
 
 export interface BlockDraw {
   animal: keyof typeof BLOCK_SPRITES;
@@ -40,6 +41,10 @@ export interface DrawParams {
   /** Preparazione: scala dei tempi e millisecondi dall'inizio (null = nessuna). */
   intro: { k: number; age: number } | null;
   fireLit: boolean;
+  /** Effetti in corso (colla tra teste, base incollata al Fuoco) con i millisecondi trascorsi. */
+  effects: readonly { id: string; kind: 'glue' | 'fire'; pos: number; age: number }[];
+  /** Pagina iniziale: braci e scintilla che sale lungo il totem. */
+  ambient: boolean;
   /** Tempo per le animazioni continue (fuoco, scintille). */
   time: number;
   reduced: boolean;
@@ -302,7 +307,8 @@ function drawFire(ctx: CanvasRenderingContext2D, fire: Pt, lit: boolean, time: n
 
 // ── scena intera ───────────────────────────────────────────────────────────
 
-export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): void {
+/** Disegna la scena; restituisce lo scuotimento (px) da applicare al contenitore. */
+export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
   const { width, height, dpr, w, h, halfW, top, bottom, sx, yaw, time, reduced } = p;
   const v = makeView(yaw);
   const K = dpr * sx;
@@ -481,20 +487,23 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): void {
         const D = (totemTop + 120) * 1.5;
         const cy = CAM_H - (blockBaseYOf(SLIM_DIMS, 0) + totemTop) / 2;
         const fade = Math.min(1, (p.victoryAge ?? 0) / 900);
-        const g = ctx.createRadialGradient(0, cy, 0, 0, cy, D / 2);
-        g.addColorStop(0, `rgba(255,226,122,${0.6 * fade})`);
-        g.addColorStop(0.2, `rgba(255,226,122,${0.6 * fade})`);
-        g.addColorStop(0.93, 'rgba(255,226,122,0)');
+        const R = D / 2;
+        const g = ctx.createRadialGradient(0, cy, 0, 0, cy, R);
+        g.addColorStop(0, `rgba(255,226,122,${0.5 * fade})`);
+        g.addColorStop(0.3, `rgba(255,226,122,${0.32 * fade})`);
+        g.addColorStop(0.7, `rgba(255,226,122,${0.1 * fade})`);
         g.addColorStop(1, 'rgba(255,226,122,0)');
         ctx.fillStyle = g;
-        const rot = reduced ? 0 : ((time / 16000) % 1) * TAU;
-        const N = 22;
+        const rot = reduced ? 0 : ((time / 22000) % 1) * TAU;
+        const N = 14;
         ctx.beginPath();
         for (let k = 0; k < N; k++) {
-          const a0 = rot + (k * 17 * Math.PI) / 180;
-          const a1 = a0 + (6 * Math.PI) / 180;
+          // raggio a triangolo sottile: parte stretto dal totem e si allarga piano, sfumando verso il bordo (nessun taglio netto)
+          const a0 = rot + (k * TAU) / N;
+          const half = (2.6 * Math.PI) / 180;
           ctx.moveTo(0, cy);
-          ctx.arc(0, cy, D / 2, a0, a1);
+          ctx.lineTo(Math.cos(a0 - half) * R, cy + Math.sin(a0 - half) * R);
+          ctx.lineTo(Math.cos(a0 + half) * R, cy + Math.sin(a0 + half) * R);
           ctx.closePath();
         }
         ctx.fill();
@@ -594,4 +603,28 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): void {
   ctx.globalAlpha = 1;
   objs.sort((a, b) => b.depth - a.depth);
   for (const o of objs) o.draw();
+
+  // effetti magici sopra a tutto, nello spazio del mondo
+  const S = SPRITE_UNITS;
+  const env: FxEnv = {
+    ctx,
+    sx,
+    cw: Math.round(width * dpr),
+    ch: Math.round(height * dpr),
+    halfW,
+    top,
+    bottom,
+    tw: TILE_W * (S / TILE_H),
+    S,
+    headY: (i) => CAM_H - blockBaseYOf(SLIM_DIMS, i) - S * 0.5,
+    jointY: (i) => CAM_H - blockBaseYOf(SLIM_DIMS, i),
+    blocks: Math.max(1, p.blocks.length),
+    fire,
+    reduced,
+  };
+  let shake = 0;
+  for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : drawFireFx(env, e.id, e.age));
+  if (p.victoryAge !== null) shake = Math.max(shake, drawVictoryFx(env, p.victoryAge, time));
+  if (p.ambient) drawAmbientFx(env, time);
+  return shake;
 }

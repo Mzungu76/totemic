@@ -9,7 +9,7 @@ export function HomeScreen() {
   const canStore = useMemo(() => storageAvailable(), []);
   return (
     <main className="mscreen" data-testid="home">
-      <CampStage insetTop={200} insetBottom={160} />
+      <CampStage insetTop={200} insetBottom={160} ambient />
       <div className="mlayer mhome">
         <div className="mlogo" role="img" aria-label="TOTEM">
           TOTEM

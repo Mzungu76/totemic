@@ -89,3 +89,9 @@ docs/            report di bilanciamento, benchmark, deploy
 ## Nim a incastro
 
 Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non girano con quello scelto. Regole, misure e bot in `docs/regole-nim-a-incastro.md`; codice in `src/domain/interlock/` e `src/features/incastro/`.
+
+### Cerchio degli spiriti ed effetti magici
+
+- Toccando una testa si apre il **cerchio degli spiriti** (`features/incastro/SpiritRing.tsx`): una pietra runica per ogni scatto possibile, azzurra se incolla col blocco sotto, oro se col sopra, spenta se fuori portata. Si sceglie toccando una pietra, si gira **tenendo premuto sulla testa** finché l'anello d'oro si chiude; la pietra × annulla. Nessun testo: parlano forme e colori. La mossa annunciata da un bot compare sullo stesso anello.
+- Gli effetti sono disegnati sul canvas (`rendering/scene/campEffects.ts`): fulmini e onde d'urto quando due teste si incollano, colonna di fuoco quando la base si lega al Fuoco, tempesta, aurora e raggi sottili per la vittoria, braci e scintilla che risale il totem nella home. Con «riduci movimento» restano solo i lampi di luce. Il banco di prova `#/camp` ha i pulsanti per provarli.
+

@@ -9,7 +9,7 @@ import { makeBlockDefinition } from '../../domain/model/blocks';
 import { useApp } from '../../app/AppContext';
 import { IconButton } from '../../components/Button';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
-import { CAMP_STEP_DEG, CampScene } from '../../rendering/scene/CampScene';
+import { CAMP_STEP_DEG, CampScene, type SceneEffect } from '../../rendering/scene/CampScene';
 import { systemPrefersReducedMotion } from '../../services/settings';
 import { useOrbit } from '../incastro/useOrbit';
 
@@ -44,6 +44,14 @@ export function CampScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [nudge]);
 
+  // banco di prova degli effetti magici
+  const [fx, setFx] = useState<SceneEffect[]>([]);
+  const [win, setWin] = useState(false);
+  const [ambient, setAmbient] = useState(false);
+  const play = (kind: 'glue' | 'fire') => {
+    setFx([{ id: `${Date.now()}-${kind}`, pos: kind === 'glue' ? 1 : 0, kind }]);
+    window.setTimeout(() => setFx([]), 2600);
+  };
   const blocks: RenderBlock[] = useMemo(
     () => ANIMAL_IDS.map((id, pos) => ({ def: makeBlockDefinition(id), angle: START_ANGLES[pos], stackIndex: pos })),
     [],
@@ -51,8 +59,14 @@ export function CampScreen() {
   return (
     <main className="scene" data-testid="camp-screen">
       <section ref={stageRef} className="camp-stage" data-testid="totem-stage" data-yaw={orbit.cam.yawDeg.toFixed(1)} data-pitch="0">
-        <CampScene blocks={blocks} yawDeg={orbit.cam.yawDeg} width={size.w} height={size.h} onTurn={(d) => nudge(d * CAMP_STEP_DEG)} />
+        <CampScene blocks={blocks} yawDeg={orbit.cam.yawDeg} width={size.w} height={size.h} onTurn={(d) => nudge(d * CAMP_STEP_DEG)} effects={fx} victory={win} ambient={ambient} />
       </section>
+      <div style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 7000, display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }} data-testid="fx-bench">
+        <button type="button" onClick={() => play('glue')} data-testid="bench-glue">Incastro</button>
+        <button type="button" onClick={() => play('fire')} data-testid="bench-fire">Fuoco</button>
+        <button type="button" onClick={() => setWin((v) => !v)} data-testid="bench-win">Vittoria</button>
+        <button type="button" onClick={() => setAmbient((v) => !v)} data-testid="bench-ambient">Home</button>
+      </div>
       <div className="scene-hud">
         <IconButton icon="home" label="Home" onClick={() => go('home')} />
       </div>

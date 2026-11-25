@@ -211,8 +211,6 @@
 .fx { pointer-events: none; }
 .fx-halo { border-radius: 18px; border: 3px solid #FFE27A; box-shadow: 0 0 0 3px rgba(255,226,122,.35), 0 0 18px 6px rgba(255,226,122,.75), inset 0 0 14px rgba(255,226,122,.5); animation: fxhalo 1.1s ease-in-out infinite; pointer-events: none; }
 @keyframes fxhalo { 0%, 100% { opacity: .55; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.04); } }
-.fx-fire { background: radial-gradient(circle at 50% 70%, rgba(255,226,122,.95), rgba(243,154,46,.55) 40%, transparent 70%); animation: fxfire 1.1s ease-out forwards; pointer-events: none; mix-blend-mode: screen; }
-@keyframes fxfire { 0% { opacity: 0; transform: scale(.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
 .fx-score i, .fx-score b { position: absolute; left: 50%; top: 32%; }
 .fx-burst { width: 90%; aspect-ratio: 1; margin: -45% 0 0 -45%; border-radius: 50%; background: radial-gradient(circle, #fff6c8 0%, #ffe27a 35%, rgba(246,196,69,.0) 70%); animation: fxburst .9s ease-out forwards; }
 @keyframes fxburst { 0% { transform: scale(.2); opacity: 1; } 60% { opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
@@ -283,17 +281,6 @@
 
 /* ── Selezione, incastro, fuoco, vittoria, preparazione ── */
 
-.fx-glue > i { position: absolute; left: 0; top: 0; pointer-events: none; }
-.fx-glue__wave { border-radius: 50%; border: 3px solid #fff3b0; box-shadow: 0 0 12px #ffd25a, inset 0 0 10px rgba(255,210,90,.6); transform: translate(-50%,-50%); animation: gluewave .85s ease-out forwards; }
-@keyframes gluewave { 0% { transform: translate(-50%,-50%) scale(.15); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.15); opacity: 0; } }
-.fx-glue__flash { height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,246,200,0), #fff6c8 30%, #fff6c8 70%, rgba(255,246,200,0)); transform: translate(-50%,-50%); animation: glueflash .6s ease-out forwards; }
-@keyframes glueflash { 0% { opacity: 0; transform: translate(-50%,-50%) scaleX(.3); } 25% { opacity: 1; transform: translate(-50%,-50%) scaleX(1.05); } 100% { opacity: 0; transform: translate(-50%,-50%) scaleX(1.5); } }
-.fx-firewave > i { position: absolute; pointer-events: none; }
-.fx-firewave__ring { left: 0; top: 0; border-radius: 50%; border: 4px solid #ffb637; box-shadow: 0 0 18px #ff8a1f, inset 0 0 14px rgba(255,140,30,.6); transform: translate(-50%,-50%); animation: firering 1.15s ease-out forwards; }
-.fx-firewave__ring.two { animation-delay: .18s; opacity: 0; animation-fill-mode: forwards; }
-@keyframes firering { 0% { transform: translate(-50%,-50%) scale(.2); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.35); opacity: 0; } }
-.fx-firewave__flare { left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle at 50% 62%, #fff6c8, #ffb637 38%, rgba(255,110,30,0) 70%); transform: translate(-50%,-78%); animation: fireflare 1.05s ease-out forwards; }
-@keyframes fireflare { 0% { transform: translate(-50%,-70%) scale(.3); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(-50%,-95%) scale(1.5); opacity: 0; } }
 .camp-ember { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: radial-gradient(circle, #fff6c8, #ffb637 70%); box-shadow: 0 0 7px #ffb637; opacity: 0; animation: emberup 2.4s ease-out infinite; animation-delay: var(--d, 0s); pointer-events: none; }
 @keyframes emberup { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x, 0px), -170px) scale(1.1); } }
 .camp-victory { pointer-events: none; }
