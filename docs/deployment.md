@@ -5,7 +5,7 @@ Makoka è una SPA React + Vite pubblicata come **Worker con asset statici** su C
 ## Cosa viene pubblicato
 
 - `dist/client/`: la PWA (HTML, JS, CSS, font, icone, `sw.js`, `manifest.webmanifest`).
-- `dist/makoka/`: il Worker (`worker/index.ts`) con i Durable Object `MatchDO` e `LobbyDO`.
+- `dist/totemic/`: il Worker (`worker/index.ts`) con i Durable Object `MatchDO` e `LobbyDO`.
 - Le navigazioni sconosciute ricadono su `index.html` (`not_found_handling: single-page-application`).
 
 Prima del deploy è possibile una verifica senza credenziali:
@@ -19,14 +19,14 @@ npx wrangler deploy --dry-run
 
 Cloudflare compila e pubblica a ogni push, senza segreti nel repository.
 
-1. Pubblica il repository su GitHub (es. `makoka`), con `main` sempre funzionante.
+1. Pubblica il repository su GitHub (es. `totemic`), con `main` sempre funzionante.
 2. Dashboard Cloudflare → **Workers & Pages** → **Create** → **Import a repository** e scegli il repository.
 3. Impostazioni di build:
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
    - Root directory: `/`
 4. Salva: ogni push su `main` produce un deploy in produzione; i branch possono avere URL di anteprima.
-5. Il nome del Worker deve coincidere con `name` in `wrangler.jsonc` (`makoka`).
+5. Il nome del Worker deve coincidere con `name` in `wrangler.jsonc` (`totemic`).
 
 ## Opzione B — GitHub Actions
 
@@ -47,7 +47,7 @@ npx wrangler login      # apre il browser per l'autorizzazione
 npm run deploy          # build + wrangler deploy
 ```
 
-Wrangler stampa l'URL `https://makoka.<sottodominio>.workers.dev`. Per un dominio personalizzato: Worker → Settings → Domains & Routes.
+Wrangler stampa l'URL `https://totemic.<sottodominio>.workers.dev`. Per un dominio personalizzato: Worker → Settings → Domains & Routes.
 
 ## PWA e aggiornamenti
 
