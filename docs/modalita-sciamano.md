@@ -109,3 +109,10 @@ adiacente (sempre). Puma: una volta, salta il primo allineamento. Altezza 6:
 | solo Puma | 52,3% | 25,8% | 22,6 | 12,9 | 93 mila |
 | tutti | 42,2% | 49,9% | 29,4 | 16,4 | 656 mila |
 | tutti senza Aquila | 42,7% | 48,8% | 16,9 | 15,4 | 223 mila |
+
+## Modello esatto del gioco base («legami aperti»)
+Per ogni legame (blocco/blocco sotto, il primo col Fuoco) si conta quanti scatti mancano ad allinearlo (1–5, 0 = già allineato). Gli
+zeri spariscono: lo stato è la sequenza dei numeri positivi, dal basso. Una mossa toglie s scatti da un legame e li dà al legame aperto
+successivo verso l'alto (se arriva a 6 si chiude), oppure, per il più alto, li toglie e basta. Verificato su tutte le posizioni a 4, 5, 6
+blocchi: 0 incoerenze con il solutore. Con un solo legame aperto vince chi muove (li toglie tutti). Con due (basso a, alto b) perde chi
+muove solo se b = 1 e a ≤ 4, oppure a = 5 e b = 2. Con tre i casi perdenti sono 20 e non hanno una regola semplice.
