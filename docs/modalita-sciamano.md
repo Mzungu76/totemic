@@ -44,3 +44,18 @@ Puma salta il primo allineamento, Bisonte eliminabile se non allineato. Gli altr
 | una testa allineata perde il potere | 47,8% | 44,9% | 26,2 | 16,7 | 798 mila |
 | un solo potere per gruppo allineato (condiviso) | 46,1% | 49,8% | 27,5 | 17,7 | 798 mila |
 | solo teste allineate, uno per gruppo | 51,8% | 43,3% | 24,4 | 12,9 | 87 mila |
+
+## Terza tornata: Lupo, Aquila e Bisonte ridefiniti (n = 6, regola «allineata = niente potere»)
+Lupo: si ruota di almeno 2 finché è solo (allineato torna normale). Aquila: una volta si sposta dove vuole nel totem tenendo il proprio
+orientamento (può spezzare gli allineamenti). Bisonte: quando si allinea l'avversario salta il turno.
+
+| Potere | Chi inizia vince | Esiti cambiati | Mosse medie | Mosse per turno | Posizioni |
+|---|---|---|---|---|---|
+| classico | 53,2% | – | 18,8 | 11,8 | 46 mila |
+| Lupo ≥2 (solo se solo) | 49,6% | 29% | 17,5 | 11,1 | 46 mila |
+| Aquila (dove vuole) | 47,7% | 36% | 24,1 | 16,0 | 280 mila |
+| Orso trascina | 51,1% | 36% | 18,5 | 13,3 | 86 mila |
+| Gufo indietro | 53,2% | 0% | 19,4 | 12,5 | 93 mila |
+| Puma salta | 52,3% | 26% | 22,6 | 12,9 | 93 mila |
+| Bisonte: turno saltato | 57,0% | 40% | 12,8 | 11,8 | 46 mila |
+| tutti e sei | 48,0% | 49% | 18,6 | 18,6 | 2,08 milioni |

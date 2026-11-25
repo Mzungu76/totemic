@@ -8,11 +8,12 @@
 import { totemFor } from '../../src/domain/model/constants';
 import { groupInfo, isFinished, isValidStart, legalMoves } from '../../src/domain/interlock/model';
 
-type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle' | 'wolf2' | 'bearDrag' | 'owlBack' | 'puma2' | 'bisonOut';
+type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle' | 'wolf2' | 'bearDrag' | 'owlBack' | 'puma2' | 'bisonOut' | 'eagleFly' | 'bisonSkip';
 /** A quale animale appartiene ogni variante di potere. */
-const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle', wolf2: 'wolf', bearDrag: 'bear', owlBack: 'owl', puma2: 'puma', bisonOut: 'bison' };
+const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle', wolf2: 'wolf', bearDrag: 'bear', owlBack: 'owl', puma2: 'puma', bisonOut: 'bison', eagleFly: 'eagle', bisonSkip: 'bison' };
 /** Poteri passivi: cambiano le mosse normali, non si «usano». */
-const PASSIVE = new Set<Power>(['wolf2']);
+const PASSIVE = new Set<Power>(['wolf2', 'bisonSkip']);
+const NUOVI3: Power[] = ['wolf2', 'eagleFly', 'bearDrag', 'owlBack', 'puma2', 'bisonSkip'];
 const NUOVI2: Power[] = ['wolf2', 'eagle', 'bearDrag', 'owlBack', 'puma2', 'bisonOut'];
 const ORIGINAL: Power[] = ['bear', 'bison', 'wolf', 'puma', 'owl'];
 const REVISED: Power[] = ['eagle', 'wolf', 'bear1', 'bison1', 'owl', 'puma5'];
@@ -33,6 +34,7 @@ class Lab {
   pow6: number[];
 
   sub?: Lab;
+  eagleSubs = new Map<number, Lab>();
   rule: Rule;
 
   constructor(n: number, powers: Power[], order: readonly string[] = totemFor(n), rule: Rule = 'free') {
@@ -67,8 +69,8 @@ class Lab {
   }
 
   /** Mosse da (o, mask): [nuovi orientamenti, nuova maschera, tipo]. */
-  moves(o: readonly number[], mask: number): { o2: number[]; m2: number; power: boolean; lab: Lab }[] {
-    const out: { o2: number[]; m2: number; power: boolean; lab: Lab }[] = [];
+  moves(o: readonly number[], mask: number): { o2: number[]; m2: number; power: boolean; lab: Lab; again?: boolean }[] {
+    const out: { o2: number[]; m2: number; power: boolean; lab: Lab; again?: boolean }[] = [];
     const gs = this.groups(o, this.code(o));
     const rot = (from: number, to: number, s: number) => {
       const o2 = [...o];
@@ -78,7 +80,7 @@ class Lab {
     for (const g of gs) {
       if (g.anchored) continue;
       const wp = this.order.indexOf('wolf');
-      const heavy = this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi;
+      const heavy = this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi && g.hi === g.lo;
       for (let s = heavy ? 2 : 1; s <= g.max; s++) out.push({ o2: rot(g.lo, g.hi, s), m2: mask, power: false, lab: this });
     }
     for (let p = 0; p < this.n; p++) {
@@ -113,6 +115,26 @@ class Lab {
         const h = gs.find((x) => x.lo === g.hi + 1)!;
         const lim = Math.min(g.below, h.above === Infinity ? 9 : h.above);
         for (let s = 1; s <= lim && s <= 5; s++) out.push({ o2: rot(g.lo, h.hi, s), m2, power: true, lab: this });
+      } else if (a === 'eagleFly') {
+        // l'aquila si sposta dove vuole nel totem (anche in mezzo a blocchi allineati, spezzandoli) tenendo il proprio orientamento
+        for (let e = 0; e < this.n; e++) {
+          if (e === p) continue;
+          const order2 = this.order.filter((_, i) => i !== p);
+          order2.splice(e, 0, this.order[p]);
+          let sub = this.eagleSubs.get(e);
+          if (!sub) {
+            sub = new Lab(this.n, [...this.powers], order2, this.rule);
+            this.eagleSubs.set(e, sub);
+          }
+          let m3 = 1 << e;
+          order2.forEach((name, k) => {
+            const oi = this.order.indexOf(name);
+            if (oi !== p && (mask >> oi) & 1) m3 |= 1 << k;
+          });
+          const o2 = o.filter((_, i) => i !== p);
+          o2.splice(e, 0, o[p]);
+          out.push({ o2, m2: m3, power: true, lab: sub, again: false });
+        }
       } else if (a === 'puma2' && !g.anchored && g.above !== Infinity) {
         // il puma salta il primo allineamento e si ferma al più al secondo
         for (let st = Math.min(g.above, g.below) + 1; st <= Math.max(g.above, g.below); st++) out.push({ o2: rot(g.lo, g.hi, st), m2, power: true, lab: this });
@@ -160,12 +182,32 @@ class Lab {
         if (glued) for (let s = 1; s <= (a === 'bear1' ? 1 : 5); s++) out.push({ o2: rot(p, p, s), m2, power: true, lab: this });
       }
     }
+    if (this.powers.has('bisonSkip')) {
+      const before = this.bisonAligned(o);
+      for (const m of out) m.again = !before && m.lab.bisonAligned(m.o2);
+    }
     return out;
+  }
+
+  /** Il bisonte è allineato (con il blocco sotto o sopra)? */
+  bisonAligned(o: readonly number[]): boolean {
+    const b = this.order.indexOf('bison');
+    if (b < 0) return false;
+    const below = b === 0 ? o[0] === 0 : o[b] === o[b - 1];
+    return below || (b < o.length - 1 && o[b] === o[b + 1]);
+  }
+
+  /** Valore di una mossa per chi la gioca: vince? e mezzi turni dopo la mossa. */
+  value(m: { o2: number[]; m2: number; lab: Lab; again?: boolean }): { win: boolean; plies: number } {
+    if (isFinished(m.o2)) return { win: true, plies: 0 };
+    const r = m.lab.solve(m.o2, m.m2);
+    return m.again ? { win: r.win, plies: r.plies } : { win: !r.win, plies: r.plies };
   }
 
   reach(): number {
     let c = 0;
     for (let i = 0; i < this.memo.length; i++) if (this.memo[i]) c++;
+    for (const l of this.eagleSubs.values()) c += l.reach();
     return c + (this.sub ? this.sub.reach() : 0);
   }
 
@@ -178,9 +220,9 @@ class Lab {
     let bestWin = Infinity;
     let worstLoss = 0;
     for (const mv of this.moves(o, mask)) {
-      const r = mv.lab.solve(mv.o2, mv.m2);
-      if (!r.win) bestWin = Math.min(bestWin, r.plies + 1);
-      else worstLoss = Math.max(worstLoss, r.plies + 1);
+      const v = this.value(mv);
+      if (v.win) bestWin = Math.min(bestWin, v.plies + 1);
+      else worstLoss = Math.max(worstLoss, v.plies + 1);
     }
     const res = bestWin < Infinity ? { win: true, plies: bestWin } : { win: false, plies: worstLoss };
     this.memo[idx] = res.plies * 2 + (res.win ? 1 : 0) + 1;
@@ -195,12 +237,11 @@ class Lab {
       const o2 = [...o];
       const g = groupInfo(o, m.pos);
       const wp = this.order.indexOf('wolf');
-      if (this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi) continue;
+      if (this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi && g.hi === g.lo) continue;
       for (let j = g.lo; j <= g.hi; j++) o2[j] = mod6(o2[j] + 1);
-      if (isFinished(o2)) return { win: true, plies: 1 };
-      const r = this.solve(o2, 0);
-      if (!r.win) bestWin = Math.min(bestWin, r.plies + 1);
-      else worstLoss = Math.max(worstLoss, r.plies + 1);
+      const v = this.value({ o2, m2: 0, lab: this, again: this.powers.has('bisonSkip') && !this.bisonAligned(o) && this.bisonAligned(o2) });
+      if (v.win) bestWin = Math.min(bestWin, v.plies + 1);
+      else worstLoss = Math.max(worstLoss, v.plies + 1);
     }
     return bestWin < Infinity ? { win: true, plies: bestWin } : { win: false, plies: worstLoss };
   }
@@ -242,18 +283,14 @@ function evaluate(n: number, powers: Power[], base: Lab, rule: Rule) {
     }
     if (!r.win) continue;
     winCount++;
-    const winning = lab.moves(o, 0).filter((m) => {
-      if (isFinished(m.o2)) return true;
-      const x = m.lab.solve(m.o2, m.m2);
-      return !x.win;
-    });
+    const winning = lab.moves(o, 0).filter((m) => lab.value(m).win);
     if (winning.some((m) => m.power)) optionPower++;
     if (winning.length && winning.every((m) => m.power)) requiredPower++;
     // la mossa più rapida è un potere?
     let best = Infinity;
     let bestPower = false;
     for (const m of winning) {
-      const pl = isFinished(m.o2) ? 0 : m.lab.solve(m.o2, m.m2).plies;
+      const pl = lab.value(m).plies;
       if (pl < best || (pl === best && m.power)) { best = pl; bestPower = m.power; }
     }
     if (bestPower) bestIsPower++;
@@ -276,7 +313,7 @@ function evaluate(n: number, powers: Power[], base: Lab, rule: Rule) {
 
 const n = Number(process.argv[2] ?? 6);
 const mode = process.argv[3] ?? 'originali';
-const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'nuovi2' ? [[], ...NUOVI2.map((x) => [x]), NUOVI2] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
+const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'nuovi3' ? [[], ...NUOVI3.map((x) => [x]), NUOVI3] : mode === 'nuovi2' ? [[], ...NUOVI2.map((x) => [x]), NUOVI2] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
 const base = new Lab(n, []);
 console.log(`| poteri (altezza ${n}) | chi inizia vince | esito cambiato | mosse medie | recupero | potere tra le vincenti | potere obbligato | potere più rapido | mosse per turno | posizioni raggiunte |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|');
