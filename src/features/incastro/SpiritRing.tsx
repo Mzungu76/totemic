@@ -1,0 +1,151 @@
+/**
+ * Il cerchio degli spiriti: attorno alla testa scelta si accende un anello di pietre runiche, una per ogni scatto possibile.
+ * Le pietre che incollano la testa a un'altra brillano (azzurro = col blocco sotto, oro = col sopra), quelle fuori portata
+ * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
+ * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
+ */
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+
+export interface RingRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+interface Props {
+  /** Riquadro (px) dello sprite della testa attorno a cui si apre l'anello. */
+  head: RingRect;
+  /** Riquadro che copre tutto il gruppo da girare (per tenere premuto). */
+  group: RingRect;
+  /** Larghezza del contenitore: l'anello resta sempre dentro lo schermo. */
+  stageWidth: number;
+  /** Scatti possibili (1…max). */
+  max: number;
+  /** Scatti scelti (evidenziati); null = nessuno. */
+  steps: number | null;
+  /** Scatti che incollano col blocco sotto / sopra (0 o Infinity = mai). */
+  below: number;
+  above: number;
+  /** Scatti che chiudono il totem. */
+  winning?: number | null;
+  /** Anello di un avversario: si vede ma non si tocca. */
+  watch?: boolean;
+  /** Durata (ms) della pressione che conferma. */
+  holdMs: number;
+  onPick?: (steps: number) => void;
+  onCancel?: () => void;
+  onConfirm?: () => void;
+}
+
+const N = 6;
+const angleOf = (k: number) => Math.PI / 2 + (k * Math.PI * 2) / N;
+
+export function SpiritRing({ head, group, stageWidth, max, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm }: Props) {
+  const cx = head.left + head.width / 2;
+  const cy = head.top + head.height * 0.66;
+  const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
+  const ry = rx * 0.34;
+  const at = (k: number) => ({ x: cx + Math.cos(angleOf(k)) * rx, y: cy + Math.sin(angleOf(k)) * ry, back: Math.sin(angleOf(k)) < -0.2 });
+
+  // anello d'oro che si chiude tenendo premuto sulla testa
+  const [holding, setHolding] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = useRef({ x: 0, y: 0 });
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setHolding(false);
+  };
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const begin = (e: PointerEvent<HTMLDivElement>) => {
+    if (watch || steps === null) return;
+    start.current = { x: e.clientX, y: e.clientY };
+    setHolding(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setHolding(false);
+      onConfirm?.();
+    }, holdMs);
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (timer.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) stop();
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (steps !== null) onConfirm?.();
+    }
+  };
+
+  // cometa lungo l'anello, dalla pietra 0 a quella scelta
+  let comet: string | null = null;
+  if (steps !== null && steps > 0) {
+    const a1 = angleOf(steps);
+    const a0 = angleOf(0);
+    comet = `M ${cx + Math.cos(a0) * rx} ${cy + Math.sin(a0) * ry} A ${rx} ${ry} 0 ${steps > 3 ? 1 : 0} 1 ${cx + Math.cos(a1) * rx} ${cy + Math.sin(a1) * ry}`;
+  }
+
+  const hx = head.left + head.width / 2;
+  const hy = head.top + head.height * 0.56;
+  const hrx = head.width * 0.62;
+  const hry = head.height * 0.3;
+  const svgBox: CSSProperties = { position: 'absolute', left: 0, top: 0, width: stageWidth, height: Math.max(cy + ry + 60, 10), overflow: 'visible', pointerEvents: 'none' };
+
+  return (
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      <svg style={svgBox} aria-hidden>
+        <ellipse className="ring__orbit" cx={cx} cy={cy} rx={rx} ry={ry} />
+        <ellipse className="ring__orbit ring__orbit--out" cx={cx} cy={cy} rx={rx + 14} ry={ry + 6} />
+        {comet && <path key={`${steps}`} className="ring__comet" d={comet} pathLength={1} />}
+        {steps !== null && !watch && <ellipse className="ring__press" cx={hx} cy={hy} rx={hrx} ry={hry} />}
+        {holding && <ellipse key="charge" className="ring__charge" cx={hx} cy={hy} rx={hrx} ry={hry} pathLength={1} style={{ animationDuration: `${holdMs}ms` }} />}
+      </svg>
+
+      {!watch && (
+        <div
+          className="ring__hold"
+          data-testid="ring-hold"
+          data-holding={holding ? 'true' : 'false'}
+          role="button"
+          tabIndex={0}
+          aria-label="Tieni premuto per girare"
+          onPointerDown={begin}
+          onPointerMove={move}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onPointerLeave={stop}
+          onKeyDown={key}
+          style={{ left: group.left + group.width * 0.1, top: group.top, width: group.width * 0.8, height: group.height }}
+        />
+      )}
+
+      {Array.from({ length: N }, (_, k) => {
+        const p = at(k);
+        const on = k === 0 || k <= max;
+        const kind = k === 0 ? 'zero' : !on ? 'off' : k === winning ? 'win' : k === below && k === above ? 'both' : k === below ? 'below' : k === above ? 'above' : 'free';
+        const size = p.back ? 34 : 40;
+        const style: CSSProperties = { left: p.x - size / 2, top: p.y - size / 2, width: size, height: size, opacity: p.back ? 0.75 : 1, animationDelay: `${-k * 0.4}s` };
+        const cls = `ring__stone ring__stone--${kind}${steps === k ? ' is-chosen' : ''}`;
+        return (
+          <button
+            key={k}
+            type="button"
+            className={cls}
+            style={style}
+            disabled={watch || !on}
+            data-testid={`stone-${k}`}
+            data-kind={kind}
+            aria-label={k === 0 ? 'Annulla' : `${k} ${k === 1 ? 'scatto' : 'scatti'}`}
+            aria-pressed={steps === k}
+            onClick={() => (k === 0 ? onCancel?.() : onPick?.(k))}
+          >
+            <span>{k === 0 ? '×' : k}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

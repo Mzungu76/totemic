@@ -33,13 +33,33 @@ async function myTurn(page: Page, text = 'Tocca a te') {
   await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await turnText(page)).includes(text), { timeout: 25_000 }).toBe(true);
 }
 
+/** Tiene premuto sulla testa scelta finché il cerchio si chiude e il gruppo gira. */
+async function hold(page: Page) {
+  // un punto della testa che non sia coperto da una pietra del cerchio
+  const pt = await page.getByTestId('ring-hold').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    for (let f = 0.9; f > 0.05; f -= 0.05) {
+      for (const dx of [0, -0.25, 0.25]) {
+        const x = r.left + r.width * (0.5 + dx);
+        const y = r.top + r.height * f;
+        if (document.elementFromPoint(x, y) === el) return { x, y };
+      }
+    }
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(pt.x, pt.y);
+  await page.mouse.down();
+  await expect(page.getByTestId('ring')).toHaveCount(0, { timeout: 4000 });
+  await page.mouse.up();
+}
+
 /** Gira un gruppo qualsiasi che si possa muovere, di un solo scatto. */
 async function turnSomething(page: Page): Promise<boolean> {
   const blocks = await page.locator('[data-testid^="hit-"]').count();
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
-    if (await page.getByTestId('step-bubble').count()) {
-      await page.getByTestId('rotate-confirm').click();
+    if (await page.getByTestId('ring').count()) {
+      await hold(page);
       return true;
     }
     // gruppo incollato al fuoco: avviso da chiudere
@@ -88,17 +108,16 @@ test.describe('Nim a incastro', () => {
       expect(ub.x + ub.width / 2).toBeGreaterThan(blk.x + blk.width / 2); // a destra
       expect(ub.y).toBeLessThan(bb.y); // il giunto sopra sta più in alto di quello sotto
     }
-    // scatti: salgono a ogni tocco, ripartono da 1 dopo il massimo
+    // cerchio degli spiriti: una pietra per ogni scatto possibile, la pietra 0 annulla
     await page.getByTestId('hit-1').click();
-    if (await page.getByTestId('step-bubble').count()) {
-      const max = Number(await page.getByTestId('step-badge').getAttribute('data-max'));
-      for (let k = 2; k <= max; k++) {
-        await page.getByTestId('step-badge').click();
-        await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', String(k));
+    if (await page.getByTestId('ring').count()) {
+      const max = Number(await page.getByTestId('ring').getAttribute('data-max'));
+      for (let k = 1; k <= max; k++) {
+        await page.getByTestId(`stone-${k}`).click({ force: true }); // le pietre pulsano: mai ferme per Playwright
+        await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', String(k));
       }
-      await page.getByTestId('step-badge').click();
-      await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '1');
-      await page.getByTestId('step-cancel').click();
+      await page.getByTestId('stone-0').click({ force: true });
+      await expect(page.getByTestId('ring')).toHaveCount(0);
     } else {
       await page.getByRole('button', { name: 'Ok' }).click();
     }
@@ -123,7 +142,7 @@ test.describe('Nim a incastro', () => {
     await begin(page, 1);
     // il seme 5 fa iniziare il bot
     await expect(page.getByTestId('turn-label')).toContainText('Medio');
-    await expect(page.getByTestId('intent')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('ring-watch')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('caption')).toHaveCount(0);
     await expect(page.getByTestId('caption')).toContainText('Medio gira', { timeout: 8000 });
   });
@@ -147,24 +166,23 @@ test.describe('Nim a incastro', () => {
     let found = false;
     for (let pos = 1; pos <= 6 && !found; pos++) {
       await page.getByTestId(`hit-${pos}`).click();
-      if (await page.getByTestId('step-bubble').count()) found = true;
+      if (await page.getByTestId('ring').count()) found = true;
       else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
     }
     expect(found).toBe(true);
-    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-max', '1');
-    await expect(page.getByTestId('step-preview')).toContainText('un solo scatto');
-    // un altro tocco non aumenta gli scatti
-    await page.getByTestId('step-badge').click();
-    await expect(page.getByTestId('step-badge')).toHaveAttribute('data-steps', '1');
-    await page.getByTestId('rotate-confirm').click();
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-max', '1');
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', '1');
+    // la prima mossa è di un solo scatto: le pietre oltre la prima sono spente
+    await expect(page.getByTestId('stone-2')).toBeDisabled();
+    await hold(page);
     await expect(page.getByTestId('first-rule')).toHaveCount(0);
     // dalla seconda mossa il massimo torna quello del gruppo (in generale più di 1)
     let maxSeen = 0;
     for (let pos = 1; pos <= 6; pos++) {
       await page.getByTestId(`hit-${pos}`).click();
-      if (await page.getByTestId('step-bubble').count()) {
-        maxSeen = Math.max(maxSeen, Number(await page.getByTestId('step-badge').getAttribute('data-max')));
-        await page.getByTestId('step-cancel').click();
+      if (await page.getByTestId('ring').count()) {
+        maxSeen = Math.max(maxSeen, Number(await page.getByTestId('ring').getAttribute('data-max')));
+        await page.getByTestId('stone-0').click({ force: true });
       } else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
     }
     expect(maxSeen).toBeGreaterThan(1);
@@ -223,7 +241,7 @@ test.describe('Nim a incastro', () => {
     // selezione: tutti i blocchi del gruppo brillano
     for (let pos = 1; pos <= 6; pos++) {
       await page.getByTestId(`hit-${pos}`).click();
-      if (await page.getByTestId('step-bubble').count()) break;
+      if (await page.getByTestId('ring').count()) break;
       if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
     }
     expect(await page.locator('.camp-block--sel').count()).toBeGreaterThanOrEqual(1);
@@ -288,13 +306,13 @@ test.describe('Nim a incastro', () => {
       await myTurn(page);
       for (let pos = 1; pos <= n; pos++) {
         await page.getByTestId(`hit-${pos}`).click();
-        if (await page.getByTestId('step-bubble').count()) break;
+        if (await page.getByTestId('ring').count()) break;
         if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
       }
-      if (await page.getByTestId('step-bubble').count()) {
-        const max = Number(await page.getByTestId('step-badge').getAttribute('data-max'));
+      if (await page.getByTestId('ring').count()) {
+        const max = Number(await page.getByTestId('ring').getAttribute('data-max'));
         expect(max).toBeLessThanOrEqual(1);
-        await page.getByTestId('step-cancel').click();
+        await page.getByTestId('stone-0').click({ force: true });
       }
       // nel gioco non ci sono più le pietre: si gira con il dito
       await expect(page.locator('[data-testid^="view-stone-"]')).toHaveCount(0);
@@ -354,15 +372,16 @@ test.describe('Nim a incastro', () => {
       await page.mouse.up();
       await settled(page);
       expect(Math.abs(await yawOf(page))).toBeGreaterThanOrEqual(60);
-      await expect(page.getByTestId('step-bubble')).toHaveCount(0); // niente selezione
+      await expect(page.getByTestId('ring')).toHaveCount(0); // niente selezione
       // un tocco normale seleziona ancora (e non gira)
+      await settled(page);
       const yaw = await yawOf(page);
       for (let pos = 1; pos <= 6; pos++) {
         await page.getByTestId(`hit-${pos}`).click();
-        if (await page.getByTestId('step-bubble').count()) break;
+        if (await page.getByTestId('ring').count()) break;
         if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
       }
-      await expect(page.getByTestId('step-bubble')).toBeVisible();
+      await expect(page.getByTestId('ring')).toBeVisible();
       expect(await yawOf(page)).toBe(yaw);
     });
 

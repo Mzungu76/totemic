@@ -16,7 +16,8 @@ import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { useTurntable } from './useTurntable';
-import { CountBadge, useTweenedAngles } from './motion';
+import { useTweenedAngles } from './motion';
+import { SpiritRing } from './SpiritRing';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon, MIconButton, SeatAvatar } from './ui';
@@ -30,6 +31,14 @@ const OPPONENTS = [
   { name: 'Maestro', hint: 'Non sbaglia mai' },
   { name: 'Due persone', hint: 'Si passa il telefono' },
 ] as const;
+/** Riquadro che copre i blocchi lo…hi (il gruppo che gira). */
+function groupRect(api: { blockRect: (pos: number) => { left: number; top: number; width: number; height: number } }, lo: number, hi: number) {
+  const a = api.blockRect(lo);
+  const b = api.blockRect(hi);
+  const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * b.height;
+  const top = b.top + b.height - bodyH;
+  return { left: a.left, width: a.width, top, height: a.top + a.height - top };
+}
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
 
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
@@ -191,7 +200,6 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
   const order = useMemo(() => totemFor(n), [n]);
-  const nameAt = (pos: number) => ANIMAL_NAMES_IT[order[pos]];
   const base0 = useMemo(() => range(0, n - 1), [n]);
   const human2 = opp === 4;
   const names = useMemo(() => (human2 ? ['Giocatore 1', 'Giocatore 2'] : ['Tu', BOT_NAMES[opp]]), [human2, opp]);
@@ -307,9 +315,10 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
     }
     const max = maxStepsFor(game, pos);
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
-    if (sel === g.lo && ui.steps !== null) patch({ steps: (ui.steps % max) + 1 });
-    else patch({ sel: g.lo, steps: 1 });
+    if (sel !== g.lo) patch({ sel: g.lo, steps: Math.min(1, max) });
   };
+  const pick = (st: number) => patch({ steps: st });
+  const cancel = () => patch({ sel: null, steps: null });
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     commit(game, { pos: sel, steps: ui.steps });
@@ -336,10 +345,6 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         victory={game.over}
         haloPos={active ? active.lo : null}
         overlay={(api) => {
-          const place = (pos: number, h = 150) => {
-            const r = api.blockRect(pos);
-            return { left: Math.min(api.width - 168, r.left + r.width + 30), top: Math.min(api.height - h, Math.max(150, r.top - 6)) };
-          };
           // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO
           const numbers = game.over || intro
             ? null
@@ -366,41 +371,27 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
               });
           let body = null;
           if (sel !== null && myTurn && ui.steps !== null && info) {
-            const at = place(sel, 160);
-            const st = ui.steps;
-            const done = isFinished(turnGroup(game.o, { pos: sel, steps: st }));
             const max = maxStepsFor(game, sel);
-            const glueTxt = st === info.below && st === info.above ? 'Si incolla sopra e sotto.' : st === info.below ? 'Si incolla al blocco sotto.' : st === info.above ? 'Si incolla al blocco sopra.' : '';
-            const tip = done ? 'Chiude il totem: vinci!' : game.turn === 0 ? `Prima mossa: ${firstMoveText(n)}. ${glueTxt}`.trim() : glueTxt || `Mancano ${info.below - st} al sotto${info.above === Infinity ? '' : `, ${info.above - st} al sopra`}.`;
+            const win = range(1, max).find((st) => isFinished(turnGroup(game.o, { pos: sel, steps: st }))) ?? null;
             body = (
-              <div className="mcount" data-testid="step-bubble" style={{ ...at, width: 160 }}>
-                <button type="button" className="mcount__badge" data-testid="step-badge" data-steps={st} data-max={max} aria-label={`Scatti: ${st}. Tocca per aumentare`} onClick={() => onBlock(sel)}>
-                  <span>
-                    {st}
-                    <small>{st === 1 ? 'SCATTO' : 'SCATTI'}</small>
-                  </span>
-                </button>
-                <p className="mcount__tip" data-testid="step-preview">
-                  {tip}
-                </p>
-                <div className="mcount__row">
-                  <MButton tone="gld" small onClick={rotate} data-testid="rotate-confirm" style={{ minHeight: 34, padding: '0 14px' }}>
-                    Gira
-                  </MButton>
-                  <MButton small onClick={() => patch({ sel: null, steps: null })} data-testid="step-cancel" aria-label="Annulla" style={{ minHeight: 34, padding: '0 10px' }}>
-                    ×
-                  </MButton>
-                </div>
-              </div>
+              <SpiritRing
+                head={api.blockRect(info.lo)}
+                group={groupRect(api, info.lo, info.hi)}
+                stageWidth={api.width}
+                max={max}
+                steps={ui.steps}
+                below={info.below}
+                above={info.above === Infinity ? 0 : info.above}
+                winning={win}
+                holdMs={Math.max(150, 800 * k)}
+                onPick={pick}
+                onCancel={cancel}
+                onConfirm={rotate}
+              />
             );
           } else if (ui.intent && intentInfo) {
-            const at = place(intentInfo.lo, 110);
-            body = (
-              <div className="mcount" data-testid="intent" style={{ ...at, width: 160 }}>
-                <CountBadge target={ui.intent.steps} id={`${game.turn}`} />
-                <p className="mcount__tip">{`${names[1]} gira il ${nameAt(intentInfo.lo)}…`}</p>
-              </div>
-            );
+            const max = maxStepsFor(game, intentInfo.lo);
+            body = <SpiritRing watch head={api.blockRect(intentInfo.lo)} group={api.blockRect(intentInfo.lo)} stageWidth={api.width} max={max} steps={ui.intent.steps} below={intentInfo.below} above={intentInfo.above === Infinity ? 0 : intentInfo.above} holdMs={0} />;
           }
           return (
             <>
