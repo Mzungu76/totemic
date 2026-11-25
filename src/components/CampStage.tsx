@@ -2,7 +2,7 @@
  * Contenitore che misura sé stesso e disegna l'accampamento (CampScene) a tutta altezza. Serve a tutte le
  * schermate del nuovo gioco: home, creazione, partita, regole, tutorial.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react';
 import { TOTEM_ORDER } from '../domain/model/constants';
 import { makeBlockDefinition } from '../domain/model/blocks';
 import { CampScene, type CampSceneProps } from '../rendering/scene/CampScene';
@@ -29,11 +29,11 @@ export function useElementSize<T extends HTMLElement>() {
 /** Totem di sei teste in posa, per gli sfondi delle schermate che non sono la partita. */
 export const DISPLAY_BLOCKS: RenderBlock[] = TOTEM_ORDER.map((id, pos) => ({ def: makeBlockDefinition(id), angle: [0, 2, 4, 1, 5, 3][pos], stackIndex: pos }));
 
-export function CampStage({ blocks, yawDeg = 0, ...rest }: { blocks?: readonly RenderBlock[]; yawDeg?: number } & Omit<CampSceneProps, 'blocks' | 'yawDeg' | 'width' | 'height'>) {
+export function CampStage({ blocks, yawDeg = 0, stage, ...rest }: { blocks?: readonly RenderBlock[]; yawDeg?: number; /** Proprietà del contenitore (es. i gesti per girare il totem). */ stage?: HTMLAttributes<HTMLDivElement> } & Omit<CampSceneProps, 'blocks' | 'yawDeg' | 'width' | 'height'>) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const b = useMemo(() => blocks ?? DISPLAY_BLOCKS, [blocks]);
   return (
-    <div ref={ref} className="mstage">
+    <div ref={ref} className="mstage" {...stage}>
       <CampScene blocks={b} yawDeg={yawDeg} width={size.w} height={size.h} {...rest} />
     </div>
   );

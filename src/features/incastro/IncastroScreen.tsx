@@ -2,7 +2,7 @@
  * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi incolla
  * l'ultimo collegamento vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ANIMAL_NAMES_IT, totemFor } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
@@ -15,7 +15,7 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
-import { useOrbit } from './useOrbit';
+import { useTurntable } from './useTurntable';
 import { CountBadge, useTweenedAngles } from './motion';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
@@ -34,6 +34,7 @@ const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_
 
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
 const HEIGHT_KEY = 'totem.incastro.height.v1';
+const DRAG_KEY = 'totem.incastro.dragHint.v1';
 const HEIGHT_LABEL: Record<number, string> = { 3: 'lampo', 4: 'veloce', 5: 'media', 6: 'completo' };
 const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto' : `al massimo ${firstMoveSteps(n)} scatti`);
 
@@ -179,6 +180,12 @@ interface PlayProps {
 }
 
 
+/** La scena con la rotazione a dito: lo stato dell'angolo vive qui, così a ogni fotogramma si ridisegna solo la scena. */
+function TurnStage({ reduced, onFirstDrag, ...rest }: { reduced: boolean; onFirstDrag: () => void } & Omit<ComponentProps<typeof CampStage>, 'yawDeg' | 'stage'>) {
+  const turn = useTurntable(reduced, onFirstDrag);
+  return <CampStage {...rest} yawDeg={turn.yaw} stage={{ ...turn.bind, 'data-testid': 'totem-stage', 'data-yaw': Math.round(turn.yaw * 10) / 10, 'data-dragging': turn.dragging ? 'true' : 'false' } as never} />;
+}
+
 function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
@@ -199,7 +206,22 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const intro = phase !== 'done';
   const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : game.o;
   const angles = useTweenedAngles(base0, shown, reduced ? 0 : stepMs);
-  const orbit = useOrbit(reduced, { yawDeg: 0, pitchDeg: 0 });
+  /** Suggerimento «trascina per girare»: solo finché non si è mai girato il totem. */
+  const [dragHint, setDragHint] = useState(() => {
+    try {
+      return window.localStorage.getItem(DRAG_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const onFirstDrag = useCallback(() => {
+    setDragHint(false);
+    try {
+      window.localStorage.setItem(DRAG_KEY, '1');
+    } catch {
+      /* senza archiviazione il suggerimento ricompare */
+    }
+  }, []);
   const botTurn = !game.over && !human2 && game.current === 1 ? true : false;
   const myTurn = !game.over && !botTurn && !intro;
 
@@ -299,10 +321,10 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
 
   return (
     <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'}>
-      <CampStage
+      <TurnStage
+        reduced={reduced}
+        onFirstDrag={onFirstDrag}
         blocks={blocks}
-        yawDeg={orbit.cam.yawDeg}
-        onTurn={(d) => orbit.nudge(d * 60)}
         interactive={myTurn}
         onSelect={onBlock}
         selected={active ? range(active.lo, active.hi) : null}
@@ -426,6 +448,12 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         )}
       </div>
 
+      {dragHint && !intro && !game.over && (
+        <div className="mdraghint" data-testid="drag-hint" aria-hidden>
+          <span>⟵</span> Trascina per girare il totem <span>⟶</span>
+        </div>
+      )}
+
       {notice && (
         <Modal title="Gruppo fermo" onClose={() => setNotice(null)}>
           <p>{notice}</p>
@@ -500,6 +528,9 @@ function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
         </p>
         <p>
           <b>Il limite.</b> Ti fermi appena la testa si allinea con quella del vicino, sopra o sotto. I due numeri accanto a ogni blocco dicono quanti scatti mancano, e stanno sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, per il blocco sotto; in alto a destra, in giallo, per il blocco sopra. Il massimo è il più piccolo dei due.
+        </p>
+        <p>
+          <b>Guardare il totem.</b> Trascina il dito a destra o a sinistra per girare il paesaggio: il totem segue il dito e, rilasciando, si ferma su una faccia. Con la tastiera usa le frecce.
         </p>
         <p>
           <b>L'altezza.</b> Il totem può avere 3, 4, 5 o 6 blocchi, con l'aquila sempre in cima. Con meno blocchi la partita è più breve: 3 è una partita lampo, 6 è il totem intero.

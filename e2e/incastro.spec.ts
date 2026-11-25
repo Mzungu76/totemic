@@ -296,15 +296,8 @@ test.describe('Nim a incastro', () => {
         expect(max).toBeLessThanOrEqual(1);
         await page.getByTestId('step-cancel').click();
       }
-      // le pietre restano tutte dentro lo schermo
-      for (let k = 0; k < 6; k++) {
-        const b = await page.getByTestId(`view-stone-${k}`).boundingBox();
-        if (b && b.width > 0) {
-          const vp = page.viewportSize()!;
-          expect(b.x + b.width).toBeGreaterThan(0);
-          expect(b.x).toBeLessThan(vp.width);
-        }
-      }
+      // nel gioco non ci sono più le pietre: si gira con il dito
+      await expect(page.locator('[data-testid^="view-stone-"]')).toHaveCount(0);
       for (let i = 0; i < 60; i++) {
         await myTurn(page);
         if (await page.getByTestId('victory-fx').count() || (await page.getByTestId('incastro-end').count())) break;
@@ -314,4 +307,89 @@ test.describe('Nim a incastro', () => {
       await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
     });
   }
+
+  test.describe('rotazione con il dito', () => {
+    const yawOf = async (page: Page) => Number(await page.getByTestId('totem-stage').getAttribute('data-yaw'));
+    /** Aspetta che il totem sia fermo su una faccia. */
+    const settled = async (page: Page) => { await expect.poll(async () => { const v = await yawOf(page); return v % 60 === 0; }, { timeout: 3000 }).toBe(true); await page.waitForTimeout(80); };
+
+    test('il totem segue il dito in modo continuo e poi si ferma su una faccia (multiplo di 60°)', async ({ page }) => {
+      await prepare(page, 4);
+      await begin(page, 4);
+      await ready(page);
+      const box = (await page.getByTestId('totem-stage').boundingBox())!;
+      const y = box.y + box.height * 0.6;
+      const x0 = box.x + 40; // fuori dal totem: nessun blocco da toccare
+      expect(await yawOf(page)).toBe(0);
+      await page.mouse.move(x0, y);
+      await page.mouse.down();
+      const seen = new Set<number>();
+      for (let i = 1; i <= 14; i++) {
+        await page.mouse.move(x0 + i * 9, y);
+        await page.waitForTimeout(30);
+        seen.add(await yawOf(page));
+      }
+      // continuo: tanti angoli intermedi diversi, e il totem sta seguendo il dito (non si muove a scatti di 60°)
+      expect(seen.size).toBeGreaterThanOrEqual(8);
+      expect([...seen].some((v) => Math.abs(v % 60) > 5)).toBe(true);
+      expect(await page.getByTestId('totem-stage').getAttribute('data-dragging')).toBe('true');
+      await page.mouse.up();
+      // rilascio: continua per inerzia e si ferma su una faccia
+      await settled(page);
+      expect(Math.abs(await yawOf(page))).toBeGreaterThanOrEqual(60);
+      await expect(page.getByTestId('totem-stage')).toHaveAttribute('data-dragging', 'false');
+    });
+
+    test('un tocco seleziona il blocco, un trascinamento che parte dal blocco lo gira senza selezionarlo', async ({ page }) => {
+      await prepare(page, 4);
+      await begin(page, 4);
+      await ready(page);
+      const hit = page.getByTestId('hit-2');
+      const b = (await hit.boundingBox())!;
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) await page.mouse.move(cx + i * 12, cy);
+      await page.mouse.up();
+      await settled(page);
+      expect(Math.abs(await yawOf(page))).toBeGreaterThanOrEqual(60);
+      await expect(page.getByTestId('step-bubble')).toHaveCount(0); // niente selezione
+      // un tocco normale seleziona ancora (e non gira)
+      const yaw = await yawOf(page);
+      for (let pos = 1; pos <= 6; pos++) {
+        await page.getByTestId(`hit-${pos}`).click();
+        if (await page.getByTestId('step-bubble').count()) break;
+        if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+      }
+      await expect(page.getByTestId('step-bubble')).toBeVisible();
+      expect(await yawOf(page)).toBe(yaw);
+    });
+
+    test('con la tastiera le frecce girano di una faccia; il suggerimento sparisce dopo il primo giro', async ({ page }) => {
+      await prepare(page, 4);
+      await begin(page, 4);
+      await ready(page);
+      await expect(page.getByTestId('drag-hint')).toBeVisible();
+      await page.getByTestId('totem-stage').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => yawOf(page), { timeout: 3000 }).toBe(60);
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(() => yawOf(page), { timeout: 3000 }).toBe(-60);
+      // il suggerimento resta finché non si trascina davvero
+      await expect(page.getByTestId('drag-hint')).toBeVisible();
+      const box = (await page.getByTestId('totem-stage').boundingBox())!;
+      await page.mouse.move(box.x + 40, box.y + box.height * 0.6);
+      await page.mouse.down();
+      for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + 40 + i * 10, box.y + box.height * 0.6);
+      await page.mouse.up();
+      await expect(page.getByTestId('drag-hint')).toHaveCount(0);
+      await page.reload(); // l'indirizzo è #/incastro: si riparte dalla creazione partita
+      await expect(page.getByTestId('incastro-setup')).toBeVisible();
+      await page.getByTestId('incastro-start').click();
+      await ready(page);
+      await expect(page.getByTestId('drag-hint')).toHaveCount(0); // non ricompare
+    });
+  });
 });

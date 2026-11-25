@@ -6,7 +6,8 @@
 }
 
 .mscreen { position: relative; height: 100dvh; overflow: hidden; isolation: isolate; background: #0b1b3d; color: var(--ink); font-family: var(--font-body); touch-action: manipulation; }
-.mstage { position: absolute; inset: 0; z-index: 0; }
+.mstage { position: absolute; inset: 0; z-index: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; cursor: grab; }
+.mstage[data-dragging="true"] { cursor: grabbing; }
 .mdim { position: absolute; inset: 0; z-index: 2; background: rgba(7, 14, 26, 0.6); }
 .mlayer { position: absolute; inset: 0; z-index: 5; }
 .mtop { position: absolute; left: calc(var(--safe-left) + 10px); right: calc(var(--safe-right) + 10px); top: calc(var(--safe-top) + 10px); display: flex; justify-content: space-between; align-items: center; z-index: 30; pointer-events: none; }
@@ -353,3 +354,9 @@
 
 /* il risultato lascia vedere la celebrazione dietro */
 .mend--in { background: rgba(7,14,26,.42); }
+
+/* suggerimento: come girare il totem */
+.mdraghint { position: absolute; z-index: 29; left: 50%; bottom: calc(var(--safe-bottom) + 18px); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(251,241,220,.92); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 .76rem var(--font-body); color: var(--ink); white-space: nowrap; pointer-events: none; animation: draghint 2.2s ease-in-out infinite; }
+.mdraghint span { display: inline-block; opacity: .75; }
+@keyframes draghint { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 7px)); } 75% { transform: translateX(calc(-50% + 7px)); } }
+@media (prefers-reduced-motion: reduce) { .mdraghint { animation: none; } }

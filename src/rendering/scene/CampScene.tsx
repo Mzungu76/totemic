@@ -486,7 +486,15 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
     const dx = door.x - c.x;
     const dz = c.depth - door.depth;
     const phi = Math.atan2(dx * c.depth - dz * -c.x, dx * -c.x + dz * c.depth);
-    const idx = ((Math.round((phi * 180) / Math.PI / 60) % 6) + 6) % 6;
+    // vista della tenda: due viste vicine si sfumano (la nuova sopra la vecchia, che resta piena) così girando non scatta
+    const tpos = (phi * 180) / Math.PI / 60;
+    const tf = Math.floor(tpos);
+    const tt = tpos - tf;
+    const tu = Math.min(1, Math.max(0, (tt - 0.38) / 0.24));
+    const tblend = tt < 0.004 ? 0 : tt > 0.996 ? 1 : tu * tu * (3 - 2 * tu);
+    const tileA = (((tblend >= 1 ? tf + 1 : tf) % 6) + 6) % 6;
+    const tileB = ((((tf + 1) % 6) + 6) % 6);
+    const idx = tblend > 0.5 ? tileB : tileA;
     const W = tw * sx;
     const H = th * sx;
     return {
@@ -498,7 +506,8 @@ function CampSceneImpl({ blocks, yawDeg, width, height, onTurn, fireLit = false,
           data-tile={idx}
           style={{ ...ITEM, width: W, height: H, visibility: hidden ? 'hidden' : 'visible', zIndex: zOf(base.depth), transform: `translate(${px(base.x).toFixed(1)}px, ${py(base.y).toFixed(1)}px) scale(${base.s.toFixed(4)}) translate(-50%, -97%)` }}
         >
-          <Atlas href={TENT_ATLAS.href} cols={TENT_ATLAS.cols} rows={TENT_ATLAS.rows} tile={idx} w={W} h={H} />
+          <Atlas href={TENT_ATLAS.href} cols={TENT_ATLAS.cols} rows={TENT_ATLAS.rows} tile={tileA} w={W} h={H} />
+          {tblend > 0 && tblend < 1 && <Atlas href={TENT_ATLAS.href} cols={TENT_ATLAS.cols} rows={TENT_ATLAS.rows} tile={tileB} w={W} h={H} opacity={tblend} />}
         </div>
       ),
     };
