@@ -95,20 +95,38 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
     <Slide
       key="s1"
       art={
-        <div className="howto__stack">
-          <Tile animal="eagle" />
+        <div className="howto__goal">
+          <div className="howto__rays" aria-hidden />
+          <div className="howto__col howto__col--win">
+            <Tile animal="eagle" width={112} />
+            <span className="howto__chain"><Lock /></span>
+            <Tile animal="owl" width={112} />
+            <span className="howto__chain"><Lock /></span>
+            <Tile animal="puma" width={112} />
+          </div>
+          <div className="howto__word" aria-hidden>MAKOKA</div>
+        </div>
+      }
+      title="Chi incolla l'ultimo collegamento vince"
+      hint="Quando tutte le teste sono incollate, hai fatto MAKOKA!"
+    />,
+    <Slide
+      key="s2"
+      art={
+        <div className="howto__col">
+          <Tile animal="eagle" width={112} />
           <div className="howto__tapped">
-            <Tile animal="owl" />
+            <Tile animal="owl" width={112} />
             <Finger />
           </div>
-          <Tile animal="puma" />
+          <Tile animal="puma" width={112} />
         </div>
       }
       title="Tocca una testa"
       hint="Si accende un cerchio di pietre intorno a lei."
     />,
     <Slide
-      key="s2"
+      key="s3"
       art={
         <div className="howto__ring">
           <div className="howto__orbit" />
@@ -126,18 +144,20 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       }
     />,
     <Slide
-      key="s3"
+      key="s4"
       art={
         <div className="howto__pairs">
           <div className="howto__pair">
-            <Tile animal="wolf" tile={0} width={100} />
-            <Tile animal="bear" tile={3} width={100} />
-            <span className="howto__no" aria-hidden>✕</span>
+            <Tile animal="wolf" tile={0} width={104} />
+            <span className="howto__chain"><span className="howto__no" aria-hidden>✕</span></span>
+            <Tile animal="bear" tile={3} width={104} />
+            <small>guardano in direzioni diverse</small>
           </div>
           <div className="howto__pair howto__pair--ok">
-            <Tile animal="wolf" tile={0} width={100} />
-            <Tile animal="bear" tile={0} width={100} />
-            <Lock />
+            <Tile animal="wolf" tile={0} width={104} />
+            <span className="howto__chain"><Lock /></span>
+            <Tile animal="bear" tile={0} width={104} />
+            <small>guardano dalla stessa parte</small>
           </div>
         </div>
       }
@@ -145,7 +165,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       hint="Per sempre: da lì in poi girano insieme."
     />,
     <Slide
-      key="s4"
+      key="s5"
       art={
         <div className="howto__fire">
           <Tile animal="bear" width={124} />
@@ -158,25 +178,10 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             </defs>
             <SacredFireSprite lit />
           </svg>
-          <Lock />
         </div>
       }
       title="La base si incolla guardando il Fuoco"
-    />,
-    <Slide
-      key="s5"
-      art={
-        <div className="howto__win">
-          <div className="howto__rays" aria-hidden />
-          <div className="howto__stack howto__stack--win">
-            <Tile animal="eagle" width={104} />
-            <Tile animal="owl" width={104} />
-            <Tile animal="puma" width={104} />
-          </div>
-          <div className="howto__word" aria-hidden>MAKOKA</div>
-        </div>
-      }
-      title="Chi incolla l'ultimo collegamento fa MAKOKA e vince!"
+      hint="Anche lei conta come un collegamento."
     />,
   ];
 
