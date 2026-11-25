@@ -4,7 +4,7 @@ test('PWA: manifest presente e partita giocabile offline dopo il primo caricamen
   await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })));
   await page.goto('/');
   const manifest = await page.evaluate(async () => (await fetch('/manifest.webmanifest')).json());
-  expect(manifest.name).toBe('TOTEM');
+  expect(manifest.name).toBe('MAKOKA');
   expect(manifest.display).toBe('standalone');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

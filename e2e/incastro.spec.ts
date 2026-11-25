@@ -29,7 +29,7 @@ async function ready(page: Page) {
 const turnText = async (page: Page) => (await page.getByTestId('turn-label').textContent()) ?? '';
 
 /** Aspetta il proprio turno (o la fine). */
-async function myTurn(page: Page, text = 'Tocca a te') {
+async function myTurn(page: Page, text = 'tocca a te') {
   await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await turnText(page)).includes(text), { timeout: 25_000 }).toBe(true);
 }
 
@@ -142,10 +142,10 @@ test.describe('Nim a incastro', () => {
     await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '500'));
     await begin(page, 1);
     // il seme 5 fa iniziare il bot
-    await expect(page.getByTestId('turn-label')).toContainText('Medio');
+    await expect(page.getByTestId('turn-label')).toContainText('Fiume Calmo');
     await expect(page.getByTestId('ring-watch')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('caption')).toHaveCount(0);
-    await expect(page.getByTestId('caption')).toContainText('Medio gira', { timeout: 8000 });
+    await expect(page.getByTestId('caption')).toContainText('Fiume Calmo gira', { timeout: 8000 });
   });
 
   test('due persone: i turni si alternano sullo stesso telefono', async ({ page }) => {
@@ -153,10 +153,10 @@ test.describe('Nim a incastro', () => {
     await begin(page, 4);
     await ready(page);
     const first = await turnText(page);
-    expect(first).toMatch(/Giocatore [12]/);
+    expect(first).toContain('tocca a te');
     expect(await turnSomething(page)).toBe(true);
     await expect.poll(() => turnText(page)).not.toBe(first);
-    await expect(page.getByTestId('caption')).toContainText('Giocatore');
+    await expect(page.getByTestId('caption')).toContainText(/Giocatore|Ospite/);
   });
 
   test('cerchio degli spiriti: toccando di nuovo la pietra scelta il gruppo gira', async ({ page }) => {
@@ -248,12 +248,12 @@ test.describe('Nim a incastro', () => {
     await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '300'));
     await begin(page, 4);
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'true');
-    await expect(page.getByTestId('turn-label')).toContainText('Si prepara il totem');
+    await expect(page.getByText('Si prepara il totem')).toBeVisible();
     await expect(page.locator('.camp-block--drop')).toHaveCount(6);
     // durante la preparazione i blocchi non si toccano
     await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(0);
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 8000 });
-    await expect(page.getByTestId('turn-label')).toContainText('Tocca a');
+    await expect(page.getByTestId('turn-label')).toContainText('tocca a');
     await expect(page.locator('.camp-block--drop')).toHaveCount(0);
     // selezione: tutti i blocchi del gruppo brillano
     for (let pos = 1; pos <= 6; pos++) {
@@ -280,7 +280,7 @@ test.describe('Nim a incastro', () => {
     });
     await begin(page, 0);
     for (let i = 0; i < 60; i++) {
-      await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await page.getByTestId('victory-fx').count()) > 0 || (await turnText(page)).includes('Tocca a te'), { timeout: 40_000 }).toBe(true);
+      await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await page.getByTestId('victory-fx').count()) > 0 || (await turnText(page)).includes('tocca a te'), { timeout: 40_000 }).toBe(true);
       if ((await page.getByTestId('victory-fx').count()) || (await page.getByTestId('incastro-end').count())) break;
       if (!(await turnSomething(page))) break;
     }
@@ -342,6 +342,54 @@ test.describe('Nim a incastro', () => {
       await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
     });
   }
+
+  test('profilo: volto e soprannome si scelgono dalla home e restano', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: 'MAKOKA' })).toBeVisible();
+    await page.getByTestId('open-profile').click();
+    await page.getByTestId('profile-nick').fill('Cuor di Lupo');
+    await page.getByTestId('face-7').click();
+    await page.getByTestId('profile-save').click();
+    await expect(page.getByTestId('open-profile')).toContainText('Cuor di Lupo');
+    await page.reload();
+    await expect(page.getByTestId('open-profile')).toContainText('Cuor di Lupo');
+    // il nome compare anche in partita
+    await page.getByTestId('play').click();
+    await page.getByTestId('opp-4').click();
+    await page.getByTestId('fmt-single').click();
+    await page.getByTestId('incastro-start').click();
+    await expect(page.getByTestId('turn-label')).toContainText('Cuor di Lupo');
+  });
+
+  test('Makoka e Rivedi: a fine partita compare la parola, si può rivedere ogni mossa con l\'analisi', async ({ page }) => {
+    await prepare(page, 4);
+    await begin(page, 4, 'single', 3);
+    await ready(page);
+    for (let i = 0; i < 80; i++) {
+      if (await page.getByTestId('incastro-end').count()) break;
+      await myTurn(page);
+      if (await page.getByTestId('incastro-end').count()) break;
+      await turnSomething(page);
+      await page.waitForTimeout(80);
+    }
+    await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('makoka')).toHaveAttribute('aria-label', 'Makoka');
+    await page.getByTestId('replay-open').click();
+    await expect(page.getByTestId('replay')).toBeVisible();
+    const total = await page.locator('[data-testid^="rtick-"]').count();
+    expect(total).toBeGreaterThan(1);
+    await expect(page.getByTestId('replay-pill')).toContainText(`Mossa ${total} di ${total}`);
+    await page.getByTestId('rtick-1').click();
+    await expect(page.getByTestId('replay-pill')).toContainText(`Mossa 1 di ${total}`);
+    await expect(page.getByTestId('ring-watch')).toBeVisible();
+    await page.getByTestId('replay-next').click();
+    await expect(page.getByTestId('replay-pill')).toContainText(`Mossa 2 di ${total}`);
+    await page.getByTestId('replay-analysis').click();
+    await expect(page.getByTestId('replay-verdict')).toBeVisible();
+    await page.getByTestId('replay-close').click();
+    await expect(page.getByTestId('incastro-end')).toBeVisible();
+  });
 
   test.describe('rotazione con il dito', () => {
     const yawOf = async (page: Page) => Number(await page.getByTestId('totem-stage').getAttribute('data-yaw'));

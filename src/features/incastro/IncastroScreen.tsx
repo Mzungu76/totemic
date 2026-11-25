@@ -2,12 +2,12 @@
  * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi incolla
  * l'ultimo collegamento vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ANIMAL_NAMES_IT, totemFor } from '../../domain/model/constants';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, BOT_NAMES, botMoveFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -15,12 +15,15 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
-import { useTurntable } from './useTurntable';
 import { useTweenedAngles } from './motion';
 import { SpiritRing } from './SpiritRing';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
-import { MButton, MIcon, MIconButton, SeatAvatar } from './ui';
+import { MButton, MIcon, MIconButton } from './ui';
+import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
+import { Replay } from './Replay';
+import { Seats } from './Seats';
+import { TurnStage } from './TurnStage';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
@@ -122,8 +125,8 @@ export function IncastroScreen() {
         <div className="mdim" style={{ background: 'rgba(7,14,26,.55)' }} />
         <div className="mtop">
           <MIconButton icon="back" label="Indietro" onClick={back} data-testid="incastro-back" />
-          <span className="mpill">Nim a incastro</span>
-          <MIconButton icon="book" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
+          <span className="mpill">Makoka</span>
+          <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
         </div>
         <div className="mscroll" style={{ zIndex: 10 }}>
           <div className="mpanel mcol" style={{ padding: '14px 12px' }}>
@@ -137,8 +140,13 @@ export function IncastroScreen() {
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
               {OPPONENTS.map((o, k) => (
                 <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => setOpp(k)} data-testid={`opp-${k}`} style={{ borderRadius: 16 }}>
-                  <b>{o.name}</b>
-                  <small>{o.hint}</small>
+                  <span className="mopp">
+                    <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
+                    <span>
+                      <b>{k < 4 ? BOT_CHARS[k].name : o.name}</b>
+                      <small>{k < 4 ? `${o.name} · ${o.hint}` : o.hint}</small>
+                    </span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -189,12 +197,6 @@ interface PlayProps {
 }
 
 
-/** La scena con la rotazione a dito: lo stato dell'angolo vive qui, così a ogni fotogramma si ridisegna solo la scena. */
-function TurnStage({ reduced, onFirstDrag, ...rest }: { reduced: boolean; onFirstDrag: () => void } & Omit<ComponentProps<typeof CampStage>, 'yawDeg' | 'stage'>) {
-  const turn = useTurntable(reduced, onFirstDrag);
-  return <CampStage {...rest} yawDeg={turn.yaw} yawRef={turn.yawRef} stage={{ ...turn.bind, 'data-testid': 'totem-stage', 'data-yaw': Math.round(turn.yaw * 10) / 10, 'data-dragging': turn.dragging ? 'true' : 'false' } as never} />;
-}
-
 function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
@@ -202,7 +204,10 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);
   const human2 = opp === 4;
-  const names = useMemo(() => (human2 ? ['Giocatore 1', 'Giocatore 2'] : ['Tu', BOT_NAMES[opp]]), [human2, opp]);
+  const profile = useProfile();
+  const names = useMemo(() => (human2 ? [profile.nick, GUEST.name] : [profile.nick, BOT_CHARS[opp].name]), [human2, opp, profile.nick]);
+  const faceSrc = useMemo(() => [PLAYER_FACES[profile.face].src, human2 ? GUEST.src : BOT_CHARS[opp].src], [human2, opp, profile.face]);
+  const [replay, setReplay] = useState(false);
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const stepMs = stepDuration(settings) * 2.2;
   /** Unità di tempo (ms) e scala delle animazioni: nei test si riducono. */
@@ -271,7 +276,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       const who = names[ev.player];
       const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
       const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
-      setCaption({ text: `${who} gira il ${ANIMAL_NAMES_IT[order[g.lo]]}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
+      setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
       // nessun effetto sulla rotazione: solo quando due teste si incollano (onda di luce sul giunto) o la base si incolla al Fuoco
       const eff: SceneEffect[] = [];
       if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -335,6 +340,8 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const showWinner = game.over ? names[game.winner as 0 | 1] : '';
   const youWon = game.over && game.winner === 0 && !human2;
   const score = series.fmt === 'bo3' ? ` · ${series.wins[0]}–${series.wins[1]}` : '';
+
+  if (replay) return <Replay initial={game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
   return (
     <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'}>
@@ -411,30 +418,29 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       />
 
       <div className="mtop">
-        <MIconButton icon="home" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
+        <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
           {series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
         </span>
-        <MIconButton icon="book" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
+        <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
 
       {/* tutti i messaggi in una fascia sotto la barra, sopra il totem: non coprono mai le teste */}
       <div className="minfo">
-        <div className="minfo__turn" data-testid="turn-label">
-          {intro ? (
-            <span>Si prepara il totem…</span>
-          ) : game.over ? (
-            <span>{youWon ? 'Hai incollato l’ultimo collegamento!' : `${showWinner} ha incollato l’ultimo collegamento`}</span>
-          ) : (
-            <>
-              <SeatAvatar name={names[game.current]} seat={game.current} size={24} />
-              <span>
-                {game.current === 0 && !human2 ? 'Tocca a te' : `Tocca a ${names[game.current]}`}
-                {botTurn && !ui.intent ? ' · pensa…' : ''}
-              </span>
-            </>
-          )}
+        <div data-testid="turn-label">
+          <Seats
+            active={intro ? null : game.current}
+            seats={[
+              { name: names[0], src: faceSrc[0], sub: game.over ? (game.winner === 0 ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              {
+                name: names[1],
+                src: faceSrc[1],
+                sub: game.over ? (game.winner === 1 ? 'ha fatto Makoka!' : '') : !intro && game.current === 1 ? (human2 ? 'tocca a te' : ui.intent ? 'gira…' : 'pensa…') : human2 ? '' : BOT_CHARS[opp].level,
+              },
+            ]}
+          />
         </div>
+        {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (
           <div className="minfo__msg" data-testid="first-rule">
             Prima mossa della partita: {firstMoveText(n)}.
@@ -472,36 +478,53 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       )}
 
       {game.over && showEnd && (
-        <div className="mend mend--in" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
-          <div className="mend__in">
-            <span className="mend__crown">
-              <MIcon name="crown" size={52} />
-            </span>
-            {series.done ? (
-              <>
-                <h2 className="mend__h" data-testid="winner">
-                  {series.fmt === 'single' ? (youWon ? 'Hai vinto!' : `Vince ${showWinner}!`) : series.wins[0] > series.wins[1] && !human2 ? `Hai vinto la serie ${series.wins[0]}–${series.wins[1]}!` : `${names[series.wins[0] > series.wins[1] ? 0 : 1]} vince la serie ${Math.max(...series.wins)}–${Math.min(...series.wins)}!`}
-                </h2>
-                <p className="mend__s">{series.fmt === 'single' ? (youWon ? "Hai incollato l'ultimo collegamento." : "Ha incollato l'ultimo collegamento.") : 'Chi arriva a due partite vince la serie.'}</p>
-              </>
-            ) : (
-              <>
-                <h2 className="mend__h" data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</h2>
-                <p className="mend__s" data-testid="series-score">
-                  Serie {series.wins[0]}–{series.wins[1]}. La partita {series.game + 1} la inizia {names[game.winner === 0 ? 1 : 0]}.
-                </p>
-              </>
-            )}
-            <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+        <div className="mk-end" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
+          <div className="mk" role="img" aria-label="Makoka" data-testid="makoka">
+            {'MAKOKA'.split('').map((l, i) => (
+              <span key={i} style={{ ['--i' as string]: i }}>
+                {l}
+              </span>
+            ))}
+          </div>
+          <div className="mk-end__who">
+            <Face src={faceSrc[game.winner === 1 ? 1 : 0]} size={44} />
+            <div>
               {series.done ? (
-                <MButton tone="pri" onClick={onRestart} data-testid="rematch">Rivincita</MButton>
+                <b data-testid="winner">
+                  {series.fmt === 'single' ? (youWon ? 'Hai vinto!' : `Vince ${showWinner}!`) : series.wins[0] > series.wins[1] && !human2 ? `Hai vinto la serie ${series.wins[0]}–${series.wins[1]}!` : `${names[series.wins[0] > series.wins[1] ? 0 : 1]} vince la serie ${Math.max(...series.wins)}–${Math.min(...series.wins)}!`}
+                </b>
               ) : (
-                <MButton tone="pri" onClick={onNext} data-testid="next-game">Prossima partita</MButton>
+                <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
               )}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <MButton small onClick={onChange}>Cambia avversario</MButton>
-                <MButton small onClick={onHome}>Home</MButton>
-              </div>
+              <small data-testid="series-score">
+                {series.done ? (series.fmt === 'single' ? `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. La partita ${series.game + 1} la inizia ${names[game.winner === 0 ? 1 : 0]}.`}
+              </small>
+            </div>
+          </div>
+          <div className="mk-end__sigils">
+            <div className="sigil">
+              <button type="button" className="sigil__b" onClick={() => setReplay(true)} data-testid="replay-open" aria-label="Rivedi la partita">
+                <MIcon name="replay" size={26} />
+              </button>
+              <span>Rivedi</span>
+            </div>
+            <div className="sigil">
+              {series.done ? (
+                <button type="button" className="sigil__b big" onClick={onRestart} data-testid="rematch" aria-label="Rivincita">
+                  <MIcon name="rot" size={38} />
+                </button>
+              ) : (
+                <button type="button" className="sigil__b big" onClick={onNext} data-testid="next-game" aria-label="Prossima partita">
+                  <MIcon name="rot" size={38} />
+                </button>
+              )}
+              <span>{series.done ? 'Rivincita' : 'Prossima'}</span>
+            </div>
+            <div className="sigil">
+              <button type="button" className="sigil__b" onClick={onHome} data-testid="end-home" aria-label="Home">
+                <MIcon name="home" size={26} />
+              </button>
+              <span>Home</span>
             </div>
           </div>
         </div>
@@ -515,7 +538,7 @@ const FIRST_WINS: Record<number, number> = { 3: 46, 4: 49, 5: 51, 6: 53 };
 /** Blocchi già incollati ammessi in partenza: nessuno con 3 blocchi, al più uno con 4, al più due con 5 e 6. */
 const GLUED_OK: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 2 };
 
-function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
+export function HelpModal({ n, onClose }: { n: number; onClose: () => void }) {
   return (
     <Modal title="Come si gioca" onClose={onClose}>
       <div style={{ display: 'grid', gap: 8, textAlign: 'left' }} data-testid="incastro-rules">

@@ -88,7 +88,7 @@ export function SettingsScreen() {
             Rivedi il tutorial
           </Button>
         </section>
-        <p className="note note--light">TOTEM v{__APP_VERSION__} · funziona offline dopo il primo caricamento.</p>
+        <p className="note note--light">MAKOKA v{__APP_VERSION__} · funziona offline dopo il primo caricamento.</p>
       </div>
     </main>
   );

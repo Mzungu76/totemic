@@ -24,8 +24,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'TOTEM',
-        short_name: 'TOTEM',
+        name: 'MAKOKA',
+        short_name: 'MAKOKA',
         description: 'Allinea i sei blocchi del Totem al Fuoco Sacro. Gioco da tavolo digitale contro bot o in pass-and-play.',
         lang: 'it',
         start_url: '/',

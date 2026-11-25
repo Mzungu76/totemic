@@ -39,3 +39,6 @@ export const ANIMAL_NAMES_IT: Record<(typeof ANIMAL_IDS)[number], string> = {
   bison: 'Bisonte',
   puma: 'Puma',
 };
+
+/** Il nome con l'articolo: «l'Aquila», «l'Orso», «il Gufo», «il Lupo». */
+export const withArticle = (name: string): string => (/^[AEIOU]/.test(name) ? `l'${name}` : `il ${name}`);

@@ -25,14 +25,14 @@ if (worker) {
 // Le immagini restano file separati accanto alla pagina (non incorporate): il browser le decodifica una volta sola e le tiene in cache.
 const images = assets.filter((f) => f.endsWith('.webp') || f.endsWith('.png') || (f.endsWith('.js') && f !== main && f !== worker));
 for (const f of images) copyFileSync(join(dir, 'assets', f), join(outDir, f));
-const page = `<title>TOTEM</title>
+const page = `<title>Makoka</title>
 <meta name="theme-color" content="#1f5f6b">
 <style>
 html,body{background:#123a42;color:#1d130d;color-scheme:light}
 ${css}
 </style>
 <div id="root"></div>
-<noscript>TOTEM richiede JavaScript.</noscript>
+<noscript>MAKOKA richiede JavaScript.</noscript>
 <script type="module">
 ${js.replace(/<\/script/g, '<\\/script')}
 </script>
