@@ -588,3 +588,13 @@
 .pz__day.today { box-shadow: 0 0 0 3px rgba(255,214,100,.9); }
 .pz__streak { margin: 0; font: 800 .85rem var(--font-body); color: var(--ink); }
 .pz__streak b { font: 400 1.3rem var(--font-display); }
+
+/* ── Regola della torta ── */
+.prep { position: absolute; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 12px); z-index: 40; max-width: 460px; margin: 0 auto; padding: 10px 12px 12px; border-radius: 20px; border: 3px solid var(--ink); background: linear-gradient(#f9f0da, #eadbb6); box-shadow: 0 5px 0 var(--ink); color: var(--ink); display: grid; gap: 8px; }
+.prep__who { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 .8rem/1.25 var(--font-body); }
+.prep__who b { font: 400 .95rem var(--font-display); }
+.prep__state { margin: 0; text-align: center; font: 800 .85rem var(--font-body); color: #2b6a3a; }
+.prep__state.bad { color: #a3321f; }
+.prep__btns { display: flex; gap: 8px; align-items: center; }
+.prep__choose { display: grid; gap: 8px; justify-items: stretch; }
+.prep__choose small { text-align: center; font: 700 .72rem var(--font-body); color: #6b5a3a; }

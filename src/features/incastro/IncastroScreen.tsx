@@ -7,7 +7,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, botMoveFor, movesFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, createGameFrom, movesFor, randomStart, startingPlayerWins, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -22,6 +22,7 @@ import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon, MIconButton } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
 import { HowTo } from './HowTo';
+import { ChooseStage, PrepStage } from './PieStages';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -55,6 +56,7 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 /** Formato: meglio di tre partite (chi ne vince due) oppure partita singola. */
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
+const PIE_KEY = 'totem.incastro.pie.v1';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -96,14 +98,44 @@ export function IncastroScreen() {
   });
   const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
   const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
+  const [pie, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
+  /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
+  const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
+  const profile = useProfile();
+  const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
+  const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
+  const botBase = testNumber('totem.secretBotDelay') ?? 1000;
+
+  // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
+  useEffect(() => {
+    if (!pre || pre.stage !== 'choose' || opp >= 4 || pre.preparer !== 0) return;
+    const rng = createRng((seed ^ 0x9e3779b1) >>> 0);
+    const good = startingPlayerWins(pre.o);
+    const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
+    const o = pre.o;
+    const t = setTimeout(() => {
+      setGame(createGameFrom(o, first ? 1 : 0));
+      setPre(null);
+    }, Math.max(250, (botBase * 1.8) | 0));
+    return () => clearTimeout(t);
+  }, [pre, opp, seed, botBase]);
 
   const beginGame = (sr: Series) => {
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
     setSeed(s);
     setGameId((n) => n + 1);
-    setGame(createGame(s, sr.loser ?? undefined, height));
+    if (pie) {
+      // chi prepara il totem alterna a ogni partita: la prima la prepara il giocatore (posto 0)
+      const preparer = ((sr.game - 1) % 2) as 0 | 1;
+      const botPrepares = opp < 4 && preparer === 1;
+      setGame(null);
+      setPre({ o: randomStart(s, height), preparer, stage: botPrepares ? 'choose' : 'prep' });
+    } else {
+      setPre(null);
+      setGame(createGame(s, sr.loser ?? undefined, height));
+    }
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
@@ -113,6 +145,7 @@ export function IncastroScreen() {
     writeJSON(OPP_KEY, nextOpp);
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
+    writeJSON(PIE_KEY, pie);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -127,6 +160,30 @@ export function IncastroScreen() {
       return { ...prev, wins, loser: winner === 0 ? 1 : 0, done: prev.fmt === 'single' || wins[winner] >= 2 };
     });
 
+  if (!game && pre) {
+    const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
+    const chooser = (1 - pre.preparer) as 0 | 1;
+    if (pre.stage === 'prep') {
+      return <PrepStage key={`p${gameId}`} initial={pre.o} reduced={reduced} stepMs={stepDuration(settings) * 2.2} chooserName={pieNames[chooser]} chooserFace={pieFaces[chooser]} onReady={(o) => setPre({ ...pre, o, stage: 'choose' })} onBack={() => (setPre(null), setGame(null))} />;
+    }
+    const botChooses = opp < 4 && chooser === 1;
+    return (
+      <ChooseStage
+        key={`c${gameId}`}
+        o={pre.o}
+        reduced={reduced}
+        stepMs={0}
+        preparerName={pieNames[pre.preparer]}
+        preparerFace={pieFaces[pre.preparer]}
+        chooserName={pieNames[chooser]}
+        waiting={botChooses}
+        onChoose={(first) => {
+          setGame(createGameFrom(pre.o, first ? chooser : pre.preparer));
+          setPre(null);
+        }}
+      />
+    );
+  }
   if (!game) {
     return (
       <main className="mscreen" data-testid="incastro-setup">
@@ -176,6 +233,15 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
+            <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
+            <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
+              {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
+                <button key={name} type="button" role="radio" aria-checked={pie === v} className={`mtoken wide ${pie === v ? 'on' : ''}`} onClick={() => setPie(v)} data-testid={v ? 'pie-on' : 'pie-off'}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
@@ -185,7 +251,7 @@ export function IncastroScreen() {
       </main>
     );
   }
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} />;
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={pie} />;
 }
 
 export interface PlayProps {
@@ -209,6 +275,8 @@ export interface PlayProps {
   remote?: RemotePlay;
   /** Puzzle del giorno: nessuna preparazione, nessun suggerimento, fine partita con le stelle. */
   puzzle?: PuzzleCtx;
+  /** Regola della torta: a fine partita si dice chi prepara la prossima. */
+  pie?: boolean;
 }
 
 export interface PuzzleCtx {
@@ -235,7 +303,7 @@ export interface RemotePlay {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -636,7 +704,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
               )}
               {!puzzle && <small data-testid="series-score">
-                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}
+                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. ${pie ? `Nella partita ${series.game + 1} prepara il totem ${names[series.game % 2]}.` : `La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}`}
               </small>}
             </div>
           </div>
