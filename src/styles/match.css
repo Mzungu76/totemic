@@ -568,3 +568,23 @@
 .howto__pairs { gap: 12px; align-items: flex-start; }
 .howto__fire { gap: 0; }
 .howto__flame { margin-top: -10px; }
+
+/* ── Puzzle del giorno ── */
+.pz { text-align: center; gap: 12px; }
+.pz__no { font: 800 .75rem var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: #6b5a3a; }
+.pz__goal { margin: 0; font: 400 1.6rem/1.15 var(--font-display); color: var(--ink); }
+.pz__goal b { color: #c0392b; font-size: 2.2rem; }
+.pz__sub { margin: 0; font: 700 .85rem/1.35 var(--font-body); color: #6b5a3a; }
+.pz__level { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pz__level i { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--ink); background: #e5dcc4; }
+.pz__level i.on { background: var(--gold); }
+.pz__level span { margin-left: 6px; font: 800 .75rem var(--font-body); color: #6b5a3a; }
+.pz__done { margin: 0; padding: 6px 10px; border-radius: 12px; background: #fff3b8; border: 2px solid var(--ink); font: 800 .8rem var(--font-body); color: var(--ink); }
+.pz__week { display: flex; justify-content: center; gap: 6px; }
+.pz__day { display: grid; place-items: center; width: 38px; padding: 4px 0; border-radius: 10px; border: 2px solid var(--ink); background: #efe6cd; color: var(--ink); }
+.pz__day b { font: 800 .62rem var(--font-body); text-transform: uppercase; }
+.pz__day i { font-style: normal; font: 400 1rem/1 var(--font-display); min-height: 1rem; }
+.pz__day.ok { background: #ffe27a; } .pz__day.tried { background: #e8d9b5; }
+.pz__day.today { box-shadow: 0 0 0 3px rgba(255,214,100,.9); }
+.pz__streak { margin: 0; font: 800 .85rem var(--font-body); color: var(--ink); }
+.pz__streak b { font: 400 1.3rem var(--font-display); }

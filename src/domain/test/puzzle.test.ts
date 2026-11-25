@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves } from '../interlock/model';
+import { dateKeyOf, puzzleFor, puzzleNumber, starsFor, winningFirstMoves } from '../interlock/puzzle';
+
+describe('solve', () => {
+  it('è coerente con mustWin e conta i mezzi turni', () => {
+    for (const o of [[3, 1, 4, 2], [2, 5, 1, 4, 3], [1, 3, 5, 2, 4, 1]]) {
+      const r = solve(o);
+      expect(r.win).toBe(mustWin(o));
+      if (r.win) expect(r.plies % 2).toBe(1);
+    }
+    expect(solve([0, 0, 0, 0])).toEqual({ win: false, plies: 0 });
+  });
+  it('chi vince con la mossa giusta chiude esattamente nei mezzi turni previsti', () => {
+    const o = [3, 1, 4, 2, 5];
+    const r = solve(o);
+    if (!r.win) return;
+    let cur = o;
+    let left = r.plies;
+    while (!isFinished(cur)) {
+      const mv = legalMoves(cur).find((m) => {
+        const n = turnGroup(cur, m);
+        const s = solve(n);
+        return isFinished(n) || (!s.win && s.plies === left - 1);
+      });
+      expect(mv).toBeTruthy();
+      cur = turnGroup(cur, mv!);
+      left--;
+      if (isFinished(cur)) break;
+      const reply = legalMoves(cur).reduce((a, m) => (solve(turnGroup(cur, m)).plies >= solve(turnGroup(cur, a)).plies ? m : a));
+      cur = turnGroup(cur, reply);
+      left--;
+    }
+    expect(left).toBe(0);
+  });
+});
+
+describe('startingPlayerWins', () => {
+  it('con la regola della prima mossa dà un esito per ogni partenza', () => {
+    expect(typeof startingPlayerWins([3, 1, 4, 2])).toBe('boolean');
+  });
+});
+
+describe('puzzle del giorno', () => {
+  it('è lo stesso per tutti nello stesso giorno e diverso nei giorni diversi', () => {
+    const a = puzzleFor('2026-11-26');
+    expect(puzzleFor('2026-11-26')).toEqual(a);
+    expect(puzzleFor('2026-11-27').o).not.toEqual(a.o);
+  });
+  it('ha una vittoria forzata, una sola mossa d\'apertura vincente e il numero di mosse del livello', () => {
+    for (const key of ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29']) {
+      const p = puzzleFor(key);
+      const r = solve(p.o);
+      expect(r.win).toBe(true);
+      expect((r.plies + 1) / 2).toBe(p.moves);
+      expect(winningFirstMoves(p.o)).toBe(1);
+      expect(isFinished(p.o)).toBe(false);
+      expect(createGameFrom(p.o, 0).current).toBe(0);
+    }
+  });
+  it('lunedì è più facile di domenica', () => {
+    expect(puzzleFor('2026-11-23').moves).toBeLessThan(puzzleFor('2026-11-29').moves);
+    expect(puzzleFor('2026-11-23').blocks).toBeLessThanOrEqual(puzzleFor('2026-11-29').blocks);
+  });
+  it('numera i puzzle dal 25 novembre 2026 e calcola le stelle', () => {
+    expect(puzzleNumber('2026-11-25')).toBe(1);
+    expect(puzzleNumber('2026-12-25')).toBe(31);
+    expect(dateKeyOf(new Date('2026-11-25T23:59:00Z'))).toBe('2026-11-25');
+    expect(starsFor(1, 5, 5)).toBe(3);
+    expect(starsFor(1, 9, 5)).toBe(2);
+    expect(starsFor(3, 5, 5)).toBe(2);
+    expect(starsFor(3, 9, 5)).toBe(1);
+  });
+});

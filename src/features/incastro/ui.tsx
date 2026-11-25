@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { ANIMAL_IDS, ANIMAL_NAMES_IT } from '../../domain/model/constants';
 import { ATLAS_COLS, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
 
-type Ico = 'home' | 'menu' | 'rot' | 'swap' | 'acc' | 'flag' | 'eye' | 'book' | 'x' | 'lock' | 'crown' | 'fire' | 'back' | 'help' | 'gear' | 'replay' | 'download';
+type Ico = 'home' | 'menu' | 'rot' | 'swap' | 'acc' | 'flag' | 'eye' | 'book' | 'x' | 'lock' | 'crown' | 'fire' | 'back' | 'help' | 'gear' | 'replay' | 'download' | 'share' | 'puzzle';
 
 const PATHS: Record<Ico, ReactNode> = {
   home: <path d="M3 11 L12 3 L21 11 M5 10 V20 H10 V14 H14 V20 H19 V10" />,
@@ -42,6 +42,8 @@ const PATHS: Record<Ico, ReactNode> = {
     </>
   ),
   download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />,
+  share: <path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />,
+  puzzle: <path d="M12 3l2.5 5.200 5.700.8-4.100 4 1 5.700L12 16l-5.100 2.700 1-5.700-4.100-4 5.700-.8z" />,
   replay: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2" />,
 };
 

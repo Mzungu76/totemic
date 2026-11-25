@@ -31,6 +31,7 @@ export function HomeScreen() {
         )}
         <div className="mtop__right">
           <InstallButton icon />
+          <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="home-help" />
           <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />
         </div>
       </div>
@@ -50,8 +51,8 @@ export function HomeScreen() {
               Gioca online
             </MButton>
           )}
-          <MButton onClick={() => setHelp(true)} data-testid="home-help" style={{ minHeight: 46 }}>
-            Come si gioca
+          <MButton onClick={() => go('puzzle')} data-testid="home-puzzle" style={{ minHeight: 50 }}>
+            Puzzle del giorno
           </MButton>
           {!canStore && <p className="mhint" style={{ color: '#cfe0e0' }}>Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
         </nav>
