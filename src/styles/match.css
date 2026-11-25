@@ -552,3 +552,19 @@
 .inst__ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fffaf0; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
 .inst__ico svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .mtop__right { display: flex; gap: 8px; align-items: center; }
+
+/* schede: teste mai sovrapposte, ognuna nel suo spazio */
+.howto__col { display: grid; justify-items: center; gap: 4px; }
+.howto__col > .howto__tile, .howto__col > .howto__tapped, .howto__pair > .howto__tile { margin-top: 0 !important; }
+.howto__col--win { position: relative; filter: drop-shadow(0 0 12px rgba(255,226,122,.9)); }
+.howto__goal { position: relative; display: flex; align-items: center; gap: 4px; justify-content: center; width: 100%; }
+.howto__goal .howto__word { margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 1.7rem; }
+.howto__chain { display: grid; place-items: center; height: 18px; position: relative; }
+.howto__chain .howto__lock, .howto__chain .howto__no { position: static; width: 24px; height: 24px; }
+.howto__chain .howto__lock svg { width: 13px; height: 13px; }
+.howto__pair { padding: 10px 8px 6px; gap: 2px; }
+.howto__pair small { margin-top: 4px; font: 800 .66rem/1.2 var(--font-body); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.6); max-width: 112px; }
+.howto__pair--ok small { color: #ffe9a6; }
+.howto__pairs { gap: 12px; align-items: flex-start; }
+.howto__fire { gap: 0; }
+.howto__flame { margin-top: -10px; }

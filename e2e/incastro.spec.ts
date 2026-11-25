@@ -64,7 +64,7 @@ async function turnSomething(page: Page): Promise<boolean> {
       await hold(page);
       return true;
     }
-    // gruppo incollato al fuoco: avviso da chiudere
+    // gruppo allineato al fuoco: avviso da chiudere
     if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
   }
   return false;
@@ -79,7 +79,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-rules')).toContainText("l'ultimo collegamento");
+    await expect(page.getByTestId('incastro-rules')).toContainText('allinea tutto il totem');
     await expect(page.getByTestId('incastro-rules')).toContainText('un solo scatto');
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('tira un dado');
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('più di due');
@@ -304,7 +304,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('height-3')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-setup-rules')).toContainText('anche solo uno'); // a 3 blocchi nessuna coppia già incollata
+    await expect(page.getByTestId('incastro-setup-rules')).toContainText('anche solo uno'); // a 3 blocchi nessuna coppia già allineata
     await page.getByTestId('incastro-help-close').click();
     await page.getByTestId('height-5').click();
     await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');

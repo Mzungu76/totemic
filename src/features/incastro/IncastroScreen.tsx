@@ -1,6 +1,6 @@
 /**
- * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi incolla
- * l'ultimo collegamento vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
+ * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi allinea
+ * tutto il totem fa Makoka e vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
@@ -141,7 +141,7 @@ export function IncastroScreen() {
           <div className="mpanel mcol" style={{ padding: '14px 12px' }}>
             <h1 className="mh1">Chi vince il totem?</h1>
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
-              Giri un gruppo di blocchi. Chi incolla l'ultimo collegamento vince.
+              Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
               Totem casuale · prima mossa: {firstMoveText(height)}.
             </p>
@@ -309,10 +309,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const m = ev.move;
         const g = groupInfo(state.o, m.pos);
         const who = names[ev.player];
-        const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
-        const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
+        const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
+        const group = g.hi > g.lo ? ' (con i blocchi già allineati)' : '';
         setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
-        // nessun effetto sulla rotazione: solo quando due teste si incollano (onda di luce sul giunto) o la base si incolla al Fuoco
+        // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
         if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
@@ -389,7 +389,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!myTurn) return;
     const g = groupInfo(game.o, pos);
     if (g.anchored || g.max === 0) {
-      setNotice('Questo gruppo è incollato al Fuoco: non si muove più.');
+      setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
     const max = maxStepsFor(game, pos);
@@ -418,10 +418,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia l’avversario: guarda come gira.',
     tap: 'Tocca la testa che pulsa.',
-    turn: 'Tocca la pietra con le frecce ↻ per girare. Azzurra e oro incollano.',
+    turn: 'Tocca la pietra con le frecce ↻ per girare. Azzurra e oro allineano.',
     opp: 'Ora gioca l’avversario.',
     numbers: 'I numeri accanto ai blocchi dicono quanti scatti servono: azzurri sotto, oro sopra.',
-    goal: 'Incolla tutte le teste e fai MAKOKA! Buona partita.',
+    goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita.',
   };
 
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
@@ -460,12 +460,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 return (
                   <span key={`n-${i}`}>
                     {below !== null && below > 0 && (
-                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per incollarsi al blocco sotto`} style={{ left: Math.max(2, r.left - 22), top: bottom - bodyH * 0.2 - 9, animationDelay: `${i * -0.45}s` }}>
+                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per allinearsi al blocco sotto`} style={{ left: Math.max(2, r.left - 22), top: bottom - bodyH * 0.2 - 9, animationDelay: `${i * -0.45}s` }}>
                         {below}
                       </span>
                     )}
                     {above !== null && above > 0 && (
-                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per incollarsi al blocco sopra`} style={{ left: r.left + r.width + 6, top: bottom - bodyH + bodyH * 0.2 - 9, animationDelay: `${i * -0.45 + 0.7}s` }}>
+                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per allinearsi al blocco sopra`} style={{ left: r.left + r.width + 6, top: bottom - bodyH + bodyH * 0.2 - 9, animationDelay: `${i * -0.45 + 0.7}s` }}>
                         {above}
                       </span>
                     )}

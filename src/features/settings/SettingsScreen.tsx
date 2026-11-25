@@ -87,7 +87,7 @@ export function SettingsScreen() {
               [true, 'Mostra'],
               [false, 'Nascondi'],
             ]}
-            hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per incollarsi. Se li nascondi devi contare da solo."
+            hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per allinearsi. Se li nascondi devi contare da solo."
           />
           <InstallButton tone="gld" />
           <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>

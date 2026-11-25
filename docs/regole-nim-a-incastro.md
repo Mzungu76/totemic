@@ -1,20 +1,20 @@
 # Nim a incastro
 
 Il Nim del totem con **una sola regola cambiata**: quando giri un blocco, i blocchi sopra NON lo seguono. Il resto è come nel Nim:
-vince chi gira per ultimo, cioè chi incolla l'ultimo collegamento. Codice: `src/domain/interlock/`, schermata:
+vince chi gira per ultimo, cioè chi allinea tutto il totem (fa Makoka). Codice: `src/domain/interlock/`, schermata:
 `src/features/incastro/`.
 
 ## Regole
 
 - Sei blocchi sopra il Fuoco. Ogni testa guarda in una di 6 direzioni (0 = verso il fuoco), un sesto di giro per scatto, solo in senso orario.
-- Due blocchi vicini che guardano nella stessa direzione sono **incollati per sempre**. La base si incolla al Fuoco con la direzione 0.
-  Un gruppo incollato si muove sempre insieme. Il gruppo incollato al Fuoco è fermo.
+- Due blocchi vicini che guardano nella stessa direzione sono **allineati per sempre**. La base si allinea al Fuoco con la direzione 0.
+  Un gruppo allineato si muove sempre insieme. Il gruppo allineato al Fuoco è fermo.
 - **Mossa:** si sceglie un gruppo e lo si gira di 1 o più scatti. Gira solo lui (i blocchi sopra e sotto restano fermi).
   Si ferma appena si allinea con un vicino, **sopra o sotto**: il massimo è `min(scatti al blocco sotto, scatti al blocco sopra)`.
 - **Prima mossa:** chi inizia gira di **un solo scatto** (vedi sotto: toglie il vantaggio di chi apre).
-- **Vince** chi incolla l'ultimo collegamento (tutte le teste guardano il fuoco).
+- **Vince** chi allinea tutto il totem (fa Makoka) (tutte le teste guardano il fuoco).
 
-Ogni blocco ha due numeri, posti sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, gli scatti che mancano per incollarsi al blocco sotto; in alto a destra, in giallo, quelli per il blocco sopra.
+Ogni blocco ha due numeri, posti sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, gli scatti che mancano per allinearsi al blocco sotto; in alto a destra, in giallo, quelli per il blocco sopra.
 Girare di un scatto riduce entrambi di uno: è qui che i collegamenti smettono di essere mucchi indipendenti.
 
 ## Perché rompe la matematica del Nim
@@ -55,7 +55,7 @@ La partenza è un totem casuale con due regole di costruzione (le stesse del set
 | nessuna | 86% |
 | **prima mossa: un solo scatto** (adottata) | **53%** |
 | prima mossa: un solo scatto, non sulla cima | 46% |
-| prima mossa: un solo scatto e senza incollare | 39% |
+| prima mossa: un solo scatto e senza allineare | 39% |
 | prime tre mosse: un solo scatto | 31% |
 | il secondo può saltare il turno una volta | 0% |
 | direzione libera (oraria/antioraria) fissata alla prima rotazione | 89% |
@@ -67,12 +67,12 @@ non serve più e non si potrebbe riprodurre a mano.
 ## Altezza del totem
 
 Il totem può avere 3, 4, 5 o 6 blocchi, con l'aquila sempre in cima: con n blocchi si usano gli ultimi n dell'ordine Orso, Bisonte, Lupo,
-Puma, Gufo, Aquila (3 = Puma, Gufo, Aquila). Le regole di gioco non cambiano. Cambia quanti blocchi già incollati sono ammessi in
-partenza: la base non guarda mai il Fuoco e i collegamenti aperti sono almeno 3, e al più due già incollati. Cioè nessuna coppia incollata
+Puma, Gufo, Aquila (3 = Puma, Gufo, Aquila). Le regole di gioco non cambiano. Cambia quanti blocchi già allineati sono ammessi in
+partenza: la base non guarda mai il Fuoco e i collegamenti aperti sono almeno 3, e al più due già allineati. Cioè nessuna coppia allineata
 con 3 blocchi, al più una con 4, al più due con 5 e 6.
 
-Perché: con meno blocchi, ogni collegamento già incollato toglie molto gioco. A 3 blocchi con tutto il totem incollato (un solo gruppo, un
-solo mucchio) si chiude in una mossa; con una coppia incollata il 20% delle partenze si chiude in una mossa e il 36% è deciso entro 3
+Perché: con meno blocchi, ogni collegamento già allineato toglie molto gioco. A 3 blocchi con tutto il totem allineato (un solo gruppo, un
+solo mucchio) si chiude in una mossa; con una coppia allineata il 20% delle partenze si chiude in una mossa e il 36% è deciso entro 3
 mosse; a 4 blocchi con due soli collegamenti aperti il primo vinceva il 24%. Con le regole di sopra le partenze «decise entro 3 mosse»
 sono il 10% a 3 blocchi e il 5% a 4.
 
@@ -102,7 +102,7 @@ partita inizia la successiva (la prima la inizia chi decide il seme). In alto si
 2. Per ogni blocco, dalla base alla cima, tira un dado (n dadi in tutto): il numero dice di quanti scatti, in senso orario, la testa è girata rispetto al
    Fuoco. Il 6 vale 0: la testa guarda il Fuoco.
 3. Se la base guarda il Fuoco, ritira il suo dado.
-4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già incollati. Se sono più di due (più di uno con 4 blocchi, anche solo uno con 3), ritira tutto il totem.
+4. Conta i blocchi che guardano nella stessa direzione di quello sotto: sono già allineati. Se sono più di due (più di uno con 4 blocchi, anche solo uno con 3), ritira tutto il totem.
 5. Tirate una moneta per decidere chi inizia. La prima mossa è di un solo scatto.
 
 Il risultato ha la stessa distribuzione del generatore dell'app (`randomStart`), quindi valgono gli stessi numeri.
