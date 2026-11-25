@@ -181,9 +181,11 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
     let reduced = false;
     let reducedCheck = -1e9;
     let ready = false;
-    // risoluzione adattiva: si parte dalla piena densità e si scende solo se i fotogrammi restano lenti, poi si resta lì
-    // (niente passaggi continui tra bassa e alta risoluzione, che si vedrebbero come un guizzo di nitidezza)
-    let scale = Math.min(2, window.devicePixelRatio || 1);
+    // risoluzione adattiva: mentre gira si parte dalla piena densità e si scende solo se i fotogrammi restano lenti;
+    // appena il totem è fermo si ridisegna sempre a piena nitidezza
+    const full = Math.min(2, window.devicePixelRatio || 1);
+    let scale = full;
+    let lastMove = -1e9;
     let ema = 16;
     let lastFrame = 0;
     void sceneImagesReady.then(() => {
@@ -215,7 +217,9 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       if (!busy && now - last < 32) return;
       last = now;
       lastYaw = yaw;
-      const dpr = scale;
+      if (moving) lastMove = now;
+      // a riposo (fermo da un attimo) si torna sempre alla piena nitidezza
+      const dpr = now - lastMove > 250 ? full : scale;
       const cw = Math.round(L.width * dpr);
       const ch = Math.round(L.height * dpr);
       if (cv.width !== cw || cv.height !== ch) {

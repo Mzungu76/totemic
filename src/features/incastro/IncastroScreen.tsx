@@ -242,6 +242,8 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const [notice, setNotice] = useState<string | null>(null);
   /** Fine partita: prima l'animazione di vittoria, poi compare il risultato. */
   const [showEnd, setShowEnd] = useState(false);
+  /** La festa di vittoria parte quando l'ultima rotazione è finita. */
+  const [celebrate, setCelebrate] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -275,16 +277,22 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
       if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
       if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
-      setFx(eff);
+      // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
+      const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+      setFx([]);
       if (fxTimer.current) clearTimeout(fxTimer.current);
-      fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
+      fxTimer.current = setTimeout(() => {
+        setFx(eff);
+        fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
+      }, animMs);
       if (next.over) {
         onGameOver(next.winner as 0 | 1);
-        timers.current.push(setTimeout(() => setShowEnd(true), Math.max(150, 3000 * k)));
+        timers.current.push(setTimeout(() => setCelebrate(true), animMs));
+        timers.current.push(setTimeout(() => setShowEnd(true), animMs + Math.max(150, 3000 * k)));
       }
       setGame(next);
     },
-    [names, onGameOver, k, order],
+    [names, onGameOver, k, order, stepMs],
   );
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira
@@ -342,7 +350,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
         insetBottom={0}
         effects={fx}
         intro={phase === 'drop' ? k : 0}
-        victory={game.over}
+        victory={game.over && celebrate}
         haloPos={active ? active.lo : null}
         overlay={(api) => {
           // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO

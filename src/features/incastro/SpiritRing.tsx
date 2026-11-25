@@ -39,6 +39,28 @@ interface Props {
 }
 
 const N = 6;
+const HEX: [number, number][] = [[12, 3], [36, 3], [46, 24], [36, 45], [12, 45], [2, 24]];
+const inner = (f: number) => HEX.map(([x, y]) => `${(24 + (x - 24) * f).toFixed(1)},${(24 + (y - 24) * f).toFixed(1)}`).join(' ');
+const OUTER = HEX.map((q) => q.join(',')).join(' ');
+const FACET = inner(0.74);
+/** Due frecce curve che girano attorno alla pietra scelta: arco di 110° con punta. */
+function arrowRing() {
+  const c = 40;
+  const r = 34;
+  const arc = (a0: number, a1: number) => {
+    const p = (a: number): [number, number] => [c + Math.cos((a * Math.PI) / 180) * r, c + Math.sin((a * Math.PI) / 180) * r];
+    const [x0, y0] = p(a0);
+    const [x1, y1] = p(a1);
+    const t = ((a1 + 90) * Math.PI) / 180; // tangente in senso orario
+    const tip: [number, number] = [x1 + Math.cos(t) * 9, y1 + Math.sin(t) * 9];
+    const n = (a1 * Math.PI) / 180;
+    const w1: [number, number] = [x1 + Math.cos(n) * 6.5, y1 + Math.sin(n) * 6.5];
+    const w2: [number, number] = [x1 - Math.cos(n) * 6.5, y1 - Math.sin(n) * 6.5];
+    return { d: `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`, head: `${w1.map((v) => v.toFixed(1)).join(',')} ${tip.map((v) => v.toFixed(1)).join(',')} ${w2.map((v) => v.toFixed(1)).join(',')}` };
+  };
+  return [arc(-70, 40), arc(110, 220)];
+}
+const ARROWS = arrowRing();
 const angleOf = (k: number) => Math.PI / 2 + (k * Math.PI * 2) / N;
 
 export function SpiritRing({ head, group, stageWidth, max, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm }: Props) {
@@ -142,11 +164,26 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
             aria-pressed={steps === k}
             onClick={() => (k === 0 ? onCancel?.() : steps === k ? onConfirm?.() : onPick?.(k))}
           >
+            <svg className="ring__hex" viewBox="0 0 48 48" aria-hidden>
+              <defs>
+                <linearGradient id={`rg${watch ? 'w' : 'p'}${k}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" style={{ stopColor: 'var(--c1)' }} />
+                  <stop offset="1" style={{ stopColor: 'var(--c2)' }} />
+                </linearGradient>
+              </defs>
+              <polygon points={OUTER} fill={`url(#rg${watch ? 'w' : 'p'}${k})`} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
+              <polygon points={FACET} fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" strokeLinejoin="round" />
+              <path d="M12 6 H36 L41 15" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" strokeLinecap="round" />
+            </svg>
             <span>{k === 0 ? '×' : k}</span>
             {steps === k && k > 0 && (
-              <svg className="ring__go" viewBox="0 0 24 24" aria-hidden>
-                <circle cx="12" cy="12" r="11" />
-                <path d="M17 12 A5 5 0 1 0 12 17 M12 17 L14.8 14.2 M12 17 L9.2 14.2" />
+              <svg className="ring__spin" viewBox="0 0 80 80" aria-hidden>
+                {ARROWS.map((a, i) => (
+                  <g key={i}>
+                    <path d={a.d} />
+                    <polygon points={a.head} />
+                  </g>
+                ))}
               </svg>
             )}
           </button>
