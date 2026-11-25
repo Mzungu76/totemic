@@ -92,3 +92,20 @@ Percentuali sulle partenze valide, SENZA la regola della prima mossa di un solo 
 
 Conclusione: ogni mossa reversibile (Puma indietro, spostamenti verticali in su e in giù) rende la partita pattabile all'infinito.
 Il passo fisso (Orso 1, Lupo 3) quasi non cambia gli esiti.
+
+## Sesta tornata (`scripts/lab/lastLab.ts`): Aquila giù 2, Gufo su 1 senza spezzare, Lupo/Bisonte a innesco, Orso trascina, Puma scavalca
+Aquila: sempre, si sposta di 2 verso il basso (può spezzare). Gufo: sempre, di 1 verso l'alto, solo se non spezza allineamenti.
+Lupo: chi lo allinea ruotandolo gioca ancora. Bisonte: chi lo allinea ruotandolo elimina il blocco di base. Orso: trascina il gruppo
+adiacente (sempre). Puma: una volta, salta il primo allineamento. Altezza 6:
+
+| Configurazione | Chi inizia vince | Esiti cambiati | Mosse medie | Mosse per turno | Stati |
+|---|---|---|---|---|---|
+| classico | 53,2% | – | 18,8 | 11,8 | 47 mila |
+| solo Aquila | 51,7% | 47,5% | 33,7 | 12,8 | 140 mila |
+| solo Gufo | 52,1% | 25,9% | 20,6 | 12,5 | 93 mila |
+| solo Lupo | 44,5% | 36,7% | 14,6 | 11,8 | 47 mila |
+| solo Bisonte | 53,6% | 19,0% | 18,7 | 11,8 | 56 mila |
+| solo Orso | 49,4% | 46,2% | 18,1 | 13,6 | 47 mila |
+| solo Puma | 52,3% | 25,8% | 22,6 | 12,9 | 93 mila |
+| tutti | 42,2% | 49,9% | 29,4 | 16,4 | 656 mila |
+| tutti senza Aquila | 42,7% | 48,8% | 16,9 | 15,4 | 223 mila |
