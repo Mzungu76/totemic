@@ -544,3 +544,11 @@
 @keyframes coachpulse { 0% { box-shadow: 0 0 0 0 rgba(255,226,122,.9), 0 0 18px 4px rgba(255,226,122,.7); } 100% { box-shadow: 0 0 0 16px rgba(255,226,122,0), 0 0 18px 4px rgba(255,226,122,.2); } }
 @media (prefers-reduced-motion: reduce) { .coach, .coach__pulse { animation: none; } }
 .onl__slow { margin: 0; font: 800 .78rem/1.35 var(--font-body); color: #6b5a3a; max-width: 30ch; }
+
+/* ── Installa l'app ── */
+.inst__label { display: inline-flex; align-items: center; gap: 8px; }
+.inst ol { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 10px; text-align: left; }
+.inst li { display: flex; align-items: center; gap: 12px; font: 700 .9rem/1.3 var(--font-body); color: var(--ink); }
+.inst__ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fffaf0; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.inst__ico svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mtop__right { display: flex; gap: 8px; align-items: center; }

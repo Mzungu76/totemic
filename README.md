@@ -113,3 +113,7 @@ Stanza privata con codice o link, oppure «Trova avversario» (coda con le stess
 
 `features/incastro/HowTo.tsx`: cinque schede con disegni (una riga ciascuna), il resto delle regole è nel riquadro «Altre regole». La **partita guidata** (`coach` in `IncastroScreen.tsx`) parte da sola alla prima partita locale, con Nonno Luna Grigia che spiega le prime mosse; si può saltare e si richiama da «Come si gioca → Prova con una partita guidata». In home, chi non ha ancora scelto nome e volto vede il suggerimento sul proprio profilo. Le icone dell'app (testa d'aquila di fronte e titolo) si rigenerano con `node scripts/icons/make.mjs`.
 
+### Installazione dell'app
+
+`src/app/install.ts` raccoglie l'evento `beforeinstallprompt` (Android/Chrome) e il pulsante «Installa l'app» (`InstallButton`) compare solo se si può installare: come icona in alto in home e come pulsante nelle Opzioni. Su iPhone/iPad apre le istruzioni illustrate (Condividi → Aggiungi alla schermata Home). Se l'app è già installata o aperta come app, non compare.
+

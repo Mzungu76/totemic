@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { InstallButton } from '../../app/InstallButton';
 import { ONLINE_AVAILABLE } from '../../app/routes';
 import { storageAvailable } from '../../services/localStorage';
 import { HelpModal } from '../incastro/IncastroScreen';
@@ -28,7 +29,10 @@ export function HomeScreen() {
             <b>Benvenuto!</b> Scegli il tuo nome e il tuo volto
           </button>
         )}
-        <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />
+        <div className="mtop__right">
+          <InstallButton icon />
+          <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />
+        </div>
       </div>
       <div className="mlayer mhome">
         <div className="mlogo" role="img" aria-label="MAKOKA">

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
+import { InstallButton } from '../../app/InstallButton';
 import { Face, PLAYER_FACES, ProfileModal, useProfile } from '../profile/profile';
 import { MButton, MIconButton } from '../incastro/ui';
 
@@ -88,6 +89,7 @@ export function SettingsScreen() {
             ]}
             hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per incollarsi. Se li nascondi devi contare da solo."
           />
+          <InstallButton tone="gld" />
           <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>
         </div>
       </div>

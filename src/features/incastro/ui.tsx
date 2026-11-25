@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { ANIMAL_IDS, ANIMAL_NAMES_IT } from '../../domain/model/constants';
 import { ATLAS_COLS, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
 
-type Ico = 'home' | 'menu' | 'rot' | 'swap' | 'acc' | 'flag' | 'eye' | 'book' | 'x' | 'lock' | 'crown' | 'fire' | 'back' | 'help' | 'gear' | 'replay';
+type Ico = 'home' | 'menu' | 'rot' | 'swap' | 'acc' | 'flag' | 'eye' | 'book' | 'x' | 'lock' | 'crown' | 'fire' | 'back' | 'help' | 'gear' | 'replay' | 'download';
 
 const PATHS: Record<Ico, ReactNode> = {
   home: <path d="M3 11 L12 3 L21 11 M5 10 V20 H10 V14 H14 V20 H19 V10" />,
@@ -41,6 +41,7 @@ const PATHS: Record<Ico, ReactNode> = {
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
     </>
   ),
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />,
   replay: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2" />,
 };
 
