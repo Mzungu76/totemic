@@ -3,7 +3,7 @@
  * faccia (multiplo di 60°), così le teste non restano mai a metà tra due viste. Funziona anche con il mouse e con le frecce
  * della tastiera. Lo stato si aggiorna al massimo una volta per fotogramma, per restare fluido.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 
 /** Gradi di rotazione per pixel di trascinamento (una larghezza di schermo ≈ 180°). */
 const GAIN = 0.5;
@@ -18,8 +18,10 @@ const MAX_VEL = 1200;
 const snap = (deg: number) => Math.round(deg / 60) * 60;
 
 export interface Turntable {
-  /** Angolo di rotazione del paesaggio, in gradi. */
+  /** Angolo di rotazione del paesaggio, in gradi (aggiornato qualche volta al secondo mentre si muove, e a riposo). */
   yaw: number;
+  /** Angolo esatto a ogni fotogramma: il canvas lo legge da qui, senza passare da React. */
+  yawRef: RefObject<number>;
   /** Da applicare al contenitore della scena. */
   bind: HTMLAttributes<HTMLDivElement>;
   /** Un passo di 60° a destra (+1) o a sinistra (−1). */
@@ -30,6 +32,7 @@ export interface Turntable {
 
 export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turntable {
   const [yaw, setYaw] = useState(0);
+  const yawRef = useRef(0);
   const [dragging, setDragging] = useState(false);
   const s = useRef({
     yaw: 0,
@@ -38,7 +41,8 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
     settling: false,
     raf: 0,
     last: 0,
-    pending: false,
+    lastCommit: 0,
+    el: null as HTMLElement | null,
     id: -1,
     startX: 0,
     startYaw: 0,
@@ -48,15 +52,19 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
     notified: false,
   });
 
-  const commit = useCallback(() => {
-    s.current.pending = false;
-    setYaw(s.current.yaw);
+  /** Il canvas legge l'angolo da `yawRef` a ogni fotogramma; lo stato React (testi, numeri) si aggiorna solo ogni tanto. */
+  const publish = useCallback((final: boolean) => {
+    const st = s.current;
+    yawRef.current = st.yaw;
+    // l'attributo di prova segue l'angolo a ogni fotogramma, senza ridisegnare React
+    st.el?.setAttribute('data-yaw', String(Math.round(st.yaw * 10) / 10));
+    const now = performance.now();
+    if (final || now - st.lastCommit > 120) {
+      st.lastCommit = now;
+      setYaw(st.yaw);
+    }
   }, []);
-  const schedule = useCallback(() => {
-    if (s.current.pending) return;
-    s.current.pending = true;
-    requestAnimationFrame(commit);
-  }, [commit]);
+  const schedule = useCallback(() => publish(false), [publish]);
 
   /** Porta il totem sulla faccia `target` con una molla, a partire dalla velocità `vel` (gradi al secondo). */
   const settleTo = useCallback(
@@ -68,7 +76,7 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
         st.yaw = target;
         st.vel = 0;
         st.settling = false;
-        setYaw(target);
+        publish(true);
         return;
       }
       st.vel = vel;
@@ -86,15 +94,15 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
           st.vel = 0;
           st.settling = false;
           st.raf = 0;
-          setYaw(st.yaw);
+          publish(true);
           return;
         }
-        setYaw(st.yaw);
+        publish(false);
         st.raf = requestAnimationFrame(frame);
       };
       st.raf = requestAnimationFrame(frame);
     },
-    [reduced],
+    [reduced, publish],
   );
 
   useEffect(() => () => cancelAnimationFrame(s.current.raf), []);
@@ -105,6 +113,7 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
     cancelAnimationFrame(st.raf);
     st.settling = false;
     st.id = e.pointerId;
+    st.el = e.currentTarget;
     st.startX = e.clientX;
     st.startYaw = st.yaw;
     st.moved = false;
@@ -207,5 +216,5 @@ export function useTurntable(reduced: boolean, onFirstDrag?: () => void): Turnta
     }),
     [onPointerDown, onPointerMove, release, onClickCapture, onKeyDown],
   );
-  return { yaw, bind, step, dragging };
+  return { yaw, yawRef, bind, step, dragging };
 }

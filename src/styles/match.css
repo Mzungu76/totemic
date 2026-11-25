@@ -290,15 +290,7 @@
 .mshaman__flash .fx-ring { width: 56px; margin: -28px 0 0 -28px; }
 
 /* ── Selezione, incastro, fuoco, vittoria, preparazione ── */
-.camp-block--sel { animation: blocksel 1.1s ease-in-out infinite; }
-@keyframes blocksel {
-  0%, 100% { filter: drop-shadow(0 0 2px rgba(255,226,122,.95)) drop-shadow(0 0 8px rgba(255,226,122,.65)); }
-  50% { filter: drop-shadow(0 0 4px #fff3b0) drop-shadow(0 0 16px #ffe27a) brightness(1.12); }
-}
-.camp-block--glueA { animation: blockglue .95s ease-out; }
-.camp-block--glueB { animation: blockglue2 .95s ease-out; }
-@keyframes blockglue { 0% { filter: brightness(1); } 18% { filter: brightness(2.1) drop-shadow(0 0 10px #fff3b0); } 100% { filter: brightness(1); } }
-@keyframes blockglue2 { 0% { filter: brightness(1); } 18% { filter: brightness(2.1) drop-shadow(0 0 10px #fff3b0); } 100% { filter: brightness(1); } }
+
 .fx-glue > i { position: absolute; left: 0; top: 0; pointer-events: none; }
 .fx-glue__wave { border-radius: 50%; border: 3px solid #fff3b0; box-shadow: 0 0 12px #ffd25a, inset 0 0 10px rgba(255,210,90,.6); transform: translate(-50%,-50%); animation: gluewave .85s ease-out forwards; }
 @keyframes gluewave { 0% { transform: translate(-50%,-50%) scale(.15); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.15); opacity: 0; } }
@@ -313,23 +305,9 @@
 .camp-ember { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: radial-gradient(circle, #fff6c8, #ffb637 70%); box-shadow: 0 0 7px #ffb637; opacity: 0; animation: emberup 2.4s ease-out infinite; animation-delay: var(--d, 0s); pointer-events: none; }
 @keyframes emberup { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x, 0px), -170px) scale(1.1); } }
 .camp-victory { pointer-events: none; }
-.camp-victory__rays { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%,-50%); background: repeating-conic-gradient(from 0deg, rgba(255,226,122,.6) 0deg 6deg, rgba(255,226,122,0) 6deg 17deg); -webkit-mask: radial-gradient(circle, #000 14%, transparent 66%); mask: radial-gradient(circle, #000 14%, transparent 66%); animation: victoryspin 16s linear infinite, victoryin .9s ease-out both; }
-@keyframes victoryspin { to { transform: translate(-50%,-50%) rotate(360deg); } }
-@keyframes victoryin { from { opacity: 0; } to { opacity: 1; } }
-.camp-block--victory { animation: blockvictory 1.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .16s); }
-@keyframes blockvictory { 0%, 100% { filter: brightness(1); } 35% { filter: brightness(1.55) drop-shadow(0 0 12px #ffe27a); } }
-.camp-block--drop { animation: blockdrop calc(.6s * var(--k, 1)) cubic-bezier(.3,.8,.4,1) both; animation-delay: calc(var(--i, 0) * .24s * var(--k, 1)); }
-@keyframes blockdrop {
-  0% { transform: translateY(-85vh); opacity: 0; }
-  6% { opacity: 1; }
-  68% { transform: translateY(0); }
-  80% { transform: translateY(-4%); }
-  92% { transform: translateY(0); }
-  100% { transform: translateY(0); opacity: 1; }
-}
 .camp-landing { position: absolute; border-radius: 50%; transform: translate(-50%,-50%); border: 3px solid rgba(255,236,170,.9); opacity: 0; box-shadow: 0 0 10px rgba(255,210,90,.8); animation: landing calc(.6s * var(--k, 1)) ease-out both; animation-delay: calc((var(--i, 0) * .24s + .4s) * var(--k, 1)); pointer-events: none; z-index: 19; }
 @keyframes landing { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.3); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.6); } }
-@media (prefers-reduced-motion: reduce) { .camp-block--sel, .camp-block--victory, .camp-victory__rays, .camp-ember { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .camp-ember { animation: none; } }
 
 /* Messaggi in una fascia sotto la barra, sopra il totem */
 .minfo { position: absolute; z-index: 30; left: 12px; right: 12px; top: calc(var(--safe-top) + 60px); display: grid; gap: 5px; justify-items: start; pointer-events: none; }

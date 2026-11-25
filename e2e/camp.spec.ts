@@ -37,17 +37,22 @@ test.describe('accampamento', () => {
     expect(await stage.getAttribute('data-yaw')).toBe(before);
   });
 
-  test('girando cambia la vista degli sprite e compaiono le tende', async ({ page }) => {
+  test('la scena è un canvas: si disegna, e girando cambia davvero', async ({ page }) => {
     await page.goto('/#/camp');
-    const tents = () => page.locator('.camp-item[data-tile]:not([style*="hidden"])').count();
-    // le tende sono immagini del mondo: ne compare almeno una in qualche angolo del giro
-    let max = 0;
-    for (let i = 0; i < 12; i++) {
-      max = Math.max(max, await tents());
-      await page.locator('[data-turns="1"]').dispatchEvent('click');
-      await page.waitForTimeout(450);
-    }
-    expect(max).toBeGreaterThan(0);
+    const cv = page.getByTestId('camp-canvas');
+    await expect(cv).toHaveAttribute('data-ready', '1');
+    const snap = () =>
+      cv.evaluate((c: HTMLCanvasElement) => {
+        const d = c.toDataURL('image/png');
+        let h = 0;
+        for (let i = 0; i < d.length; i += 7) h = (h * 31 + d.charCodeAt(i)) | 0;
+        return { size: d.length, h };
+      });
+    const a = await snap();
+    expect(a.size).toBeGreaterThan(50_000); // non è vuoto
+    await page.locator('[data-turns="1"]').dispatchEvent('click');
+    await page.waitForTimeout(700);
+    expect((await snap()).h).not.toBe(a.h);
   });
 
   test('a ogni tocco tutte le teste cambiano vista e nessuna si ferma di profilo (90° o 270°)', async ({ page }) => {
