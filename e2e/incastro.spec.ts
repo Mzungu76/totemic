@@ -112,7 +112,8 @@ test.describe('Nim a incastro', () => {
     await page.getByTestId('hit-1').click();
     if (await page.getByTestId('ring').count()) {
       const max = Number(await page.getByTestId('ring').getAttribute('data-max'));
-      for (let k = 1; k <= max; k++) {
+      // la pietra 1 è già scelta (toccarla di nuovo girerebbe): si provano le altre
+      for (let k = 2; k <= max; k++) {
         await page.getByTestId(`stone-${k}`).click({ force: true }); // le pietre pulsano: mai ferme per Playwright
         await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', String(k));
       }
@@ -156,6 +157,22 @@ test.describe('Nim a incastro', () => {
     expect(await turnSomething(page)).toBe(true);
     await expect.poll(() => turnText(page)).not.toBe(first);
     await expect(page.getByTestId('caption')).toContainText('Giocatore');
+  });
+
+  test('cerchio degli spiriti: toccando di nuovo la pietra scelta il gruppo gira', async ({ page }) => {
+    await prepare(page, 4);
+    await begin(page, 4);
+    await ready(page);
+    const first = await turnText(page);
+    for (let pos = 1; pos <= 6; pos++) {
+      await page.getByTestId(`hit-${pos}`).click();
+      if (await page.getByTestId('ring').count()) break;
+      if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+    }
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', '1');
+    await page.getByTestId('stone-1').click({ force: true }); // seconda pressione sulla pietra scelta: gira
+    await expect(page.getByTestId('ring')).toHaveCount(0);
+    await expect.poll(() => turnText(page)).not.toBe(first);
   });
 
   test('la prima mossa della partita è di un solo scatto, poi si torna al massimo normale', async ({ page }) => {

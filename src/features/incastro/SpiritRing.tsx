@@ -140,9 +140,15 @@ export function SpiritRing({ head, group, stageWidth, max, steps, below, above, 
             data-kind={kind}
             aria-label={k === 0 ? 'Annulla' : `${k} ${k === 1 ? 'scatto' : 'scatti'}`}
             aria-pressed={steps === k}
-            onClick={() => (k === 0 ? onCancel?.() : onPick?.(k))}
+            onClick={() => (k === 0 ? onCancel?.() : steps === k ? onConfirm?.() : onPick?.(k))}
           >
             <span>{k === 0 ? '×' : k}</span>
+            {steps === k && k > 0 && (
+              <svg className="ring__go" viewBox="0 0 24 24" aria-hidden>
+                <circle cx="12" cy="12" r="11" />
+                <path d="M17 12 A5 5 0 1 0 12 17 M12 17 L14.8 14.2 M12 17 L9.2 14.2" />
+              </svg>
+            )}
           </button>
         );
       })}

@@ -350,3 +350,10 @@
 @keyframes stonechosen { 0%, 100% { scale: 1.08; } 50% { scale: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .ring__orbit--out, .ring__press, .ring__stone, .ring__stone.is-chosen { animation: none; } .ring__comet { animation-duration: .01s; } }
 .reduce-motion .ring__orbit--out, .reduce-motion .ring__press, .reduce-motion .ring__stone, .reduce-motion .ring__stone.is-chosen { animation: none; }
+
+.ring__go { position: absolute; z-index: 2; right: -9px; top: -11px; width: 22px; height: 22px; filter: drop-shadow(0 0 5px #ffb637); animation: gopulse .9s ease-in-out infinite; }
+.ring__go circle { fill: #ffd664; stroke: #1d130d; stroke-width: 2; }
+.ring__go path { fill: none; stroke: #1d130d; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes gopulse { 0%, 100% { scale: 1; } 50% { scale: 1.18; } }
+@media (prefers-reduced-motion: reduce) { .ring__go { animation: none; } }
+.reduce-motion .ring__go { animation: none; }
