@@ -36,3 +36,11 @@ Puma salta il primo allineamento, Bisonte eliminabile se non allineato. Gli altr
 | Puma salta | 50,8% | 36% | 24,2 | 13,4 |
 | Bisonte eliminato | 53,2% | 0% | 18,8 | 12,5 |
 | tutti | 40,6% | 50% | 24,3 | 16,7 (posizioni raggiunte 799 mila) |
+
+## Regole di accesso ai poteri (n = 6, senza Lupo; Aquila, Orso, Gufo, Puma, Bisonte)
+| Regola | Chi inizia vince | Esiti cambiati | Mosse medie | Mosse per turno | Posizioni |
+|---|---|---|---|---|---|
+| libera (una volta per testa) | 47,1% | 48,9% | 26,6 | 17,7 | 799 mila |
+| una testa allineata perde il potere | 47,8% | 44,9% | 26,2 | 16,7 | 798 mila |
+| un solo potere per gruppo allineato (condiviso) | 46,1% | 49,8% | 27,5 | 17,7 | 798 mila |
+| solo teste allineate, uno per gruppo | 51,8% | 43,3% | 24,4 | 12,9 | 87 mila |

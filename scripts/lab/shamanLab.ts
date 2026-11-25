@@ -17,6 +17,8 @@ const NUOVI2: Power[] = ['wolf2', 'eagle', 'bearDrag', 'owlBack', 'puma2', 'biso
 const ORIGINAL: Power[] = ['bear', 'bison', 'wolf', 'puma', 'owl'];
 const REVISED: Power[] = ['eagle', 'wolf', 'bear1', 'bison1', 'owl', 'puma5'];
 const NUOVI: Power[] = ['eagle', 'wolf', 'bearDown', 'bisonUp', 'owl', 'puma5'];
+/** Chi può usare un potere: libero · solo se la testa non è allineata · un solo potere per gruppo allineato (condiviso) · solo teste allineate, uno per gruppo. */
+type Rule = 'free' | 'lose' | 'share' | 'aligned';
 const mod6 = (x: number) => ((x % 6) + 6) % 6;
 
 interface G { lo: number; hi: number; below: number; above: number; anchored: boolean; max: number }
@@ -31,9 +33,11 @@ class Lab {
   pow6: number[];
 
   sub?: Lab;
+  rule: Rule;
 
-  constructor(n: number, powers: Power[], order: readonly string[] = totemFor(n)) {
+  constructor(n: number, powers: Power[], order: readonly string[] = totemFor(n), rule: Rule = 'free') {
     this.n = n;
+    this.rule = rule;
     this.order = order;
     this.powers = new Set(powers);
     this.pow6 = Array.from({ length: n + 1 }, (_, i) => 6 ** i);
@@ -84,6 +88,14 @@ class Lab {
       const a = kind;
       const m2 = mask | (1 << p);
       const g = gs.find((x) => x.lo <= p && p <= x.hi)!;
+      const isAligned = g.hi > g.lo || g.anchored;
+      if (this.rule === 'lose' && isAligned) continue;
+      if (this.rule === 'aligned' && !isAligned) continue;
+      if (this.rule === 'share' || this.rule === 'aligned') {
+        let taken = false;
+        for (let q = g.lo; q <= g.hi; q++) if ((mask >> q) & 1) taken = true;
+        if (taken) continue;
+      }
       if (a === 'eagle' && p >= 1) {
         const o2 = [...o];
         [o2[p], o2[p - 1]] = [o2[p - 1], o2[p]];
@@ -110,7 +122,7 @@ class Lab {
         const gb = p === 0 ? o[0] === 0 : o[p] === o[p - 1];
         const ga = p < this.n - 1 && o[p] === o[p + 1];
         if (!gb && !ga && this.n > 1) {
-          this.sub ??= new Lab(this.n - 1, [...this.powers], this.order.filter((_, i) => i !== p));
+          this.sub ??= new Lab(this.n - 1, [...this.powers], this.order.filter((_, i) => i !== p), this.rule);
           const m3 = (mask & ((1 << p) - 1)) | ((mask >> (p + 1)) << p);
           out.push({ o2: o.filter((_, i) => i !== p), m2: m3, power: true, lab: this.sub });
         }
@@ -204,8 +216,8 @@ function allOrientations(n: number): number[][] {
   return out;
 }
 
-function evaluate(n: number, powers: Power[], base: Lab) {
-  const lab = new Lab(n, powers);
+function evaluate(n: number, powers: Power[], base: Lab, rule: Rule) {
+  const lab = new Lab(n, powers, totemFor(n), rule);
   const starts = allOrientations(n).filter(isValidStart);
   let first = 0, flips = 0, pliesSum = 0;
   for (const o of starts) {
@@ -270,7 +282,7 @@ console.log(`| poteri (altezza ${n}) | chi inizia vince | esito cambiato | mosse
 console.log('|---|---|---|---|---|---|---|---|---|---|');
 for (const s of sets) {
   const t0 = Date.now();
-  const r = evaluate(n, s, base);
+  const r = evaluate(n, s, base, (process.argv[4] ?? 'free') as Rule);
   console.log(`| ${s.length ? s.join('+') : 'nessuno (classico)'} | ${r.firstPct}% | ${r.flipPct}% | ${r.avgMoves} | ${r.rescuePct}% | ${r.optionPct}% | ${r.requiredPct}% | ${r.fastestPct}% | ${r.branch} | ${r.reach} |`);
   console.error(`  (${s.join('+') || 'classico'}: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
