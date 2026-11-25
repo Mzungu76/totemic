@@ -27,7 +27,7 @@ export function useElementSize<T extends HTMLElement>() {
 }
 
 /** Totem di sei teste in posa, per gli sfondi delle schermate che non sono la partita. */
-export const DISPLAY_BLOCKS: RenderBlock[] = TOTEM_ORDER.map((id, pos) => ({ def: makeBlockDefinition(id), angle: [0, 2, 4, 1, 5, 3][pos], stackIndex: pos }));
+export const DISPLAY_BLOCKS: RenderBlock[] = TOTEM_ORDER.map((id, pos) => ({ def: makeBlockDefinition(id), angle: 0, stackIndex: pos }));
 
 export function CampStage({ blocks, yawDeg = 0, stage, ...rest }: { blocks?: readonly RenderBlock[]; yawDeg?: number; /** Proprietà del contenitore (es. i gesti per girare il totem). */ stage?: HTMLAttributes<HTMLDivElement> } & Omit<CampSceneProps, 'blocks' | 'yawDeg' | 'width' | 'height'>) {
   const [ref, size] = useElementSize<HTMLDivElement>();

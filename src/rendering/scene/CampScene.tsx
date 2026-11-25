@@ -177,10 +177,9 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
     let reduced = false;
     let reducedCheck = -1e9;
     let ready = false;
-    // risoluzione adattiva: in movimento si disegna a meno pixel (si nota poco), a riposo alla piena densità; se i fotogrammi
-    // restano lenti, la risoluzione in movimento scende ancora fino a 1 pixel per pixel CSS
-    const quality = Math.min(2, window.devicePixelRatio || 1);
-    let moveCap = 1.5;
+    // risoluzione adattiva: si parte dalla piena densità e si scende solo se i fotogrammi restano lenti, poi si resta lì
+    // (niente passaggi continui tra bassa e alta risoluzione, che si vedrebbero come un guizzo di nitidezza)
+    let scale = Math.min(2, window.devicePixelRatio || 1);
     let ema = 16;
     let lastFrame = 0;
     void sceneImagesReady.then(() => {
@@ -199,10 +198,10 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       const yaw = L.yawRef ? L.yawRef.current : L.yawDeg;
       const st = starts.current;
       const moving = yaw !== lastYaw;
-      if (moving && lastFrame) {
-        ema = ema * 0.9 + (now - lastFrame) * 0.1;
-        if (ema > 24 && moveCap > 0.75) {
-          moveCap = Math.max(0.75, moveCap - 0.25);
+      if (moving && lastFrame && now - lastFrame < 100) {
+        ema = ema * 0.92 + (now - lastFrame) * 0.08;
+        if (ema > 26 && scale > 1) {
+          scale = Math.max(1, scale - 0.25);
           ema = 16;
         }
       }
@@ -212,7 +211,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       if (!busy && now - last < 32) return;
       last = now;
       lastYaw = yaw;
-      const dpr = moving ? Math.min(quality, moveCap) : quality;
+      const dpr = scale;
       const cw = Math.round(L.width * dpr);
       const ch = Math.round(L.height * dpr);
       if (cv.width !== cw || cv.height !== ch) {
