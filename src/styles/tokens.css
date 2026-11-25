@@ -1,0 +1,43 @@
+:root {
+  /* Palette: corallo, arancio, ocra, oro, turchese, petrolio, crema, legno */
+  --c-coral: #e8573f;
+  --c-orange: #f39a2e;
+  --c-ochre: #d9a13b;
+  --c-gold: #f6c445;
+  --c-turquoise: #2f8f9d;
+  --c-petrol: #1f5f6b;
+  --c-petrol-deep: #123a42;
+  --c-cream: #f4e3c1;
+  --c-cream-light: #fbf1dc;
+  --c-wood: #9a5b34;
+  --c-wood-dark: #5a3320;
+  --c-ink: #1d130d;
+  --c-glow: #ffe27a;
+
+  --font-display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --border: 3px solid var(--c-ink);
+  --shadow-hard: 0 4px 0 var(--c-ink);
+  --shadow-hard-lg: 0 6px 0 var(--c-ink);
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --touch: 48px;
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}

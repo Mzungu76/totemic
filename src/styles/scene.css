@@ -1,0 +1,251 @@
+/* ── Fuoco sacro animato ── */
+.fire .flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.fire .flame--c {
+  animation: flame-c 1.35s ease-in-out infinite alternate;
+}
+
+.fire .flame--b {
+  animation: flame-b 0.95s ease-in-out infinite alternate;
+}
+
+.fire .flame--a {
+  animation: flame-a 0.62s ease-in-out infinite alternate;
+}
+
+@keyframes flame-c {
+  0% {
+    transform: scale(1, 1) skewX(-2deg);
+  }
+  50% {
+    transform: scale(1.06, 0.93) skewX(3deg);
+  }
+  100% {
+    transform: scale(0.95, 1.08) skewX(-3deg);
+  }
+}
+
+@keyframes flame-b {
+  0% {
+    transform: scale(1, 1.02) skewX(3deg);
+  }
+  100% {
+    transform: scale(0.92, 1.1) skewX(-4deg);
+  }
+}
+
+@keyframes flame-a {
+  0% {
+    transform: scale(1, 1);
+  }
+  100% {
+    transform: scale(0.86, 1.14) skewX(5deg);
+  }
+}
+
+.fire .spark {
+  transform-box: fill-box;
+  animation: spark 2.6s ease-out infinite;
+  opacity: 0;
+}
+
+@keyframes spark {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--sx, 10px), -96px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.fire .fire-glow,
+.fire-ground {
+  animation: glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fire--lit .flame {
+  filter: drop-shadow(0 0 10px #ffd36b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fire .flame,
+  .fire .spark,
+  .fire .fire-glow,
+  .fire-ground {
+    animation: none;
+  }
+  .fire .spark {
+    opacity: 0;
+  }
+}
+
+.reduce-motion .fire .flame,
+.reduce-motion .fire .spark,
+.reduce-motion .fire .fire-glow,
+.reduce-motion .fire-ground {
+  animation: none;
+}
+
+/* ── Sfondo dell'accampamento ── */
+
+
+.camp-smoke {
+  animation: smoke 5s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes smoke {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-38px) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.camp-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.moon-halo {
+  animation: moon-breathe 7s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes moon-breathe {
+  from {
+    opacity: 0.8;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.camp-window {
+  animation: glow 2.2s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camp-smoke,
+  .moon-halo,
+  .camp-twinkle,
+  .camp-window {
+    animation: none;
+  }
+}
+
+/* Pulsante «Fronte»: compare solo quando la camera è lontana dalla vista frontale */
+
+.scene {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #123a42;
+  touch-action: none;
+}
+
+
+
+
+/* barra minima */
+.scene-hud {
+  position: absolute;
+  top: calc(var(--safe-top) + 6px);
+  left: calc(var(--safe-left) + 8px);
+  right: calc(var(--safe-right) + 8px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.scene-hud > * {
+  pointer-events: auto;
+}
+
+.scene-hud .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+
+/* Pietre luminose a ogni lato del basamento: pulsano piano; toccate, portano la camera da quel lato */
+.view-stone { cursor: pointer; outline: none; }
+.view-stone__halo,
+.view-stone__halo2 { transform-box: fill-box; transform-origin: center; animation: stone-pulse 2.8s ease-in-out infinite; }
+.view-stone__halo2 { animation-delay: 0.45s; }
+.view-stone__rune { animation: stone-rune 2.8s ease-in-out infinite; }
+.view-stone:hover .view-stone__halo,
+.view-stone:focus-visible .view-stone__halo { animation: none; opacity: 0.75; }
+.view-stone.here .view-stone__halo,
+.view-stone.here .view-stone__halo2 { animation: none; opacity: 0.8; }
+.view-stone.here { cursor: default; }
+.view-stone.behind { opacity: 0.6; }
+@keyframes stone-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50% { opacity: 0.95; transform: scale(1.18); }
+}
+@keyframes stone-rune {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-stone__halo, .view-stone__halo2, .view-stone__rune { animation: none; opacity: 0.4; }
+}
+.reduce-motion .view-stone__halo,
+.reduce-motion .view-stone__halo2,
+.reduce-motion .view-stone__rune { animation: none; opacity: 0.4; }
+
+/* Accampamento in prospettiva: la scena riempie lo schermo */
+.camp-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #0b1b3d;
+}
+
+.camp-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+

@@ -1,0 +1,27 @@
+/**
+ * Configurazione Wrangler: la SPA è servita come asset statici da un Worker.
+ * La partita locale (motore, bot) gira nel browser. Il gioco online usa un Durable Object per stanza (worker/match-do.ts),
+ * che controlla ogni mossa con il motore, e un Durable Object per la coda «Trova avversario» (worker/lobby-do.ts).
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "makoka",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-19",
+	"assets": {
+		// Navigazioni sconosciute → index.html (SPA). Gli asset hanno la precedenza sul Worker.
+		"not_found_handling": "single-page-application"
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOMS", "class_name": "MatchDO" },
+			{ "name": "LOBBY", "class_name": "LobbyDO" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchDO", "LobbyDO"] }],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

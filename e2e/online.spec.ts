@@ -1,0 +1,142 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+async function newPlayer(browser: Browser, nick: string, face: number): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: false });
+  const page = await ctx.newPage();
+  await page.addInitScript(
+    ([n, f]) => {
+      localStorage.setItem('totem.botDelay', '1');
+      localStorage.setItem('totem.secretBotDelay', '40');
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.profile.v1', JSON.stringify({ nick: n, face: f }));
+    },
+    [nick, face] as const,
+  );
+  await page.goto('/');
+  return page;
+}
+
+const label = async (p: Page) => (await p.getByTestId('turn-label').textContent()) ?? '';
+
+/** Se tocca a questo giocatore, gira un gruppo qualsiasi di uno scatto. */
+async function playIfMyTurn(p: Page): Promise<boolean> {
+  if (!(await label(p)).includes('tocca a te')) return false;
+  for (let pos = 1; pos <= 6; pos++) {
+    if (!(await p.getByTestId(`hit-${pos}`).count())) break;
+    await p.getByTestId(`hit-${pos}`).click({ force: true, timeout: 1500 }).catch(() => undefined);
+    if (await p.getByTestId('ring').count()) {
+      await p.getByTestId('stone-1').click({ force: true });
+      return true;
+    }
+    if (await p.getByRole('button', { name: 'Ok' }).count()) await p.getByRole('button', { name: 'Ok' }).click();
+  }
+  return false;
+}
+
+async function playToEnd(a: Page, b: Page) {
+  for (let i = 0; i < 160; i++) {
+    if ((await a.getByTestId('incastro-end').count()) && (await b.getByTestId('incastro-end').count())) return;
+    await playIfMyTurn(a);
+    await playIfMyTurn(b);
+    await a.waitForTimeout(120);
+  }
+}
+
+test.describe('Makoka online', () => {
+  test('stanza privata: crea, entra con il codice, si gioca fino a Makoka e si chiede la rivincita', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Anna', 2);
+    const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-3').click();
+    await a.getByTestId('o-fmt-single').click();
+    await a.getByTestId('room-create').click();
+    await expect(a.getByTestId('online-room')).toHaveAttribute('data-phase', 'waiting');
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    expect(code).toMatch(/^[A-Z2-9]{5}$/);
+
+    await b.getByTestId('home-online').click();
+    await b.getByTestId('room-code').fill(code.toLowerCase());
+    await b.getByTestId('room-join').click();
+
+    for (const p of [a, b]) await expect(p.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    // ognuno vede se stesso a sinistra e l'altro a destra, con i nomi giusti
+    await expect(a.getByTestId('turn-label')).toContainText('Anna');
+    await expect(a.getByTestId('turn-label')).toContainText('Bruno');
+    await expect(b.getByTestId('turn-label')).toContainText('Bruno');
+    await expect(b.getByTestId('turn-label')).toContainText('Anna');
+
+    await playToEnd(a, b);
+    for (const p of [a, b]) await expect(p.getByTestId('makoka')).toHaveAttribute('aria-label', 'Makoka');
+    // uno solo ha vinto: «Hai vinto» per uno, «Vince …» per l'altro
+    const ta = (await a.getByTestId('winner').textContent())!;
+    const tb = (await b.getByTestId('winner').textContent())!;
+    expect([ta, tb].filter((t) => t.includes('Hai vinto'))).toHaveLength(1);
+
+    // rivincita: serve il «pronto» di entrambi
+    await a.getByTestId('rematch').click();
+    await expect(a.getByTestId('rematch')).toBeDisabled();
+    await b.getByTestId('rematch').click();
+    for (const p of [a, b]) await expect(p.getByTestId('incastro-end')).toHaveCount(0, { timeout: 10_000 });
+    await expect(a.getByTestId('turn-label')).toContainText('Anna');
+  });
+
+  test('un terzo non può entrare in una stanza piena, un codice sbagliato dà un errore chiaro', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Anna', 2);
+    const b = await newPlayer(browser, 'Bruno', 9);
+    const c = await newPlayer(browser, 'Carlo', 4);
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-3').click();
+    await a.getByTestId('room-create').click();
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('home-online').click();
+    await b.getByTestId('room-code').fill(code);
+    await b.getByTestId('room-join').click();
+    await expect(b.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await c.getByTestId('home-online').click();
+    await c.getByTestId('room-code').fill(code);
+    await c.getByTestId('room-join').click();
+    await expect(c.getByTestId('room-error')).toContainText('al completo', { timeout: 15_000 });
+    await c.getByTestId('room-leave').click();
+    await c.getByTestId('room-code').fill('ZZZZ9');
+    await c.getByTestId('room-join').click();
+    await expect(c.getByTestId('room-error')).toContainText('Non trovo questa stanza', { timeout: 30_000 });
+  });
+
+  test('Trova avversario: due sconosciuti con le stesse scelte vengono accoppiati', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Lia', 5);
+    const b = await newPlayer(browser, 'Moro', 6);
+    for (const p of [a, b]) {
+      await p.getByTestId('home-online').click();
+      await p.getByTestId('o-height-4').click();
+      await p.getByTestId('o-fmt-single').click();
+    }
+    await a.getByTestId('queue-start').click();
+    await expect(a.getByTestId('queue-waiting')).toBeVisible();
+    await b.getByTestId('queue-start').click();
+    for (const p of [a, b]) await expect(p.getByTestId('incastro')).toBeVisible({ timeout: 20_000 });
+    await expect(a.getByTestId('turn-label')).toContainText('Moro');
+    await expect(b.getByTestId('turn-label')).toContainText('Lia');
+  });
+
+  test('chi ricarica la pagina torna al proprio posto con la partita com\'era', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Anna', 2);
+    const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-3').click();
+    await a.getByTestId('room-create').click();
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('home-online').click();
+    await b.getByTestId('room-code').fill(code);
+    await b.getByTestId('room-join').click();
+    for (const p of [a, b]) await expect(p.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    for (let i = 0; i < 6; i++) {
+      await playIfMyTurn(a);
+      await playIfMyTurn(b);
+      await a.waitForTimeout(200);
+    }
+    await b.reload();
+    await expect(b.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await expect(b.getByTestId('turn-label')).toContainText('Bruno');
+    await expect(b.getByTestId('turn-label')).toContainText('Anna');
+  });
+});

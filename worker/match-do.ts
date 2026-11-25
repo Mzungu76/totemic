@@ -1,0 +1,138 @@
+/**
+ * Una partita online di Makoka: un Durable Object per stanza.
+ *  - Tiene lo stato in `MatchCore` (src/online/match.ts, testato a parte) e lo salva dopo ogni cambiamento.
+ *  - Parla WebSocket con il protocollo di src/online/protocol.ts, con la «hibernation API»: la stanza può dormire.
+ *  - Un allarme controlla gli abbandoni (chi manca troppo a lungo perde a tavolino).
+ * Tutte le mosse sono controllate qui con il motore: un client non può barare.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import { MatchCore, type MatchData } from '../src/online/match';
+import { PROTOCOL_VERSION, ROOM_CODE_RE, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
+import { randomToken, randomUnit } from './util';
+
+interface Attachment {
+  seat?: number;
+}
+
+export class MatchDO extends DurableObject<Env> {
+  private core: MatchCore | null = null;
+
+  private async load(): Promise<MatchCore | null> {
+    if (this.core) return this.core;
+    const data = await this.ctx.storage.get<MatchData>('match');
+    if (!data) return null;
+    this.core = MatchCore.restore(data);
+    return this.core;
+  }
+
+  private async save(): Promise<void> {
+    if (!this.core) return;
+    await this.ctx.storage.put('match', this.core.snapshot());
+    const next = this.core.nextCheck(Date.now());
+    if (next !== null) await this.ctx.storage.setAlarm(next);
+  }
+
+  private broadcast(): void {
+    if (!this.core) return;
+    const msg: ServerMsg = { t: 'state', view: this.core.view() };
+    for (const ws of this.ctx.getWebSockets()) {
+      if ((ws.deserializeAttachment() as Attachment | null)?.seat !== undefined) ws.send(JSON.stringify(msg));
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith('/create') && request.method === 'POST') {
+      if (await this.ctx.storage.get('match')) return new Response('Stanza già creata', { status: 409 });
+      const body = (await request.json()) as { room: string; config: MatchConfig };
+      if (!ROOM_CODE_RE.test(body.room)) return new Response('Codice non valido', { status: 400 });
+      this.core = new MatchCore(body.room, body.config, Date.now());
+      await this.save();
+      return Response.json({ room: body.room });
+    }
+    if (url.pathname.endsWith('/ws') && request.headers.get('Upgrade') === 'websocket') {
+      const core = await this.load();
+      if (!core || core.data.phase === 'closed') return new Response('Stanza inesistente', { status: 404 });
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({} satisfies Attachment);
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+
+  private reply(ws: WebSocket, msg: ServerMsg): void {
+    ws.send(JSON.stringify(msg));
+  }
+
+  async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
+    const core = await this.load();
+    if (!core) return ws.close(1011, 'stanza inesistente');
+    const raw = typeof data === 'string' ? data : new TextDecoder().decode(data);
+    if (raw.length > 2000) return this.reply(ws, { t: 'error', code: 'bad-message', message: 'Messaggio troppo lungo.' });
+    let msg: ClientMsg;
+    try {
+      msg = JSON.parse(raw) as ClientMsg;
+    } catch {
+      return this.reply(ws, { t: 'error', code: 'bad-message', message: 'Messaggio non valido.' });
+    }
+    const att = (ws.deserializeAttachment() as Attachment | null) ?? {};
+    if (msg.t === 'ping') return this.reply(ws, { t: 'pong' });
+
+    if (msg.t === 'hello') {
+      if (msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', code: 'bad-version', message: 'Versione del gioco diversa: aggiorna la pagina.' });
+      const r = core.join(typeof msg.token === 'string' ? msg.token : null, msg.profile ?? {}, Date.now(), randomToken, randomUnit);
+      if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
+      // un solo collegamento per posto: i vecchi vengono chiusi
+      for (const other of this.ctx.getWebSockets()) {
+        if (other !== ws && (other.deserializeAttachment() as Attachment | null)?.seat === r.seat) {
+          other.serializeAttachment({});
+          other.close(1000, 'sostituito');
+        }
+      }
+      ws.serializeAttachment({ seat: r.seat } satisfies Attachment);
+      this.reply(ws, { t: 'welcome', v: PROTOCOL_VERSION, seat: r.seat, token: r.token, view: core.view() });
+      this.broadcast();
+      await this.save();
+      return;
+    }
+
+    if (att.seat === undefined) return this.reply(ws, { t: 'error', code: 'not-joined', message: 'Non sei seduto a questo tavolo.' });
+    if (msg.t === 'move') {
+      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps);
+      if (!r.ok) {
+        this.reply(ws, { t: 'error', code: r.code, message: r.message });
+        // chi è rimasto indietro riceve lo stato corrente
+        return this.reply(ws, { t: 'state', view: core.view() });
+      }
+    } else if (msg.t === 'ready') {
+      const r = core.ready(att.seat, randomUnit);
+      if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
+    } else return this.reply(ws, { t: 'error', code: 'bad-message', message: 'Messaggio sconosciuto.' });
+    this.broadcast();
+    await this.save();
+  }
+
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    const att = ws.deserializeAttachment() as Attachment | null;
+    const core = await this.load();
+    if (!core || att?.seat === undefined) return;
+    const stillThere = this.ctx.getWebSockets().some((o) => o !== ws && (o.deserializeAttachment() as Attachment | null)?.seat === att.seat);
+    if (stillThere) return;
+    core.disconnect(att.seat, Date.now());
+    this.broadcast();
+    await this.save();
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.webSocketClose(ws);
+  }
+
+  async alarm(): Promise<void> {
+    const core = await this.load();
+    if (!core) return;
+    if (core.tick(Date.now())) this.broadcast();
+    await this.save();
+  }
+}

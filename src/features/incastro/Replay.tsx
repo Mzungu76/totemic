@@ -1,0 +1,165 @@
+/**
+ * «Rivedi»: la partita appena giocata, mossa per mossa. Una barra con un segno per mossa (colore = chi ha giocato), frecce e
+ * Play; con «Analisi» ogni segno dice se la mossa era vincente (★), neutra (·) o l'errore che ha perso la partita (!), grazie
+ * al solutore esatto del motore.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
+import { makeBlockDefinition } from '../../domain/model/blocks';
+import { locksFromOrientations } from '../../domain/rules/kernel';
+import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IState } from '../../domain/interlock/model';
+import type { RenderBlock } from '../../rendering/components/TotemRenderer';
+import { Face } from '../profile/profile';
+import { SpiritRing } from './SpiritRing';
+import { Seats, type SeatInfo } from './Seats';
+import { TurnStage } from './TurnStage';
+import { useTweenedAngles } from './motion';
+import { MIconButton } from './ui';
+
+type Verdict = 'win' | 'ok' | 'err';
+
+const stepsText = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
+const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+
+interface Props {
+  /** Stato iniziale (prima della prima mossa) e partita finita con il registro delle mosse. */
+  initial: IState;
+  final: IState;
+  seats: [SeatInfo, SeatInfo];
+  reduced: boolean;
+  stepMs: number;
+  onClose: () => void;
+}
+
+export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Props) {
+  const n = initial.o.length;
+  const order = useMemo(() => totemFor(n), [n]);
+  const base0 = useMemo(() => range(0, n - 1), [n]);
+
+  // gli stati dopo ogni mossa, rigiocando il registro dall'inizio, e il giudizio su ciascuna mossa
+  const { states, verdicts } = useMemo(() => {
+    const st: IState[] = [initial];
+    const vd: Verdict[] = [];
+    let s = initial;
+    final.log.forEach((e, i) => {
+      const winning = mustWin(s.o);
+      const played = winningMoves(s.o).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+      // la prima mossa ha il limite di uno scatto: non la si giudica come errore
+      vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
+      s = applyMove(s, e.move);
+      st.push(s);
+    });
+    return { states: st, verdicts: vd };
+  }, [initial, final]);
+
+  const total = final.log.length;
+  const [cur, setCur] = useState(total); // si parte dall'ultima mossa: il totem chiuso
+  const [analysis, setAnalysis] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => {
+      setCur((c) => {
+        if (c >= total) {
+          setPlaying(false);
+          return c;
+        }
+        return c + 1;
+      });
+    }, Math.max(700, stepMs * 3.4));
+    return () => clearInterval(t);
+  }, [playing, total, stepMs]);
+
+  const state = states[cur];
+  const entry = cur > 0 ? final.log[cur - 1] : null;
+  const before = cur > 0 ? states[cur - 1] : null;
+  const info = before && entry ? groupInfo(before.o, entry.move.pos) : null;
+
+  const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i })), [angles, order]);
+  const locked = locksFromOrientations(state.o);
+
+  const caption = (() => {
+    if (!entry || !before || !info) return 'Il totem prima della prima mossa.';
+    const who = seats[entry.player].name;
+    const group = info.hi > info.lo ? ' (con i blocchi incollati)' : '';
+    const glue = entry.gluedBelow && entry.gluedAbove ? ' e si incolla sopra e sotto' : entry.gluedBelow ? ' e si incolla al blocco sotto' : entry.gluedAbove ? ' e si incolla al blocco sopra' : '';
+    return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.`;
+  })();
+  const verdict = cur > 0 ? verdicts[cur - 1] : null;
+  const verdictText = verdict === 'win' ? 'mossa vincente' : verdict === 'err' ? 'errore' : 'mossa neutra';
+  const mover = entry ? entry.player : null;
+
+  return (
+    <main className="mscreen" data-testid="replay" data-move={cur}>
+      <TurnStage
+        reduced={reduced}
+        blocks={blocks}
+        interactive={false}
+        selected={info ? range(info.lo, info.hi) : null}
+        locked={locked}
+        insetTop={146}
+        insetBottom={190}
+        victory={cur === total && final.over}
+        overlay={(api) =>
+          info && before && entry ? (
+            <SpiritRing
+              watch
+              head={api.blockRect(info.lo)}
+              group={api.blockRect(info.lo)}
+              stageWidth={api.width}
+              max={maxStepsFor(before, info.lo)}
+              facing={before.o[info.lo] * 60 - api.yaw}
+              steps={entry.move.steps}
+              below={info.below}
+              above={info.above === Infinity ? 0 : info.above}
+              holdMs={0}
+            />
+          ) : null
+        }
+      />
+
+      <div className="mtop">
+        <MIconButton icon="x" label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close" />
+        <span className="mpill" data-testid="replay-pill">
+          {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
+        </span>
+        <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
+      </div>
+      <div className="minfo">
+        <Seats seats={seats} active={mover} />
+      </div>
+
+      <div className="rscrub" data-testid="replay-bar">
+        <div className="rscrub__cap" data-testid="replay-caption" aria-live="polite">
+          {mover !== null && <Face src={seats[mover].src} size={30} />}
+          <span>{caption}</span>
+          {analysis && verdict && (
+            <span className={`rbadge ${verdict}`} data-testid="replay-verdict">
+              {verdict === 'win' ? '★' : verdict === 'err' ? '!' : '·'} {verdictText}
+            </span>
+          )}
+        </div>
+        <div className="rscrub__ticks" role="group" aria-label="Mosse">
+          {Array.from({ length: total }, (_, i) => {
+            const v = verdicts[i];
+            return (
+              <button key={i} type="button" className={`rtick p${final.log[i].player}${cur === i + 1 ? ' cur' : ''}`} aria-label={`Mossa ${i + 1}`} aria-current={cur === i + 1} data-testid={`rtick-${i + 1}`} onClick={() => (setPlaying(false), setCur(i + 1))}>
+                {analysis && <i className={v}>{v === 'win' ? '★' : v === 'err' ? '!' : '·'}</i>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="rscrub__ctl">
+          <MIconButton icon="back" label="Mossa precedente" onClick={() => (setPlaying(false), setCur((c) => Math.max(0, c - 1)))} disabled={cur === 0} data-testid="replay-prev" />
+          <button type="button" className="rplay" aria-label={playing ? 'Pausa' : 'Riproduci'} data-testid="replay-play" onClick={() => (setPlaying((p) => !p), cur >= total && setCur(0))}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              {playing ? <path d="M8 5v14M16 5v14" /> : <path d="M8 5v14l11-7z" />}
+            </svg>
+          </button>
+          <MIconButton icon="back" label="Mossa successiva" onClick={() => (setPlaying(false), setCur((c) => Math.min(total, c + 1)))} disabled={cur === total} data-testid="replay-next" style={{ transform: 'scaleX(-1)' }} />
+        </div>
+      </div>
+    </main>
+  );
+}
