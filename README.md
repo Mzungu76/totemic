@@ -107,5 +107,5 @@ Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella
 
 ### Gioco online
 
-Stanza privata con codice o link, oppure «Trova avversario» (coda con le stesse scelte di altezza e formato). Il server (Cloudflare Worker + Durable Object) salva solo seme, chi inizia e mosse, e controlla ogni mossa con lo stesso motore: vedi `docs/architettura-online.md`. Il Worker si chiama `makoka` (`wrangler.jsonc`); per pubblicare servono i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` nel repository (`docs/deployment.md`). Nell'anteprima incorporata il tasto «Gioca online» non compare, perché lì non c'è un server.
+Stanza privata con codice o link, oppure «Trova avversario» (coda con le stesse scelte di altezza e formato). Il server (Cloudflare Worker + Durable Object) salva solo seme, chi inizia e mosse, e controlla ogni mossa con lo stesso motore: vedi `docs/architettura-online.md`. Il Worker si chiama `totemic` (`wrangler.jsonc`) e si pubblica con Workers Builds collegato a GitHub, oppure con i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (`docs/deployment.md`). Nell'anteprima incorporata il tasto «Gioca online» non compare, perché lì non c'è un server.
 
