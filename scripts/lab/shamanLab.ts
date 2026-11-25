@@ -8,11 +8,12 @@
 import { totemFor } from '../../src/domain/model/constants';
 import { groupInfo, isFinished, isValidStart, legalMoves } from '../../src/domain/interlock/model';
 
-type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle' | 'wolf2' | 'bearDrag' | 'owlBack' | 'puma2' | 'bisonOut' | 'eagleFly' | 'bisonSkip';
+type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle' | 'wolf2' | 'bearDrag' | 'owlBack' | 'puma2' | 'bisonOut' | 'eagleFly' | 'bisonSkip' | 'bisonDouble' | 'bisonDoubleA' | 'owlDecline';
 /** A quale animale appartiene ogni variante di potere. */
-const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle', wolf2: 'wolf', bearDrag: 'bear', owlBack: 'owl', puma2: 'puma', bisonOut: 'bison', eagleFly: 'eagle', bisonSkip: 'bison' };
+const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle', wolf2: 'wolf', bearDrag: 'bear', owlBack: 'owl', puma2: 'puma', bisonOut: 'bison', eagleFly: 'eagle', bisonSkip: 'bison', bisonDouble: 'bison', bisonDoubleA: 'bison', owlDecline: 'owl' };
 /** Poteri passivi: cambiano le mosse normali, non si «usano». */
-const PASSIVE = new Set<Power>(['wolf2', 'bisonSkip']);
+const PASSIVE = new Set<Power>(['wolf2', 'bisonSkip', 'owlDecline']);
+const NUOVI4: Power[] = ['wolf2', 'eagleFly', 'bearDrag', 'owlDecline', 'puma2', 'bisonDouble'];
 const NUOVI3: Power[] = ['wolf2', 'eagleFly', 'bearDrag', 'owlBack', 'puma2', 'bisonSkip'];
 const NUOVI2: Power[] = ['wolf2', 'eagle', 'bearDrag', 'owlBack', 'puma2', 'bisonOut'];
 const ORIGINAL: Power[] = ['bear', 'bison', 'wolf', 'puma', 'owl'];
@@ -33,6 +34,7 @@ class Lab {
   groupsCache = new Map<number, G[]>();
   pow6: number[];
 
+  ow = -1;
   sub?: Lab;
   eagleSubs = new Map<number, Lab>();
   rule: Rule;
@@ -43,7 +45,8 @@ class Lab {
     this.order = order;
     this.powers = new Set(powers);
     this.pow6 = Array.from({ length: n + 1 }, (_, i) => 6 ** i);
-    this.size = this.pow6[n] * (1 << n);
+    this.size = this.pow6[n] * (1 << (n + 2)); // maschera: n bit «potere usato» + 2 bit «allineamento rifiutato dal gufo»
+    this.ow = this.powers.has('owlDecline') ? order.indexOf('owl') : -1;
     this.memo = new Uint16Array(this.size);
   }
 
@@ -53,25 +56,34 @@ class Lab {
     return c;
   }
 
-  groups(o: readonly number[], code: number): G[] {
-    let g = this.groupsCache.get(code);
+  /** Gruppi (blocchi allineati e legati). `fr`: legami del gufo lasciati liberi (bit0 = col blocco sotto, bit1 = col blocco sopra). */
+  groups(o: readonly number[], fr: number): G[] {
+    const key = this.code(o) * 4 + fr;
+    let g = this.groupsCache.get(key);
     if (g) return g;
     g = [];
-    const seen = new Set<number>();
-    for (let p = 0; p < this.n; p++) {
-      const gi = groupInfo(o, p);
-      if (seen.has(gi.lo)) continue;
-      seen.add(gi.lo);
-      g.push({ lo: gi.lo, hi: gi.hi, below: gi.below, above: gi.above, anchored: gi.anchored, max: gi.max });
+    const n = this.n;
+    const linked = (i: number) => o[i] === o[i + 1] && !(this.ow >= 0 && ((i === this.ow - 1 && (fr & 1)) || (i === this.ow && (fr & 2))));
+    let lo = 0;
+    while (lo < n) {
+      let hi = lo;
+      while (hi < n - 1 && linked(hi)) hi++;
+      const anchored = lo === 0 && o[0] === 0;
+      const d = ((o[lo] - (lo === 0 ? 0 : o[lo - 1])) % 6 + 6) % 6;
+      const below = anchored ? 0 : 6 - d;
+      const up = hi < n - 1 ? ((o[hi + 1] - o[hi]) % 6 + 6) % 6 || 6 : Infinity;
+      g.push({ lo, hi, below, above: up, anchored, max: anchored ? 0 : Math.min(below, up, 5) });
+      lo = hi + 1;
     }
-    this.groupsCache.set(code, g);
+    this.groupsCache.set(key, g);
     return g;
   }
 
   /** Mosse da (o, mask): [nuovi orientamenti, nuova maschera, tipo]. */
   moves(o: readonly number[], mask: number): { o2: number[]; m2: number; power: boolean; lab: Lab; again?: boolean }[] {
     const out: { o2: number[]; m2: number; power: boolean; lab: Lab; again?: boolean }[] = [];
-    const gs = this.groups(o, this.code(o));
+    const fr = (mask >> this.n) & 3;
+    const gs = this.groups(o, fr);
     const rot = (from: number, to: number, s: number) => {
       const o2 = [...o];
       for (let j = from; j <= to; j++) o2[j] = mod6(o2[j] + s);
@@ -135,6 +147,12 @@ class Lab {
           o2.splice(e, 0, o[p]);
           out.push({ o2, m2: m3, power: true, lab: sub, again: false });
         }
+      } else if (a === 'bisonDouble' && !g.anchored) {
+        // il bisonte muove due volte: ruota il suo gruppo e poi chi ha mosso gioca ancora (anche se si è appena allineato)
+        for (let st = 1; st <= g.max; st++) out.push({ o2: rot(g.lo, g.hi, st), m2, power: true, lab: this, again: true });
+      } else if (a === 'bisonDoubleA' && !g.anchored) {
+        // come il doppio movimento, ma il bis scatta solo se la mossa allinea il gruppo del bisonte
+        for (let st = 1; st <= g.max; st++) if (st === g.below || st === g.above) out.push({ o2: rot(g.lo, g.hi, st), m2, power: true, lab: this, again: true });
       } else if (a === 'puma2' && !g.anchored && g.above !== Infinity) {
         // il puma salta il primo allineamento e si ferma al più al secondo
         for (let st = Math.min(g.above, g.below) + 1; st <= Math.max(g.above, g.below); st++) out.push({ o2: rot(g.lo, g.hi, st), m2, power: true, lab: this });
@@ -181,6 +199,26 @@ class Lab {
         const glued = p === 0 ? o[0] === 0 : o[p] === o[p - 1];
         if (glued) for (let s = 1; s <= (a === 'bear1' ? 1 : 5); s++) out.push({ o2: rot(p, p, s), m2, power: true, lab: this });
       }
+    }
+    if (this.ow >= 0) {
+      const w = this.ow;
+      const nn = this.n;
+      const usedBits = (1 << nn) - 1;
+      const owlG = gs.find((x) => x.lo <= w && w <= x.hi)!;
+      const owlFree = !((mask >> w) & 1) && !(this.rule === 'lose' && (owlG.hi > owlG.lo || owlG.anchored));
+      const valid = (o2: readonly number[], f: number) => (f & 1 && w > 0 && o2[w] === o2[w - 1] ? 1 : 0) | (f & 2 && w < nn - 1 && o2[w] === o2[w + 1] ? 2 : 0);
+      const extra: typeof out = [];
+      for (const m of out) {
+        if (m.lab !== this) continue;
+        const keep = valid(m.o2, (m.m2 >> nn) & 3);
+        if (owlFree && !((m.m2 >> w) & 1) && !isFinished(m.o2)) {
+          const newB = w > 0 && m.o2[w] === m.o2[w - 1] && o[w] !== o[w - 1] ? 1 : 0;
+          const newA = w < nn - 1 && m.o2[w] === m.o2[w + 1] && o[w] !== o[w + 1] ? 2 : 0;
+          if (newB | newA) extra.push({ ...m, power: true, m2: (m.m2 & usedBits) | (1 << w) | ((keep | newB | newA) << nn) });
+        }
+        m.m2 = (m.m2 & usedBits) | (keep << nn);
+      }
+      out.push(...extra);
     }
     if (this.powers.has('bisonSkip')) {
       const before = this.bisonAligned(o);
@@ -313,7 +351,7 @@ function evaluate(n: number, powers: Power[], base: Lab, rule: Rule) {
 
 const n = Number(process.argv[2] ?? 6);
 const mode = process.argv[3] ?? 'originali';
-const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'nuovi3' ? [[], ...NUOVI3.map((x) => [x]), NUOVI3] : mode === 'nuovi2' ? [[], ...NUOVI2.map((x) => [x]), NUOVI2] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
+const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'nuovi5' ? [['bisonDoubleA'], ['wolf2', 'eagleFly', 'bearDrag', 'owlDecline', 'puma2', 'bisonDoubleA']] : mode === 'nuovi4' ? [[], ...NUOVI4.map((x) => [x]), NUOVI4] : mode === 'nuovi3' ? [[], ...NUOVI3.map((x) => [x]), NUOVI3] : mode === 'nuovi2' ? [[], ...NUOVI2.map((x) => [x]), NUOVI2] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
 const base = new Lab(n, []);
 console.log(`| poteri (altezza ${n}) | chi inizia vince | esito cambiato | mosse medie | recupero | potere tra le vincenti | potere obbligato | potere più rapido | mosse per turno | posizioni raggiunte |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|');

@@ -59,3 +59,16 @@ orientamento (può spezzare gli allineamenti). Bisonte: quando si allinea l'avve
 | Puma salta | 52,3% | 26% | 22,6 | 12,9 | 93 mila |
 | Bisonte: turno saltato | 57,0% | 40% | 12,8 | 11,8 | 46 mila |
 | tutti e sei | 48,0% | 49% | 18,6 | 18,6 | 2,08 milioni |
+
+## Quarta tornata: Bisonte «doppio movimento» e Gufo «rifiuta l'allineamento» (regola «allineata = niente potere»)
+Bisonte: una volta, muove il suo gruppo e poi gioca ancora (anche se si è allineato). Gufo: quando una mossa allinea il suo blocco, chi muove
+sceglie se legarlo o lasciarlo libero (una sola volta per partita: con rifiuti ripetuti si creerebbero partite infinite).
+
+| Potere (n = 6) | Chi inizia vince | Esiti cambiati | Mosse medie | Mosse per turno | Posizioni |
+|---|---|---|---|---|---|
+| Gufo rifiuta | 50,3% | 24% | 21,0 | 13,6 | 110 mila |
+| Bisonte doppio | 22,6% | 31% | 15,1 | 13,3 | 92 mila |
+| Bisonte doppio solo se allinea | 22,6% | 31% | 15,4 | 12,5 | 61 mila |
+| tutti e sei | 17,8% | 50% | 22,0 | 21,5 | 4,5 milioni |
+
+Il bis del Bisonte sposta quasi sempre la vittoria al secondo giocatore: è un controllo di tempo, come il passo del Gufo.
