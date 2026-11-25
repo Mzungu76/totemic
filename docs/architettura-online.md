@@ -1,50 +1,42 @@
-# Architettura: partita locale e online
+# Makoka online
 
-Il gioco ha **identità segrete**: se un client conoscesse le identità degli altri, basterebbe leggerle nel codice
-o nel traffico di rete. Per questo la partita non vive nell'interfaccia ma in una **stanza** (`Room`), e
-l'interfaccia riceve solo ciò che il suo giocatore può sapere.
+Il gioco online usa **Cloudflare Workers + Durable Objects**, senza database e senza account.
 
 ```
- Interfaccia (React)            Trasporto                     Stanza (autorità)
- ───────────────────            ─────────                     ─────────────────
- useMatch / schermate  ──►  GameConnection  ──►   LocalConnection  ──►  Room + bot   (nel browser)
-                                              └─►  RemoteConnection ──►  RoomDO       (Cloudflare)
-                                                       WebSocket          RoomHost → Room + bot
+Browser A ──┐                        ┌── MatchDO (una per stanza, codice di 5 caratteri)
+            ├─ WebSocket ─ Worker ───┤        tiene seme, chi inizia, mosse, serie
+Browser B ──┘      (worker/index.ts)  └── LobbyDO (una sola, la coda «Trova avversario»)
 ```
 
-| Pezzo | Dove | Cosa fa |
-|---|---|---|
-| Regole e bot | `src/domain/secret` | Motore puro: stato, azioni, round, punti, accuse, bot (L1–L5). Nessun DOM. |
-| `Room` | `src/online/room.ts` | Unica autorità: contiene le identità, valida le azioni, muove i bot, produce `RoomView` per posto. |
-| `RoomHost` | `src/online/host.ts` | Gettoni dei posti, collegamenti, messaggi, aggiornamento di ognuno con la SUA vista, snapshot/ripristino. Indipendente dal trasporto. |
-| Protocollo | `src/online/protocol.ts` | Messaggi `hello / act / ping` → `welcome / state / error / pong`, versionato. |
-| Mosse dei bot | `Room.planBot / commitBot` | Un bot prima ANNUNCIA la mossa (`RoomView.intent`: blocco, scatti, accusa), poi la compie dopo una pausa. Così gli umani capiscono cosa succede. Il Durable Object usa due allarmi (pensa 1,7 s, annuncia 1 s). |
-| `RoomDO` | `worker/room-do.ts` | Durable Object: WebSocket con hibernation, allarme per i bot, salvataggio dopo ogni azione. |
-| Worker | `worker/index.ts` | `POST /api/rooms` crea una stanza, `GET /api/rooms/:code/ws` apre il WebSocket. |
-| Connessioni | `src/client` | `GameConnection`: `LocalConnection` (bot nel browser, anche più posti umani su un telefono) e `RemoteConnection` (WebSocket, ricollegamento automatico). |
+## Perché è semplice
 
-## Cosa può sapere un client
-`RoomView` contiene la vista del **proprio posto**: la propria testa, i punti (pubblici), il log delle azioni (pubblico),
-gli eliminati (a quel punto rivelati). Le identità degli altri compaiono solo a partita finita (`reveal`).
-I test (`src/online/online.test.ts`) verificano che la vista non contenga mai `owner`, che ogni posto riceva la sua testa
-e che un client non possa agire per un altro posto né fuori turno.
+Makoka ha **informazioni pubbliche**: non ci sono segreti. La stanza non manda «viste» diverse ai giocatori: salva solo il **seme** del totem, **chi inizia** e l'**elenco delle mosse**. Ogni client rigioca le mosse con lo stesso motore (`src/domain/interlock/model.ts`) e ottiene lo stesso stato. Il server controlla ogni mossa con il motore (turno, ordine, legalità): un client non può barare.
 
-## Sicurezza e affidabilità già previste
-- **Gettone per posto:** chi lo possiede si siede a quel posto; i bot non hanno gettone. Gettoni da 128 bit casuali.
-- **Controllo di sequenza (`seq`):** un client rimasto indietro viene respinto e riceve subito lo stato aggiornato.
-- **Ricollegamento:** a ogni `hello` il posto riceve di nuovo lo stato corrente; lo stato è salvato dopo ogni azione.
-- **Hibernation:** dopo il risveglio i collegamenti tornano al loro posto (`RoomHost.attach`).
-- **Bot nella stanza:** si muovono con un allarme del Durable Object, anche se nessuno è collegato.
+## File
 
-## Cosa NON c'è ancora (da fare per l'online vero)
-1. **Lobby:** oggi la stanza nasce già con tutti i posti. Servono invito/condivisione del link (un gettone per posto),
-   attesa che i posti umani si siedano e pulsante «inizia».
-2. **Schermata online nell'app:** creare stanza (`POST /api/rooms`), mostrare i link, entrare con codice e gettone.
-3. **Memoria dei bot dopo un riavvio** del Durable Object: la stanza riprende dallo stato, ma i bot ripartono senza il loro
-   ragionamento sulle identità (accettabile; si può ricostruire rigiocando il log).
-4. **Limiti e abusi:** limite di stanze per IP, scadenza delle stanze inattive, controllo dell'origine del WebSocket.
-5. **Account/nome stabile:** oggi un posto è un gettone, non una persona.
-6. **Prova con Cloudflare reale:** il codice compila e viene incluso nella build (binding e migrazione), ma non è stato
-   mai eseguito su workerd: serve un account e `wrangler dev` o un deploy di prova.
+| File | Cosa fa |
+|---|---|
+| `src/online/protocol.ts` | Messaggi, tipi e costanti (tempi di abbandono) |
+| `src/online/match.ts` | `MatchCore`: logica pura di una partita (due posti, serie, mosse, abbandoni). Testata in `match.test.ts` |
+| `src/online/derive.ts` | Dal `MatchView` allo stato del motore «dal punto di vista di chi gioca» (io = giocatore 0) |
+| `worker/match-do.ts` | Durable Object della stanza: WebSocket con «hibernation», salvataggio, allarme per gli abbandoni |
+| `worker/lobby-do.ts` | Coda per «Trova avversario»: accoppia due giocatori con le stesse scelte e crea la stanza |
+| `worker/index.ts` | Instradamento: `/api/rooms`, `/api/rooms/:codice/ws`, `/api/queue/ws`, `/api/health` |
+| `src/client/matchClient.ts` | Collegamento del browser: si ricollega da solo e ricorda il gettone del posto |
+| `src/features/online/OnlineScreen.tsx` | Atrio, sala d'attesa e partita (riusa `Play` della partita locale) |
 
-La partita locale usa la stessa `Room`: quando l'online sarà pronto, le regole non cambiano.
+## Regole di una stanza
+
+- Il primo che entra ha il posto 0, il secondo il posto 1; la partita parte quando sono in due. Chi inizia la prima partita è casuale, poi inizia chi ha perso.
+- Meglio di tre o partita singola; tra una partita e l'altra (e per la rivincita) serve il «pronto» di entrambi.
+- Un gettone (salvato nel browser) riporta lo stesso giocatore al suo posto dopo un ricaricamento.
+- Se un giocatore resta assente per **90 secondi** durante la partita, l'altro vince a tavolino. Se spariscono entrambi per 15 minuti, la stanza si chiude; una stanza in cui non entra nessuno si chiude dopo 30 minuti.
+- Un solo collegamento per posto: se si apre una seconda scheda, la prima viene chiusa.
+
+## Prove
+
+`npm test` prova `MatchCore` e `derive`. `e2e/online.spec.ts` apre due browser contro il Worker vero (`vite preview` esegue Worker e Durable Object in locale con workerd): stanza privata fino a Makoka e rivincita, stanza piena, codice sbagliato, coda «Trova avversario», ricaricamento in partita.
+
+## Cosa manca (per ora)
+
+Nessun limite di tempo per mossa, nessuna classifica, nessuna chat. Il Worker non limita le richieste per indirizzo: se servisse, si aggiunge con le regole di rate limiting di Cloudflare.

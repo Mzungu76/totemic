@@ -179,8 +179,10 @@ export function IncastroScreen() {
   return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} />;
 }
 
-interface PlayProps {
+export interface PlayProps {
   game0: IState;
+  /** Stato prima della prima mossa, se `game0` è già a partita iniziata (ricollegamento). */
+  initial?: IState;
   seed: number;
   opp: number;
   series: Series;
@@ -194,19 +196,33 @@ interface PlayProps {
   menu: boolean;
   setMenu: (v: boolean) => void;
   settings: ReturnType<typeof useApp>['settings'];
+  /** Partita online: lo stato arriva dal server (io sono sempre il giocatore 0). */
+  remote?: RemotePlay;
+}
+
+export interface RemotePlay {
+  names: [string, string];
+  faces: [string, string];
+  send: (m: IMove) => void;
+  /** Registra un ascoltatore degli stati che arrivano dal server; restituisce la funzione per annullare. */
+  subscribe: (cb: (s: IState) => void) => () => void;
+  oppConnected: boolean;
+  iAmReady: boolean;
+  /** Se la serie è finita perché l'avversario (o io) ha abbandonato: chi vince (0 = io). */
+  forfeitWinner: 0 | 1 | null;
 }
 
 
-function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);
-  const human2 = opp === 4;
+  const human2 = !remote && opp === 4;
   const profile = useProfile();
-  const names = useMemo(() => (human2 ? [profile.nick, GUEST.name] : [profile.nick, BOT_CHARS[opp].name]), [human2, opp, profile.nick]);
-  const faceSrc = useMemo(() => [PLAYER_FACES[profile.face].src, human2 ? GUEST.src : BOT_CHARS[opp].src], [human2, opp, profile.face]);
+  const names = useMemo(() => (remote ? remote.names : human2 ? [profile.nick, GUEST.name] : [profile.nick, BOT_CHARS[Math.min(3, opp)].name]), [remote, human2, opp, profile.nick]);
+  const faceSrc = useMemo(() => (remote ? remote.faces : [PLAYER_FACES[profile.face].src, human2 ? GUEST.src : BOT_CHARS[Math.min(3, opp)].src]), [remote, human2, opp, profile.face]);
   const [replay, setReplay] = useState(false);
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const stepMs = stepDuration(settings) * 2.2;
@@ -235,8 +251,8 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
       /* senza archiviazione il suggerimento ricompare */
     }
   }, []);
-  const botTurn = !game.over && !human2 && game.current === 1 ? true : false;
-  const myTurn = !game.over && !botTurn && !intro;
+  const botTurn = !remote && !game.over && !human2 && game.current === 1 ? true : false;
+  const myTurn = !game.over && !botTurn && !intro && (!remote || game.current === 0);
 
   // interfaccia legata al turno: cambiando turno si azzera
   const [uiRaw, setUi] = useState<{ turn: number; sel: number | null; steps: number | null; intent: IMove | null }>({ turn: -1, sel: null, steps: null, intent: null });
@@ -268,37 +284,70 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
     [],
   );
 
-  const commit = useCallback(
-    (state: IState, m: IMove) => {
-      const next = applyMove(state, m);
-      const ev = next.log.at(-1)!;
-      const g = groupInfo(state.o, m.pos);
-      const who = names[ev.player];
-      const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
-      const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
-      setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
-      // nessun effetto sulla rotazione: solo quando due teste si incollano (onda di luce sul giunto) o la base si incolla al Fuoco
-      const eff: SceneEffect[] = [];
-      if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
-      if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
-      if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
-      // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
-      const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
-      setFx([]);
-      if (fxTimer.current) clearTimeout(fxTimer.current);
-      fxTimer.current = setTimeout(() => {
-        setFx(eff);
-        fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
-      }, animMs);
-      if (next.over) {
+  /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
+  const announce = useCallback(
+    (state: IState | null, next: IState) => {
+      if (state) {
+        const ev = next.log.at(-1)!;
+        const m = ev.move;
+        const g = groupInfo(state.o, m.pos);
+        const who = names[ev.player];
+        const glue = ev.gluedBelow && ev.gluedAbove ? ' e si incolla sopra e sotto' : ev.gluedBelow ? ' e si incolla al blocco sotto' : ev.gluedAbove ? ' e si incolla al blocco sopra' : '';
+        const group = g.hi > g.lo ? ' (con i blocchi incollati)' : '';
+        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
+        // nessun effetto sulla rotazione: solo quando due teste si incollano (onda di luce sul giunto) o la base si incolla al Fuoco
+        const eff: SceneEffect[] = [];
+        if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
+        if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
+        if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
+        // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
+        const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        setFx([]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => {
+          setFx(eff);
+          fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
+        }, animMs);
+        if (next.over) {
+          onGameOver(next.winner as 0 | 1);
+          timers.current.push(setTimeout(() => setCelebrate(true), animMs));
+          timers.current.push(setTimeout(() => setShowEnd(true), animMs + Math.max(150, 3000 * k)));
+        }
+      } else if (next.over) {
+        // ci si è riconnessi a partita già finita: niente effetti, subito il risultato
         onGameOver(next.winner as 0 | 1);
-        timers.current.push(setTimeout(() => setCelebrate(true), animMs));
-        timers.current.push(setTimeout(() => setShowEnd(true), animMs + Math.max(150, 3000 * k)));
+        setCelebrate(true);
+        setShowEnd(true);
       }
-      setGame(next);
     },
     [names, onGameOver, k, order, stepMs],
   );
+
+  const commit = useCallback(
+    (state: IState, m: IMove) => {
+      const next = applyMove(state, m);
+      announce(state, next);
+      setGame(next);
+    },
+    [announce],
+  );
+
+  // partita online: gli stati arrivano dal server (le mie mosse tornano indietro come quelle dell'avversario)
+  const gameRef = useRef(game);
+  useEffect(() => {
+    gameRef.current = game;
+  }, [game]);
+  const subscribeRemote = remote?.subscribe;
+  useEffect(() => {
+    if (!subscribeRemote) return;
+    return subscribeRemote((next) => {
+      const cur = gameRef.current;
+      if (next.log.length <= cur.log.length) return;
+      announce(next.log.length === cur.log.length + 1 ? cur : null, next);
+      gameRef.current = next;
+      setGame(next);
+    });
+  }, [subscribeRemote, announce]);
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira
   useEffect(() => {
@@ -334,14 +383,20 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
   const cancel = () => patch({ sel: null, steps: null });
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
+    if (remote) {
+      remote.send({ pos: sel, steps: ui.steps });
+      patch({ sel: null, steps: null });
+      return;
+    }
     commit(game, { pos: sel, steps: ui.steps });
   };
 
-  const showWinner = game.over ? names[game.winner as 0 | 1] : '';
-  const youWon = game.over && game.winner === 0 && !human2;
+  const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
+  const showWinner = game.over || remote?.forfeitWinner != null ? names[endWinner] : '';
+  const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;
   const score = series.fmt === 'bo3' ? ` · ${series.wins[0]}–${series.wins[1]}` : '';
 
-  if (replay) return <Replay initial={game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
+  if (replay) return <Replay initial={initial ?? game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
   return (
     <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'}>
@@ -436,7 +491,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
               {
                 name: names[1],
                 src: faceSrc[1],
-                sub: game.over ? (game.winner === 1 ? 'ha fatto Makoka!' : '') : !intro && game.current === 1 ? (human2 ? 'tocca a te' : ui.intent ? 'gira…' : 'pensa…') : human2 ? '' : BOT_CHARS[opp].level,
+                sub: game.over ? (game.winner === 1 ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
             ]}
           />
@@ -472,13 +527,13 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
           <div style={{ display: 'grid', gap: 10 }}>
             <MButton tone="tea" onClick={() => (setMenu(false), setHelp(true))}>Come si gioca</MButton>
             <MButton onClick={() => setMenu(false)}>Torna alla partita</MButton>
-            <MButton onClick={() => (setMenu(false), onChange())} data-testid="incastro-change">Cambia avversario</MButton>
-            <MButton tone="pri" onClick={onHome} data-testid="leave">Esci</MButton>
+            {!remote && <MButton onClick={() => (setMenu(false), onChange())} data-testid="incastro-change">Cambia avversario</MButton>}
+            <MButton tone="pri" onClick={onHome} data-testid="leave">{remote ? 'Lascia la partita' : 'Esci'}</MButton>
           </div>
         </Modal>
       )}
 
-      {game.over && showEnd && (
+      {((game.over && showEnd) || (remote && remote.forfeitWinner !== null)) && (
         <div className="mk-end" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
           <div className="mk" role="img" aria-label="Makoka" data-testid="makoka">
             {'MAKOKA'.split('').map((l, i) => (
@@ -488,7 +543,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
             ))}
           </div>
           <div className="mk-end__who">
-            <Face src={faceSrc[game.winner === 1 ? 1 : 0]} size={44} />
+            <Face src={faceSrc[endWinner === 1 ? 1 : 0]} size={44} />
             <div>
               {series.done ? (
                 <b data-testid="winner">
@@ -498,7 +553,7 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
                 <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
               )}
               <small data-testid="series-score">
-                {series.done ? (series.fmt === 'single' ? `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. La partita ${series.game + 1} la inizia ${names[game.winner === 0 ? 1 : 0]}.`}
+                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}
               </small>
             </div>
           </div>
@@ -511,15 +566,15 @@ function Play({ game0, seed, opp, series, onGameOver, onNext, onRestart, onChang
             </div>
             <div className="sigil">
               {series.done ? (
-                <button type="button" className="sigil__b big" onClick={onRestart} data-testid="rematch" aria-label="Rivincita">
+                <button type="button" className="sigil__b big" onClick={onRestart} data-testid="rematch" aria-label="Rivincita" disabled={remote?.iAmReady}>
                   <MIcon name="rot" size={38} />
                 </button>
               ) : (
-                <button type="button" className="sigil__b big" onClick={onNext} data-testid="next-game" aria-label="Prossima partita">
+                <button type="button" className="sigil__b big" onClick={onNext} data-testid="next-game" aria-label="Prossima partita" disabled={remote?.iAmReady}>
                   <MIcon name="rot" size={38} />
                 </button>
               )}
-              <span>{series.done ? 'Rivincita' : 'Prossima'}</span>
+              <span>{remote?.iAmReady ? 'Attendo…' : series.done ? 'Rivincita' : 'Prossima'}</span>
             </div>
             <div className="sigil">
               <button type="button" className="sigil__b" onClick={onHome} data-testid="end-home" aria-label="Home">

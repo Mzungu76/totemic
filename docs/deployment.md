@@ -1,11 +1,11 @@
-# Deploy di TOTEM su Cloudflare
+# Deploy di Makoka su Cloudflare
 
-TOTEM è una SPA React + Vite pubblicata come **Worker con asset statici** su Cloudflare Workers, configurata con `@cloudflare/vite-plugin` e Wrangler (`wrangler.jsonc`). Non servono database né storage: motore, bot e statistiche girano nel browser.
+Makoka è una SPA React + Vite pubblicata come **Worker con asset statici** su Cloudflare Workers, configurata con `@cloudflare/vite-plugin` e Wrangler (`wrangler.jsonc`). La partita locale gira nel browser; il gioco online usa due Durable Object (stanza e coda): vedi `architettura-online.md`. Non servono database né storage a parte.
 
 ## Cosa viene pubblicato
 
 - `dist/client/`: la PWA (HTML, JS, CSS, font, icone, `sw.js`, `manifest.webmanifest`).
-- `dist/totem_game/`: il Worker minimo (`worker/index.ts`), che risponde solo a `/api/health`.
+- `dist/makoka/`: il Worker (`worker/index.ts`) con i Durable Object `MatchDO` e `LobbyDO`.
 - Le navigazioni sconosciute ricadono su `index.html` (`not_found_handling: single-page-application`).
 
 Prima del deploy è possibile una verifica senza credenziali:
@@ -19,14 +19,14 @@ npx wrangler deploy --dry-run
 
 Cloudflare compila e pubblica a ogni push, senza segreti nel repository.
 
-1. Pubblica il repository su GitHub (es. `totem-game`), con `main` sempre funzionante.
+1. Pubblica il repository su GitHub (es. `makoka`), con `main` sempre funzionante.
 2. Dashboard Cloudflare → **Workers & Pages** → **Create** → **Import a repository** e scegli il repository.
 3. Impostazioni di build:
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
    - Root directory: `/`
 4. Salva: ogni push su `main` produce un deploy in produzione; i branch possono avere URL di anteprima.
-5. Il nome del Worker deve coincidere con `name` in `wrangler.jsonc` (`totem-game`).
+5. Il nome del Worker deve coincidere con `name` in `wrangler.jsonc` (`makoka`).
 
 ## Opzione B — GitHub Actions
 
@@ -47,7 +47,7 @@ npx wrangler login      # apre il browser per l'autorizzazione
 npm run deploy          # build + wrangler deploy
 ```
 
-Wrangler stampa l'URL `https://totem-game.<sottodominio>.workers.dev`. Per un dominio personalizzato: Worker → Settings → Domains & Routes.
+Wrangler stampa l'URL `https://makoka.<sottodominio>.workers.dev`. Per un dominio personalizzato: Worker → Settings → Domains & Routes.
 
 ## PWA e aggiornamenti
 
@@ -57,4 +57,5 @@ Wrangler stampa l'URL `https://totem-game.<sottodominio>.workers.dev`. Per un do
 ## Sicurezza
 
 - Nessun token o credenziale nel repository: solo secrets di GitHub o l'integrazione Workers Builds.
-- Nessun D1, R2 o Durable Object finché una funzione non li richiede. Per un futuro multiplayer online in tempo reale il punto di partenza naturale è un Durable Object per stanza con WebSocket; l'interfaccia `MatchService` / `GameRepository` (`src/services/gameRepository.ts`) è il punto di estensione.
+- Nessun D1 o R2. I Durable Object (SQLite) tengono lo stato delle stanze; la migrazione `v1` in `wrangler.jsonc` li crea al primo deploy.
+- Il Worker controlla ogni mossa con il motore: un client modificato non può barare né fare mosse fuori turno.

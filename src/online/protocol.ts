@@ -1,65 +1,77 @@
 /**
- * Protocollo tra client e stanza di gioco. Identico per la partita locale (bot nel browser) e per quella online
- * (Durable Object su Cloudflare): cambia solo il trasporto. Solo tipi e costanti: nessuna dipendenza da DOM o runtime.
- *
- * REGOLA D'ORO: la stanza è l'unica a conoscere le identità segrete. Un client riceve solo `RoomView`,
- * che contiene la vista del proprio posto (la propria testa, mai quella degli altri) e, a partita finita, le identità.
+ * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
+ * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-import type { SAction, SView } from '../domain/secret/model';
+export const PROTOCOL_VERSION = 2;
 
-export const PROTOCOL_VERSION = 1;
+export type Fmt = 'bo3' | 'single';
 
-export interface SeatConfig {
-  name: string;
-  kind: 'human' | 'bot';
-  /** Livello del bot (1–5) se `kind` è 'bot'. */
-  level?: number;
+export interface MatchConfig {
+  /** Altezza del totem (3–6). */
+  height: number;
+  fmt: Fmt;
 }
 
-export interface SeatInfo extends SeatConfig {
-  alive: boolean;
+export interface Profile {
+  nick: string;
+  face: number;
 }
 
-/** Ciò che un posto può sapere in un dato momento. */
-export interface RoomView {
-  /** Numero di azioni applicate finora: serve a riconoscere un client rimasto indietro. */
-  seq: number;
-  /** Per quale posto è questa vista. */
-  seat: number;
-  seats: SeatInfo[];
-  game: SView;
-  over: boolean;
-  winner: number;
-  /** Solo a partita finita: la testa di ogni giocatore. */
-  reveal: number[] | null;
-  /**
-   * Mossa che un bot ha deciso e sta per compiere. È annunciata un attimo prima, così chi guarda capisce cosa succede
-   * (blocco evidenziato, scatti che salgono). È già una informazione pubblica: tra poco sarà nel registro.
-   */
-  intent: { seat: number; action: SAction } | null;
+export type Phase = 'waiting' | 'playing' | 'between' | 'over' | 'closed';
+
+export interface MoveRec {
+  pos: number;
+  steps: number;
+}
+
+export interface MatchView {
+  room: string;
+  config: MatchConfig;
+  /** Due posti: null finché nessuno si siede. */
+  seats: ({ profile: Profile; connected: boolean } | null)[];
+  phase: Phase;
+  series: { wins: [number, number]; game: number; done: boolean };
+  /** Chi ha vinto la serie (−1 se non ancora). */
+  seriesWinner: -1 | 0 | 1;
+  /** Vero se la serie è finita perché uno ha abbandonato (assente troppo a lungo). */
+  forfeit: boolean;
+  /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
+  game: { id: number; seed: number; starter: 0 | 1; blocks: number; moves: MoveRec[] } | null;
+  /** Chi ha già premuto «pronto» per la prossima partita o la rivincita. */
+  ready: [boolean, boolean];
 }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; room: string; token: string }
-  | { t: 'act'; seq: number; action: SAction }
+  | { t: 'hello'; v: number; token: string | null; profile: Profile }
+  | { t: 'move'; seq: number; pos: number; steps: number }
+  | { t: 'ready' }
   | { t: 'ping' };
 
+export type ErrorCode = 'bad-version' | 'full' | 'closed' | 'not-joined' | 'not-your-turn' | 'illegal' | 'stale' | 'bad-message';
+
 export type ServerMsg =
-  | { t: 'welcome'; v: number; seat: number; view: RoomView }
-  | { t: 'state'; view: RoomView }
+  | { t: 'welcome'; v: number; seat: number; token: string; view: MatchView }
+  | { t: 'state'; view: MatchView }
   | { t: 'error'; code: ErrorCode; message: string }
   | { t: 'pong' };
 
-export type ErrorCode = 'bad-version' | 'bad-token' | 'not-joined' | 'not-your-turn' | 'illegal' | 'stale' | 'game-over' | 'bad-message';
+/** Messaggi della coda per «Trova avversario». */
+export type QueueClientMsg = { t: 'join'; v: number; config: MatchConfig; profile: Profile } | { t: 'cancel' } | { t: 'ping' };
+export type QueueServerMsg = { t: 'waiting' } | { t: 'matched'; room: string } | { t: 'error'; message: string } | { t: 'pong' };
 
-/** Messaggio di creazione di una stanza (HTTP, lato host). */
 export interface CreateRoomRequest {
-  seats: SeatConfig[];
-  seed?: number;
+  config: MatchConfig;
 }
-
 export interface CreateRoomResponse {
   room: string;
-  /** Un gettone per posto umano (null per i bot): chi lo possiede può sedersi a quel posto. */
-  tokens: (string | null)[];
 }
+
+/** Tempo dopo il quale chi resta solo, con l'avversario assente, vince a tavolino. */
+export const FORFEIT_MS = 90_000;
+/** Una stanza in cui nessuno entra si chiude dopo questo tempo. */
+export const WAITING_MS = 30 * 60_000;
+/** Una stanza abbandonata da entrambi si chiude dopo questo tempo. */
+export const ABANDON_MS = 15 * 60_000;
+
+export const ROOM_CODE_RE = /^[A-Z2-9]{5}$/;
+export const NICK_MAX = 14;

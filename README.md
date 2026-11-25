@@ -105,3 +105,7 @@ Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non gi
 
 Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella direzione verso cui guarderà la testa dopo *k* scatti (direzione attuale + k·60°, verso sinistra di chi guarda), e segue la rotazione del paesaggio. Un puntino luminoso segna dove guarda adesso; le pietre fuori portata non si disegnano, e la × per annullare sta fuori dall'anello, in alto a destra. Le Opzioni (`SettingsScreen.tsx`) nascondono numeri e colori di aiuto se «Aiuti sul totem» è su Nascondi.
 
+### Gioco online
+
+Stanza privata con codice o link, oppure «Trova avversario» (coda con le stesse scelte di altezza e formato). Il server (Cloudflare Worker + Durable Object) salva solo seme, chi inizia e mosse, e controlla ogni mossa con lo stesso motore: vedi `docs/architettura-online.md`. Il Worker si chiama `makoka` (`wrangler.jsonc`); per pubblicare servono i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` nel repository (`docs/deployment.md`). Nell'anteprima incorporata il tasto «Gioca online» non compare, perché lì non c'è un server.
+

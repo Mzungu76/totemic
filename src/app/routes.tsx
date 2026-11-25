@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Route = 'home' | 'incastro' | 'settings' | 'camp';
+export type Route = 'home' | 'incastro' | 'online' | 'settings' | 'camp';
 
-const ROUTES: Route[] = ['home', 'incastro', 'settings', 'camp'];
+const ROUTES: Route[] = ['home', 'incastro', 'online', 'settings', 'camp'];
+
+/** Anteprima incorporata (senza server): il gioco online non c'è. */
+export const ONLINE_AVAILABLE = import.meta.env.VITE_MEMORY_ROUTER !== '1';
 
 /**
  * Nella build di anteprima (pagina incorporata in un frame) la navigazione resta
@@ -11,7 +14,7 @@ const ROUTES: Route[] = ['home', 'incastro', 'settings', 'camp'];
 const MEMORY = import.meta.env.VITE_MEMORY_ROUTER === '1';
 
 function parse(hash: string): Route {
-  const r = hash.replace(/^#\/?/, '').split('?')[0] as Route;
+  const r = hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
   return ROUTES.includes(r) ? r : 'home';
 }
 

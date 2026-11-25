@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { ONLINE_AVAILABLE } from '../../app/routes';
 import { storageAvailable } from '../../services/localStorage';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { MButton, MIconButton } from '../incastro/ui';
@@ -33,6 +34,13 @@ export function HomeScreen() {
           <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" style={{ minHeight: 60, fontSize: '1.6rem' }}>
             Gioca
           </MButton>
+          <div className="mhome__row">
+            {ONLINE_AVAILABLE && (
+              <MButton tone="gld" onClick={() => go('online')} data-testid="home-online" style={{ minHeight: 50 }}>
+                Gioca online
+              </MButton>
+            )}
+          </div>
           <div className="mhome__row">
             <MButton small onClick={() => setHelp(true)} data-testid="home-help">
               Come si gioca
