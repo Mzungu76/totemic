@@ -80,6 +80,33 @@ test.describe('Makoka online', () => {
     await expect(a.getByTestId('turn-label')).toContainText('Anna');
   });
 
+  test('regola della torta online: uno prepara, l\'altro sceglie chi inizia, poi si gioca', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Anna', 2);
+    const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-3').click();
+    await a.getByTestId('o-fmt-single').click();
+    await a.getByTestId('o-pie-on').click();
+    await a.getByTestId('room-create').click();
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('home-online').click();
+    await b.getByTestId('room-code').fill(code);
+    await b.getByTestId('room-join').click();
+    // uno dei due vede la preparazione, l'altro aspetta
+    const pages = [a, b];
+    await expect.poll(async () => (await a.getByTestId('pie-prep').count()) + (await b.getByTestId('pie-prep').count()), { timeout: 15_000 }).toBe(1);
+    const prep = (await a.getByTestId('pie-prep').count()) ? a : b;
+    const choose = prep === a ? b : a;
+    await expect(choose.getByTestId('pie-waiting')).toContainText('sta preparando');
+    await prep.getByTestId('pie-ready').click();
+    await expect(choose.getByTestId('pie-first')).toBeVisible({ timeout: 10_000 });
+    await expect(prep.getByTestId('pie-waiting')).toBeVisible();
+    await choose.getByTestId('pie-first').click(); // chi sceglie inizia lui
+    for (const p of pages) await expect(p.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await expect(choose.locator('[data-seat="0"]')).toHaveAttribute('data-active', 'true'); // io sono sempre a sinistra: tocca a me
+    await expect(prep.locator('[data-seat="1"]')).toHaveAttribute('data-active', 'true');
+  });
+
   test('un terzo non può entrare in una stanza piena, un codice sbagliato dà un errore chiaro', async ({ browser }) => {
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);

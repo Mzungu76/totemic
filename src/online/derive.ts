@@ -2,7 +2,7 @@
  * Dal MatchView (uguale per tutti) allo stato del motore dal punto di vista di chi gioca: «io» è sempre il giocatore 0,
  * l'avversario il giocatore 1. Così tutta l'interfaccia locale (nomi, sedie, vittoria, Rivedi) funziona senza cambiare.
  */
-import { applyMove, createGame, type IState } from '../domain/interlock/model';
+import { applyMove, createGameFrom, type IState } from '../domain/interlock/model';
 import type { MatchView } from './protocol';
 
 export interface Derived {
@@ -19,7 +19,7 @@ const flip = <T extends 0 | 1>(x: T, mySeat: number): 0 | 1 => (mySeat === 0 ? x
 export function derive(view: MatchView, mySeat: number): Derived | null {
   if (!view.game) return null;
   const g = view.game;
-  const initial = createGame(g.seed, flip(g.starter, mySeat), g.blocks);
+  const initial = createGameFrom(g.o, flip(g.starter, mySeat));
   let state = initial;
   for (const m of g.moves) state = applyMove(state, m);
   const w = view.series.wins;

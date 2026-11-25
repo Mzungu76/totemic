@@ -117,3 +117,8 @@ Stanza privata con codice o link, oppure «Trova avversario» (coda con le stess
 
 `src/app/install.ts` raccoglie l'evento `beforeinstallprompt` (Android/Chrome) e il pulsante «Installa l'app» (`InstallButton`) compare solo se si può installare: come icona in alto in home e come pulsante nelle Opzioni. Su iPhone/iPad apre le istruzioni illustrate (Condividi → Aggiungi alla schermata Home). Se l'app è già installata o aperta come app, non compare.
 
+### Regola della torta e puzzle del giorno
+
+- **Regola della torta** (opzione «Chi inizia» nella creazione e nell'atrio online): uno **prepara** il totem (gira le teste, con le stesse regole di partenza di sempre), l'altro **sceglie** se iniziare o lasciare iniziare. Chi prepara ha interesse a un totem equilibrato, perché l'altro prende il lato migliore. Chi prepara si alterna a ogni partita della serie. Contro un bot sceglie il bot (i livelli bassi sbagliano più spesso); online è il server a tenere le fasi `preparing` e `choosing` (`src/online/match.ts`). Schermate in `features/incastro/PieStages.tsx`.
+- **Puzzle del giorno** (`domain/interlock/puzzle.ts`, `features/puzzle`): un totem a metà partita in cui tocca a te e hai una vittoria forzata, uguale per tutti nello stesso giorno (data UTC). Il solutore esatto (`solve` in `model.ts`) garantisce la soluzione, una sola mossa d'apertura vincente e il numero di mosse del livello (lunedì 3 mosse su 4 blocchi, domenica 9 su 6). Giochi contro il Maestro; stelle: 3 al primo tentativo e nelle mosse giuste, 2 per una delle due cose, 1 se risolto. Risultati e serie di giorni nel browser (`makoka.puzzle.v1`).
+

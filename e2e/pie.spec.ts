@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function setup(page: Page, opp: number) {
-  await page.addInitScript(() => {
-    localStorage.setItem('totem.secretBotDelay', '40');
+async function setup(page: Page, opp: number, botDelay = 40) {
+  await page.addInitScript((d) => {
+    localStorage.setItem('totem.secretBotDelay', String(d));
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
-  });
+  }, botDelay);
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
@@ -16,7 +16,7 @@ async function setup(page: Page, opp: number) {
 }
 
 test('regola della torta contro un bot: prepari il totem, il bot sceglie chi inizia, poi si gioca', async ({ page }) => {
-  await setup(page, 1);
+  await setup(page, 1, 700); // il bot ci pensa abbastanza da vedere la schermata d'attesa
   await expect(page.getByTestId('pie-prep')).toBeVisible();
   await expect(page.getByTestId('pie-state')).toContainText('Tocca le teste');
   await page.getByTestId('pie-ready').click();

@@ -152,3 +152,68 @@ describe('derive', () => {
     expect(theirs.initial.current).toBe(1 - v.game!.starter);
   });
 });
+
+describe('regola della torta', () => {
+  function pieRoom(rand = seeded(0.1, 0.5, 0.9, 0.3)) {
+    const m = new MatchCore('PIE22', { height: 4, fmt: 'single', pie: true }, 0);
+    const a = m.join(null, { nick: 'Anna' }, 0, tok, rand);
+    const b = m.join(null, { nick: 'Bruno' }, 0, tok, rand);
+    if (!a.ok || !b.ok) throw new Error('join');
+    return m;
+  }
+  it('invece di partire, la stanza passa alla preparazione: solo chi prepara può consegnare un totem valido', () => {
+    const m = pieRoom();
+    const v = m.view();
+    expect(v.phase).toBe('preparing');
+    expect(v.game).toBeNull();
+    const prep = v.pending!.preparer;
+    const other = (1 - prep) as 0 | 1;
+    expect(m.setup(other, v.pending!.o)).toMatchObject({ ok: false, code: 'not-your-turn' });
+    expect(m.setup(prep, [0, 1, 2, 3])).toMatchObject({ ok: false, code: 'illegal' }); // la base guarda il Fuoco
+    expect(m.setup(prep, [1, 2, 3])).toMatchObject({ ok: false, code: 'illegal' }); // altezza sbagliata
+    expect(m.setup(prep, [3, 1, 4, 2]).ok).toBe(true);
+    expect(m.view().phase).toBe('choosing');
+    expect(m.view().pending!.o).toEqual([3, 1, 4, 2]);
+  });
+  it('sceglie l\'altro: chi sceglie può iniziare lui o lasciare iniziare chi ha preparato', () => {
+    for (const first of [true, false]) {
+      const m = pieRoom();
+      const prep = m.view().pending!.preparer;
+      const chooser = (1 - prep) as 0 | 1;
+      m.setup(prep, [3, 1, 4, 2]);
+      expect(m.choose(prep, true)).toMatchObject({ ok: false, code: 'not-your-turn' });
+      expect(m.choose(chooser, first).ok).toBe(true);
+      const v = m.view();
+      expect(v.phase).toBe('playing');
+      expect(v.game!.o).toEqual([3, 1, 4, 2]);
+      expect(v.game!.starter).toBe(first ? chooser : prep);
+      expect(v.pending).toBeNull();
+    }
+  });
+  it('in meglio di tre chi prepara si alterna a ogni partita', () => {
+    const m = new MatchCore('PIE23', { height: 4, fmt: 'bo3', pie: true }, 0);
+    const rand = seeded(0.1, 0.5, 0.9, 0.3);
+    m.join(null, { nick: 'A' }, 0, tok, rand);
+    m.join(null, { nick: 'B' }, 0, tok, rand);
+    const preps: number[] = [];
+    for (let g = 0; g < 2; g++) {
+      const p = m.view().pending!.preparer;
+      preps.push(p);
+      m.setup(p, [3, 1, 4, 2]);
+      m.choose((1 - p) as 0 | 1, true);
+      playOut(m);
+      if (m.view().phase === 'between') {
+        m.ready(0, rand);
+        m.ready(1, rand);
+      }
+    }
+    expect(preps[1]).toBe(1 - preps[0]);
+  });
+  it('se chi prepara sparisce, l\'altro vince a tavolino', () => {
+    const m = pieRoom();
+    const prep = m.view().pending!.preparer;
+    m.disconnect(prep, 1000);
+    expect(m.tick(1000 + FORFEIT_MS + 5)).toBe(true);
+    expect(m.view()).toMatchObject({ phase: 'over', forfeit: true, seriesWinner: 1 - prep, pending: null });
+  });
+});

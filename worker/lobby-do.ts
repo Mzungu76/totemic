@@ -12,7 +12,7 @@ interface Waiter {
   config: MatchConfig;
 }
 
-const keyOf = (c: MatchConfig) => `${c.height}-${c.fmt}`;
+const keyOf = (c: MatchConfig) => `${c.height}-${c.fmt}-${c.pie ? 'torta' : 'sorte'}`;
 
 export class LobbyDO extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
@@ -42,7 +42,7 @@ export class LobbyDO extends DurableObject<Env> {
     }
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
     const height = Number.isInteger(msg.config?.height) && msg.config.height >= 3 && msg.config.height <= 6 ? msg.config.height : 6;
-    const config: MatchConfig = { height, fmt: msg.config?.fmt === 'single' ? 'single' : 'bo3' };
+    const config: MatchConfig = { height, fmt: msg.config?.fmt === 'single' ? 'single' : 'bo3', pie: msg.config?.pie === true };
     const me: Waiter = { key: keyOf(config), config };
     const other = this.ctx.getWebSockets().find((w) => {
       if (w === ws) return false;

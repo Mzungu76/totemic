@@ -94,10 +94,12 @@ interface ChooseProps {
   /** Chi sceglie: se è un bot si mostra solo l'attesa. */
   chooserName: string;
   waiting?: boolean;
+  /** Testo dell'attesa, se diverso da «… sta scegliendo». */
+  waitingText?: string;
   onChoose?: (first: boolean) => void;
 }
 
-export function ChooseStage({ o, reduced, stepMs, preparerName, preparerFace, chooserName, waiting = false, onChoose }: ChooseProps) {
+export function ChooseStage({ o, reduced, stepMs, preparerName, preparerFace, chooserName, waiting = false, waitingText, onChoose }: ChooseProps) {
   const blocks = useTotem(o, reduced, 0);
   void stepMs;
   return (
@@ -109,15 +111,17 @@ export function ChooseStage({ o, reduced, stepMs, preparerName, preparerFace, ch
         <span style={{ width: 40 }} aria-hidden />
       </div>
       <div className="prep">
-        <p className="prep__who">
-          <Face src={preparerFace} size={30} />
-          <span>
-            <b>{preparerName}</b> ha preparato il totem
-          </span>
-        </p>
+        {!waitingText && (
+          <p className="prep__who">
+            <Face src={preparerFace} size={30} />
+            <span>
+              <b>{preparerName}</b> ha preparato il totem
+            </span>
+          </p>
+        )}
         {waiting ? (
           <p className="prep__state" role="status" data-testid="pie-waiting">
-            {chooserName} sta scegliendo…
+            {waitingText ?? `${chooserName} sta scegliendo…`}
           </p>
         ) : (
           <div className="prep__choose">
