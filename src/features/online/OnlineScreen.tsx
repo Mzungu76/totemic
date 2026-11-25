@@ -57,7 +57,14 @@ function Hub() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'queue' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
   const queue = useRef<WebSocket | null>(null);
+  // dopo un po' senza nessuno in coda si propone di invitare un amico
+  useEffect(() => {
+    if (busy !== 'queue') return;
+    const t = setTimeout(() => setSlow(true), 20_000);
+    return () => clearTimeout(t);
+  }, [busy]);
   const config: MatchConfig = { height, fmt };
 
   const remember = () => {
@@ -96,6 +103,7 @@ function Hub() {
 
   const search = () => {
     remember();
+    setSlow(false);
     setBusy('queue');
     setError(null);
     const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws`);
@@ -158,7 +166,17 @@ function Hub() {
               <span className="onl__spin" aria-hidden />
               <b>Cerco un avversario…</b>
               <small>Con le stesse scelte: totem da {height} blocchi, {fmt === 'bo3' ? 'meglio di tre' : 'partita singola'}.</small>
-              <MButton small onClick={() => (stopQueue(), setBusy(null))} data-testid="queue-cancel">
+              {slow && (
+                <p className="onl__slow" data-testid="queue-slow">
+                  Per ora non c'è nessuno in coda. Invita un amico: crea una stanza e mandagli il link.
+                </p>
+              )}
+              {slow && (
+                <MButton tone="gld" small onClick={() => (stopQueue(), void create())} data-testid="queue-invite">
+                  Crea una stanza e invita
+                </MButton>
+              )}
+              <MButton small onClick={() => (stopQueue(), setSlow(false), setBusy(null))} data-testid="queue-cancel">
                 Annulla
               </MButton>
             </div>

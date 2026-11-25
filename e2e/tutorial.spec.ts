@@ -1,0 +1,78 @@
+import { expect, test } from '@playwright/test';
+
+test('nuovo giocatore: la home lo invita a scegliere nome e volto', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant' })));
+  await page.goto('/');
+  await expect(page.getByTestId('profile-coach')).toBeVisible();
+  await page.getByTestId('profile-coach').click();
+  await page.getByTestId('profile-nick').fill('Dario');
+  await page.getByTestId('profile-save').click();
+  await expect(page.getByTestId('profile-coach')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('profile-coach')).toHaveCount(0);
+  await expect(page.getByTestId('open-profile')).toContainText('Dario');
+});
+
+test('Come si gioca: cinque schede con disegni, la guida si apre dalla home', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })));
+  await page.goto('/');
+  await page.getByTestId('home-help').click();
+  const rules = page.getByTestId('incastro-rules');
+  await expect(rules).toBeVisible();
+  await expect(rules.locator('.howto__slide')).toHaveCount(5);
+  await expect(rules).toContainText('MAKOKA');
+  await expect(page.getByTestId('howto-tutorial')).toBeVisible();
+  await page.getByTestId('incastro-help-close').click();
+  await expect(rules).toHaveCount(0);
+});
+
+test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non tornano', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretBotDelay', '40');
+    if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant' }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('opp-0').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-3').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await expect(page.getByTestId('coach')).toBeVisible();
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', 'tap');
+  await expect(page.locator('.coach__pulse')).toBeVisible();
+  // tocca la testa che pulsa: passa al passo «gira»
+  const mv = page.locator('.coach__pulse');
+  const b = (await mv.boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', 'turn');
+  await page.getByTestId('stone-1').click({ force: true });
+  await expect(page.getByTestId('coach')).not.toHaveAttribute('data-step', 'turn');
+  await page.getByTestId('coach-skip').click();
+  await expect(page.getByTestId('coach')).toHaveCount(0);
+  await page.goto('/#/');
+  await page.reload();
+  await expect(page.getByTestId('play')).toBeVisible();
+  await page.getByTestId('play').click();
+  await page.getByTestId('opp-0').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await expect(page.getByTestId('coach')).toHaveCount(0);
+});
+
+test('«Prova con una partita guidata» dalla home parte subito', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretBotDelay', '40');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('home-help').click();
+  await page.getByTestId('howto-tutorial').click();
+  await expect(page.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await expect(page.getByTestId('coach')).toBeVisible();
+  // totem da 3 blocchi, senza passare dalla schermata di creazione
+  await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(3);
+});

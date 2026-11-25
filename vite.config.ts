@@ -22,11 +22,11 @@ export default defineConfig({
       // così una partita in corso non viene interrotta.
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'MAKOKA',
         short_name: 'MAKOKA',
-        description: 'Allinea i sei blocchi del Totem al Fuoco Sacro. Gioco da tavolo digitale contro bot o in pass-and-play.',
+        description: 'Gira i blocchi del totem, incastra le teste e fai Makoka. Contro quattro avversari, in due su un telefono o online.',
         lang: 'it',
         start_url: '/',
         scope: '/',
