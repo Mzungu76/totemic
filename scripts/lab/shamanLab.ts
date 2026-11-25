@@ -8,9 +8,12 @@
 import { totemFor } from '../../src/domain/model/constants';
 import { groupInfo, isFinished, isValidStart, legalMoves } from '../../src/domain/interlock/model';
 
-type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle';
+type Power = 'bear' | 'bear1' | 'bearDown' | 'bearUnlock' | 'bisonUp' | 'bison' | 'bison1' | 'wolf' | 'puma' | 'puma5' | 'owl' | 'eagle' | 'wolf2' | 'bearDrag' | 'owlBack' | 'puma2' | 'bisonOut';
 /** A quale animale appartiene ogni variante di potere. */
-const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle' };
+const OWNER: Record<Power, string> = { bear: 'bear', bear1: 'bear', bearDown: 'bear', bearUnlock: 'bear', bisonUp: 'bison', bison: 'bison', bison1: 'bison', wolf: 'wolf', puma: 'puma', puma5: 'puma', owl: 'owl', eagle: 'eagle', wolf2: 'wolf', bearDrag: 'bear', owlBack: 'owl', puma2: 'puma', bisonOut: 'bison' };
+/** Poteri passivi: cambiano le mosse normali, non si «usano». */
+const PASSIVE = new Set<Power>(['wolf2']);
+const NUOVI2: Power[] = ['wolf2', 'eagle', 'bearDrag', 'owlBack', 'puma2', 'bisonOut'];
 const ORIGINAL: Power[] = ['bear', 'bison', 'wolf', 'puma', 'owl'];
 const REVISED: Power[] = ['eagle', 'wolf', 'bear1', 'bison1', 'owl', 'puma5'];
 const NUOVI: Power[] = ['eagle', 'wolf', 'bearDown', 'bisonUp', 'owl', 'puma5'];
@@ -27,9 +30,11 @@ class Lab {
   groupsCache = new Map<number, G[]>();
   pow6: number[];
 
-  constructor(n: number, powers: Power[]) {
+  sub?: Lab;
+
+  constructor(n: number, powers: Power[], order: readonly string[] = totemFor(n)) {
     this.n = n;
-    this.order = totemFor(n);
+    this.order = order;
     this.powers = new Set(powers);
     this.pow6 = Array.from({ length: n + 1 }, (_, i) => 6 ** i);
     this.size = this.pow6[n] * (1 << n);
@@ -58,8 +63,8 @@ class Lab {
   }
 
   /** Mosse da (o, mask): [nuovi orientamenti, nuova maschera, tipo]. */
-  moves(o: readonly number[], mask: number): { o2: number[]; m2: number; power: boolean }[] {
-    const out: { o2: number[]; m2: number; power: boolean }[] = [];
+  moves(o: readonly number[], mask: number): { o2: number[]; m2: number; power: boolean; lab: Lab }[] {
+    const out: { o2: number[]; m2: number; power: boolean; lab: Lab }[] = [];
     const gs = this.groups(o, this.code(o));
     const rot = (from: number, to: number, s: number) => {
       const o2 = [...o];
@@ -68,11 +73,13 @@ class Lab {
     };
     for (const g of gs) {
       if (g.anchored) continue;
-      for (let s = 1; s <= g.max; s++) out.push({ o2: rot(g.lo, g.hi, s), m2: mask, power: false });
+      const wp = this.order.indexOf('wolf');
+      const heavy = this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi;
+      for (let s = heavy ? 2 : 1; s <= g.max; s++) out.push({ o2: rot(g.lo, g.hi, s), m2: mask, power: false, lab: this });
     }
     for (let p = 0; p < this.n; p++) {
       if ((mask >> p) & 1) continue;
-      const kind = [...this.powers].find((k) => OWNER[k] === this.order[p]);
+      const kind = [...this.powers].find((k) => OWNER[k] === this.order[p] && !PASSIVE.has(k));
       if (!kind) continue;
       const a = kind;
       const m2 = mask | (1 << p);
@@ -80,42 +87,74 @@ class Lab {
       if (a === 'eagle' && p >= 1) {
         const o2 = [...o];
         [o2[p], o2[p - 1]] = [o2[p - 1], o2[p]];
-        if (o2[p] !== o[p]) out.push({ o2, m2, power: true });
+        if (o2[p] !== o[p]) out.push({ o2, m2, power: true, lab: this });
       } else if (a === 'bison' && !g.anchored) {
-        for (let s = g.max + 1; s <= 5; s++) out.push({ o2: rot(g.lo, g.hi, s), m2, power: true });
+        for (let s = g.max + 1; s <= 5; s++) out.push({ o2: rot(g.lo, g.hi, s), m2, power: true, lab: this });
       } else if (a === 'bison1' && !g.anchored) {
-        if (g.max + 1 <= 5) out.push({ o2: rot(g.lo, g.hi, g.max + 1), m2, power: true });
+        if (g.max + 1 <= 5) out.push({ o2: rot(g.lo, g.hi, g.max + 1), m2, power: true, lab: this });
       } else if (a === 'puma' && !g.anchored) {
         const R = Math.min(6 - g.below, g.above === Infinity ? 9 : 6 - g.above);
-        for (let r = 1; r <= R && r <= 5; r++) out.push({ o2: rot(g.lo, g.hi, 6 - r), m2, power: true });
+        for (let r = 1; r <= R && r <= 5; r++) out.push({ o2: rot(g.lo, g.hi, 6 - r), m2, power: true, lab: this });
       } else if (a === 'puma5' && !g.anchored) {
-        for (let r = 1; r <= 5; r++) out.push({ o2: rot(g.lo, g.hi, 6 - r), m2, power: true });
+        for (let r = 1; r <= 5; r++) out.push({ o2: rot(g.lo, g.hi, 6 - r), m2, power: true, lab: this });
       } else if (a === 'wolf' && !g.anchored && g.hi < this.n - 1) {
         const h = gs.find((x) => x.lo === g.hi + 1)!;
         const lim = Math.min(g.below, h.above === Infinity ? 9 : h.above);
-        for (let s = 1; s <= lim && s <= 5; s++) out.push({ o2: rot(g.lo, h.hi, s), m2, power: true });
+        for (let s = 1; s <= lim && s <= 5; s++) out.push({ o2: rot(g.lo, h.hi, s), m2, power: true, lab: this });
+      } else if (a === 'puma2' && !g.anchored && g.above !== Infinity) {
+        // il puma salta il primo allineamento e si ferma al più al secondo
+        for (let st = Math.min(g.above, g.below) + 1; st <= Math.max(g.above, g.below); st++) out.push({ o2: rot(g.lo, g.hi, st), m2, power: true, lab: this });
+      } else if (a === 'owlBack' && !g.anchored) {
+        out.push({ o2: rot(g.lo, g.hi, 5), m2, power: true, lab: this });
+      } else if (a === 'bisonOut') {
+        const gb = p === 0 ? o[0] === 0 : o[p] === o[p - 1];
+        const ga = p < this.n - 1 && o[p] === o[p + 1];
+        if (!gb && !ga && this.n > 1) {
+          this.sub ??= new Lab(this.n - 1, [...this.powers], this.order.filter((_, i) => i !== p));
+          const m3 = (mask & ((1 << p) - 1)) | ((mask >> (p + 1)) << p);
+          out.push({ o2: o.filter((_, i) => i !== p), m2: m3, power: true, lab: this.sub });
+        }
+      } else if (a === 'bearDrag' && !g.anchored) {
+        if (g.hi < this.n - 1) {
+          const h = gs.find((x) => x.lo === g.hi + 1)!;
+          const lim = Math.min(g.below, h.above === Infinity ? 9 : h.above);
+          for (let st = 1; st <= lim && st <= 5; st++) out.push({ o2: rot(g.lo, h.hi, st), m2, power: true, lab: this });
+        }
+        if (g.lo > 0) {
+          const h = gs.find((x) => x.hi === g.lo - 1)!;
+          if (!h.anchored) {
+            const lim = Math.min(h.below, g.above === Infinity ? 9 : g.above);
+            for (let st = 1; st <= lim && st <= 5; st++) out.push({ o2: rot(h.lo, g.hi, st), m2, power: true, lab: this });
+          }
+        }
       } else if (a === 'owl') {
-        out.push({ o2: [...o], m2, power: true });
+        out.push({ o2: [...o], m2, power: true, lab: this });
       } else if (a === 'bearUnlock' && g.anchored) {
         // l'orso scioglie il legame col Fuoco: il gruppo ancorato si può muovere (da 1 a 5 scatti, ma entro il limite verso l'alto)
         const lim = g.above === Infinity ? 5 : Math.min(5, g.above);
-        for (let s = 1; s <= lim; s++) out.push({ o2: rot(g.lo, g.hi, s), m2, power: true });
+        for (let s = 1; s <= lim; s++) out.push({ o2: rot(g.lo, g.hi, s), m2, power: true, lab: this });
       } else if (a === 'bisonUp' && !g.anchored) {
         // il bisonte spinge tutta la pila sopra di sé: ruota il gruppo e tutti i blocchi sopra, entro il limite verso il basso
-        for (let s = 1; s <= g.below && s <= 5; s++) out.push({ o2: rot(g.lo, this.n - 1, s), m2, power: true });
+        for (let s = 1; s <= g.below && s <= 5; s++) out.push({ o2: rot(g.lo, this.n - 1, s), m2, power: true, lab: this });
       } else if (a === 'bearDown' && !g.anchored && g.lo > 0) {
         // l'orso trascina anche il gruppo sotto di sé
         const h = gs.find((x) => x.hi === g.lo - 1)!;
         if (!h.anchored) {
           const lim = Math.min(h.below, g.above === Infinity ? 9 : g.above);
-          for (let s = 1; s <= lim && s <= 5; s++) out.push({ o2: rot(h.lo, g.hi, s), m2, power: true });
+          for (let s = 1; s <= lim && s <= 5; s++) out.push({ o2: rot(h.lo, g.hi, s), m2, power: true, lab: this });
         }
       } else if (a === 'bear' || a === 'bear1') {
         const glued = p === 0 ? o[0] === 0 : o[p] === o[p - 1];
-        if (glued) for (let s = 1; s <= (a === 'bear1' ? 1 : 5); s++) out.push({ o2: rot(p, p, s), m2, power: true });
+        if (glued) for (let s = 1; s <= (a === 'bear1' ? 1 : 5); s++) out.push({ o2: rot(p, p, s), m2, power: true, lab: this });
       }
     }
     return out;
+  }
+
+  reach(): number {
+    let c = 0;
+    for (let i = 0; i < this.memo.length; i++) if (this.memo[i]) c++;
+    return c + (this.sub ? this.sub.reach() : 0);
   }
 
   /** [chi muove vince?, mezzi turni], con gioco perfetto. */
@@ -127,7 +166,7 @@ class Lab {
     let bestWin = Infinity;
     let worstLoss = 0;
     for (const mv of this.moves(o, mask)) {
-      const r = this.solve(mv.o2, mv.m2);
+      const r = mv.lab.solve(mv.o2, mv.m2);
       if (!r.win) bestWin = Math.min(bestWin, r.plies + 1);
       else worstLoss = Math.max(worstLoss, r.plies + 1);
     }
@@ -143,6 +182,8 @@ class Lab {
     for (const m of legalMoves(o).filter((x) => x.steps === 1)) {
       const o2 = [...o];
       const g = groupInfo(o, m.pos);
+      const wp = this.order.indexOf('wolf');
+      if (this.powers.has('wolf2') && wp >= g.lo && wp <= g.hi) continue;
       for (let j = g.lo; j <= g.hi; j++) o2[j] = mod6(o2[j] + 1);
       if (isFinished(o2)) return { win: true, plies: 1 };
       const r = this.solve(o2, 0);
@@ -175,10 +216,12 @@ function evaluate(n: number, powers: Power[], base: Lab) {
     pliesSum += r.plies;
   }
   // posizioni qualsiasi a totem nuovo (nessun potere usato), tocca a chi muove
+  let branchSum = 0;
   let mids = 0, rescue = 0, lost = 0, winCount = 0, optionPower = 0, requiredPower = 0, bestIsPower = 0;
   for (const o of allOrientations(n)) {
     if (isFinished(o)) continue;
     mids++;
+    branchSum += lab.moves(o, 0).length;
     const r = lab.solve(o, 0);
     const b = base.solve(o, 0);
     if (!b.win) {
@@ -189,7 +232,7 @@ function evaluate(n: number, powers: Power[], base: Lab) {
     winCount++;
     const winning = lab.moves(o, 0).filter((m) => {
       if (isFinished(m.o2)) return true;
-      const x = lab.solve(m.o2, m.m2);
+      const x = m.lab.solve(m.o2, m.m2);
       return !x.win;
     });
     if (winning.some((m) => m.power)) optionPower++;
@@ -198,7 +241,7 @@ function evaluate(n: number, powers: Power[], base: Lab) {
     let best = Infinity;
     let bestPower = false;
     for (const m of winning) {
-      const pl = isFinished(m.o2) ? 0 : lab.solve(m.o2, m.m2).plies;
+      const pl = isFinished(m.o2) ? 0 : m.lab.solve(m.o2, m.m2).plies;
       if (pl < best || (pl === best && m.power)) { best = pl; bestPower = m.power; }
     }
     if (bestPower) bestIsPower++;
@@ -212,6 +255,8 @@ function evaluate(n: number, powers: Power[], base: Lab) {
     optionPct: pct(optionPower, winCount),
     requiredPct: pct(requiredPower, winCount),
     fastestPct: pct(bestIsPower, winCount),
+    branch: (branchSum / mids).toFixed(2),
+    reach: lab.reach(),
     starts: starts.length,
     mids,
   };
@@ -219,13 +264,13 @@ function evaluate(n: number, powers: Power[], base: Lab) {
 
 const n = Number(process.argv[2] ?? 6);
 const mode = process.argv[3] ?? 'originali';
-const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
+const sets: Power[][] = mode === 'originali' ? [[], ...ORIGINAL.map((p) => [p]), ORIGINAL] : mode === 'riveduti' ? [[], ...REVISED.map((p) => [p]), REVISED] : mode === 'nuovi2' ? [[], ...NUOVI2.map((x) => [x]), NUOVI2] : mode === 'orso' ? [['bearUnlock'], ['bear'], ['bearUnlock', 'bisonUp', 'eagle', 'wolf', 'owl', 'puma5']] : mode === 'nuovi' ? [['bearDown'], ['bisonUp'], ['eagle', 'wolf', 'owl', 'puma5'], NUOVI] : [mode.split(',') as Power[]];
 const base = new Lab(n, []);
-console.log(`| poteri (altezza ${n}) | chi inizia vince | esito cambiato | mosse medie | recupero | potere tra le vincenti | potere obbligato | potere più rapido |`);
-console.log('|---|---|---|---|---|---|---|---|');
+console.log(`| poteri (altezza ${n}) | chi inizia vince | esito cambiato | mosse medie | recupero | potere tra le vincenti | potere obbligato | potere più rapido | mosse per turno | posizioni raggiunte |`);
+console.log('|---|---|---|---|---|---|---|---|---|---|');
 for (const s of sets) {
   const t0 = Date.now();
   const r = evaluate(n, s, base);
-  console.log(`| ${s.length ? s.join('+') : 'nessuno (classico)'} | ${r.firstPct}% | ${r.flipPct}% | ${r.avgMoves} | ${r.rescuePct}% | ${r.optionPct}% | ${r.requiredPct}% | ${r.fastestPct}% |`);
+  console.log(`| ${s.length ? s.join('+') : 'nessuno (classico)'} | ${r.firstPct}% | ${r.flipPct}% | ${r.avgMoves} | ${r.rescuePct}% | ${r.optionPct}% | ${r.requiredPct}% | ${r.fastestPct}% | ${r.branch} | ${r.reach} |`);
   console.error(`  (${s.join('+') || 'classico'}: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }

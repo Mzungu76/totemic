@@ -21,3 +21,18 @@ Modalità separata dalla classica: il gioco attuale non cambia. Ogni testa ha un
 - A n<6 mancano alcuni animali: l'insieme dei poteri dipende dall'altezza.
 - Evitare poteri che allungano troppo le partite.
 - All'Orso serve un'idea nuova.
+
+## Seconda tornata: poteri proposti dall'utente (solutore esatto, n = 6)
+Lupo «minimo 2 scatti» (passivo), Aquila «vola» di una posizione, Orso trascina il gruppo sopra/sotto, Gufo ruota di 1 all'indietro,
+Puma salta il primo allineamento, Bisonte eliminabile se non allineato. Gli altri poteri si usano una volta per testa.
+
+| Potere | Chi inizia vince | Esiti cambiati | Mosse medie | Mosse per turno |
+|---|---|---|---|---|
+| classico | 53,2% | – | 18,8 | 11,8 |
+| Lupo ≥2 | 47,5% | 49% | 16,0 | 10,8 |
+| Aquila | 52,1% | 26% | 20,7 | 12,6 |
+| Orso trascina | 50,2% | 47% | 18,3 | 13,6 |
+| Gufo indietro | 53,2% | 0% | 19,8 | 12,8 |
+| Puma salta | 50,8% | 36% | 24,2 | 13,4 |
+| Bisonte eliminato | 53,2% | 0% | 18,8 | 12,5 |
+| tutti | 40,6% | 50% | 24,3 | 16,7 (posizioni raggiunte 799 mila) |
