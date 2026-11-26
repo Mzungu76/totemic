@@ -199,7 +199,7 @@ function forced(o: readonly number[], depth: number): boolean {
   }
   return false;
 }
-function forcedLoss(o: readonly number[], depth: number): boolean {
+export function forcedLoss(o: readonly number[], depth: number): boolean {
   if (isFinished(o)) return true;
   if (depth <= 0) return false;
   const mv = legalMoves(o);
@@ -228,12 +228,26 @@ export function botMove(o: readonly number[], level: number, rand: () => number,
       const n = turnGroup(o, m);
       return isFinished(n) || !mustWin(n);
     });
-    return pick(w.length ? w : moves);
+    if (w.length) return pick(w);
+    // posizione persa: resiste il più a lungo possibile (l'avversario ha bisogno del maggior numero di mosse per vincere)
+    const resist = moves.map((m) => solve(turnGroup(o, m)).plies);
+    const best = Math.max(...resist);
+    return pick(moves.filter((_, i) => resist[i] === best));
   }
   const winning = depth > 1 ? moves.filter((m) => forcedLoss(turnGroup(o, m), depth - 1)) : [];
   if (winning.length) return pick(winning);
   const safe = depth > 1 ? moves.filter((m) => !forced(turnGroup(o, m), depth - 1)) : moves;
-  return pick(safe.length ? safe : moves);
+  if (safe.length || depth <= 1) return pick(safe.length ? safe : moves);
+  // nessuna mossa sembra salvarsi entro il suo orizzonte: ritarda la sconfitta quanto riesce a vedere
+  const dist = moves.map((m) => lossDistance(turnGroup(o, m), depth - 1));
+  const far = Math.max(...dist);
+  return pick(moves.filter((_, i) => dist[i] === far));
+}
+
+/** Minimo numero di mezzi turni (entro `cap`) con cui chi muove da `o` può forzare la vittoria; Infinity se non lo vede. */
+export function lossDistance(o: readonly number[], cap: number): number {
+  for (let k = 1; k <= cap; k++) if (forced(o, k)) return k;
+  return Infinity;
 }
 
 // ───────────────────────────── Partenza ─────────────────────────────
