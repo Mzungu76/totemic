@@ -529,9 +529,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia l’avversario: guarda come gira.',
     tap: 'Tocca la testa che pulsa.',
-    turn: 'Tocca la pietra con le frecce ↻ per girare. Azzurra e oro allineano.',
+    turn: 'Tocca la pietra con le frecce ↻ per girare. Blu e arancione allineano.',
     opp: 'Ora gioca l’avversario.',
-    numbers: 'I numeri accanto ai blocchi dicono quanti scatti servono: azzurri sotto, oro sopra.',
+    numbers: 'I numeri accanto ai blocchi dicono quanti scatti servono: blu sotto, arancioni sopra.',
     goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita.',
   };
 
@@ -559,7 +559,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         victory={game.over && celebrate}
         halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
-          // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO
+          // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (arancione) verso il blocco SOPRA, in basso a sinistra (blu) verso il blocco SOTTO
           const numbers = game.over || intro || !settings.showRuler
             ? null
             : base0.map((i) => {

@@ -97,7 +97,7 @@ test.describe('Nim a incastro', () => {
     expect(await belows.count()).toBeGreaterThan(0);
     const vals = await belows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-n'))));
     expect(vals.every((v) => v >= 1 && v <= 5)).toBe(true);
-    // azzurro = scatti al blocco sotto, giallo = al blocco sopra; stanno sul giunto: il giallo in alto a destra, l'azzurro in basso a sinistra
+    // blu = scatti al blocco sotto, arancione = al blocco sopra; stanno sul giunto: l'arancione in alto a destra, il blu in basso a sinistra
     await expect(belows.first()).toHaveClass(/blue/);
     const aboves = page.locator('[data-testid^="above-"]');
     if (await aboves.count()) await expect(aboves.first()).not.toHaveClass(/blue/);

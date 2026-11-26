@@ -35,6 +35,8 @@ function Hex({ n, tone, chosen }: { n: number; tone: 'free' | 'below' | 'above';
         <polygon points="15,9 33,9 40,24 33,39 15,39 8,24" className="howto__facet" />
       </svg>
       <b>{n}</b>
+      {tone === 'below' && <i aria-hidden>▼</i>}
+      {tone === 'above' && <i aria-hidden>▲</i>}
       {chosen && (
         <svg className="howto__spin" viewBox="0 0 80 80" aria-hidden>
           <path d="M 18.3 17.3 A 34 34 0 0 1 72.0 51.1" />
@@ -139,7 +141,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       title="Tocca una pietra, poi toccala ancora per girare"
       hint={
         <>
-          <span className="howto__dot howto__dot--below" /> azzurra: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> oro: si allinea al blocco sopra
+          <span className="howto__dot howto__dot--below" /> blu ▼: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> arancione ▲: si allinea al blocco sopra
         </>
       }
     />,
@@ -216,7 +218,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <summary>Altre regole</summary>
           <ul>
             <li>La prima mossa della partita è di un solo scatto.</li>
-            <li>Ti fermi appena la testa si allinea con una vicina: i numeri accanto ai blocchi dicono quanti scatti mancano (azzurri sotto, oro sopra).</li>
+            <li>Ti fermi appena la testa si allinea con una vicina: i numeri accanto ai blocchi dicono quanti scatti mancano (blu sotto, arancioni sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
             <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>

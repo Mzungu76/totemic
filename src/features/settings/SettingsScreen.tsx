@@ -88,7 +88,7 @@ export function SettingsScreen() {
               [true, 'Mostra'],
               [false, 'Nascondi'],
             ]}
-            hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per allinearsi. Se li nascondi devi contare da solo."
+            hint="I numeri accanto ai blocchi e i colori delle pietre (blu sotto, arancione sopra) dicono quanti scatti servono per allinearsi. Se li nascondi devi contare da solo."
           />
           <Choice<boolean>
             id="vibration"

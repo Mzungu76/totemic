@@ -238,9 +238,9 @@
 .mcaption--alert { background: #fbd9cf; border-color: var(--coral); color: #7a2615; }
 
 /* numero luminoso: scatti che servono per portare la testa al Fuoco */
-.mneed { position: absolute; z-index: 30; min-width: 16px; height: 16px; padding: 0 2px; border-radius: 50%; display: grid; place-items: center; font: 400 .66rem/1 var(--font-display); color: #fff6c9; background: rgba(40,20,6,.72); border: 1.5px solid #ffd25a; text-shadow: 0 0 4px #ffb637, 0 0 8px #ff9a1f; box-shadow: 0 0 6px 1px rgba(255,190,60,.7), 0 0 12px 3px rgba(255,150,30,.35); pointer-events: none; animation: mneedfloat 2.6s ease-in-out infinite; }
-.mneed.zero { color: #ffd25a; font-size: .6rem; opacity: .85; }
-.mneed.match { background: #ffd25a; color: var(--ink); text-shadow: none; transform: scale(1.25); }
+.mneed { position: absolute; z-index: 30; min-width: 16px; height: 16px; padding: 0 2px; border-radius: 50%; display: grid; place-items: center; font: 400 .66rem/1 var(--font-display); color: #fff1e0; background: rgba(40,20,6,.72); border: 1.5px solid #ff9a3c; text-shadow: 0 0 4px #ff8a1f, 0 0 8px #e05a0a; box-shadow: 0 0 6px 1px rgba(255,140,40,.75), 0 0 12px 3px rgba(224,90,10,.4); pointer-events: none; animation: mneedfloat 2.6s ease-in-out infinite; }
+.mneed.zero { color: #ffb36b; font-size: .6rem; opacity: .85; }
+.mneed.match { background: #ff9a3c; color: var(--ink); text-shadow: none; transform: scale(1.25); }
 @keyframes mneedfloat { 0%, 100% { translate: 0 -2px; filter: brightness(1); } 50% { translate: 0 2px; filter: brightness(1.3); } }
 @media (prefers-reduced-motion: reduce) { .mneed { animation: none; } }
 .mtoken.wide { width: auto; flex: 1; border-radius: 22px; font-size: .95rem; }
@@ -267,9 +267,9 @@
 .mpl__tick.dead { background: var(--coral); color: #fff; }
 
 
-/* Nim a incastro: i numeri laterali. Giallo = scatti al blocco SOPRA, azzurro = al blocco SOTTO; la freccia attorno dice il verso (orario). */
-.mneed.blue { border-color: #8fe3ff; color: #e6fbff; text-shadow: 0 0 4px #4bc7ff, 0 0 8px #1f9fe0; box-shadow: 0 0 6px 1px rgba(110,210,255,.7), 0 0 12px 3px rgba(40,150,230,.35); }
-.mneed.blue.match { background: #8fe3ff; color: var(--ink); text-shadow: none; }
+/* Nim a incastro: i numeri laterali. Arancione = scatti al blocco SOPRA, blu = al blocco SOTTO; la freccia attorno dice il verso (orario). */
+.mneed.blue { border-color: #6fa8ff; color: #e8f1ff; text-shadow: 0 0 4px #3f8dff, 0 0 8px #0c3fbf; box-shadow: 0 0 6px 1px rgba(80,140,255,.8), 0 0 12px 3px rgba(20,70,200,.45); }
+.mneed.blue.match { background: #6fa8ff; color: var(--ink); text-shadow: none; }
 
 
 
@@ -346,9 +346,11 @@
 
 .ring__hex { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ring__stone--free { --c1: #8b73ec; --c2: #4a3a9a; filter: drop-shadow(0 0 7px rgba(150,120,255,.9)); }
-.ring__stone--below { --c1: #5bb4ff; --c2: #1f64c4; filter: drop-shadow(0 0 9px rgba(90,180,255,1)); }
-.ring__stone--above { --c1: #ffd25a; --c2: #c9840a; filter: drop-shadow(0 0 9px rgba(255,200,70,1)); }
-.ring__stone--both { --c1: #8ff0d4; --c2: #2aa88a; filter: drop-shadow(0 0 10px rgba(130,255,220,1)); }
+.ring__stone--below { --c1: #3f8dff; --c2: #0c3fbf; filter: drop-shadow(0 0 9px rgba(50,120,255,1)); }
+.ring__stone--above { --c1: #ffa24a; --c2: #e05a0a; filter: drop-shadow(0 0 9px rgba(255,130,30,1)); }
+.ring__stone--both { --c1: #2f7bff; --c2: #ff8a1f; filter: drop-shadow(0 0 10px rgba(255,255,255,.9)); } /* mezza blu e mezza arancione: allinea sotto e sopra insieme */
+.ring__dir { position: absolute; left: 0; right: 0; text-align: center; font: 400 .5rem/1 var(--font-body); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); pointer-events: none; z-index: 2; }
+.ring__dir--down { bottom: 2px; } .ring__dir--up { top: 2px; }
 .ring__stone--win { --c1: #fffbe0; --c2: #ffd25a; color: #1d130d; filter: drop-shadow(0 0 12px #fff3b0) drop-shadow(0 0 22px #ffd25a); }
 .ring__stone--win span { text-shadow: none; }
 .ring__stone--zero { --c1: #53669f; --c2: #2b3a6e; color: #dbe3ff; filter: drop-shadow(0 0 5px rgba(150,170,255,.6)); animation: none; }
@@ -505,12 +507,14 @@
 .howto__hex svg:first-child polygon:first-child { fill: var(--hc, #6a54c4); stroke: var(--ink); stroke-width: 3.2; stroke-linejoin: round; }
 .howto__facet { fill: rgba(255,255,255,.12); stroke: rgba(255,255,255,.35); stroke-width: 1.2; }
 .howto__hex b { position: relative; font: 400 1.15rem/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
-.howto__hex--free { --hc: #6a54c4; } .howto__hex--below { --hc: #2f8ae6; --glow: rgba(90,180,255,1); } .howto__hex--above { --hc: #e0a31a; --glow: rgba(255,200,70,1); }
+.howto__hex--free { --hc: #6a54c4; } .howto__hex--below { --hc: #1f58d8; --glow: rgba(50,120,255,1); } .howto__hex--above { --hc: #ee7410; --glow: rgba(255,130,30,1); }
+.howto__hex i { position: absolute; left: 0; right: 0; text-align: center; font: 400 .52rem/1 var(--font-body); font-style: normal; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); }
+.howto__hex--below i { bottom: 3px; } .howto__hex--above i { top: 3px; }
 .howto__spin { position: absolute; left: -14px; top: -14px; width: calc(100% + 28px); height: calc(100% + 28px); overflow: visible; animation: ringspinarrows 2.6s linear infinite; filter: drop-shadow(0 0 4px #ffb637); }
 .howto__spin path { fill: none; stroke: #ffe27a; stroke-width: 5; stroke-linecap: round; }
 .howto__spin polygon { fill: #fff3b0; stroke: #ffb637; stroke-width: 1.2; stroke-linejoin: round; }
 .howto__dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--ink); vertical-align: -1px; }
-.howto__dot--below { background: #2f8ae6; } .howto__dot--above { background: #e0a31a; }
+.howto__dot--below { background: #1f58d8; } .howto__dot--above { background: #ee7410; }
 .howto__pairs { display: flex; gap: 14px; align-items: flex-end; }
 .howto__pair { position: relative; display: grid; justify-items: center; padding: 8px 6px 4px; border-radius: 14px; background: rgba(0,0,0,.25); opacity: .85; }
 .howto__pair .howto__tile + .howto__tile { margin-top: -30px; }
