@@ -9,14 +9,37 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await page.goto('/');
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByTestId('board-rank')).toContainText('su 21');
+  await expect(page.getByTestId('board-rank')).toContainText('su 501');
   await expect(page.getByTestId('board-points')).toContainText('420 punti questo mese');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
   await expect(page.getByTestId('board-spirits-note')).toContainText('non persone');
+  await expect(page.getByTestId('board-spirits-note')).toContainText('500');
   await expect(page.getByTestId('board-me')).toBeVisible();
   // traguardi: 3 e 7 giorni raggiunti, 14 no
   await expect(page.getByTestId('ms-7')).toHaveClass(/on/);
   await expect(page.getByTestId('ms-14')).not.toHaveClass(/on/);
   await page.getByTestId('board-back').click();
   await expect(page.getByTestId('home')).toBeVisible();
+});
+
+test('album delle stelle: calendario del mese, giorni risolti e giorno passato in allenamento', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    // ieri risolto con tre stelle (se è almeno il giorno di lancio); oggi non ancora giocato
+    const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    localStorage.setItem('makoka.puzzle.v1', JSON.stringify({ days: { [y]: { tries: 1, solved: true, stars: 3 } } }));
+  });
+  await page.goto('/#/album');
+  await expect(page.getByTestId('album')).toBeVisible();
+  const today = new Date().toISOString().slice(0, 10);
+  const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  await expect(page.getByTestId(`album-day-${today.slice(8)}`)).toBeEnabled();
+  if (y.slice(0, 7) === today.slice(0, 7) && y >= '2026-11-25') {
+    await expect(page.getByTestId('album-total')).toContainText('1 giorno risolto · 3 stelle · 1 con tre stelle');
+    // un giorno passato si apre in allenamento: niente tentativo ufficiale
+    await page.getByTestId(`album-day-${y.slice(8)}`).click();
+    await expect(page.getByTestId('puzzle-solved')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('puzzle-start')).toHaveText('Allenati');
+    await expect(page.getByTestId('puzzle-solution-btn')).toBeVisible();
+  }
 });

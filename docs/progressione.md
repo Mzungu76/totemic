@@ -14,10 +14,14 @@ Tutto è locale (salvato nel browser) e i premi sono **solo estetici**.
 - Traguardi a 3, 7, 14, 30, 60, 100 giorni: bonus di punti una volta sola e una cornice colorata attorno al volto del profilo.
 
 ## Classifica (`spirits.ts`, `BoardScreen.tsx`)
-- Stagione = mese (UTC). La classifica mette il giocatore accanto a 20 «spiriti del campo»: personaggi del gioco, dichiarati come tali
+- Stagione = mese (UTC). La classifica mette il giocatore accanto a 500 «spiriti del campo» (20 con nome e carattere, 480 generati: quasi tutti principianti, pochi assidui): personaggi del gioco, dichiarati come tali
   nella schermata, che guadagnano punti ogni giorno in modo deterministico. Non sono persone e non fingono di esserlo.
 - Quando ci saranno abbastanza giocatori veri (con account), li affiancheranno e gli spiriti potranno ridursi.
 
 ## Cartolina del risultato (`shareCard.ts`)
 Formato storia 9:16 con il totem vero (le teste degli animali), stelle, mosse, ultimi sette giorni (con i giorni di grazia) e l'invito
 «Batti il mio Makoka!». Si condivide come immagine; senza foglio di condivisione si scarica.
+
+## Album delle stelle (`AlbumScreen.tsx`)
+Calendario del mese con il risultato ufficiale di ogni Makoka del giorno (stelle, non riuscito, non giocato) e i totali del mese; «mese completo»
+se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza stelle né punti) e mostrano subito la soluzione.

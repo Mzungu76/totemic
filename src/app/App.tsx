@@ -10,6 +10,7 @@ import { IncastroScreen } from '../features/incastro/IncastroScreen';
 import { OnlineScreen } from '../features/online/OnlineScreen';
 import { PuzzleScreen } from '../features/puzzle/PuzzleScreen';
 import { BoardScreen } from '../features/progress/BoardScreen';
+import { AlbumScreen } from '../features/puzzle/AlbumScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -54,6 +55,9 @@ export function App() {
       break;
     case 'puzzle':
       screen = <PuzzleScreen />;
+      break;
+    case 'album':
+      screen = <AlbumScreen />;
       break;
     case 'board':
       screen = <BoardScreen />;

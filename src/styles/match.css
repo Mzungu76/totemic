@@ -627,3 +627,21 @@
 .brd__ms small { font: 700 .74rem var(--font-body); color: #6b5a3a; }
 .brd__how { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 700 .8rem/1.35 var(--font-body); color: #4a3d25; }
 .pz__day.grace i { color: #2f9fb8; }
+
+/* ── album delle stelle ── */
+.alb { color: var(--ink); gap: 10px; }
+.alb__nav { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 6px; }
+.alb__nav .pz__goal { margin: 0; text-align: center; text-transform: capitalize; font-size: 1.15rem; }
+.alb__arrow { width: 40px; height: 40px; border-radius: 12px; border: 3px solid var(--ink); background: var(--cream); font: 400 1.5rem/1 var(--font-display); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.alb__arrow:disabled { opacity: .35; cursor: default; }
+.alb__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.alb__wd { text-align: center; font: 800 .65rem var(--font-body); text-transform: uppercase; color: #6b5a3a; }
+.alb__day { aspect-ratio: 1; display: grid; place-items: center; align-content: center; gap: 0; padding: 0; border-radius: 10px; border: 2.5px solid var(--ink); background: rgba(255,255,255,.5); color: var(--ink); cursor: pointer; line-height: 1; }
+.alb__day b { font: 400 .95rem var(--font-display); }
+.alb__day i { font: 400 .55rem var(--font-display); font-style: normal; color: #b07a10; letter-spacing: -.03em; min-height: .6rem; }
+.alb__day.ok { background: #ffe27a; }
+.alb__day.failed { background: #f2c3b8; }
+.alb__day.missed { background: rgba(0,0,0,.08); border-style: dashed; }
+.alb__day.pending { background: #fff; }
+.alb__day.today { outline: 3px solid var(--gold); outline-offset: 1px; }
+.alb__day.future { opacity: .3; cursor: default; }

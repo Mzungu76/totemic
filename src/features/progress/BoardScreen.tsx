@@ -1,5 +1,5 @@
 /**
- * Classifica della stagione (il mese) e traguardi. Per ora i compagni sono gli «spiriti del campo», personaggi del gioco che
+ * Classifica della stagione (il mese) e traguardi. Per ora i compagni sono i 500 «spiriti del campo», personaggi del gioco che
  * guadagnano punti ogni giorno: non sono persone, e la schermata lo dice. Quando ci saranno abbastanza giocatori veri li affiancheranno.
  */
 import { useMemo } from 'react';
@@ -42,8 +42,11 @@ export function BoardScreen() {
     return all.sort((a, b) => b.points - a.points || Number(!!b.me) - Number(!!a.me));
   }, [season, dayNo, mine, profile.nick, profile.face]);
   const rank = rows.findIndex((r) => r.me) + 1;
-  const TOP = 8;
+  // in cima i primi; se sei più in basso, anche chi ti sta intorno
+  const TOP = rank <= 8 ? 8 : 5;
   const shown = rows.slice(0, TOP);
+  const around = rank > 8 ? rows.slice(Math.max(TOP, rank - 3), Math.min(rows.length, rank + 2)) : [];
+  const aroundStart = Math.max(TOP, rank - 3);
   const { grade, next } = gradeOf(pr.total);
   const frame = frameOf(best);
   const nextMs = MILESTONES.find((m) => best < m.days) ?? null;
@@ -92,17 +95,17 @@ export function BoardScreen() {
 
           <ol className="brd__list" aria-label="Classifica del mese">
             {shown.map(line)}
-            {rank > TOP && (
+            {around.length > 0 && (
               <>
                 <li className="brd__gap" aria-hidden>
                   …
                 </li>
-                {line(rows[rank - 1], rank - 1)}
+                {around.map((r, k) => line(r, aroundStart + k))}
               </>
             )}
           </ol>
           <p className="pz__sub" data-testid="board-spirits-note">
-            Gli spiriti sono personaggi del gioco, non persone: tengono compagnia in classifica finché non ci sono abbastanza giocatori.
+            Gli spiriti sono personaggi del gioco, non persone: sono 500 e tengono compagnia in classifica finché non ci sono abbastanza giocatori veri.
           </p>
 
           <h2 className="brd__h">Traguardi della serie</h2>
@@ -123,6 +126,10 @@ export function BoardScreen() {
           <p className="pz__sub">
             {nextMs ? `Serie più lunga: ${best}. Ti mancano ${nextMs.days - best} giorni al prossimo traguardo.` : 'Hai raggiunto tutti i traguardi.'} Ogni 7 giorni di fila si guadagna un giorno di grazia (ne hai {sk.graces}, al massimo 2): copre da solo un giorno saltato.
           </p>
+
+          <button type="button" className="pz__link" onClick={() => go('album')} data-testid="board-album">
+            Album delle stelle
+          </button>
 
           <h2 className="brd__h">Come si guadagnano i punti</h2>
           <ul className="brd__how">

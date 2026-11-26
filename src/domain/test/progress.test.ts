@@ -62,9 +62,14 @@ describe('spiriti del campo', () => {
     expect(spiritPoints(s, '2026-11', 20)).toBeGreaterThan(spiritPoints(s, '2026-11', 10));
     expect(spiritPoints(s, '2026-12', 10)).not.toBe(spiritPoints(s, '2026-11', 10));
   });
-  it('un giocatore assiduo può raggiungere i primi, uno saltuario no', () => {
-    const month = SPIRITS.map((s) => spiritPoints(s, '2026-11', 30)).sort((a, b) => b - a);
-    expect(month[0]).toBeLessThan(5000);
-    expect(month[month.length - 1]).toBeGreaterThan(300);
+  it('sono 500, con nomi unici, quasi tutti principianti e pochi assidui', () => {
+    expect(SPIRITS.length).toBe(500);
+    expect(new Set(SPIRITS.map((x) => x.name)).size).toBe(500);
+    const pts = SPIRITS.map((x) => spiritPoints(x, '2026-11', 26)).sort((a, b) => a - b);
+    const median = pts[250];
+    expect(median).toBeLessThan(400); // il gioco è nuovo
+    expect(pts[499]).toBeGreaterThan(1500); // ma qualcuno gioca molto
+    expect(pts[499]).toBeLessThan(5000);
+    expect(pts[0]).toBeGreaterThanOrEqual(0);
   });
 });
