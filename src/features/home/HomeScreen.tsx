@@ -39,6 +39,9 @@ export function HomeScreen() {
         <div className="mlogo" role="img" aria-label="MAKOKA">
           MAKOKA
         </div>
+        <p className="mauthor" data-testid="home-author">
+          Autore: D. Mansetti
+        </p>
         <p className="mtag">
           Sei tu il migliore sciamano?
         </p>

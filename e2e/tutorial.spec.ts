@@ -4,6 +4,7 @@ test('nuovo giocatore: la home lo invita a scegliere nome e volto', async ({ pag
   await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant' })));
   await page.goto('/');
   await expect(page.getByTestId('profile-coach')).toBeVisible();
+  await expect(page.getByTestId('home-author')).toHaveText('Autore: D. Mansetti');
   await page.getByTestId('profile-coach').click();
   await page.getByTestId('profile-nick').fill('Dario');
   await page.getByTestId('profile-save').click();
