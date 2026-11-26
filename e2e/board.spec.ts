@@ -9,11 +9,13 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await page.goto('/');
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByTestId('board-rank')).toContainText('su 501');
+  await expect(page.getByTestId('board-rank')).toContainText('su 500');
   await expect(page.getByTestId('board-points')).toContainText('420 punti questo mese');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
   await expect(page.getByTestId('board-spirits-note')).toContainText('non persone');
-  await expect(page.getByTestId('board-spirits-note')).toContainText('500');
+  await expect(page.getByTestId('board-full')).toContainText('Mostra tutta la classifica (500)');
+  await page.getByTestId('board-full').click();
+  await expect(page.locator('.brd__row')).toHaveCount(500);
   await expect(page.getByTestId('board-me')).toBeVisible();
   // traguardi: 3 e 7 giorni raggiunti, 14 no
   await expect(page.getByTestId('ms-7')).toHaveClass(/on/);

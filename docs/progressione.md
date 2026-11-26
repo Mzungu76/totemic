@@ -25,3 +25,5 @@ Formato storia 9:16 con il totem vero (le teste degli animali), stelle, mosse, u
 ## Album delle stelle (`AlbumScreen.tsx`)
 Calendario del mese con il risultato ufficiale di ogni Makoka del giorno (stelle, non riuscito, non giocato) e i totali del mese; «mese completo»
 se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza stelle né punti) e mostrano subito la soluzione.
+
+Il campo (nomi, etichetta, giocatori veri) si gestisce da `src/data/campo.json` o dall'editor `tools/editor-campo.html`: vedi `docs/campo.md`.

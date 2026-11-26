@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor del campo · Makoka</title>
+<style>
+  :root { --bg:#0c1830; --panel:#14264a; --line:#2a3f6e; --ink:#f6e8c6; --mute:#9fb3d6; --gold:#ffe27a; --coral:#e85a42; --ok:#5ed39b; --bad:#ff8a73; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px max(16px,env(safe-area-inset-left)); }
+  h1 { margin:0 0 4px; font-size:1.6rem; color:var(--gold); }
+  h2 { margin:0 0 8px; font-size:1.05rem; color:var(--gold); }
+  p { margin:0 0 10px; color:var(--mute); }
+  .wrap { max-width:1100px; margin:0 auto; display:grid; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  label { display:grid; gap:4px; font-size:.8rem; color:var(--mute); }
+  input, select, textarea { background:#0a1429; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; min-width:0; }
+  input[type=number] { width:90px; }
+  input.bad { border-color:var(--bad); background:#2a1414; }
+  button { background:#22396b; color:var(--ink); border:1px solid var(--line); border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+  button:hover { background:#2c4a88; }
+  button.pri { background:var(--coral); border-color:#7a2a1c; color:#fff; }
+  button.mini { padding:3px 8px; font-size:.8rem; }
+  button:disabled { opacity:.4; cursor:default; }
+  .tablewrap { overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; min-width:760px; }
+  th, td { padding:5px 8px; text-align:left; border-bottom:1px solid #1d325d; white-space:nowrap; }
+  th { position:sticky; top:0; background:#0f2147; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); z-index:1; }
+  td input[type=text] { width:210px; }
+  td input[type=number] { width:76px; }
+  tr.leaving td { background:#2a1d14; }
+  .tag { display:inline-block; font-size:.7rem; padding:1px 7px; border-radius:99px; background:#3a2a14; color:#ffcf8a; margin-left:6px; }
+  .msg { padding:8px 10px; border-radius:9px; font-size:.9rem; }
+  .msg.ok { background:#12372a; color:var(--ok); }
+  .msg.err { background:#3a1b16; color:var(--bad); }
+  .errs { margin:6px 0 0; padding-left:18px; color:var(--bad); max-height:140px; overflow:auto; }
+  code { background:#0a1429; padding:1px 5px; border-radius:5px; }
+  ol { margin:0; padding-left:20px; color:var(--mute); } ol li { margin:4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Editor del campo</h1>
+    <p>Modifica i nomi dei personaggi della classifica, l'ordine, il numero di giocatori veri e l'etichetta, poi esporta il file <code>campo.json</code> e mettilo in <code>src/data/</code> del repository.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. Carica</h2>
+    <div class="row">
+      <button id="loadDefault">Parti dal campo attuale</button>
+      <label>Oppure importa un file JSON <input id="file" type="file" accept="application/json,.json"></label>
+      <button id="blank">Campo vuoto</button>
+    </div>
+    <div id="loadMsg"></div>
+  </section>
+
+  <section class="card" id="settings" hidden>
+    <h2>2. Impostazioni</h2>
+    <div class="row">
+      <label>Etichetta in classifica (sempre mostrata, non può essere vuota)<input id="label" type="text" style="width:240px"></label>
+      <label>Posti in classifica<input id="boardSize" type="number" min="1"></label>
+      <label>Giocatori veri iscritti<input id="realPlayers" type="number" min="0"></label>
+    </div>
+    <p style="margin-top:8px">Ogni giocatore vero toglie un personaggio dalla fine della lista (almeno uno, chi sta giocando). Con <b id="rp">0</b> giocatori veri escono gli ultimi <b id="rpn">1</b> della lista; in classifica restano <b id="shown">0</b> personaggi.</p>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <h2>3. Personaggi <span id="count" style="color:var(--mute);font-weight:400"></span></h2>
+    <div class="row" style="margin-bottom:8px">
+      <label>Cerca <input id="q" type="text" placeholder="nome o id"></label>
+      <button id="add">Aggiungi in fondo</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Id</th><th>Nome</th><th>Volto</th><th>Punti nei giorni attivi</th><th>Regolarità (0–1)</th><th>Ordine</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="exportCard" hidden>
+    <h2>4. Controlla ed esporta</h2>
+    <div id="check"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" id="download">Scarica campo.json</button>
+      <button id="copy">Copia il JSON</button>
+    </div>
+    <div id="exportMsg" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Come si usa</h2>
+    <ol>
+      <li><b>Modifica qui</b>: cambia i nomi, sposta o elimina personaggi, aggiorna il numero di giocatori veri. I punti di ogni personaggio dipendono dal suo <code>id</code>, non dal nome: puoi rinominare senza cambiare i punteggi.</li>
+      <li><b>Scarica</b> <code>campo.json</code>.</li>
+      <li><b>Sostituisci</b> il file <code>src/data/campo.json</code> nel repository con quello scaricato, fai commit e push. Al merge, il sito si aggiorna da solo.</li>
+      <li>Puoi anche <b>modificare il JSON a mano</b> (un personaggio per riga) e poi importarlo qui per controllarlo prima del commit.</li>
+      <li>I test del repository ricontrollano il file (nomi validi e unici, volti corretti, etichetta non vuota): un file sbagliato non passa.</li>
+    </ol>
+    <p style="margin-top:8px">L'etichetta è sempre visibile accanto ai personaggi: la classifica dichiara che sono personaggi del gioco.</p>
+  </section>
+</div>
+
+<script type="application/json" id="defaultCampo">__CAMPO__</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var FACES = [];
+  for (var i = 0; i < 20; i++) FACES.push(i);
+  var BOTS = ['bot-lepre', 'bot-fiume', 'bot-falco', 'bot-nonno'];
+  var data = null;
+
+  function nameErrors(name, idx) {
+    var n = String(name || '').trim().replace(/\s+/g, ' ');
+    if (n.length < 3 || n.length > 20) return 'da 3 a 20 caratteri';
+    if (!/^[\p{L}\p{N} ._'-]+$/u.test(n)) return 'caratteri non ammessi';
+    var low = n.toLowerCase();
+    for (var j = 0; j < data.players.length; j++) if (j !== idx && String(data.players[j].name).trim().replace(/\s+/g, ' ').toLowerCase() === low) return 'nome già usato';
+    return '';
+  }
+  function allErrors() {
+    var err = [];
+    if (!String(data.label || '').trim()) err.push('L’etichetta non può essere vuota.');
+    if (!(data.boardSize >= 1)) err.push('I posti in classifica devono essere almeno 1.');
+    if (!(data.realPlayers >= 0)) err.push('I giocatori veri non possono essere negativi.');
+    var ids = {};
+    data.players.forEach(function (p, i) {
+      var w = 'Personaggio ' + (i + 1) + (p.name ? ' (' + p.name + ')' : '');
+      if (!p.id) err.push(w + ': manca l’id.'); else if (ids[p.id]) err.push(w + ': id ripetuto.'); else ids[p.id] = 1;
+      var e = nameErrors(p.name, i); if (e) err.push(w + ': ' + e + '.');
+      if (!(p.pace > 0)) err.push(w + ': i punti devono essere maggiori di 0.');
+      if (!(p.regularity >= 0 && p.regularity <= 1)) err.push(w + ': la regolarità sta tra 0 e 1.');
+      var okFace = (Number.isInteger(p.face) && p.face >= 0 && p.face < 20) || BOTS.indexOf(p.face) >= 0;
+      if (!okFace) err.push(w + ': volto non valido.');
+    });
+    return err;
+  }
+  function normalize(raw) {
+    if (!raw || !Array.isArray(raw.players)) throw new Error('Il file non ha l’elenco "players".');
+    return {
+      version: 1,
+      label: typeof raw.label === 'string' ? raw.label : 'spirito',
+      boardSize: Number.isInteger(raw.boardSize) ? raw.boardSize : 500,
+      realPlayers: Number.isInteger(raw.realPlayers) ? raw.realPlayers : 0,
+      players: raw.players.map(function (p, i) {
+        return { id: String(p.id || ('s' + String(i + 1).padStart(3, '0'))), name: String(p.name || ''), pace: Number(p.pace) || 20, regularity: p.regularity === undefined ? 0.5 : Number(p.regularity), face: BOTS.indexOf(p.face) >= 0 ? p.face : Number.isInteger(p.face) ? p.face : 0 };
+      })
+    };
+  }
+  function toJSON() {
+    var meta = { version: 1, label: data.label, boardSize: data.boardSize, realPlayers: data.realPlayers };
+    var head = JSON.stringify(meta, null, 1).replace(/\n}$/, '');
+    var body = data.players.map(function (p) { return '  ' + JSON.stringify({ id: p.id, name: String(p.name).trim().replace(/\s+/g, ' '), pace: p.pace, regularity: p.regularity, face: p.face }); }).join(',\n');
+    return head + ',\n "players": [\n' + body + '\n ]\n}\n';
+  }
+  function faceSelect(i, val) {
+    var s = document.createElement('select');
+    FACES.concat(BOTS).forEach(function (f) { var o = document.createElement('option'); o.value = f; o.textContent = typeof f === 'number' ? 'Volto ' + (f + 1) : f.replace('bot-', 'Bot · '); if (f === val) o.selected = true; s.appendChild(o); });
+    s.onchange = function () { var v = s.value; data.players[i].face = /^\d+$/.test(v) ? Number(v) : v; refreshCheck(); };
+    return s;
+  }
+  function numInput(i, key, step, min, max) {
+    var inp = document.createElement('input'); inp.type = 'number'; inp.step = step; inp.min = min; if (max !== undefined) inp.max = max; inp.value = data.players[i][key];
+    inp.oninput = function () { data.players[i][key] = Number(inp.value); refreshCheck(); };
+    return inp;
+  }
+  function leavingCount() { return Math.max(0, Math.min(data.players.length, data.players.length - Math.max(0, data.boardSize - Math.max(1, data.realPlayers)))); }
+  function render() {
+    var q = $('q').value.trim().toLowerCase();
+    var tb = $('rows'); tb.innerHTML = '';
+    var visible = Math.max(0, Math.min(data.players.length, data.boardSize - Math.max(1, data.realPlayers)));
+    data.players.forEach(function (p, i) {
+      if (q && String(p.name).toLowerCase().indexOf(q) < 0 && String(p.id).toLowerCase().indexOf(q) < 0) return;
+      var tr = document.createElement('tr'); if (i >= visible) tr.className = 'leaving';
+      function td(node) { var c = document.createElement('td'); if (typeof node === 'string') c.textContent = node; else c.appendChild(node); tr.appendChild(c); return c; }
+      td(String(i + 1));
+      td(p.id);
+      var nm = document.createElement('input'); nm.type = 'text'; nm.value = p.name; nm.maxLength = 40;
+      nm.oninput = function () { p.name = nm.value; nm.className = nameErrors(p.name, i) ? 'bad' : ''; refreshCheck(); };
+      nm.className = nameErrors(p.name, i) ? 'bad' : '';
+      var c3 = td(nm); if (i >= visible) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'fuori (sostituito da un giocatore vero)'; c3.appendChild(t); }
+      td(faceSelect(i, p.face));
+      td(numInput(i, 'pace', '1', '1'));
+      td(numInput(i, 'regularity', '0.05', '0', '1'));
+      var ord = document.createElement('span');
+      var up = document.createElement('button'); up.className = 'mini'; up.textContent = '↑'; up.disabled = i === 0; up.onclick = function () { var t2 = data.players[i - 1]; data.players[i - 1] = p; data.players[i] = t2; render(); };
+      var dn = document.createElement('button'); dn.className = 'mini'; dn.textContent = '↓'; dn.disabled = i === data.players.length - 1; dn.onclick = function () { var t2 = data.players[i + 1]; data.players[i + 1] = p; data.players[i] = t2; render(); };
+      ord.appendChild(up); ord.appendChild(document.createTextNode(' ')); ord.appendChild(dn); td(ord);
+      var del = document.createElement('button'); del.className = 'mini'; del.textContent = 'Elimina'; del.onclick = function () { data.players.splice(i, 1); render(); };
+      td(del);
+      tb.appendChild(tr);
+    });
+    $('count').textContent = '(' + data.players.length + ')';
+    refreshSettings(); refreshCheck();
+  }
+  function refreshSettings() {
+    var rp = Math.max(1, data.realPlayers);
+    $('rp').textContent = data.realPlayers; $('rpn').textContent = rp;
+    $('shown').textContent = Math.max(0, Math.min(data.players.length, data.boardSize - rp));
+  }
+  function refreshCheck() {
+    var err = allErrors(); var box = $('check'); box.innerHTML = '';
+    var m = document.createElement('div');
+    if (err.length) { m.className = 'msg err'; m.textContent = err.length + (err.length === 1 ? ' problema da sistemare prima di esportare:' : ' problemi da sistemare prima di esportare:'); var ul = document.createElement('ul'); ul.className = 'errs'; err.slice(0, 40).forEach(function (e) { var li = document.createElement('li'); li.textContent = e; ul.appendChild(li); }); box.appendChild(m); box.appendChild(ul); }
+    else { m.className = 'msg ok'; m.textContent = 'Tutto a posto: ' + data.players.length + ' personaggi, nomi validi e unici.'; box.appendChild(m); }
+    $('download').disabled = err.length > 0; $('copy').disabled = err.length > 0;
+  }
+  function show() { $('settings').hidden = false; $('listCard').hidden = false; $('exportCard').hidden = false; $('label').value = data.label; $('boardSize').value = data.boardSize; $('realPlayers').value = data.realPlayers; render(); }
+  function load(raw, msg) { try { data = normalize(raw); $('loadMsg').innerHTML = ''; var d = document.createElement('div'); d.className = 'msg ok'; d.textContent = msg + ' (' + data.players.length + ' personaggi)'; $('loadMsg').appendChild(d); show(); } catch (e) { $('loadMsg').innerHTML = ''; var d2 = document.createElement('div'); d2.className = 'msg err'; d2.textContent = 'Non riesco a leggere il file: ' + e.message; $('loadMsg').appendChild(d2); } }
+
+  $('loadDefault').onclick = function () { load(JSON.parse($('defaultCampo').textContent), 'Campo attuale caricato'); };
+  $('blank').onclick = function () { load({ label: 'spirito', boardSize: 500, realPlayers: 0, players: [] }, 'Campo vuoto'); };
+  $('file').onchange = function () { var f = $('file').files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { load(JSON.parse(r.result), 'File "' + f.name + '" importato'); } catch (e) { load(null, ''); } }; r.readAsText(f); };
+  $('label').oninput = function () { data.label = $('label').value; refreshCheck(); };
+  $('boardSize').oninput = function () { data.boardSize = Number($('boardSize').value); render(); };
+  $('realPlayers').oninput = function () { data.realPlayers = Number($('realPlayers').value); render(); };
+  $('q').oninput = render;
+  $('add').onclick = function () {
+    var max = 0; data.players.forEach(function (p) { var m = /^s(\d+)$/.exec(p.id); if (m) max = Math.max(max, Number(m[1])); });
+    data.players.push({ id: 's' + String(max + 1).padStart(3, '0'), name: 'Nuovo Spirito ' + (max + 1), pace: 20, regularity: 0.5, face: 0 });
+    render(); $('rows').parentElement.scrollTop = 1e9;
+  };
+  $('download').onclick = function () {
+    var blob = new Blob([toJSON()], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'campo.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+    $('exportMsg').innerHTML = '<div class="msg ok">File scaricato: sostituisci src/data/campo.json nel repository.</div>';
+  };
+  $('copy').onclick = function () {
+    var t = toJSON();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { $('exportMsg').innerHTML = '<div class="msg ok">JSON copiato negli appunti.</div>'; }, function () { $('exportMsg').innerHTML = '<div class="msg err">Non riesco a copiare: usa Scarica.</div>'; });
+    else $('exportMsg').innerHTML = '<div class="msg err">Copia non disponibile: usa Scarica.</div>';
+  };
+})();
+</script>
+</body>
+</html>
