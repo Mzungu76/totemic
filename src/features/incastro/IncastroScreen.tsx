@@ -529,9 +529,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia l’avversario: guarda come gira.',
     tap: 'Tocca la testa che pulsa.',
-    turn: 'Tocca la pietra con le frecce ↻ per girare. Blu e arancione allineano.',
+    turn: 'Tocca la pietra con le frecce ↻ per girare. Ciano e arancione allineano.',
     opp: 'Ora gioca l’avversario.',
-    numbers: 'Le pietre colorate dicono dove ti allinei: blu ▼ col blocco sotto, arancione ▲ col blocco sopra.',
+    numbers: 'Le pietre colorate dicono dove ti allinei: ciano ▼ col blocco sotto, arancione ▲ col blocco sopra.',
     goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita.',
   };
 

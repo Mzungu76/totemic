@@ -335,13 +335,13 @@
 
 
 .ring__hex { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ring__stone--free { --c1: #8b73ec; --c2: #4a3a9a; filter: drop-shadow(0 0 7px rgba(150,120,255,.9)); }
-.ring__stone--below { --c1: #3f8dff; --c2: #0c3fbf; filter: drop-shadow(0 0 9px rgba(50,120,255,1)); }
-.ring__stone--above { --c1: #ffa24a; --c2: #e05a0a; filter: drop-shadow(0 0 9px rgba(255,130,30,1)); }
-.ring__stone--both { --c1: #2f7bff; --c2: #ff8a1f; filter: drop-shadow(0 0 10px rgba(255,255,255,.9)); } /* mezza blu e mezza arancione: allinea sotto e sopra insieme */
+.ring__stone--free { --c1: #8a93ad; --c2: #3b4259; --glow: #7d86a8; filter: drop-shadow(0 0 5px rgba(125,134,168,.55)); }
+.ring__stone--below { --c1: #6cf0ff; --c2: #0b7fc4; --glow: #25d9ff; filter: drop-shadow(0 0 10px rgba(37,217,255,1)); }
+.ring__stone--above { --c1: #ffa84a; --c2: #dd4f08; --glow: #ff8f26; filter: drop-shadow(0 0 10px rgba(255,143,38,1)); }
+.ring__stone--both { --c1: #6cf0ff; --c2: #ffa84a; --glow: #ffffff; filter: drop-shadow(0 0 10px rgba(255,255,255,.9)); } /* mezza ciano e mezza arancione: allinea sotto e sopra insieme */
 .ring__dir { position: absolute; left: 0; right: 0; text-align: center; font: 400 .5rem/1 var(--font-body); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); pointer-events: none; z-index: 2; }
 .ring__dir--down { bottom: 2px; } .ring__dir--up { top: 2px; }
-.ring__stone--win { --c1: #fffbe0; --c2: #ffd25a; color: #1d130d; filter: drop-shadow(0 0 12px #fff3b0) drop-shadow(0 0 22px #ffd25a); }
+.ring__stone--win { --c1: #fffbe0; --c2: #ffd25a; --glow: #ffe27a; color: #1d130d; filter: drop-shadow(0 0 12px #fff3b0) drop-shadow(0 0 22px #ffd25a); }
 .ring__stone--win span { text-shadow: none; }
 .ring__stone--zero { --c1: #53669f; --c2: #2b3a6e; color: #dbe3ff; filter: drop-shadow(0 0 5px rgba(150,170,255,.6)); animation: none; }
 .ring__stone--off { --c1: #4a5063; --c2: #2c3142; color: #7b8296; cursor: default; animation: none; filter: none; }
@@ -497,14 +497,14 @@
 .howto__hex svg:first-child polygon:first-child { fill: var(--hc, #6a54c4); stroke: var(--ink); stroke-width: 3.2; stroke-linejoin: round; }
 .howto__facet { fill: rgba(255,255,255,.12); stroke: rgba(255,255,255,.35); stroke-width: 1.2; }
 .howto__hex b { position: relative; font: 400 1.15rem/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
-.howto__hex--free { --hc: #6a54c4; } .howto__hex--below { --hc: #1f58d8; --glow: rgba(50,120,255,1); } .howto__hex--above { --hc: #ee7410; --glow: rgba(255,130,30,1); }
+.howto__hex--free { --hc: #6b748f; --glow: rgba(125,134,168,.6); } .howto__hex--below { --hc: #0b8fd0; --glow: rgba(37,217,255,1); --core: #25d9ff; } .howto__hex--above { --hc: #ee6a10; --glow: rgba(255,143,38,1); --core: #ff8f26; }
 .howto__hex i { position: absolute; left: 0; right: 0; text-align: center; font: 400 .52rem/1 var(--font-body); font-style: normal; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); }
 .howto__hex--below i { bottom: 3px; } .howto__hex--above i { top: 3px; }
 .howto__spin { position: absolute; left: -14px; top: -14px; width: calc(100% + 28px); height: calc(100% + 28px); overflow: visible; animation: ringspinarrows 2.6s linear infinite; filter: drop-shadow(0 0 4px #ffb637); }
 .howto__spin path { fill: none; stroke: #ffe27a; stroke-width: 5; stroke-linecap: round; }
 .howto__spin polygon { fill: #fff3b0; stroke: #ffb637; stroke-width: 1.2; stroke-linejoin: round; }
 .howto__dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--ink); vertical-align: -1px; }
-.howto__dot--below { background: #1f58d8; } .howto__dot--above { background: #ee7410; }
+.howto__dot--below { background: #0b8fd0; } .howto__dot--above { background: #ee6a10; }
 .howto__pairs { display: flex; gap: 14px; align-items: flex-end; }
 .howto__pair { position: relative; display: grid; justify-items: center; padding: 8px 6px 4px; border-radius: 14px; background: rgba(0,0,0,.25); opacity: .85; }
 .howto__pair .howto__tile + .howto__tile { margin-top: -30px; }
@@ -665,3 +665,11 @@
 .mk-end__score { font: 400 1.15rem var(--font-display); color: var(--ink); }
 @keyframes mkpop { 0%, 100% { transform: translateX(-50%) scale(1); } 12% { transform: translateX(-50%) scale(1.06); } 24% { transform: translateX(-50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .mk-end__who { animation-duration: .01s; animation-delay: 0s; } }
+
+/* nucleo luminoso dentro le gemme che allineano: pulsa piano, con un riflesso che ruota */
+.ring__core, .howto__core { transform-box: fill-box; transform-origin: center; animation: corepulse 2.4s ease-in-out infinite; }
+.ring__sweep { transform-box: fill-box; transform-origin: center; animation: coresweep 3.6s linear infinite; }
+@keyframes corepulse { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes coresweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ring__core, .ring__sweep, .howto__core { animation: none; opacity: .9; } }
+.reduce-motion .ring__core, .reduce-motion .ring__sweep, .reduce-motion .howto__core { animation: none; opacity: .9; }
