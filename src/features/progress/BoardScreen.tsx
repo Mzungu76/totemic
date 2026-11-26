@@ -127,7 +127,7 @@ export function BoardScreen() {
             </button>
           )}
           <p className="pz__sub" data-testid="board-spirits-note">
-            Gli spiriti sono personaggi del gioco, non persone: tengono compagnia in classifica finché non ci sono abbastanza giocatori veri, e fanno posto man mano che arrivano.
+            Le righe con l'etichetta «{SPIRIT_LABEL}» sono personaggi del gioco, non persone: tengono compagnia in classifica finché non ci sono abbastanza giocatori veri, e fanno posto man mano che arrivano.
           </p>
 
           <h2 className="brd__h">Traguardi della serie</h2>

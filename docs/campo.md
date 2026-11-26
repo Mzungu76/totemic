@@ -1,13 +1,13 @@
 # Il campo: personaggi della classifica
 
-I compagni in classifica sono **personaggi del gioco** (nella schermata hanno l'etichetta «spirito» e una nota che dice che non sono persone).
+I compagni in classifica sono **personaggi del gioco** (nella schermata hanno un'etichetta (ora «competitor») e una nota che dice che le righe con quell'etichetta sono personaggi, non persone).
 Tutto vive in un solo file: `src/data/campo.json`.
 
 ## Il file
 ```json
 {
  "version": 1,
- "label": "spirito",
+ "label": "competitor",
  "boardSize": 500,
  "realPlayers": 0,
  "players": [
