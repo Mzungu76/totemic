@@ -6,7 +6,7 @@ Tutto è locale (salvato nel browser) e i premi sono **solo estetici**.
 - Contro i bot: 5 / 10 / 20 / 40 per vittoria (Facile, Medio, Difficile, Maestro), 2 per partecipare; meglio di tre ×1,5; tetto 120 al giorno.
 - Online: 40 per vittoria, 8 per partecipare; tetto 160 al giorno. Contro l'Ospite sullo stesso telefono e nella partita guidata non si guadagna.
 - Makoka del giorno (solo il tentativo ufficiale): 40 + 20 per stella, 5 se non riesce. Gli allenamenti non danno punti.
-- Gradi: Apprendista, Cacciatore (300), Sciamano (1000), Gran Sciamano (3000), Spirito del Totem (8000).
+- Gradi: Apprendista, Cacciatore (500), Sciamano (2500), Gran Sciamano (8000), Spirito del Totem (20000).
 
 ## Serie e traguardi (`streak.ts`)
 - Serie = giorni consecutivi con il Makoka del giorno risolto. Ogni 7 giorni di fila si guadagna un **giorno di grazia** (al massimo 2 in scorta)
@@ -27,3 +27,5 @@ Calendario del mese con il risultato ufficiale di ogni Makoka del giorno (stelle
 se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza stelle né punti) e mostrano subito la soluzione.
 
 Il campo (nomi, etichetta, giocatori veri) si gestisce da `src/data/campo.json` o dall'editor `tools/editor-campo.html`: vedi `docs/campo.md`.
+
+Taratura (novembre, giorno 30): primo ≈ 8.400 punti, decimo ≈ 5.100, cinquantesimo ≈ 3.000, centesimo ≈ 1.800. Il massimo realistico di un giocatore assiduo senza online è ≈ 220 al giorno (≈ 6.600 al mese): per stare in cima serve giocare quasi al massimo ogni giorno, online compreso.
