@@ -8,6 +8,7 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { CampScreen } from '../features/camp/CampScreen';
 import { IncastroScreen } from '../features/incastro/IncastroScreen';
 import { OnlineScreen } from '../features/online/OnlineScreen';
+import { PuzzleScreen } from '../features/puzzle/PuzzleScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -49,6 +50,9 @@ export function App() {
       break;
     case 'online':
       screen = <OnlineScreen />;
+      break;
+    case 'puzzle':
+      screen = <PuzzleScreen />;
       break;
     case 'settings':
       screen = <SettingsScreen />;

@@ -89,6 +89,11 @@ export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_B
   return { o: randomStart(seed, blocks), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
 }
 
+/** Una partita da un totem scelto (regola della torta, puzzle): `starter` è chi muove per primo. */
+export function createGameFrom(o: readonly number[], starter: 0 | 1): IState {
+  return { o: [...o], current: starter, turn: 0, over: false, winner: -1, log: [] };
+}
+
 /** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto). */
 export function movesFor(state: Pick<IState, 'o' | 'turn'>): IMove[] {
   const all = legalMoves(state.o);
@@ -146,6 +151,40 @@ export function mustWin(o: readonly number[]): boolean {
 /** Mosse che mantengono (o conquistano) la vittoria teorica. */
 export function winningMoves(o: readonly number[]): IMove[] {
   return legalMoves(o).filter((m) => {
+    const n = turnGroup(o, m);
+    return isFinished(n) || !mustWin(n);
+  });
+}
+
+/**
+ * Esito esatto con gioco perfetto: chi muove vince? e tra quanti mezzi turni finisce la partita (chi vince cerca di finire
+ * presto, chi perde di resistere il più possibile). Per un vincitore `plies` è sempre dispari: le sue mosse sono (plies+1)/2.
+ */
+export interface Solved {
+  win: boolean;
+  plies: number;
+}
+const solved = new Map<number, Solved>();
+export function solve(o: readonly number[]): Solved {
+  if (isFinished(o)) return { win: false, plies: 0 };
+  const k = keyOf(o);
+  const hit = solved.get(k);
+  if (hit) return hit;
+  let bestWin = Infinity;
+  let worstLoss = 0;
+  for (const mv of legalMoves(o)) {
+    const r = solve(turnGroup(o, mv));
+    if (!r.win) bestWin = Math.min(bestWin, r.plies + 1);
+    else worstLoss = Math.max(worstLoss, r.plies + 1);
+  }
+  const res: Solved = bestWin < Infinity ? { win: true, plies: bestWin } : { win: false, plies: worstLoss };
+  solved.set(k, res);
+  return res;
+}
+
+/** Con la regola della prima mossa (un solo scatto), chi inizia vince con gioco perfetto da questo totem? */
+export function startingPlayerWins(o: readonly number[]): boolean {
+  return movesFor({ o: [...o], turn: 0 }).some((m) => {
     const n = turnGroup(o, m);
     return isFinished(n) || !mustWin(n);
   });

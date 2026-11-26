@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export type Fmt = 'bo3' | 'single';
 
@@ -10,6 +10,8 @@ export interface MatchConfig {
   /** Altezza del totem (3–6). */
   height: number;
   fmt: Fmt;
+  /** Regola della torta: uno prepara il totem, l'altro sceglie chi inizia. */
+  pie: boolean;
 }
 
 export interface Profile {
@@ -17,7 +19,7 @@ export interface Profile {
   face: number;
 }
 
-export type Phase = 'waiting' | 'playing' | 'between' | 'over' | 'closed';
+export type Phase = 'waiting' | 'preparing' | 'choosing' | 'playing' | 'between' | 'over' | 'closed';
 
 export interface MoveRec {
   pos: number;
@@ -36,7 +38,9 @@ export interface MatchView {
   /** Vero se la serie è finita perché uno ha abbandonato (assente troppo a lungo). */
   forfeit: boolean;
   /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
-  game: { id: number; seed: number; starter: 0 | 1; blocks: number; moves: MoveRec[] } | null;
+  game: { id: number; o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[] } | null;
+  /** Regola della torta: il totem in preparazione (preparing) o da scegliere (choosing), con chi lo prepara. */
+  pending: { o: number[]; preparer: 0 | 1 } | null;
   /** Chi ha già premuto «pronto» per la prossima partita o la rivincita. */
   ready: [boolean, boolean];
 }
@@ -44,6 +48,8 @@ export interface MatchView {
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; profile: Profile }
   | { t: 'move'; seq: number; pos: number; steps: number }
+  | { t: 'setup'; o: number[] }
+  | { t: 'choose'; first: boolean }
   | { t: 'ready' }
   | { t: 'ping' };
 

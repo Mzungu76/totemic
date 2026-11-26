@@ -83,6 +83,8 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('incastro-rules')).toContainText('un solo scatto');
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('tira un dado');
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('più di due');
+    await page.getByTestId('incastro-strategy').locator('summary').click();
+    await expect(page.getByTestId('incastro-strategy')).toContainText('Parti dalla fine');
     await page.getByTestId('incastro-help-close').click();
   });
 

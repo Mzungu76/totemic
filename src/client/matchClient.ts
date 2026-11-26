@@ -143,6 +143,16 @@ export class MatchClient {
     this.sendRaw({ t: 'move', seq, pos, steps });
   }
 
+  /** Regola della torta: consegna il totem preparato. */
+  setup(o: number[]): void {
+    this.sendRaw({ t: 'setup', o });
+  }
+
+  /** Regola della torta: sceglie se iniziare (true) o lasciare iniziare chi ha preparato. */
+  choose(first: boolean): void {
+    this.sendRaw({ t: 'choose', first });
+  }
+
   ready(): void {
     this.sendRaw({ t: 'ready' });
   }

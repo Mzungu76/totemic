@@ -223,6 +223,17 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
+        <details className="howto__more" data-testid="incastro-strategy">
+          <summary>Strategia</summary>
+          <ul>
+            <li>Parti dalla fine: prima di muovere chiediti se l'avversario può allineare tutto il totem con una sola mossa. Se sì, quella mossa perde.</li>
+            <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
+            <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
+            <li>Con la regola della torta: se prepari il totem, cerca che sia equilibrato (chi inizia vince circa una volta su due); se scegli, valuta per ciascun lato quanti allineamenti restano.</li>
+            <li>Per allenarti: il Puzzle del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
+          </ul>
+        </details>
+
         <div className="howto__cta">
           {onTutorial && (
             <MButton tone="gld" onClick={onTutorial} data-testid="howto-tutorial">

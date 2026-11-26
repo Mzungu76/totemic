@@ -8,7 +8,9 @@ import { CampStage } from '../../components/CampStage';
 import { HEIGHTS, MAX_BLOCKS, type IMove, type IState } from '../../domain/interlock/model';
 import { derive } from '../../online/derive';
 import { MatchClient, forgetRoom } from '../../client/matchClient';
-import { PROTOCOL_VERSION, ROOM_CODE_RE, type CreateRoomResponse, type Fmt, type MatchConfig, type QueueServerMsg } from '../../online/protocol';
+import { PROTOCOL_VERSION, ROOM_CODE_RE, type CreateRoomResponse, type Fmt, type MatchConfig, type MatchView, type QueueServerMsg } from '../../online/protocol';
+import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
+import { ChooseStage, PrepStage } from '../incastro/PieStages';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { Play, type RemotePlay } from '../incastro/IncastroScreen';
 import { MButton, MIconButton } from '../incastro/ui';
@@ -16,6 +18,7 @@ import { PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const FMT_KEY = 'totem.incastro.fmt.v1';
+const PIE_KEY = 'totem.online.pie.v1';
 const HEIGHT_LABEL: Record<number, string> = { 3: 'lampo', 4: 'veloce', 5: 'media', 6: 'completo' };
 
 /** Il codice stanza dall'indirizzo (#/online/ABCDE), o null. */
@@ -54,6 +57,7 @@ function Hub() {
     return (HEIGHTS as readonly number[]).includes(h) ? h : MAX_BLOCKS;
   });
   const [fmt, setFmt] = useState<Fmt>(() => (readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
+  const [pie, setPie] = useState<boolean>(() => readJSON<boolean>(PIE_KEY, false) === true);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'queue' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,11 +69,12 @@ function Hub() {
     const t = setTimeout(() => setSlow(true), 20_000);
     return () => clearTimeout(t);
   }, [busy]);
-  const config: MatchConfig = { height, fmt };
+  const config: MatchConfig = { height, fmt, pie };
 
   const remember = () => {
     writeJSON(HEIGHT_KEY, height);
     writeJSON(FMT_KEY, fmt);
+    writeJSON(PIE_KEY, pie);
   };
 
   const create = async () => {
@@ -161,11 +166,21 @@ function Hub() {
             ))}
           </div>
 
+          <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
+          <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
+            {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
+              <button key={name} type="button" role="radio" aria-checked={pie === v} className={`mtoken wide ${pie === v ? 'on' : ''}`} onClick={() => setPie(v)} data-testid={v ? 'o-pie-on' : 'o-pie-off'} disabled={busy !== null}>
+                {name}
+              </button>
+            ))}
+          </div>
+          {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
+
           {busy === 'queue' ? (
             <div className="onl__wait" data-testid="queue-waiting" role="status">
               <span className="onl__spin" aria-hidden />
               <b>Cerco un avversario…</b>
-              <small>Con le stesse scelte: totem da {height} blocchi, {fmt === 'bo3' ? 'meglio di tre' : 'partita singola'}.</small>
+              <small>Con le stesse scelte: totem da {height} blocchi, {fmt === 'bo3' ? 'meglio di tre' : 'partita singola'}{pie ? ', regola della torta' : ''}.</small>
               {slow && (
                 <p className="onl__slow" data-testid="queue-slow">
                   Per ora non c'è nessuno in coda. Invita un amico: crea una stanza e mandagli il link.
@@ -281,10 +296,42 @@ function RoomScreen({ code }: { code: string }) {
       </>,
     );
   }
-  if (view.phase === 'waiting' || !view.game) {
+  if (view.phase === 'waiting') {
+    return shell(<Waiting code={code} view={view} />);
+  }
+  if ((view.phase === 'preparing' || view.phase === 'choosing') && view.pending) {
+    return <PieRoom client={client} seat={st.seat} view={view} onLeave={leave} />;
+  }
+  if (!view.game) {
     return shell(<Waiting code={code} view={view} />);
   }
   return <OnlinePlay key={view.game.id} client={client} seat={st.seat} reconnecting={st.status !== 'open'} onLeave={leave} settings={settings} />;
+}
+
+/** Regola della torta online: chi prepara edita il totem, l'altro aspetta; poi sceglie chi inizia. */
+function PieRoom({ client, seat, view, onLeave }: { client: MatchClient; seat: number; view: MatchView; onLeave: () => void }) {
+  const { settings } = useApp();
+  const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
+  const stepMs = stepDuration(settings) * 2.2;
+  const pending = view.pending!;
+  const me = view.seats[seat]!;
+  const opp = view.seats[1 - seat];
+  const oppName = opp?.profile.nick ?? 'Avversario';
+  const oppFace = PLAYER_FACES[opp?.profile.face ?? 11].src;
+  const meFace = PLAYER_FACES[me.profile.face].src;
+  const iPrepare = pending.preparer === seat;
+  const stageKey = `${view.series.game}-${view.series.wins.join('')}-${view.phase}`;
+  if (view.phase === 'preparing') {
+    if (iPrepare) {
+      return <PrepStage key={stageKey} initial={pending.o} reduced={reduced} stepMs={stepMs} chooserName={oppName} chooserFace={oppFace} onReady={(o) => client.setup(o)} onBack={onLeave} />;
+    }
+    // l'altro prepara: si vede il totem che cambia? No: si aspetta e basta
+    return <ChooseStage key={stageKey} o={pending.o} reduced={reduced} stepMs={0} preparerName={oppName} preparerFace={oppFace} chooserName={me.profile.nick} waiting waitingText={`${oppName} sta preparando il totem…`} />;
+  }
+  if (iPrepare) {
+    return <ChooseStage key={stageKey} o={pending.o} reduced={reduced} stepMs={0} preparerName={me.profile.nick} preparerFace={meFace} chooserName={oppName} waiting />;
+  }
+  return <ChooseStage key={stageKey} o={pending.o} reduced={reduced} stepMs={0} preparerName={oppName} preparerFace={oppFace} chooserName={me.profile.nick} onChoose={(first) => client.choose(first)} />;
 }
 
 function safeStorage(): Storage | undefined {
