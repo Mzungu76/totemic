@@ -102,7 +102,7 @@ export function SettingsScreen() {
             hint={canVibrate() ? 'Una breve vibrazione quando due teste si allineano e a fine partita.' : 'Questo dispositivo non supporta la vibrazione: l\'opzione vale sui telefoni che la hanno.'}
           />
           <InstallButton tone="gld" />
-          <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>
+          <p className="set__ver">MAKOKA v{__APP_VERSION__} · versione {__BUILD_ID__} · funziona anche senza rete dopo il primo caricamento.</p>
         </div>
       </div>
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
