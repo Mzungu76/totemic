@@ -14,7 +14,7 @@ vince chi gira per ultimo, cioè chi allinea tutto il totem (fa Makoka). Codice:
 - **Prima mossa:** chi inizia gira di **un solo scatto** (vedi sotto: toglie il vantaggio di chi apre).
 - **Vince** chi allinea tutto il totem (fa Makoka) (tutte le teste guardano il fuoco).
 
-Ogni blocco ha due numeri, posti sul giunto a cui si riferiscono: in basso a sinistra, in azzurro, gli scatti che mancano per allinearsi al blocco sotto; in alto a destra, in giallo, quelli per il blocco sopra.
+Ogni blocco ha due numeri, posti sul giunto a cui si riferiscono: in basso a sinistra, in blu, gli scatti che mancano per allinearsi al blocco sotto; in alto a destra, in arancione, quelli per il blocco sopra.
 Girare di un scatto riduce entrambi di uno: è qui che i collegamenti smettono di essere mucchi indipendenti.
 
 ## Perché rompe la matematica del Nim

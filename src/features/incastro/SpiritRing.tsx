@@ -1,6 +1,6 @@
 /**
  * Il cerchio degli spiriti: attorno alla testa scelta si accende un anello di pietre runiche, una per ogni scatto possibile.
- * Le pietre che incollano la testa a un'altra brillano (azzurro = col blocco sotto, oro = col sopra), quelle fuori portata
+ * Le pietre che incollano la testa a un'altra brillano (blu ▼ = col blocco sotto, arancione ▲ = col sopra, metà e metà = in entrambi i versi), quelle fuori portata
  * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
@@ -169,22 +169,33 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
             disabled={watch}
             data-testid={`stone-${k}`}
             data-kind={kind}
-            aria-label={`${k} ${k === 1 ? 'scatto' : 'scatti'}`}
+            aria-label={`${k} ${k === 1 ? 'scatto' : 'scatti'}${kind === 'below' ? ', si allinea al blocco sotto' : kind === 'above' ? ', si allinea al blocco sopra' : kind === 'both' ? ', si allinea sopra e sotto' : ''}`}
             aria-pressed={steps === k}
             onClick={() => (steps === k ? onConfirm?.() : onPick?.(k))}
           >
             <svg className="ring__hex" viewBox="0 0 48 48" aria-hidden>
               <defs>
-                <linearGradient id={`rg${watch ? 'w' : 'p'}${k}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" style={{ stopColor: 'var(--c1)' }} />
-                  <stop offset="1" style={{ stopColor: 'var(--c2)' }} />
-                </linearGradient>
+                {kind === 'both' ? (
+                  // allinea sotto e sopra insieme: metà blu e metà arancione
+                  <linearGradient id={`rg${watch ? 'w' : 'p'}${k}`} x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0.5" style={{ stopColor: 'var(--c1)' }} />
+                    <stop offset="0.5" style={{ stopColor: 'var(--c2)' }} />
+                  </linearGradient>
+                ) : (
+                  <linearGradient id={`rg${watch ? 'w' : 'p'}${k}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style={{ stopColor: 'var(--c1)' }} />
+                    <stop offset="1" style={{ stopColor: 'var(--c2)' }} />
+                  </linearGradient>
+                )}
               </defs>
               <polygon points={OUTER} fill={`url(#rg${watch ? 'w' : 'p'}${k})`} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
               <polygon points={FACET} fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" strokeLinejoin="round" />
               <path d="M12 6 H36 L41 15" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <span>{k}</span>
+            {/* un secondo segnale oltre al colore: ▼ allinea col blocco sotto, ▲ col blocco sopra */}
+            {(kind === 'below' || kind === 'both') && <i className="ring__dir ring__dir--down" aria-hidden>▼</i>}
+            {(kind === 'above' || kind === 'both') && <i className="ring__dir ring__dir--up" aria-hidden>▲</i>}
             {steps === k && (
               <svg className="ring__spin" viewBox="0 0 80 80" aria-hidden>
                 {ARROWS.map((a, i) => (
