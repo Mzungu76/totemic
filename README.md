@@ -92,7 +92,7 @@ Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non gi
 
 ### Cerchio degli spiriti ed effetti magici
 
-- Toccando una testa si apre il **cerchio degli spiriti** (`features/incastro/SpiritRing.tsx`): una pietra runica per ogni scatto possibile, blu (con ▼) se allinea col blocco sotto, arancione (con ▲) se col sopra, mezza blu e mezza arancione se allinea in entrambi i versi, spenta se fuori portata. Si sceglie toccando una pietra; la pietra scelta porta un segno ↻: **toccandola di nuovo** il gruppo gira (in alternativa, si tiene premuto sulla testa finché l'anello d'oro si chiude). La pietra × annulla. Nessun testo: parlano forme e colori. La mossa annunciata da un bot compare sullo stesso anello.
+- Toccando una testa si apre il **cerchio degli spiriti** (`features/incastro/SpiritRing.tsx`): una pietra runica per ogni scatto possibile, ciano (con ▼) se allinea col blocco sotto, arancione (con ▲) se col sopra, mezza ciano e mezza arancione se allinea in entrambi i versi, grigio ardesia se non allinea; le gemme che allineano hanno un nucleo luminoso che pulsa e un riflesso che ruota piano. Si sceglie toccando una pietra; la pietra scelta porta un segno ↻: **toccandola di nuovo** il gruppo gira (in alternativa, si tiene premuto sulla testa finché l'anello d'oro si chiude). La pietra × annulla. Nessun testo: parlano forme e colori. Quando muove l'avversario (bot o online) non compare nessun cerchio: si illumina d'azzurro il gruppo di teste che muove.
 - Gli effetti sono disegnati sul canvas (`rendering/scene/campEffects.ts`): fulmini e onde d'urto quando due teste si allineano, colonna di fuoco quando la base si allinea al Fuoco, tempesta, aurora e raggi sottili per la vittoria, braci e scintilla che risale il totem nella home. Con «riduci movimento» restano solo i lampi di luce. Il banco di prova `#/camp` ha i pulsanti per provarli.
 
 ### Makoka, profilo, fine partita e Rivedi
@@ -103,7 +103,7 @@ Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non gi
 
 ### Cerchio degli spiriti: dove arriva la faccia
 
-Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella direzione verso cui guarderà la testa dopo *k* scatti (direzione attuale + k·60°, verso sinistra di chi guarda), e segue la rotazione del paesaggio. Un puntino luminoso segna dove guarda adesso; le pietre fuori portata non si disegnano, e la × per annullare sta fuori dall'anello, in alto a destra. Le Opzioni (`SettingsScreen.tsx`) nascondono numeri e colori di aiuto se «Aiuti sul totem» è su Nascondi.
+Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella direzione verso cui guarderà la testa dopo *k* scatti (direzione attuale + k·60°, verso sinistra di chi guarda), e segue la rotazione del paesaggio. Un puntino luminoso segna dove guarda adesso; le pietre fuori portata non si disegnano, e la × per annullare sta fuori dall'anello, in alto a destra.
 
 ### Gioco online
 

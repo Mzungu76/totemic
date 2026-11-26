@@ -1,6 +1,6 @@
 /**
  * Il cerchio degli spiriti: attorno alla testa scelta si accende un anello di pietre runiche, una per ogni scatto possibile.
- * Le pietre che incollano la testa a un'altra brillano (blu ▼ = col blocco sotto, arancione ▲ = col sopra, metà e metà = in entrambi i versi), quelle fuori portata
+ * Le pietre che incollano la testa a un'altra brillano (ciano ▼ = col blocco sotto, arancione ▲ = col sopra, metà e metà = in entrambi i versi), quelle fuori portata
  * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
@@ -175,8 +175,13 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           >
             <svg className="ring__hex" viewBox="0 0 48 48" aria-hidden>
               <defs>
+                <radialGradient id={`rc${watch ? 'w' : 'p'}${k}`} cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stopColor="#fff" stopOpacity=".95" />
+                  <stop offset=".45" style={{ stopColor: 'var(--glow)' }} stopOpacity=".55" />
+                  <stop offset="1" style={{ stopColor: 'var(--glow)' }} stopOpacity="0" />
+                </radialGradient>
                 {kind === 'both' ? (
-                  // allinea sotto e sopra insieme: metà blu e metà arancione
+                  // allinea sotto e sopra insieme: metà ciano e metà arancione
                   <linearGradient id={`rg${watch ? 'w' : 'p'}${k}`} x1="0" y1="1" x2="1" y2="0">
                     <stop offset="0.5" style={{ stopColor: 'var(--c1)' }} />
                     <stop offset="0.5" style={{ stopColor: 'var(--c2)' }} />
@@ -190,6 +195,15 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
               </defs>
               <polygon points={OUTER} fill={`url(#rg${watch ? 'w' : 'p'}${k})`} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
               <polygon points={FACET} fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" strokeLinejoin="round" />
+              {kind !== 'free' && (
+                <>
+                  {/* nucleo luminoso che pulsa e un riflesso che ruota piano */}
+                  <circle className="ring__core" cx="24" cy="24" r="15" fill={`url(#rc${watch ? 'w' : 'p'}${k})`} style={{ animationDelay: `${-k * 0.5}s` }} />
+                  <g className="ring__sweep">
+                    <path d="M24 24 L40 18 A17 17 0 0 1 40 30 Z" fill="#fff" opacity=".26" />
+                  </g>
+                </>
+              )}
               <path d="M12 6 H36 L41 15" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <span>{k}</span>

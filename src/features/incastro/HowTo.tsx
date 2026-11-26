@@ -2,7 +2,7 @@
  * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Il regolamento completo
  * (prima mossa, setup da tavolo) sta in fondo, chiuso. Pensato perché un neofita sia pronto a giocare in un minuto.
  */
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
 import { Modal } from '../../components/Modal';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
@@ -28,11 +28,24 @@ function Tile({ animal, tile = 0, width = 128, style }: { animal: Animal; tile?:
 }
 
 function Hex({ n, tone, chosen }: { n: number; tone: 'free' | 'below' | 'above'; chosen?: boolean }) {
+  const gid = useId().replace(/:/g, '');
   return (
     <span className={`howto__hex howto__hex--${tone}${chosen ? ' is-chosen' : ''}`}>
       <svg viewBox="0 0 48 48" aria-hidden>
         <polygon points="12,3 36,3 46,24 36,45 12,45 2,24" />
         <polygon points="15,9 33,9 40,24 33,39 15,39 8,24" className="howto__facet" />
+        {tone !== 'free' && (
+          <>
+            <defs>
+              <radialGradient id={`hc${gid}`} cx="50%" cy="50%" r="50%">
+                <stop offset="0" stopColor="#fff" stopOpacity=".95" />
+                <stop offset=".45" stopColor={tone === 'below' ? '#25d9ff' : '#ff8f26'} stopOpacity=".55" />
+                <stop offset="1" stopColor={tone === 'below' ? '#25d9ff' : '#ff8f26'} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle className="howto__core" cx="24" cy="24" r="15" fill={`url(#hc${gid})`} />
+          </>
+        )}
       </svg>
       <b>{n}</b>
       {tone === 'below' && <i aria-hidden>▼</i>}
@@ -141,7 +154,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       title="Tocca una pietra, poi toccala ancora per girare"
       hint={
         <>
-          <span className="howto__dot howto__dot--below" /> blu ▼: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> arancione ▲: si allinea al blocco sopra
+          <span className="howto__dot howto__dot--below" /> ciano ▼: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> arancione ▲: si allinea al blocco sopra
         </>
       }
     />,
@@ -218,7 +231,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <summary>Altre regole</summary>
           <ul>
             <li>La prima mossa della partita è di un solo scatto.</li>
-            <li>Ti fermi appena la testa si allinea con una vicina: i numeri accanto ai blocchi dicono quanti scatti mancano (blu sotto, arancioni sopra).</li>
+            <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
             <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>

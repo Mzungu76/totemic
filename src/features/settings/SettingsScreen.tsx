@@ -80,17 +80,6 @@ export function SettingsScreen() {
             hint={`Ora: ${reducedEffective ? 'animazioni ridotte, senza fulmini né scosse' : 'animazioni complete'}.`}
           />
           <Choice<boolean>
-            id="ruler"
-            label="Aiuti sul totem"
-            value={settings.showRuler}
-            onChange={(v) => updateSettings({ showRuler: v })}
-            options={[
-              [true, 'Mostra'],
-              [false, 'Nascondi'],
-            ]}
-            hint="I numeri accanto ai blocchi e i colori delle pietre (blu sotto, arancione sopra) dicono quanti scatti servono per allinearsi. Se li nascondi devi contare da solo."
-          />
-          <Choice<boolean>
             id="vibration"
             label="Vibrazione"
             value={settings.vibration}
@@ -102,7 +91,7 @@ export function SettingsScreen() {
             hint={canVibrate() ? 'Una breve vibrazione quando due teste si allineano e a fine partita.' : 'Questo dispositivo non supporta la vibrazione: l\'opzione vale sui telefoni che la hanno.'}
           />
           <InstallButton tone="gld" />
-          <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>
+          <p className="set__ver">MAKOKA v{__APP_VERSION__} · versione {__BUILD_ID__} · funziona anche senza rete dopo il primo caricamento.</p>
         </div>
       </div>
       {editing && <ProfileModal onClose={() => setEditing(false)} />}

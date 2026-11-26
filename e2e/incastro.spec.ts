@@ -88,30 +88,12 @@ test.describe('Nim a incastro', () => {
     await page.getByTestId('incastro-help-close').click();
   });
 
-  test('numeri accanto ai blocchi, tocchi e scatti: mai oltre il massimo; partita completa contro il bot', async ({ page }) => {
+  test('niente cerchietti accanto ai blocchi, tocchi e scatti: mai oltre il massimo; partita completa contro il bot', async ({ page }) => {
     await prepare(page);
     await begin(page, 0);
     await myTurn(page);
-    // ogni blocco con un collegamento aperto mostra i suoi scatti verso il sotto (e verso il sopra se c'è un vicino aperto)
-    const belows = page.locator('[data-testid^="below-"]');
-    expect(await belows.count()).toBeGreaterThan(0);
-    const vals = await belows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-n'))));
-    expect(vals.every((v) => v >= 1 && v <= 5)).toBe(true);
-    // blu = scatti al blocco sotto, arancione = al blocco sopra; stanno sul giunto: l'arancione in alto a destra, il blu in basso a sinistra
-    await expect(belows.first()).toHaveClass(/blue/);
-    const aboves = page.locator('[data-testid^="above-"]');
-    if (await aboves.count()) await expect(aboves.first()).not.toHaveClass(/blue/);
-    await expect(page.locator('.mneed__tip, .mneed__arc')).toHaveCount(0); // niente frecce né punte
-    const i0 = Number((await belows.first().getAttribute('data-testid'))!.replace('below-', ''));
-    const blk = (await page.getByTestId(`block-${i0 + 1}`).boundingBox())!;
-    const bb = (await belows.first().boundingBox())!;
-    expect(bb.x + bb.width / 2).toBeLessThan(blk.x + blk.width / 2); // a sinistra del totem
-    const up = page.getByTestId(`above-${i0}`);
-    if (await up.count()) {
-      const ub = (await up.boundingBox())!;
-      expect(ub.x + ub.width / 2).toBeGreaterThan(blk.x + blk.width / 2); // a destra
-      expect(ub.y).toBeLessThan(bb.y); // il giunto sopra sta più in alto di quello sotto
-    }
+    // nessun cerchietto accanto alle teste: gli aiuti stanno solo sulle pietre del cerchio
+    await expect(page.locator('.mneed')).toHaveCount(0);
     // cerchio degli spiriti: una pietra per ogni scatto possibile, la pietra 0 annulla
     await page.getByTestId('hit-1').click();
     if (await page.getByTestId('ring').count()) {
