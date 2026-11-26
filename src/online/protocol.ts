@@ -17,6 +17,8 @@ export interface MatchConfig {
 export interface Profile {
   nick: string;
   face: number;
+  /** Bravura dichiarata dal giocatore (da convalidare con il server quando ci saranno gli account). */
+  rating?: number;
 }
 
 export type Phase = 'waiting' | 'preparing' | 'choosing' | 'playing' | 'between' | 'over' | 'closed';

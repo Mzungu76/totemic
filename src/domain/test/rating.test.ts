@@ -43,5 +43,6 @@ describe('soprannomi', () => {
   it('non blocca nomi innocui che contengono sequenze vicine', () => {
     expect(checkNickname('Scacchista')).toMatchObject({ ok: true });
     expect(checkNickname('Aquila Reale')).toMatchObject({ ok: true });
+    for (const n of ['Night_Wolf', 'Lucky40', 'Kiko', 'Viking_Nova', 'Fagiolo', 'Documento']) expect(checkNickname(n), n).toMatchObject({ ok: true });
   });
 });

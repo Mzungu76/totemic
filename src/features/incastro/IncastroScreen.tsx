@@ -25,7 +25,7 @@ import { HowTo } from './HowTo';
 import { ChooseStage, PrepStage } from './PieStages';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { awardSeries } from '../progress/progressStore';
+import { awardMessage, awardSeries } from '../progress/progressStore';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -33,9 +33,9 @@ import { TurnStage } from './TurnStage';
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
 const OPPONENTS = [
-  { name: 'Facile', hint: 'Guarda 1 mossa avanti' },
-  { name: 'Medio', hint: 'Guarda 3 mosse avanti' },
-  { name: 'Difficile', hint: 'Guarda 5 mosse avanti' },
+  { name: 'Facile', hint: '' },
+  { name: 'Medio', hint: '' },
+  { name: 'Difficile', hint: '' },
   { name: 'Maestro', hint: 'Non sbaglia mai' },
   { name: 'Due persone', hint: 'Si passa il telefono' },
 ] as const;
@@ -160,8 +160,8 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     if (!series.done || opp >= 4 || boot) return;
-    const pts = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
-    if (pts > 0) toast(`+${pts} punti`);
+    const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
+    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {
@@ -220,7 +220,7 @@ export function IncastroScreen() {
                     <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
                     <span>
                       <b>{k < 4 ? BOT_CHARS[k].name : o.name}</b>
-                      <small>{k < 4 ? `${o.name} · ${o.hint}` : o.hint}</small>
+                      <small>{k < 4 ? (o.hint ? `${o.name} · ${o.hint}` : o.name) : o.hint}</small>
                     </span>
                   </span>
                 </button>

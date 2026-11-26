@@ -46,10 +46,10 @@ export interface Grade {
 }
 export const GRADES: readonly Grade[] = [
   { name: 'Apprendista', min: 0 },
-  { name: 'Cacciatore', min: 300 },
-  { name: 'Sciamano', min: 1000 },
-  { name: 'Gran Sciamano', min: 3000 },
-  { name: 'Spirito del Totem', min: 8000 },
+  { name: 'Cacciatore', min: 500 },
+  { name: 'Sciamano', min: 2500 },
+  { name: 'Gran Sciamano', min: 8000 },
+  { name: 'Spirito del Totem', min: 20000 },
 ];
 
 export function gradeOf(points: number): { grade: Grade; next: Grade | null } {

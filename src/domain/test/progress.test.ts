@@ -24,8 +24,8 @@ describe('punti', () => {
   });
   it('gradi', () => {
     expect(gradeOf(0).grade.name).toBe('Apprendista');
-    expect(gradeOf(1000).grade.name).toBe('Sciamano');
-    expect(gradeOf(9000).next).toBeNull();
+    expect(gradeOf(2500).grade.name).toBe('Sciamano');
+    expect(gradeOf(25000).next).toBeNull();
     expect(MILESTONES.map((m) => m.days)).toEqual([3, 7, 14, 30, 60, 100]);
   });
 });
@@ -68,9 +68,9 @@ describe('spiriti del campo', () => {
     expect(new Set(SPIRITS.map((x) => x.name)).size).toBe(500);
     const pts = SPIRITS.map((x) => spiritPoints(x, '2026-11', 26)).sort((a, b) => a - b);
     const median = pts[250];
-    expect(median).toBeLessThan(400); // il gioco è nuovo
-    expect(pts[499]).toBeGreaterThan(1500); // ma qualcuno gioca molto
-    expect(pts[499]).toBeLessThan(5000);
+    expect(median).toBeLessThan(1000); // il gioco è nuovo
+    expect(pts[499]).toBeGreaterThan(4000); // in vetta serve giocare quasi al massimo ogni giorno
+    expect(pts[499]).toBeLessThan(9000);
     expect(pts[0]).toBeGreaterThanOrEqual(0);
   });
 });
