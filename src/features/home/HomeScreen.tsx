@@ -10,12 +10,18 @@ import { MButton, MIconButton } from '../incastro/ui';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from '../profile/profile';
 
 export function HomeScreen() {
-  const { go, updateSettings } = useApp();
+  const { go, updateSettings, toast } = useApp();
   const canStore = useMemo(() => storageAvailable(), []);
   const profile = useProfile();
   const hasProfile = useHasProfile();
   const [editing, setEditing] = useState(false);
   const [help, setHelp] = useState(false);
+  const shareApp = () => {
+    const url = window.location.origin;
+    const text = 'Makoka: il gioco dei totem. Sei tu il migliore sciamano?';
+    if (typeof navigator.share === 'function') void navigator.share({ title: 'Makoka', text, url }).catch(() => undefined);
+    else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => toast('Link copiato'), () => toast('Non riesco a copiare il link'));
+  };
   return (
     <main className="mscreen" data-testid="home">
       <CampStage insetTop={200} insetBottom={160} ambient />
@@ -31,6 +37,7 @@ export function HomeScreen() {
         )}
         <div className="mtop__right">
           <InstallButton icon />
+          <MIconButton icon="share" label="Condividi Makoka" onClick={shareApp} data-testid="home-share" />
           <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="home-help" />
           <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />
         </div>

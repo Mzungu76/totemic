@@ -77,3 +77,14 @@ test('«Prova con una partita guidata» dalla home parte subito', async ({ page 
   // totem da 3 blocchi, senza passare dalla schermata di creazione
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(3);
 });
+
+test('home: l\'icona Condividi copia il link dell\'app quando la condivisione di sistema non c\'è', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  await page.goto('/');
+  await page.getByTestId('home-share').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Sei tu il migliore sciamano?');
+});
