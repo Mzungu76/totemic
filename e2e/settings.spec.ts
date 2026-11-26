@@ -20,3 +20,15 @@ test('opzioni: nuovo stile, le scelte restano e il sottotitolo della home è que
   await page.getByTestId('settings-back').click();
   await expect(page.getByTestId('open-profile')).toContainText('Mzu');
 });
+
+test('opzioni: la vibrazione si può spegnere e la scelta resta', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/#/settings');
+  await expect(page.getByTestId('vibration-true')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('vibration-false').click();
+  await expect(page.getByTestId('vibration-false')).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  await expect(page.getByTestId('vibration-false')).toHaveAttribute('aria-checked', 'true');
+});

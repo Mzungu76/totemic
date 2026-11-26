@@ -3,6 +3,10 @@ import { expect, test } from '@playwright/test';
 test('nuovo giocatore: la home lo invita a scegliere nome e volto', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant' })));
   await page.goto('/');
+  // alla prima apertura si presenta da solo «Come si gioca»
+  await expect(page.getByTestId('incastro-rules')).toBeVisible();
+  await expect(page.getByTestId('howto-tutorial')).toBeVisible();
+  await page.getByTestId('incastro-help-close').click();
   await expect(page.getByTestId('profile-coach')).toBeVisible();
   await expect(page.getByTestId('home-author')).toHaveText('Autore: D. Mansetti');
   await page.getByTestId('profile-coach').click();
@@ -34,6 +38,7 @@ test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non
     if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant' }));
   });
   await page.goto('/');
+  await page.getByTestId('incastro-help-close').click(); // l'introduzione della prima apertura
   await page.getByTestId('play').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('fmt-single').click();
@@ -87,4 +92,19 @@ test('home: l\'icona Condividi copia il link dell\'app quando la condivisione di
   await page.goto('/');
   await page.getByTestId('home-share').click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Sei tu il migliore sciamano?');
+});
+
+test('la prima apertura mostra «Come si gioca» una volta sola; chi ha già visto il tutorial non lo vede', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('incastro-rules')).toBeVisible();
+  await page.getByTestId('incastro-help-close').click();
+  await page.reload();
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('incastro-rules')).toHaveCount(0); // già mostrato
+});
+
+test('«Prova con una partita guidata» dall\'introduzione iniziale avvia il tutorial', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('howto-tutorial').click();
+  await expect(page.getByTestId('incastro')).toBeVisible();
 });

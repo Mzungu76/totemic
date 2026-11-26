@@ -26,6 +26,7 @@ import { ChooseStage, PrepStage } from './PieStages';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
+import { vibrate } from '../../services/haptics';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -371,6 +372,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
+  // il gruppo che sta girando l'avversario (online o bot): si illumina d'azzurro per tutta la rotazione
+  const [oppGlow, setOppGlow] = useState<{ lo: number; hi: number } | null>(null);
+  const oppGlowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const vibRef = useRef(settings.vibration);
+  useEffect(() => {
+    vibRef.current = settings.vibration;
+  }, [settings.vibration]);
   const [notice, setNotice] = useState<string | null>(null);
   /** Fine partita: prima l'animazione di vittoria, poi compare il risultato. */
   const [showEnd, setShowEnd] = useState(false);
@@ -414,9 +422,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
+        if (ev.player === 1) {
+          setOppGlow({ lo: g.lo, hi: g.hi });
+          oppGlowTimer.current = setTimeout(() => setOppGlow(null), animMs + 450);
+        } else setOppGlow(null);
         setFx([]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => {
+          if (next.over) vibrate('end', vibRef.current);
+          else if (eff.length) vibrate(eff.some((e) => e.kind === 'fire') ? 'fire' : 'align', vibRef.current);
           setFx(eff);
           fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
         }, animMs);
@@ -537,12 +552,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         onSelect={onBlock}
         selected={active ? range(active.lo, active.hi) : null}
         locked={locked}
-        insetTop={146}
+        insetTop={182}
         insetBottom={0}
         effects={fx}
         intro={phase === 'drop' ? k : 0}
         victory={game.over && celebrate}
-        haloPos={active ? active.lo : null}
+        halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (giallo) verso il blocco SOPRA, in basso a sinistra (azzurro) verso il blocco SOTTO
           const numbers = game.over || intro || !settings.showRuler
@@ -589,9 +604,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onConfirm={rotate}
               />
             );
-          } else if (ui.intent && intentInfo) {
-            const max = maxStepsFor(game, intentInfo.lo);
-            body = <SpiritRing watch head={api.blockRect(intentInfo.lo)} group={api.blockRect(intentInfo.lo)} stageWidth={api.width} max={max} facing={game.o[intentInfo.lo] * 60 - api.yaw} steps={ui.intent.steps} below={intentInfo.below} above={intentInfo.above === Infinity ? 0 : intentInfo.above} holdMs={0} />;
           }
           let spot = null;
           if (coachStep === 'tap') {
@@ -635,6 +647,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             ]}
           />
         </div>
+        {!intro && !game.over && !(remote && remote.forfeitWinner !== null) && (
+          <div className={`tbanner ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
+            {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
+          </div>
+        )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (
           <div className="minfo__msg" data-testid="first-rule">
@@ -701,8 +718,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               ))}
             </div>
           )}
-          <div className="mk-end__who">
-            <Face src={faceSrc[endWinner === 1 ? 1 : 0]} size={44} />
+          <div className={`mk-end__who ${human2 ? '' : youWon ? 'win' : 'loss'}`} role="status" aria-live="polite">
+            <Face src={faceSrc[endWinner === 1 ? 1 : 0]} size={60} />
             <div>
               {puzzle ? (
                 <>
@@ -723,7 +740,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
               )}
               {!puzzle && <small data-testid="series-score">
-                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : `Serie ${series.wins[0]}–${series.wins[1]}. ${pie ? `Nella partita ${series.game + 1} prepara il totem ${names[series.game % 2]}.` : `La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}`}
+                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : (
+                  <>
+                    <strong className="mk-end__score">Serie {series.wins[0]}–{series.wins[1]}</strong>
+                    {' · '}
+                    {pie ? `Nella partita ${series.game + 1} prepara il totem ${names[series.game % 2]}.` : `La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}
+                  </>
+                )}
               </small>}
             </div>
           </div>

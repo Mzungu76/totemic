@@ -3,21 +3,29 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { InstallButton } from '../../app/InstallButton';
 import { ONLINE_AVAILABLE } from '../../app/routes';
-import { storageAvailable } from '../../services/localStorage';
+import { readJSON, storageAvailable, writeJSON } from '../../services/localStorage';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
 import { MButton, MIconButton } from '../incastro/ui';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from '../profile/profile';
 import { frameOf, useProgress } from '../progress/progressStore';
 
+/** Segna che l'introduzione automatica è già stata mostrata. */
+const INTRO_KEY = 'makoka.intro.v1';
+
 export function HomeScreen() {
-  const { go, updateSettings, toast } = useApp();
+  const { go, updateSettings, toast, settings } = useApp();
   const canStore = useMemo(() => storageAvailable(), []);
   const profile = useProfile();
   const hasProfile = useHasProfile();
   const frame = frameOf(useProgress().best);
   const [editing, setEditing] = useState(false);
-  const [help, setHelp] = useState(false);
+  // la prima volta che si apre l'app si apre da solo «Come si gioca», con il pulsante per la partita guidata; poi solo dal «?»
+  const [help, setHelp] = useState(() => {
+    if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return false;
+    writeJSON(INTRO_KEY, true); // si segna subito: anche chiudendo l'app a metà non si ripresenta
+    return true;
+  });
   const shareApp = () => {
     const url = window.location.origin;
     const text = 'Makoka: il gioco dei totem. Sei tu il migliore sciamano?';

@@ -8,7 +8,8 @@ type Ico = 'home' | 'menu' | 'rot' | 'swap' | 'acc' | 'flag' | 'eye' | 'book' | 
 const PATHS: Record<Ico, ReactNode> = {
   home: <path d="M3 11 L12 3 L21 11 M5 10 V20 H10 V14 H14 V20 H19 V10" />,
   menu: <path d="M4 7 H20 M4 12 H20 M4 17 H20" />,
-  rot: <path d="M19 12 A7 7 0 1 0 12 19 M12 19 L15.5 15.5 M12 19 L8.5 15.5" />,
+  // freccia circolare in senso orario: la punta segue la tangente alla fine dell'arco
+  rot: <path d="M19 12 A7 7 0 1 1 15.5 5.94 M13.6 1.86 L15.5 5.94 L11 6.4" />,
   swap: <path d="M8 20 V5 M4 9 L8 5 L12 9 M16 4 V19 M12 15 L16 19 L20 15" />,
   acc: (
     <>
