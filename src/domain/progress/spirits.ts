@@ -5,6 +5,7 @@
  * Man mano che arrivano giocatori veri, i personaggi spariscono dall'ultimo della lista.
  */
 import campo from '../../data/campo.json';
+import { costanza } from './score';
 
 export interface Spirit {
   /** Identificativo stabile: i punti dipendono da questo, quindi si può cambiare il nome senza cambiare i punteggi. */
@@ -88,4 +89,22 @@ export function boardStanding(others: readonly number[], mine: number, size: num
   const inBoard = rank <= size;
   const sorted = [...others].sort((a, b) => b - a);
   return { rank, inBoard, missing: inBoard ? 0 : Math.max(1, (sorted[size - 1] ?? 0) - mine) };
+}
+
+// ── punteggio unico dei personaggi: bravura (dal ritmo) + costanza (dai giorni in cui giocano) ──
+/** Bravura di un personaggio nella stagione: dal suo ritmo, con una piccola variazione di mese in mese. */
+export function spiritRating(s: Spirit, season: string): number {
+  return Math.round(850 + 3.2 * s.pace + (hash(`${s.id}|${season}|b`) - 0.5) * 60);
+}
+
+/** Giorni della stagione, fino a `upToDay`, in cui il personaggio ha giocato. */
+export function spiritActiveDays(s: Spirit, season: string, upToDay: number): number {
+  let n = 0;
+  for (let d = 1; d <= upToDay; d++) if (hash(`${s.id}|${season}|${d}|g`) < s.regularity) n++;
+  return n;
+}
+
+/** Bravura più costanza, come per i giocatori. */
+export function spiritScore(s: Spirit, season: string, upToDay: number): number {
+  return spiritRating(s, season) + costanza(spiritActiveDays(s, season, upToDay));
 }

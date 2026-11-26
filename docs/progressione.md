@@ -29,3 +29,15 @@ se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza
 Il campo (nomi, etichetta, giocatori veri) si gestisce da `src/data/campo.json` o dall'editor `tools/editor-campo.html`: vedi `docs/campo.md`.
 
 Taratura (novembre, giorno 30): primo ≈ 8.400 punti, decimo ≈ 5.100, cinquantesimo ≈ 3.000, centesimo ≈ 1.800. Il massimo realistico di un giocatore assiduo senza online è ≈ 220 al giorno (≈ 6.600 al mese): per stare in cima serve giocare quasi al massimo ogni giorno, online compreso.
+
+## Punteggio unico di classifica: bravura + costanza (`src/domain/progress/score.ts`)
+- **Bravura** (stile Elo, resta tra le stagioni): parte da 1000; dopo ogni serie classificata cambia di K·(risultato − atteso), K = 40 nelle prime 20 serie e
+  24 dopo. Avversari: Facile 800, Medio 1200, Difficile 1500, Maestro 2100 (calibrati facendo giocare i bot tra loro: il Maestro batte il Difficile nel
+  97–99% delle partite); Makoka del giorno = avversario da 900 a 1500 secondo il livello (3 stelle = vittoria piena); online = livello dichiarato
+  dall'avversario (da convalidare con il server quando ci saranno gli account).
+- **Costanza** (si azzera a ogni stagione): +5 per ogni giorno del mese in cui si è giocato (serie classificata o Makoka del giorno ufficiale), al massimo 150.
+- **Punteggio = bravura + costanza**; è l'unico numero della classifica. Il profilo mostra le due parti: «1340 punti = 1250 bravura + 90 costanza».
+- I punti esperienza (tabella sopra) restano solo per i gradi e le cornici: non entrano in classifica.
+- Niente tetti giornalieri sulla bravura: l'Elo riduce da solo i guadagni contro avversari deboli.
+- Personaggi del campo: bravura = 850 + 3,2·ritmo (con piccola variazione mensile) più la costanza dei loro giorni di gioco. A fine novembre: primo ≈ 1.900,
+  decimo ≈ 1.640, cinquantesimo ≈ 1.460, centesimo ≈ 1.340, mediana ≈ 1.130.

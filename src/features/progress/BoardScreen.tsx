@@ -7,12 +7,13 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { gradeOf, MILESTONES, seasonOf } from '../../domain/progress/rules';
-import { BOARD_SIZE, boardStanding, SPIRIT_LABEL, spiritPoints, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
+import { BOARD_SIZE, boardStanding, SPIRIT_LABEL, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
+import { COSTANZA_MAX, costanza, isProvisional } from '../../domain/progress/score';
 import { streakState } from '../../domain/progress/streak';
 import { MIconButton } from '../incastro/ui';
 import { BOT_CHARS, Face, PLAYER_FACES, useProfile } from '../profile/profile';
 import { loadDays } from '../puzzle/puzzleStore';
-import { frameOf, useProgress } from './progressStore';
+import { frameOf, myScore, useProgress } from './progressStore';
 
 const BOT_FACE: Record<string, number> = { 'bot-lepre': 0, 'bot-fiume': 1, 'bot-falco': 2, 'bot-nonno': 3 };
 const faceOf = (s: Spirit): string => (typeof s.face === 'number' ? PLAYER_FACES[s.face % PLAYER_FACES.length].src : BOT_CHARS[BOT_FACE[s.face] ?? 0].src);
@@ -33,11 +34,13 @@ export function BoardScreen() {
   const today = useMemo(() => dateKeyOf(), []);
   const season = seasonOf(today);
   const dayNo = Number(today.slice(8, 10));
-  const mine = pr.seasons[season] ?? 0;
+  const activeDays = (pr.active[season] ?? []).length;
+  const mine = myScore(pr, season);
+  const fmt = (n: number) => n.toLocaleString('it-IT');
   const sk = useMemo(() => streakState(loadDays(), today), [today]);
   const best = Math.max(pr.best, sk.best);
   const rows: Row[] = useMemo(() => {
-    const all: Row[] = visibleSpirits().map((sp) => ({ name: sp.name, points: spiritPoints(sp, season, dayNo), src: faceOf(sp), spirit: true }));
+    const all: Row[] = visibleSpirits().map((sp) => ({ name: sp.name, points: spiritScore(sp, season, dayNo), src: faceOf(sp), spirit: true }));
     all.push({ name: profile.nick, points: mine, src: PLAYER_FACES[profile.face].src, spirit: false, me: true });
     return all.sort((a, b) => b.points - a.points || Number(!!b.me) - Number(!!a.me));
   }, [season, dayNo, mine, profile.nick, profile.face]);
@@ -61,7 +64,7 @@ export function BoardScreen() {
         {r.name}
         {r.spirit && <em>{SPIRIT_LABEL}</em>}
       </span>
-      <i>{r.points}</i>
+      <i>{fmt(r.points)}</i>
     </li>
   );
 
@@ -88,19 +91,20 @@ export function BoardScreen() {
           </h1>
           {!inBoard && (
             <p className="pz__done" data-testid="board-outside">
-              La classifica mostra i primi {BOARD_SIZE}. Ti servono ancora {missing} punti per entrare: gioca una partita o il Makoka del giorno, ci sei quasi!
+              La classifica mostra i primi {BOARD_SIZE}. Ti servono ancora {fmt(missing)} punti per entrare: gioca una partita o il Makoka del giorno, ci sei quasi!
             </p>
           )}
           <p className="pz__sub" data-testid="board-points">
-            {mine} punti questo mese · {pr.total} in tutto
+            {fmt(mine)} punti = {fmt(pr.rating.rating)} bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''} + {costanza(activeDays)} costanza
+          </p>
+          <p className="pz__sub" data-testid="board-how">
+            La bravura sale battendo avversari forti e scende perdendo con quelli deboli; la costanza dà 5 punti per ogni giorno del mese in cui hai giocato (al massimo {COSTANZA_MAX}) e riparte a ogni stagione.
           </p>
           <div className="brd__grade">
             <b data-testid="board-grade">{grade.name}</b>
-            {next && (
-              <span>
-                prossimo grado: {next.name} a {next.min}
-              </span>
-            )}
+            <span>
+              {fmt(pr.total)} di esperienza{next ? ` · prossimo grado: ${next.name} a ${fmt(next.min)}` : ''}
+            </span>
             <div className="brd__bar" aria-hidden>
               <i style={{ width: `${next ? Math.min(100, Math.round(((pr.total - grade.min) / (next.min - grade.min)) * 100)) : 100}%` }} />
             </div>
@@ -149,11 +153,13 @@ export function BoardScreen() {
             Album delle stelle
           </button>
 
-          <h2 className="brd__h">Come si guadagnano i punti</h2>
+          <h2 className="brd__h">Come funziona il punteggio</h2>
           <ul className="brd__how">
-            <li>Contro i bot: da 5 (Facile) a 40 (Maestro) per vittoria, 2 per partecipare. Meglio di tre: una volta e mezza. Al massimo 120 al giorno.</li>
-            <li>Online: 40 per vittoria, 8 per partecipare. Al massimo 160 al giorno.</li>
-            <li>Makoka del giorno: 40 più 20 per stella, 5 se non riesci. Conta solo il primo tentativo.</li>
+            <li>Punteggio = bravura + costanza. La bravura parte da 1.000 e cambia a ogni serie in base al risultato e alla forza dell'avversario, come negli scacchi.</li>
+            <li>Livello dei bot: Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100. Battere un avversario più forte vale molto, battere uno più debole quasi nulla.</li>
+            <li>Il Makoka del giorno vale come un avversario di livello crescente (da 900 a 1.500): tre stelle sono una vittoria piena.</li>
+            <li>Online conta il livello dell'avversario. Nelle prime 20 serie la bravura è provvisoria e si muove di più.</li>
+            <li>L'esperienza (bot 5–40, online 40, Makoka del giorno fino a 100, con tetti giornalieri) fa salire di grado: Apprendista, Cacciatore, Sciamano…</li>
             <li>I premi sono solo estetici: cornici e gradi, nessun vantaggio in partita.</li>
           </ul>
         </div>

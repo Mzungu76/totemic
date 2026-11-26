@@ -25,7 +25,7 @@ import { HowTo } from './HowTo';
 import { ChooseStage, PrepStage } from './PieStages';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { awardSeries } from '../progress/progressStore';
+import { awardMessage, awardSeries } from '../progress/progressStore';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -160,8 +160,8 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     if (!series.done || opp >= 4 || boot) return;
-    const pts = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
-    if (pts > 0) toast(`+${pts} punti`);
+    const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
+    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {

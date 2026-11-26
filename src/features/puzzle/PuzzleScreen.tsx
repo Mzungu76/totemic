@@ -15,7 +15,7 @@ import { MButton, MIconButton } from '../incastro/ui';
 import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';
 import { MILESTONES } from '../../domain/progress/rules';
 import { streakState } from '../../domain/progress/streak';
-import { awardDaily } from '../progress/progressStore';
+import { awardDaily, awardMessage } from '../progress/progressStore';
 import { takeRequestedDay } from './dayRequest';
 import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, type PuzzleDays } from './puzzleStore';
 
@@ -63,9 +63,9 @@ export function PuzzleScreen() {
         const next = finishOfficial(days, puzzle.dateKey, solved, stars);
         setDays(next);
         const st = streakState(next, puzzle.dateKey);
-        const a = awardDaily(puzzle.dateKey, solved, stars, st.streak);
-        if (a.milestone) toast(`${a.milestone.name}! Cornice sbloccata · +${a.points} punti`);
-        else if (a.points > 0) toast(`+${a.points} punti`);
+        const a = awardDaily(puzzle.dateKey, solved, stars, st.streak, puzzle.level);
+        if (a.milestone) toast(`${a.milestone.name}! Cornice sbloccata · ${awardMessage(a.points, a.delta)}`);
+        else toast(awardMessage(a.points, a.delta));
       }
     },
     [puzzle, run, days, toast],

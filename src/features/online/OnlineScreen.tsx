@@ -16,7 +16,7 @@ import { Play, type RemotePlay } from '../incastro/IncastroScreen';
 import { MButton, MIconButton } from '../incastro/ui';
 import { PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { awardSeries } from '../progress/progressStore';
+import { awardMessage, awardSeries, getProgress } from '../progress/progressStore';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const FMT_KEY = 'totem.incastro.fmt.v1';
@@ -115,7 +115,7 @@ function Hub() {
     setError(null);
     const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws`);
     queue.current = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config, profile: getProfile() }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config, profile: { ...getProfile(), rating: getProgress().rating.rating } }));
     ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as QueueServerMsg;
       if (m.t === 'matched') {
@@ -239,7 +239,7 @@ function Hub() {
 function RoomScreen({ code }: { code: string }) {
   const { settings } = useApp();
   const profile = useProfile();
-  const client = useMemo(() => new MatchClient({ room: code, profile, storage: safeStorage() }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const client = useMemo(() => new MatchClient({ room: code, profile: { ...profile, rating: getProgress().rating.rating }, storage: safeStorage() }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => client.close(), [client]);
   const st = useSyncExternalStore(client.subscribe, client.getState);
   const leave = useCallback(() => {
@@ -395,8 +395,8 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const done = view.series.done && derived !== null && derived.seriesWinner !== -1;
   useEffect(() => {
     if (!done || !derived) return;
-    const pts = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, derived.seriesWinner === 0, view.config.fmt === 'bo3', dateKeyOf());
-    if (pts > 0) toast(`+${pts} punti`);
+    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, derived.seriesWinner === 0, view.config.fmt === 'bo3', dateKeyOf(), view.seats[1 - seat]?.profile.rating);
+    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameId = view.game!.id;
   const me = view.seats[seat]!;
