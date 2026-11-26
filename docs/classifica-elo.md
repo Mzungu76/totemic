@@ -1,7 +1,7 @@
 # Classifica ed Elo — progetto
 
 Decisioni prese: accesso con **account Google/Apple**; **filtro** sui soprannomi pubblici (lista italiano/inglese);
-**puzzle del giorno solo personale** (resta sul dispositivo).
+**Makoka del giorno solo personale** (resta sul dispositivo).
 
 ## Regole di gioco classificato
 - Solo serie al meglio di tre dalla coda «Trova avversario», con regola della torta obbligatoria, tra due giocatori **con l'accesso fatto**.

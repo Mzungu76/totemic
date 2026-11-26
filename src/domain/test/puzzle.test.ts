@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves } from '../interlock/model';
-import { dateKeyOf, puzzleFor, puzzleNumber, starsFor, winningFirstMoves } from '../interlock/puzzle';
+import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves, winningMoves } from '../interlock/model';
+import { dateKeyOf, puzzleFor, puzzleNumber, puzzleSolution, starsFor, winningFirstMoves } from '../interlock/puzzle';
 
 describe('solve', () => {
   it('è coerente con mustWin e conta i mezzi turni', () => {
@@ -41,7 +41,7 @@ describe('startingPlayerWins', () => {
   });
 });
 
-describe('puzzle del giorno', () => {
+describe('Makoka del giorno', () => {
   it('è lo stesso per tutti nello stesso giorno e diverso nei giorni diversi', () => {
     const a = puzzleFor('2026-11-26');
     expect(puzzleFor('2026-11-26')).toEqual(a);
@@ -70,5 +70,21 @@ describe('puzzle del giorno', () => {
     expect(starsFor(1, 9, 5)).toBe(2);
     expect(starsFor(3, 5, 5)).toBe(2);
     expect(starsFor(3, 9, 5)).toBe(1);
+  });
+});
+
+describe('soluzione del Makoka del giorno', () => {
+  it('è la linea perfetta: mosse vincenti di chi risolve contro la difesa più lunga, fino al Makoka', () => {
+    for (const key of ['2026-11-25', '2026-11-26', '2026-11-27', '2026-11-29']) {
+      const p = puzzleFor(key);
+      const line = puzzleSolution(p.o);
+      expect(line.length).toBe(2 * p.moves - 1);
+      let o = [...p.o];
+      line.forEach((m, i) => {
+        if (i % 2 === 0) expect(winningMoves(o).some((w) => w.pos === m.pos && w.steps === m.steps)).toBe(true);
+        o = turnGroup(o, m);
+      });
+      expect(isFinished(o)).toBe(true);
+    }
   });
 });
