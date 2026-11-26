@@ -9,10 +9,9 @@ test('opzioni: nuovo stile, le scelte restano e il sottotitolo della home è que
   await expect(page.locator('[role="radio"][aria-checked="true"]').first()).toBeVisible();
   await page.getByTestId('speed-fast').click();
   await expect(page.getByTestId('speed-fast')).toHaveAttribute('aria-checked', 'true');
-  await page.getByTestId('ruler-false').click();
   await page.reload();
   await expect(page.getByTestId('speed-fast')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('ruler-false')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('ruler-true')).toHaveCount(0); // l'opzione «Aiuti sul totem» non c'è più: gli aiuti sul cerchio sono sempre attivi
   // si cambia il volto anche da qui
   await page.getByTestId('settings-profile').click();
   await page.getByTestId('profile-nick').fill('Mzu');

@@ -531,7 +531,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     tap: 'Tocca la testa che pulsa.',
     turn: 'Tocca la pietra con le frecce ↻ per girare. Blu e arancione allineano.',
     opp: 'Ora gioca l’avversario.',
-    numbers: 'I numeri accanto ai blocchi dicono quanti scatti servono: blu sotto, arancioni sopra.',
+    numbers: 'Le pietre colorate dicono dove ti allinei: blu ▼ col blocco sotto, arancione ▲ col blocco sopra.',
     goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita.',
   };
 
@@ -559,30 +559,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         victory={game.over && celebrate}
         halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
-          // i numeri stanno sul giunto a cui si riferiscono: in alto a destra (arancione) verso il blocco SOPRA, in basso a sinistra (blu) verso il blocco SOTTO
-          const numbers = game.over || intro || !settings.showRuler
-            ? null
-            : base0.map((i) => {
-                const r = api.blockRect(i);
-                const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
-                const bottom = r.top + r.height;
-                const below = locked[i] ? null : ((i === 0 ? 0 : game.o[i - 1]) - game.o[i] + 6) % 6;
-                const above = i < n - 1 && !locked[i + 1] ? (game.o[i + 1] - game.o[i] + 6) % 6 : null;
-                return (
-                  <span key={`n-${i}`}>
-                    {below !== null && below > 0 && (
-                      <span className={`mneed blue ${info && sel === i && ui.steps === below ? 'match' : ''}`} data-testid={`below-${i}`} data-n={below} aria-label={`${below} scatti per allinearsi al blocco sotto`} style={{ left: Math.max(2, r.left - 22), top: bottom - bodyH * 0.2 - 9, animationDelay: `${i * -0.45}s` }}>
-                        {below}
-                      </span>
-                    )}
-                    {above !== null && above > 0 && (
-                      <span className={`mneed ${info && info.hi === i && ui.steps === above ? 'match' : ''}`} data-testid={`above-${i}`} data-n={above} aria-label={`${above} scatti per allinearsi al blocco sopra`} style={{ left: r.left + r.width + 6, top: bottom - bodyH + bodyH * 0.2 - 9, animationDelay: `${i * -0.45 + 0.7}s` }}>
-                        {above}
-                      </span>
-                    )}
-                  </span>
-                );
-              });
           let body = null;
           if (sel !== null && myTurn && ui.steps !== null && info) {
             const max = maxStepsFor(game, sel);
@@ -595,8 +571,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 max={max}
                 facing={game.o[info.lo] * 60 - api.yaw}
                 steps={ui.steps}
-                below={settings.showRuler ? info.below : 0}
-                above={settings.showRuler && info.above !== Infinity ? info.above : 0}
+                below={info.below}
+                above={info.above !== Infinity ? info.above : 0}
                 winning={win}
                 holdMs={Math.max(150, 800 * k)}
                 onPick={pick}
@@ -616,7 +592,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           }
           return (
             <>
-              {numbers}
               {spot}
               {body}
             </>

@@ -7,7 +7,6 @@ export interface Settings {
   /** null = segui la preferenza di sistema prefers-reduced-motion. */
   reducedMotion: boolean | null;
   tutorialSeen: boolean;
-  showRuler: boolean;
   /** Mostra quanti scatti mancano all'allineamento del blocco scelto. */
   showStepsLeft: boolean;
   /** Breve vibrazione quando due teste si allineano e a fine partita. */
@@ -21,7 +20,6 @@ export const DEFAULT_SETTINGS: Settings = {
   animationSpeed: 'normal',
   reducedMotion: null,
   tutorialSeen: false,
-  showRuler: true,
   showStepsLeft: true,
   vibration: true,
   lastPlayerName: 'Tu',
