@@ -52,7 +52,7 @@ export function HomeScreen() {
             </MButton>
           )}
           <MButton onClick={() => go('puzzle')} data-testid="home-puzzle">
-            Puzzle del giorno
+            Makoka del giorno
           </MButton>
           <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" className="mhome__play">
             Gioca

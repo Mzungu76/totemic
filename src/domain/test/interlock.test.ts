@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, botMoveFor, firstMoveSteps, HEIGHTS, createGame, groupInfo, isFinished, isValidStart, legalMoves, movesFor, mustWin, randomStart, turnGroup, winningMoves } from '../interlock/model';
+import { applyMove, BOT_DEPTH, botMoveFor, forcedLoss, lossDistance, solve, firstMoveSteps, HEIGHTS, createGame, groupInfo, isFinished, isValidStart, legalMoves, movesFor, mustWin, randomStart, turnGroup, winningMoves } from '../interlock/model';
 import { createRng } from '../model/rng';
 import { totemFor } from '../model/constants';
 import { locksFromOrientations } from '../rules/kernel';
@@ -198,6 +198,50 @@ describe('Nim a incastro', () => {
         // nessuna partenza si chiude in una mossa
         expect(legalMoves(o).some((m) => isFinished(turnGroup(o, m)))).toBe(false);
       }
+    }
+  });
+});
+
+describe('bot in posizione persa: resiste il più a lungo che vede', () => {
+  const rng = (seed: number) => {
+    let x = seed;
+    return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  };
+  it('il Maestro sceglie sempre la difesa più lunga (puzzle del 26/11: dopo la mossa vincente gioca il Bisonte di 1)', () => {
+    const after = [1, 5, 5, 5, 5]; // dopo la mossa vincente del puzzle n. 2
+    for (let seed = 1; seed <= 40; seed++) {
+      const m = botMoveFor({ o: after, turn: 1 }, 3, rng(seed));
+      expect(m).toEqual({ pos: 0, steps: 1 });
+    }
+  });
+  it('il Maestro, in una posizione persa, ritarda la sconfitta al massimo (conferma con il solutore)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const o = randomStart(seed, 4 + (seed % 3));
+      if (mustWin(o)) continue;
+      const m = botMoveFor({ o, turn: 1 }, 3, rng(seed));
+      expect(solve(turnGroup(o, m)).plies + 1).toBe(solve(o).plies);
+    }
+  });
+  it('Difficile, quando nessuna mossa si salva entro il suo orizzonte, ritarda la sconfitta quanto riesce a vedere (Medio, con 3 mezzi turni, non ha scelte diverse da fare)', () => {
+    const all = (n: number): number[][] => (n === 0 ? [[]] : all(n - 1).flatMap((a) => [0, 1, 2, 3, 4, 5].map((x) => [...a, x])));
+    for (const level of [2]) {
+      const depth = BOT_DEPTH[level];
+      let checked = 0;
+      for (const o of all(4)) {
+        if (isFinished(o)) continue;
+        const moves = legalMoves(o);
+        if (moves.some((m) => isFinished(turnGroup(o, m)) || forcedLoss(turnGroup(o, m), depth - 1))) continue; // il bot può vincere
+        const dist = moves.map((m) => lossDistance(turnGroup(o, m), depth - 1));
+        if (dist.some((d) => d === Infinity)) continue; // una mossa sembra salvarsi: altro caso
+        if (new Set(dist).size < 2) continue; // tutte uguali: niente da scegliere
+        const far = Math.max(...dist);
+        for (let seed = 1; seed <= 5; seed++) {
+          const m = botMoveFor({ o, turn: 1 }, level, rng(seed * 7919 + checked));
+          expect(lossDistance(turnGroup(o, m), depth - 1)).toBe(far);
+        }
+        if (++checked >= 30) break;
+      }
+      expect(checked, `livello ${level}`).toBeGreaterThan(0);
     }
   });
 });

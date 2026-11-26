@@ -1,11 +1,11 @@
 /**
- * Puzzle del giorno: un totem a metà partita in cui TOCCA A TE e hai una vittoria forzata. Ogni giorno (data UTC) è lo stesso
+ * Makoka del giorno: un totem a metà partita in cui TOCCA A TE e hai una vittoria forzata. Ogni giorno (data UTC) è lo stesso
  * per tutti: il totem esce da un generatore con seme e il solutore esatto garantisce che la soluzione ci sia, che la prima
  * mossa vincente sia una sola e che servano esattamente `moves` mosse con il gioco migliore. La difficoltà segue il giorno
  * della settimana: lunedì facile, domenica la più lunga.
  */
 import { createRng } from '../model/rng';
-import { isFinished, legalMoves, solve, turnGroup } from './model';
+import { botMove, isFinished, legalMoves, solve, turnGroup, winningMoves, type IMove } from './model';
 
 export interface Puzzle {
   /** Numero progressivo (1 = 25 novembre 2026). */
@@ -74,4 +74,27 @@ export function starsFor(attempt: number, usedMoves: number, moves: number): 1 |
   const perfect = usedMoves <= moves;
   if (attempt === 1 && perfect) return 3;
   return attempt === 1 || perfect ? 2 : 1;
+}
+
+/**
+ * La linea di gioco perfetta: le mosse di chi risolve (la più rapida tra quelle vincenti) alternate alla difesa più lunga del Maestro.
+ * Il primo elemento tocca a chi risolve; l'ultimo è il Makoka.
+ */
+export function puzzleSolution(start: readonly number[]): IMove[] {
+  const out: IMove[] = [];
+  let o = [...start];
+  let mine = true;
+  for (let guard = 0; guard < 80 && !isFinished(o); guard++) {
+    let m: IMove;
+    if (mine) {
+      const ranked = winningMoves(o).map((x) => ({ x, p: isFinished(turnGroup(o, x)) ? 0 : solve(turnGroup(o, x)).plies }));
+      m = ranked.sort((a, b) => a.p - b.p)[0].x;
+    } else {
+      m = botMove(o, 3, () => 0);
+    }
+    out.push(m);
+    o = turnGroup(o, m);
+    mine = !mine;
+  }
+  return out;
 }

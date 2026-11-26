@@ -24,7 +24,7 @@ async function myTurn(page: Page) {
   await expect.poll(async () => (await page.getByTestId('turn-label').textContent())?.includes('tocca a te') || (await page.getByTestId('incastro-end').count()) > 0, { timeout: 20_000 }).toBe(true);
 }
 
-test('puzzle del giorno: si mostra l\'obiettivo, si risolve con le mosse giuste e compaiono le stelle', async ({ page }) => {
+test('Makoka del giorno: si mostra l\'obiettivo, si risolve con le mosse giuste e compaiono le stelle', async ({ page }) => {
   await open(page);
   const p = puzzleFor(dateKeyOf());
   await expect(page.getByTestId('puzzle-goal')).toContainText(String(p.moves));
@@ -51,7 +51,7 @@ test('puzzle del giorno: si mostra l\'obiettivo, si risolve con le mosse giuste 
   await expect(page.getByTestId('puzzle-streak')).toContainText('1');
 });
 
-test('puzzle del giorno: una mossa sbagliata si paga, e si può riprovare', async ({ page }) => {
+test('Makoka del giorno: una mossa sbagliata si paga, e si può riprovare', async ({ page }) => {
   await open(page);
   await page.getByTestId('puzzle-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
@@ -71,4 +71,59 @@ test('puzzle del giorno: una mossa sbagliata si paga, e si può riprovare', asyn
   await page.getByTestId('puzzle-retry').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
   await expect(page.getByTestId('incastro-end')).toHaveCount(0);
+});
+
+/** Gioca fino alla fine: sempre la mossa vincente più rapida («right») oppure sempre una che non vince («wrong»). */
+async function playToEnd(page: Page, how: 'right' | 'wrong') {
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
+  for (let i = 0; i < 40 && !(await page.getByTestId('incastro-end').count()); i++) {
+    await myTurn(page);
+    if (await page.getByTestId('incastro-end').count()) break;
+    const o = await orientations(page);
+    const val = (m: { pos: number; steps: number }) => (isFinished(turnGroup(o, m)) ? 0 : solve(turnGroup(o, m)).plies);
+    let m;
+    if (how === 'right') m = legalMoves(o).filter((x) => isFinished(turnGroup(o, x)) || !solve(turnGroup(o, x)).win).sort((a, b) => val(a) - val(b))[0];
+    else m = legalMoves(o).find((x) => !isFinished(turnGroup(o, x)) && solve(turnGroup(o, x)).win) ?? legalMoves(o)[0];
+    await playMove(page, m.pos, m.steps);
+    await page.waitForTimeout(150);
+  }
+  await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 20_000 });
+}
+
+test('Makoka del giorno: conta solo il primo tentativo; poi allenamento non salvato e soluzione visibile', async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId('puzzle-once')).toContainText('un solo tentativo ufficiale');
+  await expect(page.getByTestId('puzzle-solution-btn')).toHaveCount(0); // la soluzione si sblocca dopo il tentativo ufficiale
+  await page.getByTestId('puzzle-start').click();
+  await playToEnd(page, 'wrong'); // tentativo ufficiale fallito
+  await expect(page.getByTestId('series-score')).toContainText('tentativo ufficiale');
+  // la soluzione si può vedere
+  await page.getByTestId('puzzle-solution').click();
+  await expect(page.getByTestId('replay')).toBeVisible();
+  await page.getByTestId('replay-close').click();
+  // allenamento: si risolve, ma non si salva
+  await page.getByTestId('puzzle-retry').click();
+  await expect(page.getByTestId('round-pill')).toContainText('Allenamento');
+  await playToEnd(page, 'right');
+  await expect(page.getByTestId('winner')).toHaveText('Risolto!');
+  await expect(page.getByTestId('series-score')).toContainText('non viene salvato');
+  await expect(page.getByTestId('puzzle-retry')).toBeVisible(); // niente «Condividi» in allenamento
+  await page.getByTestId('end-home').click();
+  await page.getByTestId('home-puzzle').click();
+  await expect(page.getByTestId('puzzle-failed')).toBeVisible();
+  await expect(page.getByTestId('puzzle-solved')).toHaveCount(0);
+  await expect(page.getByTestId('puzzle-streak')).toContainText('0');
+  await page.getByTestId('puzzle-solution-btn').click();
+  await expect(page.getByTestId('replay')).toBeVisible();
+  // dopo un ricaricamento il tentativo ufficiale resta fallito
+  await page.reload(); // l'indirizzo resta quello del Makoka del giorno
+  await expect(page.getByTestId('puzzle-failed')).toBeVisible({ timeout: 15_000 });
+});
+
+test('Makoka del giorno: uscire a metà del tentativo ufficiale vale come fallito', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('puzzle-start').click();
+  await expect(page.getByTestId('incastro')).toBeVisible();
+  await page.reload(); // l'indirizzo resta quello del Makoka del giorno
+  await expect(page.getByTestId('puzzle-failed')).toBeVisible({ timeout: 15_000 });
 });

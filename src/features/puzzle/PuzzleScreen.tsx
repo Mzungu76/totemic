@@ -1,15 +1,18 @@
 /**
- * Puzzle del giorno: un totem a metà partita in cui tocca a te e hai una vittoria forzata. Muovi per primo contro il
- * Maestro, che gioca alla perfezione: se sbagli, ti punisce. Stelle e serie di giorni restano nel browser.
+ * Makoka del giorno: un totem a metà partita in cui tocca a te e hai una vittoria forzata. Muovi per primo contro il
+ * Maestro, che gioca alla perfezione: se sbagli, ti punisce. Conta solo il primo tentativo del giorno (stelle e serie restano
+ * nel browser); poi ci si può allenare quanto si vuole e vedere la soluzione, senza che nulla venga salvato.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
-import { createGameFrom } from '../../domain/interlock/model';
-import { dateKeyOf, puzzleFor, starsFor, type Puzzle } from '../../domain/interlock/puzzle';
+import { applyMove, createGameFrom } from '../../domain/interlock/model';
+import { dateKeyOf, puzzleFor, puzzleSolution, starsFor, type Puzzle } from '../../domain/interlock/puzzle';
 import { Play, type PuzzleCtx } from '../incastro/IncastroScreen';
+import { Replay } from '../incastro/Replay';
 import { MButton, MIconButton } from '../incastro/ui';
-import { lastDays, loadDays, recordTry, streakOf, type PuzzleDays } from './puzzleStore';
+import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';
+import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, streakOf, type PuzzleDays } from './puzzleStore';
 
 const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 'esperta'];
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
@@ -19,8 +22,11 @@ export function PuzzleScreen() {
   const today = useMemo(() => dateKeyOf(), []);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [days, setDays] = useState<PuzzleDays>(loadDays);
-  const [attempt, setAttempt] = useState<number | null>(null);
+  // la partita in corso: ufficiale (il primo del giorno) o di allenamento; `n` serve solo a ricominciare da capo
+  const [run, setRun] = useState<{ kind: 'official' | 'practice'; n: number } | null>(null);
   const [result, setResult] = useState<PuzzleCtx['result']>(null);
+  const [solutionOpen, setSolutionOpen] = useState(false);
+  const profile = useProfile();
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -30,36 +36,68 @@ export function PuzzleScreen() {
     return () => clearTimeout(t);
   }, [today]);
 
+  const start = useCallback(() => {
+    if (!puzzle) return;
+    setResult(null);
+    if (!officialSpent(days, puzzle.dateKey)) {
+      setDays((d) => startOfficial(d, puzzle.dateKey)); // si registra subito: uscire a metà vale come fallito
+      setRun({ kind: 'official', n: 1 });
+    } else setRun((r) => ({ kind: 'practice', n: (r?.n ?? 0) + 1 }));
+  }, [puzzle, days]);
+
   const finish = useCallback(
     (solved: boolean, used: number) => {
-      if (!puzzle || attempt === null) return;
-      const stars = solved ? starsFor(attempt, used, puzzle.moves) : 0;
+      if (!puzzle || !run) return;
+      const official = run.kind === 'official';
+      const stars = solved && official ? starsFor(1, used, puzzle.moves) : 0;
       setResult({ solved, used, stars });
-      setDays((d) => recordTry(d, puzzle.dateKey, solved, stars));
+      if (official) setDays((d) => finishOfficial(d, puzzle.dateKey, solved, stars));
     },
-    [puzzle, attempt],
+    [puzzle, run],
   );
 
   const share = useCallback(() => {
     if (!puzzle || !result) return;
-    const text = `Makoka · Puzzle #${puzzle.id} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)} (${attempt} ${attempt === 1 ? 'tentativo' : 'tentativi'}) ${window.location.origin}`;
+    const text = `Makoka · Makoka del giorno #${puzzle.id} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)} ${window.location.origin}`;
     if (typeof navigator.share === 'function') void navigator.share({ text }).catch(() => undefined);
     else void navigator.clipboard?.writeText(text).then(() => toast('Risultato copiato'), () => toast('Non riesco a copiare'));
-  }, [puzzle, result, attempt, toast]);
+  }, [puzzle, result, toast]);
 
-  if (puzzle && attempt !== null) {
+  const game0 = useMemo(() => (puzzle ? { ...createGameFrom(puzzle.o, 0), turn: 1 } : null), [puzzle]);
+  const solution = useMemo(() => (puzzle && game0 ? puzzleSolution(puzzle.o).reduce(applyMove, game0) : null), [puzzle, game0]);
+
+  const solutionView =
+    solutionOpen && game0 && solution ? (
+      <div style={{ position: 'fixed', inset: 0, zIndex: 80 }} data-testid="puzzle-solution-view">
+        <Replay
+          initial={game0}
+          final={solution}
+          seats={[
+            { name: profile.nick, src: PLAYER_FACES[profile.face].src },
+            { name: BOT_CHARS[3].name, src: BOT_CHARS[3].src },
+          ]}
+          reduced={settings.animationSpeed === 'instant'}
+          stepMs={240}
+          onClose={() => setSolutionOpen(false)}
+        />
+      </div>
+    ) : null;
+
+  if (puzzle && run && game0) {
     const ctx: PuzzleCtx = {
       moves: puzzle.moves,
-      attempt,
+      practice: run.kind === 'practice',
       result,
       onFinish: finish,
-      onRetry: () => (setResult(null), setAttempt((a) => (a ?? 0) + 1)),
+      onRetry: () => (setResult(null), setRun((r) => ({ kind: 'practice', n: (r?.n ?? 0) + 1 }))),
       onShare: share,
+      onSolution: () => setSolutionOpen(true),
     };
     return (
+      <>
       <Play
-        key={attempt}
-        game0={{ ...createGameFrom(puzzle.o, 0), turn: 1 }}
+        key={`${run.kind}-${run.n}`}
+        game0={game0}
         seed={puzzle.id}
         opp={3}
         series={{ fmt: 'single', wins: [0, 0], game: 1, loser: null, done: false }}
@@ -75,18 +113,22 @@ export function PuzzleScreen() {
         settings={settings}
         puzzle={ctx}
       />
+      {solutionView}
+      </>
     );
   }
 
   const today0 = days[today];
+  const spent = officialSpent(days, today);
   const streak = streakOf(days, today);
   return (
     <main className="mscreen" data-testid="puzzle">
+      {solutionView}
       <CampStage />
       <div className="mdim" style={{ background: 'rgba(7,14,26,.6)' }} />
       <div className="mtop">
         <MIconButton icon="back" label="Indietro" onClick={() => go('home')} data-testid="puzzle-back" />
-        <span className="mpill">Puzzle del giorno</span>
+        <span className="mpill">Makoka del giorno</span>
         <span style={{ width: 40 }} aria-hidden />
       </div>
       <div className="mscroll" style={{ zIndex: 10 }}>
@@ -106,15 +148,27 @@ export function PuzzleScreen() {
                 ))}
                 <span>{LEVELS[puzzle.level - 1]}</span>
               </div>
-              {today0?.solved && (
-                <p className="pz__done" data-testid="puzzle-solved">
-                  Già risolto {'★'.repeat(today0.stars)}
-                  {'☆'.repeat(3 - today0.stars)} · puoi rigiocarlo
-                </p>
+              {spent ? (
+                <>
+                  <p className={today0?.solved ? 'pz__done' : 'pz__sub'} data-testid={today0?.solved ? 'puzzle-solved' : 'puzzle-failed'}>
+                    {today0?.solved ? `Tentativo ufficiale: risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : 'Tentativo ufficiale di oggi: non riuscito'}
+                  </p>
+                  <MButton tone="pri" onClick={start} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
+                    Allenati
+                  </MButton>
+                  <p className="pz__sub">L'allenamento non viene salvato.</p>
+                  <button type="button" className="pz__link" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
+                    Vedi la soluzione
+                  </button>
+                </>
+              ) : (
+                <>
+                  <MButton tone="pri" onClick={start} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
+                    Inizia
+                  </MButton>
+                  <p className="pz__sub" data-testid="puzzle-once">Hai un solo tentativo ufficiale al giorno: conta il primo. Se esci prima della fine, vale come fallito. Poi potrai allenarti e vedere la soluzione.</p>
+                </>
               )}
-              <MButton tone="pri" onClick={() => (setResult(null), setAttempt(1))} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
-                {today0?.solved ? 'Rigioca' : today0?.tries ? 'Riprova' : 'Inizia'}
-              </MButton>
               <div className="pz__week" aria-label="Ultimi sette giorni">
                 {lastDays(days, today).map(({ key, result: r }) => (
                   <span key={key} className={`pz__day${r?.solved ? ' ok' : r ? ' tried' : ''}${key === today ? ' today' : ''}`} title={key}>
@@ -130,7 +184,7 @@ export function PuzzleScreen() {
           ) : (
             <div className="onl__wait" role="status">
               <span className="onl__spin" aria-hidden />
-              <b>Preparo il puzzle…</b>
+              <b>Preparo il Makoka del giorno…</b>
             </div>
           )}
         </div>

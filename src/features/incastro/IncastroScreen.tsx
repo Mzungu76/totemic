@@ -273,7 +273,7 @@ export interface PlayProps {
   settings: ReturnType<typeof useApp>['settings'];
   /** Partita online: lo stato arriva dal server (io sono sempre il giocatore 0). */
   remote?: RemotePlay;
-  /** Puzzle del giorno: nessuna preparazione, nessun suggerimento, fine partita con le stelle. */
+  /** Makoka del giorno: nessuna preparazione, nessun suggerimento, fine partita con le stelle. */
   puzzle?: PuzzleCtx;
   /** Regola della torta: a fine partita si dice chi prepara la prossima. */
   pie?: boolean;
@@ -282,12 +282,15 @@ export interface PlayProps {
 export interface PuzzleCtx {
   /** Mosse che bastano a chi gioca bene. */
   moves: number;
-  attempt: number;
+  /** Allenamento (dopo il tentativo ufficiale): non viene salvato e non dà stelle. */
+  practice: boolean;
   /** Esito dell'ultimo tentativo (null finché non finisce). */
   result: { solved: boolean; used: number; stars: number } | null;
   onFinish: (solved: boolean, used: number) => void;
   onRetry: () => void;
   onShare: () => void;
+  /** Mostra la soluzione (la linea di gioco perfetta). */
+  onSolution: () => void;
 }
 
 export interface RemotePlay {
@@ -602,7 +605,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       <div className="mtop">
         <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
-          {puzzle ? 'Puzzle del giorno' : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
+          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
         </span>
         <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
@@ -693,8 +696,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <div>
               {puzzle ? (
                 <>
-                  <b data-testid="winner">{puzzle.result?.solved ? `Risolto! ${'★'.repeat(puzzle.result.stars)}${'☆'.repeat(3 - puzzle.result.stars)}` : 'Non ci sei riuscito'}</b>
-                  <small data-testid="series-score">{puzzle.result?.solved ? `${puzzle.result.used} mosse (ne bastavano ${puzzle.moves})` : `Tentativo ${puzzle.attempt}: riprova!`}</small>
+                  <b data-testid="winner">{puzzle.result?.solved ? `Risolto!${puzzle.practice ? '' : ` ${'★'.repeat(puzzle.result.stars)}${'☆'.repeat(3 - puzzle.result.stars)}`}` : 'Non ci sei riuscito'}</b>
+                  <small data-testid="series-score">
+                    {puzzle.result?.solved
+                      ? `${puzzle.result.used} mosse (ne bastavano ${puzzle.moves})${puzzle.practice ? ' · allenamento: non viene salvato' : ''}`
+                      : puzzle.practice
+                        ? 'Allenamento: non viene salvato. Riprova!'
+                        : 'Era il tentativo ufficiale di oggi. Ora puoi allenarti: non viene salvato.'}
+                  </small>
                 </>
               ) : series.done ? (
                 <b data-testid="winner">
@@ -717,8 +726,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             </div>
             <div className="sigil">
               {puzzle ? (
-                <button type="button" className="sigil__b big" onClick={youWon ? puzzle.onShare : puzzle.onRetry} data-testid={youWon ? 'puzzle-share' : 'puzzle-retry'} aria-label={youWon ? 'Condividi' : 'Riprova'}>
-                  <MIcon name={youWon ? 'share' : 'rot'} size={36} />
+                <button type="button" className="sigil__b big" onClick={youWon && !puzzle.practice ? puzzle.onShare : puzzle.onRetry} data-testid={youWon && !puzzle.practice ? 'puzzle-share' : 'puzzle-retry'} aria-label={youWon && !puzzle.practice ? 'Condividi' : 'Riprova'}>
+                  <MIcon name={youWon && !puzzle.practice ? 'share' : 'rot'} size={36} />
                 </button>
               ) : series.done ? (
                 <button type="button" className="sigil__b big" onClick={onRestart} data-testid="rematch" aria-label="Rivincita" disabled={remote?.iAmReady}>
@@ -729,8 +738,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                   <MIcon name="rot" size={38} />
                 </button>
               )}
-              <span>{puzzle ? (youWon ? 'Condividi' : 'Riprova') : remote?.iAmReady ? 'Attendo…' : series.done ? 'Rivincita' : 'Prossima'}</span>
+              <span>{puzzle ? (youWon && !puzzle.practice ? 'Condividi' : 'Riprova') : remote?.iAmReady ? 'Attendo…' : series.done ? 'Rivincita' : 'Prossima'}</span>
             </div>
+            {puzzle && (
+              <div className="sigil">
+                <button type="button" className="sigil__b" onClick={puzzle.onSolution} data-testid="puzzle-solution" aria-label="Vedi la soluzione">
+                  <MIcon name="eye" size={26} />
+                </button>
+                <span>Soluzione</span>
+              </div>
+            )}
             <div className="sigil">
               <button type="button" className="sigil__b" onClick={onHome} data-testid="end-home" aria-label="Home">
                 <MIcon name="home" size={26} />
