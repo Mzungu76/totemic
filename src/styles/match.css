@@ -181,7 +181,7 @@
 .mhome__row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .mhome__more { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
 .mhome__more button { background: none; border: 0; padding: 4px 2px; color: var(--cream2); font: 800 .78rem var(--font-body); text-decoration: underline; text-shadow: 0 1px 0 var(--ink); cursor: pointer; }
-.mauthor { margin: 5px 0 0; text-align: center; font: 800 .68rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--cream2); opacity: .82; text-shadow: 0 1px 0 var(--ink); }
+.mauthor { margin: 0 0 4px; text-align: center; font: 800 .68rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--cream2); opacity: .82; text-shadow: 0 1px 0 var(--ink); }
 .mtag, .mlogo, .mauthor { pointer-events: none; }
 
 /* ── regole ── */
@@ -462,8 +462,10 @@
 .onl__banner { position: absolute; left: 12px; right: 12px; top: calc(var(--safe-top) + 150px); z-index: 80; padding: 8px 12px; border-radius: 14px; background: rgba(29,19,13,.88); border: 2px solid #ffd664; color: #fff; font: 800 .8rem/1.35 var(--font-body); text-align: center; pointer-events: none; }
 
 /* ── Home: titolo illuminato, pulsanti, invito per i nuovi ── */
-.mhome__menu { gap: 10px; }
-.mhome__menu .mbtn { width: 100%; }
+.mhome__menu { grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; align-items: stretch; }
+.mhome__menu .mbtn { width: 100%; min-height: 66px; padding: 6px 8px; font-size: 1.05rem; line-height: 1.08; display: grid; place-items: center; text-align: center; text-wrap: balance; }
+.mhome__menu .mhome__play { font-size: 1.55rem; }
+.mhome__hint { grid-column: 1 / -1; margin: 0; color: #cfe0e0; }
 .mlogo { color: #ffe27a; text-shadow: 0 5px 0 var(--ink), 0 0 18px rgba(255,200,70,.95), 0 0 42px rgba(255,170,40,.55); animation: mlogoglow 3.4s ease-in-out infinite; }
 @keyframes mlogoglow { 0%, 100% { text-shadow: 0 5px 0 var(--ink), 0 0 14px rgba(255,200,70,.8), 0 0 32px rgba(255,170,40,.4); } 50% { text-shadow: 0 5px 0 var(--ink), 0 0 24px rgba(255,226,122,1), 0 0 56px rgba(255,170,40,.75); } }
 @media (prefers-reduced-motion: reduce) { .mlogo { animation: none; } }

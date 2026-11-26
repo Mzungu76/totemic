@@ -36,28 +36,28 @@ export function HomeScreen() {
         </div>
       </div>
       <div className="mlayer mhome">
-        <div className="mlogo" role="img" aria-label="MAKOKA">
-          MAKOKA
-        </div>
         <p className="mauthor" data-testid="home-author">
           Autore: D. Mansetti
         </p>
+        <div className="mlogo" role="img" aria-label="MAKOKA">
+          MAKOKA
+        </div>
         <p className="mtag">
           Sei tu il migliore sciamano?
         </p>
         <nav className="mhome__menu" aria-label="Menu principale">
-          <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" style={{ minHeight: 60, fontSize: '1.6rem' }}>
+          <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" className="mhome__play">
             Gioca
           </MButton>
           {ONLINE_AVAILABLE && (
-            <MButton tone="gld" onClick={() => go('online')} data-testid="home-online" style={{ minHeight: 54, fontSize: '1.3rem' }}>
+            <MButton tone="gld" onClick={() => go('online')} data-testid="home-online">
               Gioca online
             </MButton>
           )}
-          <MButton onClick={() => go('puzzle')} data-testid="home-puzzle" style={{ minHeight: 50 }}>
+          <MButton onClick={() => go('puzzle')} data-testid="home-puzzle">
             Puzzle del giorno
           </MButton>
-          {!canStore && <p className="mhint" style={{ color: '#cfe0e0' }}>Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
+          {!canStore && <p className="mhint mhome__hint">Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
         </nav>
       </div>
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
