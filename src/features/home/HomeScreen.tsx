@@ -46,9 +46,6 @@ export function HomeScreen() {
           Sei tu il migliore sciamano?
         </p>
         <nav className="mhome__menu" aria-label="Menu principale">
-          <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" className="mhome__play">
-            Gioca
-          </MButton>
           {ONLINE_AVAILABLE && (
             <MButton tone="gld" onClick={() => go('online')} data-testid="home-online">
               Gioca online
@@ -56,6 +53,9 @@ export function HomeScreen() {
           )}
           <MButton onClick={() => go('puzzle')} data-testid="home-puzzle">
             Puzzle del giorno
+          </MButton>
+          <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" className="mhome__play">
+            Gioca
           </MButton>
           {!canStore && <p className="mhint mhome__hint">Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
         </nav>

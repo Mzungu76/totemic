@@ -462,7 +462,7 @@
 .onl__banner { position: absolute; left: 12px; right: 12px; top: calc(var(--safe-top) + 150px); z-index: 80; padding: 8px 12px; border-radius: 14px; background: rgba(29,19,13,.88); border: 2px solid #ffd664; color: #fff; font: 800 .8rem/1.35 var(--font-body); text-align: center; pointer-events: none; }
 
 /* ── Home: titolo illuminato, pulsanti, invito per i nuovi ── */
-.mhome__menu { grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; align-items: stretch; }
+.mhome__menu { grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; align-items: stretch; }
 .mhome__menu .mbtn { width: 100%; min-height: 66px; padding: 6px 8px; font-size: 1.05rem; line-height: 1.08; display: grid; place-items: center; text-align: center; text-wrap: balance; }
 .mhome__menu .mhome__play { font-size: 1.55rem; }
 .mhome__hint { grid-column: 1 / -1; margin: 0; color: #cfe0e0; }
