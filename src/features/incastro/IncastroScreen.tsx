@@ -33,9 +33,9 @@ import { TurnStage } from './TurnStage';
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
 const OPPONENTS = [
-  { name: 'Facile', hint: 'Guarda 1 mossa avanti' },
-  { name: 'Medio', hint: 'Guarda 3 mosse avanti' },
-  { name: 'Difficile', hint: 'Guarda 5 mosse avanti' },
+  { name: 'Facile', hint: '' },
+  { name: 'Medio', hint: '' },
+  { name: 'Difficile', hint: '' },
   { name: 'Maestro', hint: 'Non sbaglia mai' },
   { name: 'Due persone', hint: 'Si passa il telefono' },
 ] as const;
@@ -220,7 +220,7 @@ export function IncastroScreen() {
                     <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
                     <span>
                       <b>{k < 4 ? BOT_CHARS[k].name : o.name}</b>
-                      <small>{k < 4 ? `${o.name} · ${o.hint}` : o.hint}</small>
+                      <small>{k < 4 ? (o.hint ? `${o.name} · ${o.hint}` : o.name) : o.hint}</small>
                     </span>
                   </span>
                 </button>
