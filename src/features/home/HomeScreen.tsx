@@ -8,12 +8,14 @@ import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
 import { MButton, MIconButton } from '../incastro/ui';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from '../profile/profile';
+import { frameOf, useProgress } from '../progress/progressStore';
 
 export function HomeScreen() {
   const { go, updateSettings, toast } = useApp();
   const canStore = useMemo(() => storageAvailable(), []);
   const profile = useProfile();
   const hasProfile = useHasProfile();
+  const frame = frameOf(useProgress().best);
   const [editing, setEditing] = useState(false);
   const [help, setHelp] = useState(false);
   const shareApp = () => {
@@ -26,7 +28,7 @@ export function HomeScreen() {
     <main className="mscreen" data-testid="home">
       <CampStage insetTop={200} insetBottom={160} ambient />
       <div className="mtop mtop--home">
-        <button type="button" className={`pchip${hasProfile ? '' : ' pchip--new'}`} onClick={() => setEditing(true)} data-testid="open-profile" aria-label={`Il tuo profilo: ${profile.nick}. Tocca per cambiare volto e soprannome`}>
+        <button type="button" className={`pchip${hasProfile ? '' : ' pchip--new'}`} style={frame ? { boxShadow: `0 3px 0 var(--ink), 0 0 0 3px ${frame.color}` } : undefined} onClick={() => setEditing(true)} data-testid="open-profile" aria-label={`Il tuo profilo: ${profile.nick}. Tocca per cambiare volto e soprannome`}>
           <Face src={PLAYER_FACES[profile.face].src} size={34} />
           <span>{profile.nick}</span>
         </button>
@@ -37,6 +39,7 @@ export function HomeScreen() {
         )}
         <div className="mtop__right">
           <InstallButton icon />
+          <MIconButton icon="crown" label="Classifica" onClick={() => go('board')} data-testid="home-board" />
           <MIconButton icon="share" label="Condividi Makoka" onClick={shareApp} data-testid="home-share" />
           <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="home-help" />
           <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />

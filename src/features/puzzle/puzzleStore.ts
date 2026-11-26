@@ -37,17 +37,6 @@ export function finishOfficial(days: PuzzleDays, dateKey: string, solved: boolea
 
 const addDays = (dateKey: string, n: number): string => new Date(Date.parse(`${dateKey}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** Giorni consecutivi risolti, contando da oggi (o da ieri se oggi non è ancora risolto). */
-export function streakOf(days: PuzzleDays, today: string): number {
-  let d = days[today]?.solved ? today : addDays(today, -1);
-  let n = 0;
-  while (days[d]?.solved) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
-}
-
 /** Gli ultimi 7 giorni, dal più vecchio a oggi. */
 export function lastDays(days: PuzzleDays, today: string): { key: string; result: DayResult | null }[] {
   return Array.from({ length: 7 }, (_, i) => {

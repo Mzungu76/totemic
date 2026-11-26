@@ -1,0 +1,23 @@
+# Punti, serie e classifica
+
+Tutto è locale (salvato nel browser) e i premi sono **solo estetici**.
+
+## Punti (`src/domain/progress/rules.ts`)
+- Contro i bot: 5 / 10 / 20 / 40 per vittoria (Facile, Medio, Difficile, Maestro), 2 per partecipare; meglio di tre ×1,5; tetto 120 al giorno.
+- Online: 40 per vittoria, 8 per partecipare; tetto 160 al giorno. Contro l'Ospite sullo stesso telefono e nella partita guidata non si guadagna.
+- Makoka del giorno (solo il tentativo ufficiale): 40 + 20 per stella, 5 se non riesce. Gli allenamenti non danno punti.
+- Gradi: Apprendista, Cacciatore (300), Sciamano (1000), Gran Sciamano (3000), Spirito del Totem (8000).
+
+## Serie e traguardi (`streak.ts`)
+- Serie = giorni consecutivi con il Makoka del giorno risolto. Ogni 7 giorni di fila si guadagna un **giorno di grazia** (al massimo 2 in scorta)
+  che copre da solo un giorno saltato. Si calcola dalla cronologia, senza stato da salvare.
+- Traguardi a 3, 7, 14, 30, 60, 100 giorni: bonus di punti una volta sola e una cornice colorata attorno al volto del profilo.
+
+## Classifica (`spirits.ts`, `BoardScreen.tsx`)
+- Stagione = mese (UTC). La classifica mette il giocatore accanto a 20 «spiriti del campo»: personaggi del gioco, dichiarati come tali
+  nella schermata, che guadagnano punti ogni giorno in modo deterministico. Non sono persone e non fingono di esserlo.
+- Quando ci saranno abbastanza giocatori veri (con account), li affiancheranno e gli spiriti potranno ridursi.
+
+## Cartolina del risultato (`shareCard.ts`)
+Formato storia 9:16 con il totem vero (le teste degli animali), stelle, mosse, ultimi sette giorni (con i giorni di grazia) e l'invito
+«Batti il mio Makoka!». Si condivide come immagine; senza foglio di condivisione si scarica.

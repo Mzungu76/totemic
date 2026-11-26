@@ -15,6 +15,8 @@ import { readJSON, writeJSON } from '../../services/localStorage';
 import { Play, type RemotePlay } from '../incastro/IncastroScreen';
 import { MButton, MIconButton } from '../incastro/ui';
 import { PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
+import { dateKeyOf } from '../../domain/interlock/puzzle';
+import { awardSeries } from '../progress/progressStore';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const FMT_KEY = 'totem.incastro.fmt.v1';
@@ -388,6 +390,14 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   const derived = useMemo(() => derive(view, seat), [view, seat]);
+  const { toast } = useApp();
+  // serie online finita: punti (una volta sola per serie)
+  const done = view.series.done && derived !== null && derived.seriesWinner !== -1;
+  useEffect(() => {
+    if (!done || !derived) return;
+    const pts = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, derived.seriesWinner === 0, view.config.fmt === 'bo3', dateKeyOf());
+    if (pts > 0) toast(`+${pts} punti`);
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameId = view.game!.id;
   const me = view.seats[seat]!;
   const opp = view.seats[1 - seat];
