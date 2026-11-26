@@ -102,6 +102,11 @@ export class MatchClient {
     sock.onerror = () => undefined; // dopo l'errore arriva comunque `close`
   }
 
+  /** Codice della stanza. */
+  get room(): string {
+    return this.opts.room;
+  }
+
   private readToken(): string | null {
     try {
       return this.opts.storage?.getItem(tokenKey(this.opts.room)) ?? null;

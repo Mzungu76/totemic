@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor del campo · Makoka</title>
+<style>
+  :root { --bg:#0c1830; --panel:#14264a; --line:#2a3f6e; --ink:#f6e8c6; --mute:#9fb3d6; --gold:#ffe27a; --coral:#e85a42; --ok:#5ed39b; --bad:#ff8a73; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px max(16px,env(safe-area-inset-left)); }
+  h1 { margin:0 0 4px; font-size:1.6rem; color:var(--gold); }
+  h2 { margin:0 0 8px; font-size:1.05rem; color:var(--gold); }
+  p { margin:0 0 10px; color:var(--mute); }
+  .wrap { max-width:1100px; margin:0 auto; display:grid; gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  label { display:grid; gap:4px; font-size:.8rem; color:var(--mute); }
+  input, select, textarea { background:#0a1429; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; min-width:0; }
+  input[type=number] { width:90px; }
+  input.bad { border-color:var(--bad); background:#2a1414; }
+  button { background:#22396b; color:var(--ink); border:1px solid var(--line); border-radius:9px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+  button:hover { background:#2c4a88; }
+  button.pri { background:var(--coral); border-color:#7a2a1c; color:#fff; }
+  button.mini { padding:3px 8px; font-size:.8rem; }
+  button:disabled { opacity:.4; cursor:default; }
+  .tablewrap { overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; min-width:760px; }
+  th, td { padding:5px 8px; text-align:left; border-bottom:1px solid #1d325d; white-space:nowrap; }
+  th { position:sticky; top:0; background:#0f2147; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); z-index:1; }
+  td input[type=text] { width:210px; }
+  td input[type=number] { width:76px; }
+  tr.leaving td { background:#2a1d14; }
+  .tag { display:inline-block; font-size:.7rem; padding:1px 7px; border-radius:99px; background:#3a2a14; color:#ffcf8a; margin-left:6px; }
+  .msg { padding:8px 10px; border-radius:9px; font-size:.9rem; }
+  .msg.ok { background:#12372a; color:var(--ok); }
+  .msg.err { background:#3a1b16; color:var(--bad); }
+  .errs { margin:6px 0 0; padding-left:18px; color:var(--bad); max-height:140px; overflow:auto; }
+  code { background:#0a1429; padding:1px 5px; border-radius:5px; }
+  ol { margin:0; padding-left:20px; color:var(--mute); } ol li { margin:4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Editor del campo</h1>
+    <p>Modifica i nomi dei personaggi della classifica, l'ordine, il numero di giocatori veri e l'etichetta, poi esporta il file <code>campo.json</code> e mettilo in <code>src/data/</code> del repository.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. Carica</h2>
+    <div class="row">
+      <button id="loadDefault">Parti dal campo attuale</button>
+      <label>Oppure importa un file JSON <input id="file" type="file" accept="application/json,.json"></label>
+      <button id="blank">Campo vuoto</button>
+    </div>
+    <div id="loadMsg"></div>
+  </section>
+
+  <section class="card" id="settings" hidden>
+    <h2>2. Impostazioni</h2>
+    <div class="row">
+      <label>Etichetta in classifica (sempre mostrata, non può essere vuota)<input id="label" type="text" style="width:240px"></label>
+      <label>Posti in classifica<input id="boardSize" type="number" min="1"></label>
+      <label>Giocatori veri iscritti<input id="realPlayers" type="number" min="0"></label>
+    </div>
+    <p style="margin-top:8px">Ogni giocatore vero toglie un personaggio dalla fine della lista (almeno uno, chi sta giocando). Con <b id="rp">0</b> giocatori veri escono gli ultimi <b id="rpn">1</b> della lista; in classifica restano <b id="shown">0</b> personaggi.</p>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <h2>3. Personaggi <span id="count" style="color:var(--mute);font-weight:400"></span></h2>
+    <div class="row" style="margin-bottom:8px">
+      <label>Cerca <input id="q" type="text" placeholder="nome o id"></label>
+      <button id="add">Aggiungi in fondo</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Id</th><th>Nome</th><th>Volto</th><th>Punti nei giorni attivi</th><th>Regolarità (0–1)</th><th>Ordine</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="exportCard" hidden>
+    <h2>4. Controlla ed esporta</h2>
+    <div id="check"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" id="download">Scarica campo.json</button>
+      <button id="copy">Copia il JSON</button>
+    </div>
+    <div id="exportMsg" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Come si usa</h2>
+    <ol>
+      <li><b>Modifica qui</b>: cambia i nomi, sposta o elimina personaggi, aggiorna il numero di giocatori veri. I punti di ogni personaggio dipendono dal suo <code>id</code>, non dal nome: puoi rinominare senza cambiare i punteggi.</li>
+      <li><b>Scarica</b> <code>campo.json</code>.</li>
+      <li><b>Sostituisci</b> il file <code>src/data/campo.json</code> nel repository con quello scaricato, fai commit e push. Al merge, il sito si aggiorna da solo.</li>
+      <li>Puoi anche <b>modificare il JSON a mano</b> (un personaggio per riga) e poi importarlo qui per controllarlo prima del commit.</li>
+      <li>I test del repository ricontrollano il file (nomi validi e unici, volti corretti, etichetta non vuota): un file sbagliato non passa.</li>
+    </ol>
+    <p style="margin-top:8px">L'etichetta è sempre visibile accanto ai personaggi: la classifica dichiara che sono personaggi del gioco.</p>
+  </section>
+</div>
+
+<script type="application/json" id="defaultCampo">{
+ "version": 1,
+ "label": "spirito",
+ "boardSize": 500,
+ "realPlayers": 0,
+ "players": [
+  {"id":"s001","name":"Nonno Luna Grigia","pace":118,"regularity":0.9,"face":"bot-nonno"},
+  {"id":"s002","name":"Falco Notturno","pace":96,"regularity":0.9,"face":"bot-falco"},
+  {"id":"s003","name":"Fiume Calmo","pace":64,"regularity":0.9,"face":"bot-fiume"},
+  {"id":"s004","name":"Lepre Veloce","pace":40,"regularity":0.9,"face":"bot-lepre"},
+  {"id":"s005","name":"Aquila Reale","pace":108,"regularity":0.9,"face":3},
+  {"id":"s006","name":"Orso Paziente","pace":84,"regularity":0.9,"face":5},
+  {"id":"s007","name":"Gufo Lunare","pace":102,"regularity":0.9,"face":7},
+  {"id":"s008","name":"Puma Silenzioso","pace":90,"regularity":0.9,"face":9},
+  {"id":"s009","name":"Lupo Grigio","pace":76,"regularity":0.9,"face":2},
+  {"id":"s010","name":"Bisonte Antico","pace":70,"regularity":0.9,"face":13},
+  {"id":"s011","name":"Volpe Rossa","pace":58,"regularity":0.9,"face":15},
+  {"id":"s012","name":"Cervo Gentile","pace":52,"regularity":0.9,"face":17},
+  {"id":"s013","name":"Corvo Sagace","pace":88,"regularity":0.9,"face":19},
+  {"id":"s014","name":"Tasso Tenace","pace":46,"regularity":0.9,"face":1},
+  {"id":"s015","name":"Alce Saggio","pace":66,"regularity":0.9,"face":4},
+  {"id":"s016","name":"Gazza Curiosa","pace":34,"regularity":0.9,"face":6},
+  {"id":"s017","name":"Castoro Operoso","pace":56,"regularity":0.9,"face":8},
+  {"id":"s018","name":"Salmone Rapido","pace":72,"regularity":0.9,"face":10},
+  {"id":"s019","name":"Cerbiatta Veloce","pace":28,"regularity":0.9,"face":12},
+  {"id":"s020","name":"Ermellino Furtivo","pace":44,"regularity":0.9,"face":14},
+  {"id":"s021","name":"Gufo Paziente","pace":34,"regularity":0.19,"face":1},
+  {"id":"s022","name":"Gufo Veloce","pace":34,"regularity":0.18,"face":1},
+  {"id":"s023","name":"Aquila Paziente","pace":33,"regularity":0.18,"face":1},
+  {"id":"s024","name":"Aquila Silenzioso","pace":31,"regularity":0.21,"face":1},
+  {"id":"s025","name":"Capriolo Testardo","pace":36,"regularity":0.16,"face":19},
+  {"id":"s026","name":"Capriolo Pigro","pace":37,"regularity":0.16,"face":0},
+  {"id":"s027","name":"Marmotta Pigro","pace":38,"regularity":0.16,"face":0},
+  {"id":"s028","name":"Stambecco Lieve","pace":33,"regularity":0.84,"face":18},
+  {"id":"s029","name":"Stambecco Pigro","pace":34,"regularity":0.47,"face":8},
+  {"id":"s030","name":"Stambecco Testardo","pace":32,"regularity":0.46,"face":8},
+  {"id":"s031","name":"Riccio Testardo","pace":32,"regularity":0.46,"face":8},
+  {"id":"s032","name":"Salmone Grigio","pace":32,"regularity":0.46,"face":10},
+  {"id":"s033","name":"Castoro Grigio","pace":30,"regularity":0.47,"face":10},
+  {"id":"s034","name":"Castoro Notturno","pace":35,"regularity":0.48,"face":9},
+  {"id":"s035","name":"Gazza Sereno","pace":32,"regularity":0.48,"face":0},
+  {"id":"s036","name":"Salmone Notturno","pace":9,"regularity":0.46,"face":18},
+  {"id":"s037","name":"Gazza Notturno","pace":9,"regularity":0.47,"face":19},
+  {"id":"s038","name":"Salmone Audace","pace":9,"regularity":0.85,"face":0},
+  {"id":"s039","name":"Castoro Audace","pace":9,"regularity":0.16,"face":0},
+  {"id":"s040","name":"Castoro Sereno","pace":9,"regularity":0.16,"face":0},
+  {"id":"s041","name":"Marmotta Lieve","pace":9,"regularity":0.83,"face":19},
+  {"id":"s042","name":"Marmotta Ombroso","pace":9,"regularity":0.83,"face":19},
+  {"id":"s043","name":"Capriolo Lieve","pace":9,"regularity":0.81,"face":0},
+  {"id":"s044","name":"Riccio Ombroso","pace":30,"regularity":0.47,"face":18},
+  {"id":"s045","name":"Riccio Lieve","pace":32,"regularity":0.46,"face":18},
+  {"id":"s046","name":"Coyote Antico","pace":54,"regularity":0.35,"face":5},
+  {"id":"s047","name":"Procione Lunare","pace":52,"regularity":0.34,"face":5},
+  {"id":"s048","name":"Coyote Lunare","pace":51,"regularity":0.34,"face":5},
+  {"id":"s049","name":"Ghiro Lunare","pace":50,"regularity":0.37,"face":4},
+  {"id":"s050","name":"Coyote Rosso","pace":10,"regularity":0.39,"face":5},
+  {"id":"s051","name":"Martora 36","pace":48,"regularity":0.38,"face":6},
+  {"id":"s052","name":"Martora Pigro","pace":49,"regularity":0.38,"face":6},
+  {"id":"s053","name":"Martora Errante","pace":50,"regularity":0.39,"face":5},
+  {"id":"s054","name":"Ghiro Errante","pace":51,"regularity":0.39,"face":5},
+  {"id":"s055","name":"Ghiro Pigro","pace":51,"regularity":0.39,"face":5},
+  {"id":"s056","name":"Cervo Pigro","pace":51,"regularity":0.75,"face":14},
+  {"id":"s057","name":"Corvo Pigro","pace":50,"regularity":0.74,"face":14},
+  {"id":"s058","name":"Cervo Errante","pace":47,"regularity":0.73,"face":14},
+  {"id":"s059","name":"Cervo Nebbioso","pace":50,"regularity":0.72,"face":14},
+  {"id":"s060","name":"Volpe Errante","pace":46,"regularity":0.7,"face":15},
+  {"id":"s061","name":"Bisonte Pigro","pace":52,"regularity":0.74,"face":14},
+  {"id":"s062","name":"Volpe Antico","pace":10,"regularity":0.74,"face":6},
+  {"id":"s063","name":"Volpe Lunare","pace":10,"regularity":0.74,"face":5},
+  {"id":"s064","name":"Bisonte Lunare","pace":10,"regularity":0.74,"face":5},
+  {"id":"s065","name":"Procione Antico","pace":10,"regularity":0.33,"face":6},
+  {"id":"s066","name":"Corvo Rosso","pace":46,"regularity":0.74,"face":4},
+  {"id":"s067","name":"Cervo Grigio","pace":44,"regularity":0.73,"face":4},
+  {"id":"s068","name":"Cervo Lunare","pace":50,"regularity":0.72,"face":4},
+  {"id":"s069","name":"Ghiro Grigio","pace":49,"regularity":0.41,"face":4},
+  {"id":"s070","name":"Martora Rosso","pace":51,"regularity":0.4,"face":4},
+  {"id":"s071","name":"Volpe Testardo","pace":12,"regularity":0.25,"face":0},
+  {"id":"s072","name":"Bisonte Testardo","pace":13,"regularity":0.25,"face":19},
+  {"id":"s073","name":"Bisonte Lieve","pace":12,"regularity":0.24,"face":0},
+  {"id":"s074","name":"Airone Grigio","pace":12,"regularity":0.59,"face":19},
+  {"id":"s075","name":"Airone Notturno","pace":12,"regularity":0.59,"face":19},
+  {"id":"s076","name":"Tartaruga Notturno","pace":13,"regularity":0.56,"face":0},
+  {"id":"s077","name":"Airone Sereno","pace":13,"regularity":0.57,"face":0},
+  {"id":"s078","name":"Puma 10","pace":16,"regularity":0.2,"face":1},
+  {"id":"s079","name":"Puma 9","pace":15,"regularity":0.19,"face":0},
+  {"id":"s080","name":"Bisonte 10","pace":15,"regularity":0.2,"face":1},
+  {"id":"s081","name":"Bisonte 11","pace":15,"regularity":0.19,"face":1},
+  {"id":"s082","name":"Bisonte 12","pace":15,"regularity":0.19,"face":1},
+  {"id":"s083","name":"Gufo 13","pace":14,"regularity":0.22,"face":0},
+  {"id":"s084","name":"Gufo 12","pace":14,"regularity":0.22,"face":0},
+  {"id":"s085","name":"Bisonte 69","pace":63,"regularity":0.18,"face":0},
+  {"id":"s086","name":"Bisonte 68","pace":64,"regularity":0.18,"face":0},
+  {"id":"s087","name":"Bisonte 67","pace":60,"regularity":0.19,"face":0},
+  {"id":"s088","name":"Bisonte 66","pace":61,"regularity":0.19,"face":0},
+  {"id":"s089","name":"Puma 65","pace":58,"regularity":0.2,"face":1},
+  {"id":"s090","name":"Puma 66","pace":59,"regularity":0.21,"face":1},
+  {"id":"s091","name":"Bisonte 14","pace":59,"regularity":0.54,"face":11},
+  {"id":"s092","name":"Bisonte 13","pace":60,"regularity":0.53,"face":11},
+  {"id":"s093","name":"Puma 17","pace":55,"regularity":0.56,"face":11},
+  {"id":"s094","name":"Volpe 13","pace":55,"regularity":0.18,"face":11},
+  {"id":"s095","name":"Bisonte 15","pace":60,"regularity":0.19,"face":10},
+  {"id":"s096","name":"Puma 15","pace":61,"regularity":0.19,"face":10},
+  {"id":"s097","name":"Airone Ombroso","pace":52,"regularity":0.57,"face":0},
+  {"id":"s098","name":"Airone Lieve","pace":52,"regularity":0.57,"face":0},
+  {"id":"s099","name":"Tartaruga Lieve","pace":51,"regularity":0.57,"face":0},
+  {"id":"s100","name":"Tartaruga Testardo","pace":12,"regularity":0.54,"face":10},
+  {"id":"s101","name":"Procione Testardo","pace":12,"regularity":0.57,"face":10},
+  {"id":"s102","name":"Puma Errante","pace":64,"regularity":0.21,"face":1},
+  {"id":"s103","name":"Puma Pigro","pace":65,"regularity":0.2,"face":1},
+  {"id":"s104","name":"Gufo Pigro","pace":62,"regularity":0.2,"face":1},
+  {"id":"s105","name":"Bisonte 58","pace":14,"regularity":0.19,"face":0},
+  {"id":"s106","name":"Puma 58","pace":14,"regularity":0.19,"face":0},
+  {"id":"s107","name":"Bisonte 59","pace":14,"regularity":0.2,"face":1},
+  {"id":"s108","name":"Bisonte 60","pace":15,"regularity":0.18,"face":1},
+  {"id":"s109","name":"Puma 61","pace":13,"regularity":0.21,"face":0},
+  {"id":"s110","name":"Gufo 61","pace":13,"regularity":0.22,"face":0},
+  {"id":"s111","name":"Aquila 18","pace":75,"regularity":0.61,"face":2},
+  {"id":"s112","name":"Aquila 17","pace":76,"regularity":0.6,"face":2},
+  {"id":"s113","name":"Orso 19","pace":72,"regularity":0.59,"face":3},
+  {"id":"s114","name":"Orso 20","pace":73,"regularity":0.6,"face":3},
+  {"id":"s115","name":"Gufo Sereno","pace":70,"regularity":0.63,"face":2},
+  {"id":"s116","name":"Cinghiale Sereno","pace":79,"regularity":0.62,"face":3},
+  {"id":"s117","name":"Camoscio Sereno","pace":77,"regularity":0.62,"face":3},
+  {"id":"s118","name":"Camoscio 23","pace":74,"regularity":0.6,"face":2},
+  {"id":"s119","name":"Gufo Audace","pace":14,"regularity":0.22,"face":1},
+  {"id":"s120","name":"Puma Sereno","pace":14,"regularity":0.23,"face":1},
+  {"id":"s121","name":"Aquila Astuto","pace":16,"regularity":0.24,"face":2},
+  {"id":"s122","name":"Gufo Astuto","pace":15,"regularity":0.25,"face":1},
+  {"id":"s123","name":"Aquila Sereno","pace":17,"regularity":0.26,"face":2},
+  {"id":"s124","name":"Aquila Veloce","pace":14,"regularity":0.23,"face":13},
+  {"id":"s125","name":"Aquila Ombroso","pace":15,"regularity":0.26,"face":12},
+  {"id":"s126","name":"Orso Veloce","pace":16,"regularity":0.27,"face":11},
+  {"id":"s127","name":"Cinghiale Lieve","pace":67,"regularity":0.64,"face":2},
+  {"id":"s128","name":"Falco Lieve","pace":68,"regularity":0.64,"face":2},
+  {"id":"s129","name":"Cinghiale Testardo","pace":66,"regularity":0.64,"face":2},
+  {"id":"s130","name":"Cinghiale Ombroso","pace":72,"regularity":0.62,"face":1},
+  {"id":"s131","name":"Tartaruga 68","pace":71,"regularity":0.65,"face":12},
+  {"id":"s132","name":"Tartaruga 67","pace":70,"regularity":0.65,"face":12},
+  {"id":"s133","name":"Airone 67","pace":72,"regularity":0.65,"face":12},
+  {"id":"s134","name":"Airone 66","pace":72,"regularity":0.65,"face":12},
+  {"id":"s135","name":"Airone 69","pace":74,"regularity":0.64,"face":13},
+  {"id":"s136","name":"Airone 68","pace":75,"regularity":0.64,"face":13},
+  {"id":"s137","name":"Airone 71","pace":66,"regularity":0.63,"face":12},
+  {"id":"s138","name":"Airone 70","pace":65,"regularity":0.63,"face":12},
+  {"id":"s139","name":"Tartaruga Audace","pace":15,"regularity":0.65,"face":1},
+  {"id":"s140","name":"Airone Audace","pace":16,"regularity":0.65,"face":1},
+  {"id":"s141","name":"Airone Astuto","pace":14,"regularity":0.64,"face":1},
+  {"id":"s142","name":"Airone 75","pace":16,"regularity":0.58,"face":1},
+  {"id":"s143","name":"Airone 76","pace":16,"regularity":0.58,"face":2},
+  {"id":"s144","name":"Airone 74","pace":16,"regularity":0.59,"face":1},
+  {"id":"s145","name":"Airone 73","pace":15,"regularity":0.59,"face":1},
+  {"id":"s146","name":"Camoscio 72","pace":18,"regularity":0.6,"face":2},
+  {"id":"s147","name":"Gufo Ombroso","pace":20,"regularity":0.54,"face":17},
+  {"id":"s148","name":"Puma Ombroso","pace":19,"regularity":0.55,"face":17},
+  {"id":"s149","name":"Puma 51","pace":17,"regularity":0.52,"face":17},
+  {"id":"s150","name":"Gufo 51","pace":18,"regularity":0.52,"face":17},
+  {"id":"s151","name":"Gufo 50","pace":18,"regularity":0.51,"face":16},
+  {"id":"s152","name":"Puma 53","pace":18,"regularity":0.5,"face":17},
+  {"id":"s153","name":"Puma 52","pace":19,"regularity":0.5,"face":17},
+  {"id":"s154","name":"Gufo 48","pace":19,"regularity":0.54,"face":17},
+  {"id":"s155","name":"Aquila 48","pace":20,"regularity":0.54,"face":17},
+  {"id":"s156","name":"Tartaruga Sereno","pace":85,"regularity":0.5,"face":9},
+  {"id":"s157","name":"Camoscio Testardo","pace":19,"regularity":0.49,"face":8},
+  {"id":"s158","name":"Camoscio Lieve","pace":20,"regularity":0.5,"face":8},
+  {"id":"s159","name":"Camoscio Notturno","pace":8,"regularity":0.51,"face":8},
+  {"id":"s160","name":"Gufo Notturno","pace":8,"regularity":0.84,"face":7},
+  {"id":"s161","name":"Aquila Notturno","pace":8,"regularity":0.85,"face":7},
+  {"id":"s162","name":"Puma Notturno","pace":83,"regularity":0.17,"face":8},
+  {"id":"s163","name":"Gufo 3","pace":20,"regularity":0.21,"face":17},
+  {"id":"s164","name":"Gufo 2","pace":20,"regularity":0.21,"face":17},
+  {"id":"s165","name":"Puma 4","pace":19,"regularity":0.2,"face":17},
+  {"id":"s166","name":"Puma 3","pace":19,"regularity":0.2,"face":17},
+  {"id":"s167","name":"Aquila 98","pace":22,"regularity":0.19,"face":17},
+  {"id":"s168","name":"Aquila 97","pace":22,"regularity":0.19,"face":17},
+  {"id":"s169","name":"Puma 50","pace":18,"regularity":0.2,"face":16},
+  {"id":"s170","name":"Gufo 46","pace":20,"regularity":0.18,"face":17},
+  {"id":"s171","name":"Gufo 47","pace":21,"regularity":0.18,"face":17},
+  {"id":"s172","name":"Orso 47","pace":23,"regularity":0.84,"face":18},
+  {"id":"s173","name":"Orso 48","pace":22,"regularity":0.84,"face":18},
+  {"id":"s174","name":"Orso 46","pace":24,"regularity":0.85,"face":18},
+  {"id":"s175","name":"Aquila 45","pace":24,"regularity":0.85,"face":18},
+  {"id":"s176","name":"Aquila 46","pace":24,"regularity":0.15,"face":18},
+  {"id":"s177","name":"Aquila 50","pace":21,"regularity":0.16,"face":18},
+  {"id":"s178","name":"Orso 44","pace":22,"regularity":0.55,"face":18},
+  {"id":"s179","name":"Orso 45","pace":22,"regularity":0.56,"face":18},
+  {"id":"s180","name":"Aquila 47","pace":23,"regularity":0.55,"face":18},
+  {"id":"s181","name":"Lince 5","pace":28,"regularity":0.19,"face":10},
+  {"id":"s182","name":"Lince 6","pace":27,"regularity":0.19,"face":10},
+  {"id":"s183","name":"Lince 3","pace":29,"regularity":0.2,"face":9},
+  {"id":"s184","name":"Lince 4","pace":30,"regularity":0.2,"face":9},
+  {"id":"s185","name":"Falco 4","pace":29,"regularity":0.2,"face":9},
+  {"id":"s186","name":"Falco 8","pace":25,"regularity":0.21,"face":9},
+  {"id":"s187","name":"Camoscio 56","pace":8,"regularity":0.55,"face":10},
+  {"id":"s188","name":"Camoscio 55","pace":8,"regularity":0.55,"face":10},
+  {"id":"s189","name":"Cinghiale 55","pace":8,"regularity":0.56,"face":10},
+  {"id":"s190","name":"Camoscio 54","pace":8,"regularity":0.56,"face":10},
+  {"id":"s191","name":"Cinghiale 54","pace":8,"regularity":0.56,"face":10},
+  {"id":"s192","name":"Cinghiale 59","pace":8,"regularity":0.57,"face":9},
+  {"id":"s193","name":"Camoscio Ombroso","pace":23,"regularity":0.56,"face":18},
+  {"id":"s194","name":"Cinghiale Veloce","pace":24,"regularity":0.55,"face":18},
+  {"id":"s195","name":"Falco Veloce","pace":27,"regularity":0.59,"face":19},
+  {"id":"s196","name":"Orso Astuto","pace":26,"regularity":0.58,"face":19},
+  {"id":"s197","name":"Orso Audace","pace":26,"regularity":0.58,"face":18},
+  {"id":"s198","name":"Lupo Astuto","pace":29,"regularity":0.56,"face":19},
+  {"id":"s199","name":"Lupo Paziente","pace":25,"regularity":0.25,"face":19},
+  {"id":"s200","name":"Lupo 13","pace":8,"regularity":0.2,"face":19},
+  {"id":"s201","name":"Lupo 12","pace":8,"regularity":0.19,"face":19},
+  {"id":"s202","name":"Lupo 11","pace":8,"regularity":0.21,"face":18},
+  {"id":"s203","name":"Lupo 10","pace":8,"regularity":0.2,"face":18},
+  {"id":"s204","name":"Scoiattolo 11","pace":8,"regularity":0.2,"face":18},
+  {"id":"s205","name":"Orso 10","pace":8,"regularity":0.22,"face":19},
+  {"id":"s206","name":"Lupo 3","pace":8,"regularity":0.21,"face":9},
+  {"id":"s207","name":"Lupo 2","pace":8,"regularity":0.21,"face":9},
+  {"id":"s208","name":"Scoiattolo 4","pace":8,"regularity":0.2,"face":9},
+  {"id":"s209","name":"Scoiattolo 5","pace":8,"regularity":0.21,"face":10},
+  {"id":"s210","name":"Orso 6","pace":8,"regularity":0.23,"face":9},
+  {"id":"s211","name":"Orso 5","pace":8,"regularity":0.23,"face":8},
+  {"id":"s212","name":"Cinghiale Calmo","pace":23,"regularity":0.58,"face":8},
+  {"id":"s213","name":"Cinghiale Fiero","pace":24,"regularity":0.6,"face":8},
+  {"id":"s214","name":"Falco Fiero","pace":25,"regularity":0.56,"face":9},
+  {"id":"s215","name":"Falco Ombroso","pace":25,"regularity":0.6,"face":19},
+  {"id":"s216","name":"Lince Veloce","pace":24,"regularity":0.6,"face":18},
+  {"id":"s217","name":"Scoiattolo Gelido","pace":8,"regularity":0.79,"face":14},
+  {"id":"s218","name":"Riccio Ardente","pace":8,"regularity":0.77,"face":15},
+  {"id":"s219","name":"Lince Ardente","pace":9,"regularity":0.42,"face":14},
+  {"id":"s220","name":"Lince Gelido","pace":9,"regularity":0.43,"face":14},
+  {"id":"s221","name":"Falco Ardente","pace":9,"regularity":0.43,"face":14},
+  {"id":"s222","name":"Salmone Ardente","pace":9,"regularity":0.4,"face":15},
+  {"id":"s223","name":"Stambecco Ardente","pace":9,"regularity":0.74,"face":5},
+  {"id":"s224","name":"Riccio Calmo","pace":9,"regularity":0.74,"face":5},
+  {"id":"s225","name":"Stambecco Calmo","pace":9,"regularity":0.75,"face":5},
+  {"id":"s226","name":"Riccio Gelido","pace":8,"regularity":0.76,"face":5},
+  {"id":"s227","name":"Riccio Silenzioso","pace":34,"regularity":0.81,"face":5},
+  {"id":"s228","name":"Stambecco Silenzioso","pace":36,"regularity":0.8,"face":5},
+  {"id":"s229","name":"Scoiattolo Saggio","pace":31,"regularity":0.78,"face":4},
+  {"id":"s230","name":"Falco Paziente","pace":38,"regularity":0.42,"face":5},
+  {"id":"s231","name":"Lince Silenzioso","pace":38,"regularity":0.41,"face":5},
+  {"id":"s232","name":"Stambecco Curioso","pace":35,"regularity":0.4,"face":4},
+  {"id":"s233","name":"Stambecco 29","pace":36,"regularity":0.4,"face":5},
+  {"id":"s234","name":"Stambecco 30","pace":34,"regularity":0.41,"face":5},
+  {"id":"s235","name":"Riccio 32","pace":32,"regularity":0.42,"face":4},
+  {"id":"s236","name":"Stambecco 32","pace":32,"regularity":0.43,"face":4},
+  {"id":"s237","name":"Salmone Gelido","pace":33,"regularity":0.45,"face":13},
+  {"id":"s238","name":"Castoro 82","pace":36,"regularity":0.43,"face":14},
+  {"id":"s239","name":"Castoro 81","pace":36,"regularity":0.43,"face":14},
+  {"id":"s240","name":"Lince 34","pace":31,"regularity":0.43,"face":5},
+  {"id":"s241","name":"Lince 33","pace":31,"regularity":0.43,"face":5},
+  {"id":"s242","name":"Lince 32","pace":29,"regularity":0.45,"face":5},
+  {"id":"s243","name":"Lince 31","pace":30,"regularity":0.44,"face":5},
+  {"id":"s244","name":"Salmone 37","pace":34,"regularity":0.41,"face":5},
+  {"id":"s245","name":"Stambecco 33","pace":9,"regularity":0.41,"face":15},
+  {"id":"s246","name":"Riccio 37","pace":8,"regularity":0.42,"face":15},
+  {"id":"s247","name":"Riccio Fiero","pace":8,"regularity":0.38,"face":15},
+  {"id":"s248","name":"Riccio 84","pace":9,"regularity":0.4,"face":14},
+  {"id":"s249","name":"Marmotta 40","pace":42,"regularity":0.44,"face":7},
+  {"id":"s250","name":"Marmotta 41","pace":42,"regularity":0.45,"face":7},
+  {"id":"s251","name":"Marmotta 39","pace":44,"regularity":0.45,"face":7},
+  {"id":"s252","name":"Marmotta 38","pace":44,"regularity":0.45,"face":6},
+  {"id":"s253","name":"Capriolo 44","pace":38,"regularity":0.47,"face":6},
+  {"id":"s254","name":"Civetta Tenace","pace":44,"regularity":0.46,"face":15},
+  {"id":"s255","name":"Marmotta Tenace","pace":43,"regularity":0.46,"face":15},
+  {"id":"s256","name":"Marmotta Curioso","pace":46,"regularity":0.45,"face":15},
+  {"id":"s257","name":"Marmotta Furtivo","pace":41,"regularity":0.48,"face":15},
+  {"id":"s258","name":"Gazza Fedele","pace":11,"regularity":0.85,"face":6},
+  {"id":"s259","name":"Castoro Vagabondo","pace":11,"regularity":0.15,"face":6},
+  {"id":"s260","name":"Gazza Vagabondo","pace":11,"regularity":0.16,"face":6},
+  {"id":"s261","name":"Castoro Fedele","pace":10,"regularity":0.84,"face":6},
+  {"id":"s262","name":"Alce Vagabondo","pace":10,"regularity":0.83,"face":5},
+  {"id":"s263","name":"Capriolo Fedele","pace":9,"regularity":0.16,"face":6},
+  {"id":"s264","name":"Marmotta Selvatico","pace":9,"regularity":0.16,"face":6},
+  {"id":"s265","name":"Marmotta Fedele","pace":9,"regularity":0.15,"face":7},
+  {"id":"s266","name":"Stambecco Vagabondo","pace":9,"regularity":0.84,"face":6},
+  {"id":"s267","name":"Salmone Vagabondo","pace":9,"regularity":0.47,"face":16},
+  {"id":"s268","name":"Castoro Gelido","pace":10,"regularity":0.49,"face":16},
+  {"id":"s269","name":"Castoro 40","pace":41,"regularity":0.83,"face":7},
+  {"id":"s270","name":"Castoro 39","pace":40,"regularity":0.83,"face":7},
+  {"id":"s271","name":"Castoro 41","pace":40,"regularity":0.84,"face":7},
+  {"id":"s272","name":"Castoro 38","pace":39,"regularity":0.84,"face":6},
+  {"id":"s273","name":"Gazza 43","pace":45,"regularity":0.81,"face":6},
+  {"id":"s274","name":"Gazza 42","pace":44,"regularity":0.81,"face":6},
+  {"id":"s275","name":"Marmotta 94","pace":44,"regularity":0.43,"face":15},
+  {"id":"s276","name":"Capriolo 95","pace":43,"regularity":0.44,"face":15},
+  {"id":"s277","name":"Marmotta 93","pace":45,"regularity":0.44,"face":15},
+  {"id":"s278","name":"Capriolo 91","pace":40,"regularity":0.45,"face":16},
+  {"id":"s279","name":"Marmotta 96","pace":46,"regularity":0.45,"face":16},
+  {"id":"s280","name":"Civetta 96","pace":47,"regularity":0.44,"face":16},
+  {"id":"s281","name":"Marmotta 95","pace":47,"regularity":0.44,"face":16},
+  {"id":"s282","name":"Capriolo 93","pace":43,"regularity":0.47,"face":16},
+  {"id":"s283","name":"Stambecco Furtivo","pace":35,"regularity":0.49,"face":6},
+  {"id":"s284","name":"Capriolo Furtivo","pace":36,"regularity":0.48,"face":6},
+  {"id":"s285","name":"Capriolo Tenace","pace":38,"regularity":0.47,"face":6},
+  {"id":"s286","name":"Capriolo Gentile","pace":37,"regularity":0.5,"face":6},
+  {"id":"s287","name":"Capriolo Saggio","pace":13,"regularity":0.23,"face":5},
+  {"id":"s288","name":"Capriolo Curioso","pace":12,"regularity":0.23,"face":6},
+  {"id":"s289","name":"Castoro 72","pace":47,"regularity":0.64,"face":5},
+  {"id":"s290","name":"Salmone 73","pace":46,"regularity":0.63,"face":5},
+  {"id":"s291","name":"Gazza Gelido","pace":52,"regularity":0.62,"face":5},
+  {"id":"s292","name":"Salmone Curioso","pace":10,"regularity":0.62,"face":4},
+  {"id":"s293","name":"Castoro Curioso","pace":11,"regularity":0.61,"face":4},
+  {"id":"s294","name":"Salmone Saggio","pace":10,"regularity":0.62,"face":5},
+  {"id":"s295","name":"Castoro Tenace","pace":11,"regularity":0.6,"face":5},
+  {"id":"s296","name":"Castoro 22","pace":43,"regularity":0.59,"face":14},
+  {"id":"s297","name":"Castoro 21","pace":44,"regularity":0.58,"face":14},
+  {"id":"s298","name":"Salmone 23","pace":45,"regularity":0.58,"face":15},
+  {"id":"s299","name":"Salmone 24","pace":45,"regularity":0.58,"face":15},
+  {"id":"s300","name":"Castoro 23","pace":46,"regularity":0.58,"face":15},
+  {"id":"s301","name":"Marmotta Saggio","pace":48,"regularity":0.21,"face":16},
+  {"id":"s302","name":"Riccio Tenace","pace":11,"regularity":0.28,"face":14},
+  {"id":"s303","name":"Stambecco Tenace","pace":10,"regularity":0.27,"face":15},
+  {"id":"s304","name":"Gazza Gentile","pace":59,"regularity":0.68,"face":16},
+  {"id":"s305","name":"Alce Antico","pace":57,"regularity":0.67,"face":16},
+  {"id":"s306","name":"Alce Gentile","pace":56,"regularity":0.67,"face":16},
+  {"id":"s307","name":"Alce Furtivo","pace":64,"regularity":0.65,"face":16},
+  {"id":"s308","name":"Alce 79","pace":62,"regularity":0.69,"face":6},
+  {"id":"s309","name":"Alce 78","pace":64,"regularity":0.69,"face":6},
+  {"id":"s310","name":"Alce 80","pace":65,"regularity":0.68,"face":6},
+  {"id":"s311","name":"Gazza 80","pace":64,"regularity":0.68,"face":6},
+  {"id":"s312","name":"Tasso 76","pace":58,"regularity":0.67,"face":7},
+  {"id":"s313","name":"Tasso Furtivo","pace":12,"regularity":0.27,"face":7},
+  {"id":"s314","name":"Corvo Furtivo","pace":13,"regularity":0.28,"face":6},
+  {"id":"s315","name":"Civetta Gentile","pace":56,"regularity":0.29,"face":7},
+  {"id":"s316","name":"Civetta Furtivo","pace":55,"regularity":0.29,"face":7},
+  {"id":"s317","name":"Martora Furtivo","pace":58,"regularity":0.28,"face":7},
+  {"id":"s318","name":"Marmotta Gentile","pace":60,"regularity":0.31,"face":6},
+  {"id":"s319","name":"Martora Dorato","pace":12,"regularity":0.26,"face":7},
+  {"id":"s320","name":"Martora 26","pace":12,"regularity":0.27,"face":8},
+  {"id":"s321","name":"Martora 23","pace":13,"regularity":0.27,"face":7},
+  {"id":"s322","name":"Civetta 24","pace":13,"regularity":0.28,"face":7},
+  {"id":"s323","name":"Martora 24","pace":13,"regularity":0.28,"face":7},
+  {"id":"s324","name":"Civetta 28","pace":14,"regularity":0.28,"face":7},
+  {"id":"s325","name":"Alce 29","pace":66,"regularity":0.29,"face":16},
+  {"id":"s326","name":"Alce 30","pace":67,"regularity":0.3,"face":16},
+  {"id":"s327","name":"Alce 28","pace":67,"regularity":0.29,"face":16},
+  {"id":"s328","name":"Gazza 31","pace":64,"regularity":0.28,"face":16},
+  {"id":"s329","name":"Tasso 26","pace":61,"regularity":0.31,"face":17},
+  {"id":"s330","name":"Tasso 27","pace":62,"regularity":0.32,"face":17},
+  {"id":"s331","name":"Alce 31","pace":17,"regularity":0.66,"face":16},
+  {"id":"s332","name":"Alce 32","pace":16,"regularity":0.67,"face":17},
+  {"id":"s333","name":"Tasso 28","pace":15,"regularity":0.64,"face":17},
+  {"id":"s334","name":"Tasso Gentile","pace":13,"regularity":0.32,"face":7},
+  {"id":"s335","name":"Corvo Fedele","pace":31,"regularity":0.35,"face":15},
+  {"id":"s336","name":"Cervo Fedele","pace":32,"regularity":0.35,"face":15},
+  {"id":"s337","name":"Cervo Vagabondo","pace":32,"regularity":0.34,"face":16},
+  {"id":"s338","name":"Cervo Selvatico","pace":28,"regularity":0.33,"face":14},
+  {"id":"s339","name":"Volpe Selvatico","pace":32,"regularity":0.36,"face":6},
+  {"id":"s340","name":"Cervo Dorato","pace":33,"regularity":0.35,"face":6},
+  {"id":"s341","name":"Volpe Fedele","pace":31,"regularity":0.34,"face":5},
+  {"id":"s342","name":"Procione Tenace","pace":8,"regularity":0.65,"face":6},
+  {"id":"s343","name":"Procione Furtivo","pace":8,"regularity":0.65,"face":6},
+  {"id":"s344","name":"Coyote Furtivo","pace":8,"regularity":0.67,"face":5},
+  {"id":"s345","name":"Bisonte Tenace","pace":8,"regularity":0.66,"face":4},
+  {"id":"s346","name":"Puma Tenace","pace":8,"regularity":0.67,"face":4},
+  {"id":"s347","name":"Bisonte Furtivo","pace":8,"regularity":0.65,"face":4},
+  {"id":"s348","name":"Volpe Furtivo","pace":8,"regularity":0.68,"face":5},
+  {"id":"s349","name":"Tartaruga Tenace","pace":34,"regularity":0.64,"face":15},
+  {"id":"s350","name":"Tartaruga Furtivo","pace":8,"regularity":0.65,"face":15},
+  {"id":"s351","name":"Procione Gentile","pace":8,"regularity":0.67,"face":16},
+  {"id":"s352","name":"Coyote Dorato","pace":30,"regularity":0.32,"face":15},
+  {"id":"s353","name":"Ghiro Selvatico","pace":31,"regularity":0.31,"face":16},
+  {"id":"s354","name":"Procione Selvatico","pace":27,"regularity":0.34,"face":15},
+  {"id":"s355","name":"Procione Dorato","pace":32,"regularity":0.33,"face":16},
+  {"id":"s356","name":"Coyote Selvatico","pace":29,"regularity":0.31,"face":15},
+  {"id":"s357","name":"Volpe Dorato","pace":8,"regularity":0.66,"face":14},
+  {"id":"s358","name":"Bisonte Dorato","pace":8,"regularity":0.66,"face":14},
+  {"id":"s359","name":"Bisonte Selvatico","pace":8,"regularity":0.65,"face":14},
+  {"id":"s360","name":"Bisonte Vagabondo","pace":28,"regularity":0.67,"face":14},
+  {"id":"s361","name":"Bisonte Fedele","pace":27,"regularity":0.66,"face":14},
+  {"id":"s362","name":"Ghiro Furtivo","pace":85,"regularity":0.6,"face":13},
+  {"id":"s363","name":"Ghiro Tenace","pace":85,"regularity":0.6,"face":13},
+  {"id":"s364","name":"Martora Vagabondo","pace":78,"regularity":0.59,"face":4},
+  {"id":"s365","name":"Civetta Fedele","pace":80,"regularity":0.59,"face":4},
+  {"id":"s366","name":"Civetta Vagabondo","pace":81,"regularity":0.6,"face":4},
+  {"id":"s367","name":"Martora Gelido","pace":84,"regularity":0.61,"face":4},
+  {"id":"s368","name":"Ghiro Gelido","pace":85,"regularity":0.62,"face":4},
+  {"id":"s369","name":"Volpe Curioso","pace":24,"regularity":0.66,"face":4},
+  {"id":"s370","name":"Cervo Curioso","pace":25,"regularity":0.66,"face":4},
+  {"id":"s371","name":"Cervo Saggio","pace":26,"regularity":0.65,"face":4},
+  {"id":"s372","name":"Cervo Tenace","pace":22,"regularity":0.64,"face":3},
+  {"id":"s373","name":"Ghiro Saggio","pace":23,"regularity":0.3,"face":4},
+  {"id":"s374","name":"Martora Saggio","pace":22,"regularity":0.29,"face":4},
+  {"id":"s375","name":"Ghiro Curioso","pace":22,"regularity":0.29,"face":4},
+  {"id":"s376","name":"Martora Curioso","pace":25,"regularity":0.28,"face":3},
+  {"id":"s377","name":"Cervo Ardente","pace":28,"regularity":0.28,"face":4},
+  {"id":"s378","name":"Cervo Gelido","pace":27,"regularity":0.29,"face":4},
+  {"id":"s379","name":"Corvo Gelido","pace":26,"regularity":0.26,"face":4},
+  {"id":"s380","name":"Corvo Silenzioso","pace":26,"regularity":0.26,"face":14},
+  {"id":"s381","name":"Corvo Saggio","pace":27,"regularity":0.26,"face":14},
+  {"id":"s382","name":"Corvo Curioso","pace":24,"regularity":0.29,"face":13},
+  {"id":"s383","name":"Civetta Gelido","pace":85,"regularity":0.25,"face":13},
+  {"id":"s384","name":"Marmotta Vagabondo","pace":86,"regularity":0.24,"face":13},
+  {"id":"s385","name":"Alce Gelido","pace":81,"regularity":0.58,"face":13},
+  {"id":"s386","name":"Tasso Ardente","pace":84,"regularity":0.59,"face":13},
+  {"id":"s387","name":"Tasso Gelido","pace":85,"regularity":0.6,"face":13},
+  {"id":"s388","name":"Tasso Vagabondo","pace":87,"regularity":0.6,"face":14},
+  {"id":"s389","name":"Civetta Curioso","pace":25,"regularity":0.31,"face":4},
+  {"id":"s390","name":"Civetta Saggio","pace":26,"regularity":0.3,"face":4},
+  {"id":"s391","name":"Stambecco Rosso","pace":10,"regularity":0.26,"face":2},
+  {"id":"s392","name":"Capriolo Rosso","pace":11,"regularity":0.24,"face":3},
+  {"id":"s393","name":"Capriolo Grigio","pace":10,"regularity":0.23,"face":2},
+  {"id":"s394","name":"Capriolo 6","pace":49,"regularity":0.53,"face":3},
+  {"id":"s395","name":"Capriolo 5","pace":49,"regularity":0.53,"face":3},
+  {"id":"s396","name":"Capriolo 7","pace":48,"regularity":0.54,"face":3},
+  {"id":"s397","name":"Capriolo 4","pace":51,"regularity":0.54,"face":3},
+  {"id":"s398","name":"Stambecco 4","pace":51,"regularity":0.54,"face":2},
+  {"id":"s399","name":"Marmotta 9","pace":45,"regularity":0.56,"face":2},
+  {"id":"s400","name":"Marmotta 8","pace":45,"regularity":0.55,"face":2},
+  {"id":"s401","name":"Marmotta Notturno","pace":52,"regularity":0.22,"face":11},
+  {"id":"s402","name":"Marmotta Grigio","pace":51,"regularity":0.23,"face":12},
+  {"id":"s403","name":"Civetta Notturno","pace":50,"regularity":0.24,"face":11},
+  {"id":"s404","name":"Alce Testardo","pace":40,"regularity":0.24,"face":12},
+  {"id":"s405","name":"Tasso Testardo","pace":41,"regularity":0.25,"face":12},
+  {"id":"s406","name":"Gazza Pigro","pace":43,"regularity":0.22,"face":13},
+  {"id":"s407","name":"Tasso 7","pace":10,"regularity":0.23,"face":3},
+  {"id":"s408","name":"Tasso 6","pace":10,"regularity":0.23,"face":3},
+  {"id":"s409","name":"Tasso 5","pace":9,"regularity":0.24,"face":3},
+  {"id":"s410","name":"Alce 4","pace":10,"regularity":0.24,"face":3},
+  {"id":"s411","name":"Alce 10","pace":10,"regularity":0.21,"face":2},
+  {"id":"s412","name":"Castoro Testardo","pace":10,"regularity":0.25,"face":11},
+  {"id":"s413","name":"Castoro Pigro","pace":10,"regularity":0.25,"face":11},
+  {"id":"s414","name":"Gazza Testardo","pace":10,"regularity":0.24,"face":11},
+  {"id":"s415","name":"Capriolo 2","pace":11,"regularity":0.55,"face":2},
+  {"id":"s416","name":"Capriolo 3","pace":11,"regularity":0.56,"face":2},
+  {"id":"s417","name":"Stambecco 3","pace":11,"regularity":0.54,"face":2},
+  {"id":"s418","name":"Marmotta 5","pace":10,"regularity":0.57,"face":1},
+  {"id":"s419","name":"Marmotta 7","pace":11,"regularity":0.59,"face":2},
+  {"id":"s420","name":"Marmotta Testardo","pace":9,"regularity":0.21,"face":11},
+  {"id":"s421","name":"Civetta Testardo","pace":9,"regularity":0.2,"face":11},
+  {"id":"s422","name":"Civetta Sereno","pace":10,"regularity":0.23,"face":2},
+  {"id":"s423","name":"Castoro Errante","pace":8,"regularity":0.17,"face":10},
+  {"id":"s424","name":"Gazza Nebbioso","pace":8,"regularity":0.16,"face":10},
+  {"id":"s425","name":"Gazza Errante","pace":9,"regularity":0.15,"face":10},
+  {"id":"s426","name":"Salmone Nebbioso","pace":9,"regularity":0.19,"face":10},
+  {"id":"s427","name":"Castoro Nebbioso","pace":43,"regularity":0.5,"face":9},
+  {"id":"s428","name":"Salmone Dorato","pace":39,"regularity":0.52,"face":10},
+  {"id":"s429","name":"Riccio 45","pace":40,"regularity":0.2,"face":1},
+  {"id":"s430","name":"Riccio 44","pace":39,"regularity":0.2,"face":1},
+  {"id":"s431","name":"Riccio 46","pace":39,"regularity":0.21,"face":1},
+  {"id":"s432","name":"Scoiattolo 46","pace":42,"regularity":0.19,"face":1},
+  {"id":"s433","name":"Riccio 47","pace":41,"regularity":0.19,"face":1},
+  {"id":"s434","name":"Stambecco 48","pace":36,"regularity":0.18,"face":0},
+  {"id":"s435","name":"Stambecco 47","pace":36,"regularity":0.18,"face":0},
+  {"id":"s436","name":"Scoiattolo Antico","pace":37,"regularity":0.18,"face":0},
+  {"id":"s437","name":"Riccio Gentile","pace":39,"regularity":0.19,"face":0},
+  {"id":"s438","name":"Riccio Antico","pace":40,"regularity":0.19,"face":0},
+  {"id":"s439","name":"Riccio Lunare","pace":34,"regularity":0.16,"face":1},
+  {"id":"s440","name":"Stambecco Antico","pace":38,"regularity":0.17,"face":1},
+  {"id":"s441","name":"Riccio 48","pace":9,"regularity":0.18,"face":1},
+  {"id":"s442","name":"Stambecco 50","pace":9,"regularity":0.15,"face":1},
+  {"id":"s443","name":"Stambecco 51","pace":9,"regularity":0.15,"face":1},
+  {"id":"s444","name":"Scoiattolo Nebbioso","pace":9,"regularity":0.48,"face":10},
+  {"id":"s445","name":"Scoiattolo Errante","pace":9,"regularity":0.5,"face":10},
+  {"id":"s446","name":"Riccio Errante","pace":9,"regularity":0.5,"face":10},
+  {"id":"s447","name":"Riccio Nebbioso","pace":9,"regularity":0.51,"face":11},
+  {"id":"s448","name":"Riccio Dorato","pace":9,"regularity":0.5,"face":11},
+  {"id":"s449","name":"Castoro Dorato","pace":9,"regularity":0.53,"face":10},
+  {"id":"s450","name":"Lince Dorato","pace":38,"regularity":0.56,"face":1},
+  {"id":"s451","name":"Salmone Selvatico","pace":39,"regularity":0.55,"face":1},
+  {"id":"s452","name":"Lince Gentile","pace":36,"regularity":0.54,"face":11},
+  {"id":"s453","name":"Lince Antico","pace":34,"regularity":0.53,"face":11},
+  {"id":"s454","name":"Salmone Antico","pace":34,"regularity":0.54,"face":11},
+  {"id":"s455","name":"Lupo Audace","pace":59,"regularity":0.19,"face":0},
+  {"id":"s456","name":"Scoiattolo Fiero","pace":50,"regularity":0.18,"face":10},
+  {"id":"s457","name":"Salmone 93","pace":12,"regularity":0.57,"face":8},
+  {"id":"s458","name":"Salmone 94","pace":12,"regularity":0.57,"face":8},
+  {"id":"s459","name":"Lince 92","pace":12,"regularity":0.57,"face":8},
+  {"id":"s460","name":"Lince 95","pace":13,"regularity":0.56,"face":8},
+  {"id":"s461","name":"Lince 94","pace":13,"regularity":0.55,"face":8},
+  {"id":"s462","name":"Lince 90","pace":11,"regularity":0.55,"face":9},
+  {"id":"s463","name":"Lince 91","pace":11,"regularity":0.55,"face":9},
+  {"id":"s464","name":"Orso 96","pace":13,"regularity":0.5,"face":9},
+  {"id":"s465","name":"Orso 95","pace":13,"regularity":0.5,"face":9},
+  {"id":"s466","name":"Orso 94","pace":13,"regularity":0.51,"face":8},
+  {"id":"s467","name":"Lupo 92","pace":12,"regularity":0.52,"face":9},
+  {"id":"s468","name":"Orso 92","pace":12,"regularity":0.52,"face":9},
+  {"id":"s469","name":"Falco 92","pace":13,"regularity":0.52,"face":8},
+  {"id":"s470","name":"Lince 93","pace":12,"regularity":0.52,"face":8},
+  {"id":"s471","name":"Cinghiale 89","pace":12,"regularity":0.54,"face":8},
+  {"id":"s472","name":"Lince Paziente","pace":13,"regularity":0.18,"face":18},
+  {"id":"s473","name":"Falco Audace","pace":12,"regularity":0.22,"face":19},
+  {"id":"s474","name":"Cinghiale Audace","pace":12,"regularity":0.21,"face":19},
+  {"id":"s475","name":"Cinghiale Astuto","pace":11,"regularity":0.2,"face":0},
+  {"id":"s476","name":"Lince Astuto","pace":13,"regularity":0.19,"face":19},
+  {"id":"s477","name":"Falco Astuto","pace":13,"regularity":0.19,"face":19},
+  {"id":"s478","name":"Scoiattolo Calmo","pace":11,"regularity":0.16,"face":8},
+  {"id":"s479","name":"Salmone Calmo","pace":54,"regularity":0.16,"face":9},
+  {"id":"s480","name":"Lince Fiero","pace":56,"regularity":0.17,"face":9},
+  {"id":"s481","name":"Lince Calmo","pace":57,"regularity":0.17,"face":8},
+  {"id":"s482","name":"Cinghiale 39","pace":10,"regularity":0.45,"face":17},
+  {"id":"s483","name":"Cinghiale 40","pace":10,"regularity":0.45,"face":17},
+  {"id":"s484","name":"Cinghiale 38","pace":9,"regularity":0.46,"face":17},
+  {"id":"s485","name":"Cinghiale 37","pace":9,"regularity":0.45,"face":17},
+  {"id":"s486","name":"Camoscio 36","pace":10,"regularity":0.47,"face":18},
+  {"id":"s487","name":"Camoscio 86","pace":9,"regularity":0.52,"face":7},
+  {"id":"s488","name":"Cinghiale 86","pace":9,"regularity":0.52,"face":7},
+  {"id":"s489","name":"Camoscio 85","pace":9,"regularity":0.51,"face":6},
+  {"id":"s490","name":"Cinghiale 87","pace":9,"regularity":0.51,"face":7},
+  {"id":"s491","name":"Cinghiale 88","pace":9,"regularity":0.51,"face":7},
+  {"id":"s492","name":"Camoscio 83","pace":10,"regularity":0.5,"face":7},
+  {"id":"s493","name":"Gufo 83","pace":11,"regularity":0.5,"face":9},
+  {"id":"s494","name":"Gufo 82","pace":11,"regularity":0.49,"face":8},
+  {"id":"s495","name":"Gufo 81","pace":11,"regularity":0.51,"face":8},
+  {"id":"s496","name":"Aquila 87","pace":10,"regularity":0.48,"face":8},
+  {"id":"s497","name":"Aquila 86","pace":10,"regularity":0.48,"face":8},
+  {"id":"s498","name":"Puma Veloce","pace":10,"regularity":0.83,"face":8},
+  {"id":"s499","name":"Orso Sereno","pace":48,"regularity":0.15,"face":18},
+  {"id":"s500","name":"Orso Notturno","pace":47,"regularity":0.16,"face":18}
+ ]
+}
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var FACES = [];
+  for (var i = 0; i < 20; i++) FACES.push(i);
+  var BOTS = ['bot-lepre', 'bot-fiume', 'bot-falco', 'bot-nonno'];
+  var data = null;
+
+  function nameErrors(name, idx) {
+    var n = String(name || '').trim().replace(/\s+/g, ' ');
+    if (n.length < 3 || n.length > 20) return 'da 3 a 20 caratteri';
+    if (!/^[\p{L}\p{N} ._'-]+$/u.test(n)) return 'caratteri non ammessi';
+    var low = n.toLowerCase();
+    for (var j = 0; j < data.players.length; j++) if (j !== idx && String(data.players[j].name).trim().replace(/\s+/g, ' ').toLowerCase() === low) return 'nome già usato';
+    return '';
+  }
+  function allErrors() {
+    var err = [];
+    if (!String(data.label || '').trim()) err.push('L’etichetta non può essere vuota.');
+    if (!(data.boardSize >= 1)) err.push('I posti in classifica devono essere almeno 1.');
+    if (!(data.realPlayers >= 0)) err.push('I giocatori veri non possono essere negativi.');
+    var ids = {};
+    data.players.forEach(function (p, i) {
+      var w = 'Personaggio ' + (i + 1) + (p.name ? ' (' + p.name + ')' : '');
+      if (!p.id) err.push(w + ': manca l’id.'); else if (ids[p.id]) err.push(w + ': id ripetuto.'); else ids[p.id] = 1;
+      var e = nameErrors(p.name, i); if (e) err.push(w + ': ' + e + '.');
+      if (!(p.pace > 0)) err.push(w + ': i punti devono essere maggiori di 0.');
+      if (!(p.regularity >= 0 && p.regularity <= 1)) err.push(w + ': la regolarità sta tra 0 e 1.');
+      var okFace = (Number.isInteger(p.face) && p.face >= 0 && p.face < 20) || BOTS.indexOf(p.face) >= 0;
+      if (!okFace) err.push(w + ': volto non valido.');
+    });
+    return err;
+  }
+  function normalize(raw) {
+    if (!raw || !Array.isArray(raw.players)) throw new Error('Il file non ha l’elenco "players".');
+    return {
+      version: 1,
+      label: typeof raw.label === 'string' ? raw.label : 'spirito',
+      boardSize: Number.isInteger(raw.boardSize) ? raw.boardSize : 500,
+      realPlayers: Number.isInteger(raw.realPlayers) ? raw.realPlayers : 0,
+      players: raw.players.map(function (p, i) {
+        return { id: String(p.id || ('s' + String(i + 1).padStart(3, '0'))), name: String(p.name || ''), pace: Number(p.pace) || 20, regularity: p.regularity === undefined ? 0.5 : Number(p.regularity), face: BOTS.indexOf(p.face) >= 0 ? p.face : Number.isInteger(p.face) ? p.face : 0 };
+      })
+    };
+  }
+  function toJSON() {
+    var meta = { version: 1, label: data.label, boardSize: data.boardSize, realPlayers: data.realPlayers };
+    var head = JSON.stringify(meta, null, 1).replace(/\n}$/, '');
+    var body = data.players.map(function (p) { return '  ' + JSON.stringify({ id: p.id, name: String(p.name).trim().replace(/\s+/g, ' '), pace: p.pace, regularity: p.regularity, face: p.face }); }).join(',\n');
+    return head + ',\n "players": [\n' + body + '\n ]\n}\n';
+  }
+  function faceSelect(i, val) {
+    var s = document.createElement('select');
+    FACES.concat(BOTS).forEach(function (f) { var o = document.createElement('option'); o.value = f; o.textContent = typeof f === 'number' ? 'Volto ' + (f + 1) : f.replace('bot-', 'Bot · '); if (f === val) o.selected = true; s.appendChild(o); });
+    s.onchange = function () { var v = s.value; data.players[i].face = /^\d+$/.test(v) ? Number(v) : v; refreshCheck(); };
+    return s;
+  }
+  function numInput(i, key, step, min, max) {
+    var inp = document.createElement('input'); inp.type = 'number'; inp.step = step; inp.min = min; if (max !== undefined) inp.max = max; inp.value = data.players[i][key];
+    inp.oninput = function () { data.players[i][key] = Number(inp.value); refreshCheck(); };
+    return inp;
+  }
+  function leavingCount() { return Math.max(0, Math.min(data.players.length, data.players.length - Math.max(0, data.boardSize - Math.max(1, data.realPlayers)))); }
+  function render() {
+    var q = $('q').value.trim().toLowerCase();
+    var tb = $('rows'); tb.innerHTML = '';
+    var visible = Math.max(0, Math.min(data.players.length, data.boardSize - Math.max(1, data.realPlayers)));
+    data.players.forEach(function (p, i) {
+      if (q && String(p.name).toLowerCase().indexOf(q) < 0 && String(p.id).toLowerCase().indexOf(q) < 0) return;
+      var tr = document.createElement('tr'); if (i >= visible) tr.className = 'leaving';
+      function td(node) { var c = document.createElement('td'); if (typeof node === 'string') c.textContent = node; else c.appendChild(node); tr.appendChild(c); return c; }
+      td(String(i + 1));
+      td(p.id);
+      var nm = document.createElement('input'); nm.type = 'text'; nm.value = p.name; nm.maxLength = 40;
+      nm.oninput = function () { p.name = nm.value; nm.className = nameErrors(p.name, i) ? 'bad' : ''; refreshCheck(); };
+      nm.className = nameErrors(p.name, i) ? 'bad' : '';
+      var c3 = td(nm); if (i >= visible) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'fuori (sostituito da un giocatore vero)'; c3.appendChild(t); }
+      td(faceSelect(i, p.face));
+      td(numInput(i, 'pace', '1', '1'));
+      td(numInput(i, 'regularity', '0.05', '0', '1'));
+      var ord = document.createElement('span');
+      var up = document.createElement('button'); up.className = 'mini'; up.textContent = '↑'; up.disabled = i === 0; up.onclick = function () { var t2 = data.players[i - 1]; data.players[i - 1] = p; data.players[i] = t2; render(); };
+      var dn = document.createElement('button'); dn.className = 'mini'; dn.textContent = '↓'; dn.disabled = i === data.players.length - 1; dn.onclick = function () { var t2 = data.players[i + 1]; data.players[i + 1] = p; data.players[i] = t2; render(); };
+      ord.appendChild(up); ord.appendChild(document.createTextNode(' ')); ord.appendChild(dn); td(ord);
+      var del = document.createElement('button'); del.className = 'mini'; del.textContent = 'Elimina'; del.onclick = function () { data.players.splice(i, 1); render(); };
+      td(del);
+      tb.appendChild(tr);
+    });
+    $('count').textContent = '(' + data.players.length + ')';
+    refreshSettings(); refreshCheck();
+  }
+  function refreshSettings() {
+    var rp = Math.max(1, data.realPlayers);
+    $('rp').textContent = data.realPlayers; $('rpn').textContent = rp;
+    $('shown').textContent = Math.max(0, Math.min(data.players.length, data.boardSize - rp));
+  }
+  function refreshCheck() {
+    var err = allErrors(); var box = $('check'); box.innerHTML = '';
+    var m = document.createElement('div');
+    if (err.length) { m.className = 'msg err'; m.textContent = err.length + (err.length === 1 ? ' problema da sistemare prima di esportare:' : ' problemi da sistemare prima di esportare:'); var ul = document.createElement('ul'); ul.className = 'errs'; err.slice(0, 40).forEach(function (e) { var li = document.createElement('li'); li.textContent = e; ul.appendChild(li); }); box.appendChild(m); box.appendChild(ul); }
+    else { m.className = 'msg ok'; m.textContent = 'Tutto a posto: ' + data.players.length + ' personaggi, nomi validi e unici.'; box.appendChild(m); }
+    $('download').disabled = err.length > 0; $('copy').disabled = err.length > 0;
+  }
+  function show() { $('settings').hidden = false; $('listCard').hidden = false; $('exportCard').hidden = false; $('label').value = data.label; $('boardSize').value = data.boardSize; $('realPlayers').value = data.realPlayers; render(); }
+  function load(raw, msg) { try { data = normalize(raw); $('loadMsg').innerHTML = ''; var d = document.createElement('div'); d.className = 'msg ok'; d.textContent = msg + ' (' + data.players.length + ' personaggi)'; $('loadMsg').appendChild(d); show(); } catch (e) { $('loadMsg').innerHTML = ''; var d2 = document.createElement('div'); d2.className = 'msg err'; d2.textContent = 'Non riesco a leggere il file: ' + e.message; $('loadMsg').appendChild(d2); } }
+
+  $('loadDefault').onclick = function () { load(JSON.parse($('defaultCampo').textContent), 'Campo attuale caricato'); };
+  $('blank').onclick = function () { load({ label: 'spirito', boardSize: 500, realPlayers: 0, players: [] }, 'Campo vuoto'); };
+  $('file').onchange = function () { var f = $('file').files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { load(JSON.parse(r.result), 'File "' + f.name + '" importato'); } catch (e) { load(null, ''); } }; r.readAsText(f); };
+  $('label').oninput = function () { data.label = $('label').value; refreshCheck(); };
+  $('boardSize').oninput = function () { data.boardSize = Number($('boardSize').value); render(); };
+  $('realPlayers').oninput = function () { data.realPlayers = Number($('realPlayers').value); render(); };
+  $('q').oninput = render;
+  $('add').onclick = function () {
+    var max = 0; data.players.forEach(function (p) { var m = /^s(\d+)$/.exec(p.id); if (m) max = Math.max(max, Number(m[1])); });
+    data.players.push({ id: 's' + String(max + 1).padStart(3, '0'), name: 'Nuovo Spirito ' + (max + 1), pace: 20, regularity: 0.5, face: 0 });
+    render(); $('rows').parentElement.scrollTop = 1e9;
+  };
+  $('download').onclick = function () {
+    var blob = new Blob([toJSON()], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'campo.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+    $('exportMsg').innerHTML = '<div class="msg ok">File scaricato: sostituisci src/data/campo.json nel repository.</div>';
+  };
+  $('copy').onclick = function () {
+    var t = toJSON();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { $('exportMsg').innerHTML = '<div class="msg ok">JSON copiato negli appunti.</div>'; }, function () { $('exportMsg').innerHTML = '<div class="msg err">Non riesco a copiare: usa Scarica.</div>'; });
+    else $('exportMsg').innerHTML = '<div class="msg err">Copia non disponibile: usa Scarica.</div>';
+  };
+})();
+</script>
+</body>
+</html>

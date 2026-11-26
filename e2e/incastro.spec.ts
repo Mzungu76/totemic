@@ -134,6 +134,9 @@ test.describe('Nim a incastro', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible();
     await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
+    // la serie finita contro un bot dà punti (almeno quelli di partecipazione), registrati nel browser
+    const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('makoka.progress.v1') ?? 'null'));
+    expect(progress?.total).toBeGreaterThan(0);
     // nessun effetto di rotazione: solo incastri e vittoria
     await expect(page.getByTestId('fx-moved')).toHaveCount(0);
     await expect(page.getByTestId('victory-fx')).toBeAttached(); // animazione di vittoria dietro il risultato

@@ -24,6 +24,8 @@ import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/pro
 import { HowTo } from './HowTo';
 import { ChooseStage, PrepStage } from './PieStages';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
+import { dateKeyOf } from '../../domain/interlock/puzzle';
+import { awardSeries } from '../progress/progressStore';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -80,7 +82,7 @@ function testNumber(key: string): number | null {
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 export function IncastroScreen() {
-  const { go, back, settings } = useApp();
+  const { go, back, settings, toast } = useApp();
   // «Prova con una partita guidata»: parte subito, contro Lepre Veloce, con un totem da 3 blocchi
   const [boot] = useState(peekTutorialRequest);
   useEffect(() => {
@@ -103,6 +105,7 @@ export function IncastroScreen() {
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
+  const seriesStamp = useRef(0);
   const profile = useProfile();
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
@@ -140,6 +143,7 @@ export function IncastroScreen() {
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES(fmt);
+    seriesStamp.current = Date.now();
     setSeries(sr);
     setOpp(nextOpp);
     writeJSON(OPP_KEY, nextOpp);
@@ -153,6 +157,12 @@ export function IncastroScreen() {
     setSeries(sr);
     beginGame(sr);
   };
+  // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
+  useEffect(() => {
+    if (!series.done || opp >= 4 || boot) return;
+    const pts = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
+    if (pts > 0) toast(`+${pts} punti`);
+  }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {
       const wins: [number, number] = [prev.wins[0], prev.wins[1]];

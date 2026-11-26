@@ -10,16 +10,24 @@ import { applyMove, createGameFrom } from '../../domain/interlock/model';
 import { dateKeyOf, puzzleFor, puzzleSolution, starsFor, type Puzzle } from '../../domain/interlock/puzzle';
 import { Play, type PuzzleCtx } from '../incastro/IncastroScreen';
 import { Replay } from '../incastro/Replay';
+import { renderShareCard } from './shareCard';
 import { MButton, MIconButton } from '../incastro/ui';
 import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';
-import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, streakOf, type PuzzleDays } from './puzzleStore';
+import { MILESTONES } from '../../domain/progress/rules';
+import { streakState } from '../../domain/progress/streak';
+import { awardDaily } from '../progress/progressStore';
+import { takeRequestedDay } from './dayRequest';
+import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, type PuzzleDays } from './puzzleStore';
 
 const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 'esperta'];
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
 
 export function PuzzleScreen() {
   const { go, settings, toast } = useApp();
-  const today = useMemo(() => dateKeyOf(), []);
+  const realToday = useMemo(() => dateKeyOf(), []);
+  // il giorno aperto: oggi (con il tentativo ufficiale) o un giorno passato scelto dall'album (solo allenamento)
+  const [today] = useState(() => takeRequestedDay() ?? realToday);
+  const isPast = today !== realToday;
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [days, setDays] = useState<PuzzleDays>(loadDays);
   // la partita in corso: ufficiale (il primo del giorno) o di allenamento; `n` serve solo a ricominciare da capo
@@ -39,11 +47,11 @@ export function PuzzleScreen() {
   const start = useCallback(() => {
     if (!puzzle) return;
     setResult(null);
-    if (!officialSpent(days, puzzle.dateKey)) {
+    if (!isPast && !officialSpent(days, puzzle.dateKey)) {
       setDays((d) => startOfficial(d, puzzle.dateKey)); // si registra subito: uscire a metà vale come fallito
       setRun({ kind: 'official', n: 1 });
     } else setRun((r) => ({ kind: 'practice', n: (r?.n ?? 0) + 1 }));
-  }, [puzzle, days]);
+  }, [puzzle, days, isPast]);
 
   const finish = useCallback(
     (solved: boolean, used: number) => {
@@ -51,17 +59,54 @@ export function PuzzleScreen() {
       const official = run.kind === 'official';
       const stars = solved && official ? starsFor(1, used, puzzle.moves) : 0;
       setResult({ solved, used, stars });
-      if (official) setDays((d) => finishOfficial(d, puzzle.dateKey, solved, stars));
+      if (official) {
+        const next = finishOfficial(days, puzzle.dateKey, solved, stars);
+        setDays(next);
+        const st = streakState(next, puzzle.dateKey);
+        const a = awardDaily(puzzle.dateKey, solved, stars, st.streak);
+        if (a.milestone) toast(`${a.milestone.name}! Cornice sbloccata · +${a.points} punti`);
+        else if (a.points > 0) toast(`+${a.points} punti`);
+      }
     },
-    [puzzle, run],
+    [puzzle, run, days, toast],
   );
 
-  const share = useCallback(() => {
+  const share = useCallback(async () => {
     if (!puzzle || !result) return;
     const text = `Makoka · Makoka del giorno #${puzzle.id} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)} ${window.location.origin}`;
-    if (typeof navigator.share === 'function') void navigator.share({ text }).catch(() => undefined);
-    else void navigator.clipboard?.writeText(text).then(() => toast('Risultato copiato'), () => toast('Non riesco a copiare'));
-  }, [puzzle, result, toast]);
+    const sk2 = streakState(days, puzzle.dateKey);
+    const blob = await renderShareCard({
+      id: puzzle.id,
+      dateLabel: new Date(`${puzzle.dateKey}T00:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+      stars: result.stars,
+      moves: result.used,
+      blocks: puzzle.blocks,
+      streak: sk2.streak,
+      week: lastDays(days, puzzle.dateKey).map(({ key, result: r }) => ({ label: dayName(key).slice(0, 2), state: r?.solved ? ('ok' as const) : sk2.graceDays.includes(key) ? ('grace' as const) : ('none' as const) })),
+      origin: window.location.origin,
+    });
+    const file = blob ? new File([blob], `makoka-${puzzle.id}.png`, { type: 'image/png' }) : null;
+    if (file && navigator.canShare?.({ files: [file] })) {
+      void navigator.share({ files: [file], text }).catch(() => undefined);
+      return;
+    }
+    if (typeof navigator.share === 'function') {
+      void navigator.share({ text }).catch(() => undefined);
+      return;
+    }
+    if (file) {
+      // niente foglio di condivisione (computer): si scarica la cartolina
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Cartolina salvata');
+      return;
+    }
+    void navigator.clipboard?.writeText(text).then(() => toast('Risultato copiato'), () => toast('Non riesco a copiare'));
+  }, [puzzle, result, days, toast]);
 
   const game0 = useMemo(() => (puzzle ? { ...createGameFrom(puzzle.o, 0), turn: 1 } : null), [puzzle]);
   const solution = useMemo(() => (puzzle && game0 ? puzzleSolution(puzzle.o).reduce(applyMove, game0) : null), [puzzle, game0]);
@@ -119,8 +164,10 @@ export function PuzzleScreen() {
   }
 
   const today0 = days[today];
-  const spent = officialSpent(days, today);
-  const streak = streakOf(days, today);
+  const spent = isPast || officialSpent(days, today);
+  const sk = streakState(days, realToday);
+  const streak = sk.streak;
+  const nextMilestone = MILESTONES.find((m) => sk.best < m.days) ?? null;
   return (
     <main className="mscreen" data-testid="puzzle">
       {solutionView}
@@ -151,14 +198,17 @@ export function PuzzleScreen() {
               {spent ? (
                 <>
                   <p className={today0?.solved ? 'pz__done' : 'pz__sub'} data-testid={today0?.solved ? 'puzzle-solved' : 'puzzle-failed'}>
-                    {today0?.solved ? `Tentativo ufficiale: risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : 'Tentativo ufficiale di oggi: non riuscito'}
+                    {today0?.solved ? `Tentativo ufficiale: risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : isPast && !today0 ? 'Giorno non giocato' : isPast ? 'Tentativo ufficiale di quel giorno: non riuscito' : 'Tentativo ufficiale di oggi: non riuscito'}
                   </p>
                   <MButton tone="pri" onClick={start} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
                     Allenati
                   </MButton>
-                  <p className="pz__sub">L'allenamento non viene salvato.</p>
+                  <p className="pz__sub">{isPast ? 'Giorno passato: ci si allena senza stelle né punti.' : "L'allenamento non viene salvato."}</p>
                   <button type="button" className="pz__link" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
                     Vedi la soluzione
+                  </button>
+                  <button type="button" className="pz__link" onClick={() => go('album')} data-testid="puzzle-album">
+                    Album delle stelle
                   </button>
                 </>
               ) : (
@@ -167,19 +217,28 @@ export function PuzzleScreen() {
                     Inizia
                   </MButton>
                   <p className="pz__sub" data-testid="puzzle-once">Hai un solo tentativo ufficiale al giorno: conta il primo. Se esci prima della fine, vale come fallito. Poi potrai allenarti e vedere la soluzione.</p>
+                  <button type="button" className="pz__link" onClick={() => go('album')} data-testid="puzzle-album">
+                    Album delle stelle
+                  </button>
                 </>
               )}
               <div className="pz__week" aria-label="Ultimi sette giorni">
-                {lastDays(days, today).map(({ key, result: r }) => (
-                  <span key={key} className={`pz__day${r?.solved ? ' ok' : r ? ' tried' : ''}${key === today ? ' today' : ''}`} title={key}>
+                {lastDays(days, realToday).map(({ key, result: r }) => (
+                  <span key={key} className={`pz__day${r?.solved ? ' ok' : r ? ' tried' : ''}${sk.graceDays.includes(key) ? ' grace' : ''}${key === realToday ? ' today' : ''}`} title={key}>
                     <b>{dayName(key).slice(0, 2)}</b>
-                    <i>{r?.solved ? '★' : r ? '·' : ''}</i>
+                    <i>{r?.solved ? '★' : sk.graceDays.includes(key) ? '◇' : r ? '·' : ''}</i>
                   </span>
                 ))}
               </div>
               <p className="pz__streak" data-testid="puzzle-streak">
                 Serie: <b>{streak}</b> {streak === 1 ? 'giorno' : 'giorni'}
+                {sk.graces > 0 && <span data-testid="puzzle-graces"> · {sk.graces} {sk.graces === 1 ? 'giorno di grazia' : 'giorni di grazia'}</span>}
               </p>
+              {nextMilestone && (
+                <p className="pz__sub" data-testid="puzzle-next-ms">
+                  Prossimo traguardo: {nextMilestone.days} giorni ({nextMilestone.name}, cornice per il profilo).
+                </p>
+              )}
             </>
           ) : (
             <div className="onl__wait" role="status">
