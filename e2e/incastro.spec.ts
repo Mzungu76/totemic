@@ -152,7 +152,9 @@ test.describe('Nim a incastro', () => {
     await begin(page, 1);
     // il seme 5 fa iniziare il bot
     await expect(page.getByTestId('turn-label')).toContainText('Fiume Calmo');
-    await expect(page.getByTestId('ring-watch')).toBeVisible({ timeout: 8000 });
+    // il bot annuncia illuminando d'azzurro il gruppo che muoverà (niente cerchio di pietre)
+    await expect(page.getByTestId('halo').first()).toHaveAttribute('data-tone', 'opp', { timeout: 8000 });
+    await expect(page.getByTestId('ring-watch')).toHaveCount(0);
     await expect(page.getByTestId('caption')).toHaveCount(0);
     await expect(page.getByTestId('caption')).toContainText('Fiume Calmo gira', { timeout: 8000 });
   });
@@ -485,5 +487,68 @@ test.describe('Nim a incastro', () => {
       await ready(page);
       await expect(page.getByTestId('drag-hint')).toHaveCount(0); // non ricompare
     });
+  });
+});
+
+test.describe('turno evidente, luce dell\'avversario e vibrazione', () => {
+  test('il turno si vede da una fascia; quando gioca il bot non c\'è il cerchio ma si illumina d\'azzurro il suo gruppo', async ({ page }) => {
+    await prepare(page);
+    await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '700')); // un bot lento: si fa in tempo a guardarlo
+    await begin(page, 1, 'single', 3);
+    await ready(page);
+    await myTurn(page);
+    await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me');
+    await expect(page.getByTestId('turn-banner')).toHaveText('Tocca a te');
+    await expect(page.getByTestId('halo')).toHaveCount(0);
+    expect(await turnSomething(page)).toBe(true);
+    // turno del bot: fascia azzurra con il suo nome, luce azzurra sul gruppo, nessun cerchio di pietre
+    await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'opp', { timeout: 5000 });
+    await expect(page.getByTestId('turn-banner')).toContainText('Tocca a Fiume Calmo');
+    await expect(page.getByTestId('halo').first()).toHaveAttribute('data-tone', 'opp', { timeout: 8000 });
+    await expect(page.getByTestId('ring')).toHaveCount(0);
+  });
+
+  test('vibra quando due teste si allineano e a fine partita; si può spegnere dalle opzioni', async ({ page }) => {
+    for (const on of [true, false]) {
+      const p = await page.context().newPage();
+      await p.addInitScript(
+        ([vib]) => {
+          localStorage.setItem('totem.secretSeed', '5');
+          localStorage.setItem('totem.secretBotDelay', '40');
+          localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'normal', tutorialSeen: true, vibration: vib }));
+          (window as unknown as { __vib: unknown[] }).__vib = [];
+          Object.defineProperty(navigator, 'vibrate', { value: (pat: unknown) => ((window as unknown as { __vib: unknown[] }).__vib.push(pat), true), configurable: true });
+        },
+        [on],
+      );
+      await begin(p, 0, 'single', 3);
+      await ready(p);
+      for (let i = 0; i < 60; i++) {
+        await myTurn(p);
+        if (await p.getByTestId('incastro-end').count()) break;
+        if (!(await turnSomething(p))) break;
+      }
+      await expect(p.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
+      const vib = await p.evaluate(() => (window as unknown as { __vib: unknown[] }).__vib);
+      if (on) {
+        expect(vib.length).toBeGreaterThan(0);
+        expect(vib.some((x) => Array.isArray(x) && x.length >= 5)).toBe(true); // il motivo di fine partita
+      } else expect(vib).toEqual([]);
+      await p.close();
+    }
+  });
+
+  test('a fine partita il messaggio è grande: titolo, serie in evidenza e tono diverso se vinci o perdi', async ({ page }) => {
+    await prepare(page);
+    await begin(page, 0, 'bo3', 3);
+    await ready(page);
+    for (let i = 0; i < 60; i++) {
+      await myTurn(page);
+      if (await page.getByTestId('incastro-end').count()) break;
+      if (!(await turnSomething(page))) break;
+    }
+    await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.mk-end__who')).toHaveClass(/win|loss/);
+    await expect(page.locator('.mk-end__score')).toContainText('Serie');
   });
 });

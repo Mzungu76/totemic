@@ -10,6 +10,8 @@ export interface Settings {
   showRuler: boolean;
   /** Mostra quanti scatti mancano all'allineamento del blocco scelto. */
   showStepsLeft: boolean;
+  /** Breve vibrazione quando due teste si allineano e a fine partita. */
+  vibration: boolean;
   lastPlayerName: string;
 }
 
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorialSeen: false,
   showRuler: true,
   showStepsLeft: true,
+  vibration: true,
   lastPlayerName: 'Tu',
 };
 

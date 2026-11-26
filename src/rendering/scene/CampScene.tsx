@@ -50,8 +50,8 @@ export interface CampSceneProps {
   insetBottom?: number;
   /** Effetti in corso sulle teste (punteggio, rotazione, scambio, tocco): si disegnano sopra tutto e si spengono da soli. */
   effects?: readonly SceneEffect[];
-  /** Anello pulsante attorno a un blocco (scelto da te o annunciato da un bot). */
-  haloPos?: number | null;
+  /** Anello pulsante attorno ai blocchi del gruppo che si muove: oro se lo muovi tu, azzurro se lo muove l'avversario. */
+  halo?: { lo: number; hi: number; tone: 'me' | 'opp' } | null;
   /** Pagina iniziale: braci che salgono dal fuoco e una scintilla che risale il totem. */
   ambient?: boolean;
 }
@@ -95,7 +95,7 @@ interface Live {
   ambient: boolean;
 }
 
-function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, haloPos = null, ambient = false }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
   const v = makeView(yawDeg);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -344,13 +344,16 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
 
       {/* fumetti e comandi ancorati ai blocchi: sopra a tutti gli oggetti del mondo */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 6100, pointerEvents: 'none' }}>
-        {haloPos !== null && haloPos >= 0 && (
-          <i
-            className="fx-halo"
-            data-testid="halo"
-            style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.2), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, haloPos) - SLIM_DIMS.height) , width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.4 * sx, height: SLIM_DIMS.height * sx }}
-          />
-        )}
+        {halo &&
+          Array.from({ length: halo.hi - halo.lo + 1 }, (_, k) => halo.lo + k).map((pos) => (
+            <i
+              key={pos}
+              className={`fx-halo${halo.tone === 'opp' ? ' fx-halo--opp' : ''}`}
+              data-testid="halo"
+              data-tone={halo.tone}
+              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.2), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, pos) - SLIM_DIMS.height), width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.4 * sx, height: SLIM_DIMS.height * sx }}
+            />
+          ))}
         {effects?.map((e) => {
           const tw = TILE_W * (SPRITE_UNITS / TILE_H);
           const y0 = blockBaseYOf(SLIM_DIMS, e.pos);

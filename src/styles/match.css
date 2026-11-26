@@ -645,3 +645,29 @@
 .alb__day.pending { background: #fff; }
 .alb__day.today { outline: 3px solid var(--gold); outline-offset: 1px; }
 .alb__day.future { opacity: .3; cursor: default; }
+
+/* ── turno più evidente ── */
+.tbanner { justify-self: stretch; text-align: center; padding: 3px 12px; border-radius: 14px; border: 3px solid var(--ink); font: 400 1.05rem/1.1 var(--font-display); letter-spacing: .02em; color: var(--ink); box-shadow: 0 3px 0 var(--ink); transition: background .25s, color .25s; }
+.tbanner.me { background: #ffe27a; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(255,214,100,.8), 0 0 16px 4px rgba(255,214,100,.55); animation: turnme 1.4s ease-in-out infinite; }
+.tbanner.opp { background: #cfeaff; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(125,211,255,.7); }
+@keyframes turnme { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+.mseats:has(.mseat.on) .mseat:not(.on) { opacity: .62; filter: saturate(.7); }
+.mseat.on { animation: seatglow 1.6s ease-in-out infinite; }
+.mseat.r.on { background: #d8eeff; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(125,211,255,.8), 0 0 16px 4px rgba(90,190,255,.5); animation-name: seatglowopp; }
+@keyframes seatglow { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(255,214,100,.75), 0 0 6px 1px rgba(255,214,100,.3); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(255,214,100,1), 0 0 18px 5px rgba(255,214,100,.7); } }
+@keyframes seatglowopp { 0%, 100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(125,211,255,.75), 0 0 6px 1px rgba(90,190,255,.3); } 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px rgba(125,211,255,1), 0 0 18px 5px rgba(90,190,255,.7); } }
+@media (prefers-reduced-motion: reduce) { .tbanner.me, .mseat.on { animation: none; } }
+.reduce-motion .tbanner.me, .reduce-motion .mseat.on { animation: none; }
+/* alone azzurro: il gruppo che gira l'avversario */
+.fx-halo--opp { border-color: #7dd3ff; box-shadow: 0 0 0 3px rgba(125,211,255,.4), 0 0 18px 6px rgba(80,180,255,.8), inset 0 0 14px rgba(125,211,255,.55); }
+
+/* ── messaggio di fine partita: stessa forma ad etichetta, più grande e con il punteggio in evidenza ── */
+.mk-end__who { padding: 8px 22px 8px 8px; gap: 14px; min-width: min(88%, 360px); justify-content: flex-start; border-radius: 40px; background: #ffe9a6; animation: mkwho .5s ease-out .8s forwards, mkpop 2.4s ease-in-out 1.4s 1; }
+.mk-end__who.win { background: linear-gradient(#fff1b0, #ffd45a); box-shadow: 0 4px 0 var(--ink), 0 0 0 4px rgba(255,226,122,.95), 0 0 26px 8px rgba(255,214,100,.75); }
+.mk-end__who.loss { background: linear-gradient(#e4f3ff, #b9defc); box-shadow: 0 4px 0 var(--ink), 0 0 0 4px rgba(125,211,255,.9), 0 0 22px 6px rgba(90,190,255,.6); }
+.mk-end__who .face { width: 60px; height: 60px; }
+.mk-end__who b { font-size: 1.5rem; line-height: 1.05; }
+.mk-end__who small { font-size: .9rem; line-height: 1.25; margin-top: 3px; color: #4a3a22; }
+.mk-end__score { font: 400 1.15rem var(--font-display); color: var(--ink); }
+@keyframes mkpop { 0%, 100% { transform: translateX(-50%) scale(1); } 12% { transform: translateX(-50%) scale(1.06); } 24% { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mk-end__who { animation-duration: .01s; animation-delay: 0s; } }

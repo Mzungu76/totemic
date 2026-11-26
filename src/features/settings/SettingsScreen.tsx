@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { canVibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
 import { InstallButton } from '../../app/InstallButton';
 import { Face, PLAYER_FACES, ProfileModal, useProfile } from '../profile/profile';
@@ -88,6 +89,17 @@ export function SettingsScreen() {
               [false, 'Nascondi'],
             ]}
             hint="I numeri accanto ai blocchi e i colori delle pietre dicono quanti scatti servono per allinearsi. Se li nascondi devi contare da solo."
+          />
+          <Choice<boolean>
+            id="vibration"
+            label="Vibrazione"
+            value={settings.vibration}
+            onChange={(v) => updateSettings({ vibration: v })}
+            options={[
+              [true, 'Sì'],
+              [false, 'No'],
+            ]}
+            hint={canVibrate() ? 'Una breve vibrazione quando due teste si allineano e a fine partita.' : 'Questo dispositivo non supporta la vibrazione: l\'opzione vale sui telefoni che la hanno.'}
           />
           <InstallButton tone="gld" />
           <p className="set__ver">MAKOKA v{__APP_VERSION__} · funziona anche senza rete dopo il primo caricamento.</p>
