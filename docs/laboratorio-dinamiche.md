@@ -1,0 +1,89 @@
+# Laboratorio: regole contro il finale meccanico
+
+Seguito di `docs/resoconto-dinamiche.md`. **Solo laboratorio**: il gioco in app non cambia.
+Script: `scripts/lab/dynLab.ts` (tutte le varianti misurate con gli stessi criteri, sia sul Classico sia sul gioco base di oggi con il Sonno).
+
+```
+npx tsx scripts/lab/dynLab.ts [variante,variante,...]           # tabella (senza argomenti: tutte, circa 3 minuti)
+MATRIX=1 npx tsx scripts/lab/dynLab.ts sonno,sonno+misere,...   # quanto vale conoscere una regola giocando a un'altra
+```
+
+## Come si misura
+6 blocchi, tutte le 37.500 partenze valide, prima mossa di un solo scatto. Il solutore è retrogrado (vince / perde / patta), quindi
+regge anche le regole che permettono di tornare indietro. Le partite simulate usano 200 partenze, giocate due volte scambiando chi inizia.
+
+- **Esiti cambiati**: partenze in cui il vincitore teorico cambia rispetto al riferimento (Classico, oppure Sonno per le varianti «sonno+…»).
+- **Esperto del riferimento**: gioca alla perfezione con le regole di oggi e ignora quella nuova, contro un giocatore perfetto con la regola nuova.
+  Vicino a 0% significa che quello che si è imparato non serve più.
+- **Mosse possibili per turno**: scelte medie a disposizione (le «variabili»).
+- **Fase meccanica**: in partite tra giocatori bravi ma non perfetti (vedono 10 mezzi turni avanti), la quota di mezzi turni giocati con ≤2 collegamenti aperti.
+- **Dove si decide**: con quanti collegamenti aperti avviene l'ultimo errore che ribalta l'esito teorico. Più è alto ≥4, più contano le prime rotazioni.
+
+## Risultati
+
+### Sul Classico
+| variante | chi inizia vince | esiti cambiati | mezzi turni (perfetto) | esperto del Classico vince | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | 37,6 | – | 7,4 | 35% | 4 / 44 / 51% |
+| Misère (chi fa Makoka perde) | 53% | 45% | 36,6 | 0% | 7,5 | 31% | 0 / 52 / 48% |
+| Max 3 scatti | 57% | 49% | 31,3 | 0% | 7,0 | 30% | 0 / 18 / 82% |
+| Pesante (gruppo di g blocchi: max 6−g scatti) | 53% | 50% | 37,1 | 0% | 7,4 | 26% | 0 / 45 / 55% |
+| Il Fuoco per ultimo (sigillo 0) | 52% | 45% | 33,4 | 0% | 6,8 | 25% | 0 / 28 / 72% |
+| Lupo–Puma per ultimo (sigillo 3) | 52% | 40% | 38,9 | 8% | 6,5 | 33% | 5 / 51 / 43% |
+| Gufo–Aquila per ultimo (sigillo 5) | 53% | 40% | 38,1 | 6% | 6,2 | 32% | 7 / 61 / 32% |
+| Vieta 3 aperti | 52% | 48% | 38,8 | 1% | 5,2 | 20% | 2 / 0 / 98% |
+| Vieta 2 aperti | 53% | 47% | 34,3 | 0% | 5,2 | 17% | 0 / 62 / 38% |
+| Strappo (legame fresco staccabile, una volta a testa) | 53% | **0%** | 39,6 | 50% | 9,4 | 31% | 3 / 43 / 53% |
+| Il Fuoco gira ogni 4 mezzi turni | **0%** | 53% | 31,5 | 0% | 6,8 | 36% | 27 / 49 / 24% |
+| Punti per legame (Fuoco 1 … Aquila 6) | 63% | 49% | **8,2** | 11% | 6,7 | 45% | – |
+
+### Sul gioco base (Sonno)
+| variante | chi inizia vince | esiti cambiati | mezzi turni (perfetto) | esperto del Sonno vince | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|---|---|
+| **Sonno (oggi)** | 53% | – | 47,3 | – | 10,3 | 38% | 12 / 22 / 66% |
+| + Misère | 52% | 48% | 41,9 | 0% | 10,7 | 47% | 14 / 24 / 62% |
+| + Max 3 scatti | 57% | 50% | 44,1 | 0% | 9,8 | 39% | 8 / 23 / 69% |
+| + Pesante | 53% | 49% | 46,4 | 0% | 10,8 | 41% | 11 / 26 / 63% |
+| **+ Il Fuoco per ultimo** | 52% | 48% | 38,8 | 0% | 9,6 | 36% | **3 / 18 / 79%** |
+| + Lupo–Puma per ultimo | 52% | 45% | 47,9 | 3% | 9,3 | 35% | 7 / 25 / 68% |
+| + Gufo–Aquila per ultimo | 53% | 46% | 48,3 | 2% | 8,6 | 33% | 7 / 35 / 59% |
+| + Vieta 3 aperti | 52% | 49% | 46,5 | 0% | 7,7 | 23% | 3 / 0 / **97%** |
+| + Vieta 2 aperti | 52% | 48% | 54,4 | 0% | 7,3 | **17%** | 0 / 52 / 48% |
+
+### Modificatori casuali: le conoscenze si trasferiscono?
+Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
+
+| esperto di ↓ / gioca a → | Sonno | + Misère | + Pesante | + Fuoco per ultimo | + Gufo–Aquila per ultimo | + Vieta 3 |
+|---|---|---|---|---|---|---|
+| Sonno | – | 0% | 0% | 0% | 3% | 0% |
+| + Misère | 0% | – | 0% | 0% | 0% | 0% |
+| + Pesante | 0% | 0% | – | 0% | 0% | 0% |
+| + Fuoco per ultimo | 0% | 0% | 0% | – | 0% | 0% |
+| + Gufo–Aquila per ultimo | 5% | 0% | 0% | 0% | – | 0% |
+| + Vieta 3 | 0% | 0% | 1% | 0% | 0% | – |
+
+Ogni regola cambia circa metà degli esiti e la tabella di una non serve nell'altra. Attenzione: contro un giocatore perfetto anche un solo
+errore è fatale, quindi questa misura dice «le soluzioni sono diverse», non quanto sia difficile per una persona adattarsi.
+
+## Lettura
+
+- **Scartate**: *Strappo* non cambia nessun esito (lo strappo si annulla a coppie, come i due sonni insieme); *il Fuoco che gira* rende la
+  partita vinta sempre dal secondo (e ogni 2 mezzi turni dà solo patte); *punti per legame* accorcia la partita a 8 mezzi turni (chi è avanti
+  chiude tutto subito) e sbilancia (63%). *Max 3 scatti* sbilancia (57%) e toglie scelte.
+- **Il Fuoco per ultimo** (la base si allinea al Fuoco solo con la mossa finale) è la regola nuova più promettente: si dice in una frase, è
+  tematica, tiene l'equilibrio (52%), sposta le decisioni all'inizio (79% degli errori decisivi con ≥4 collegamenti aperti, contro 66% oggi)
+  e accorcia un po' la partita (38,8 mezzi turni contro 47,3). Costa poche scelte (9,6 contro 10,3).
+- **Vieta 3 / Vieta 2** sono le più forti contro la fase meccanica (≤2 aperti: 17–23% contro 38%) ma tolgono un quarto delle scelte
+  (7,3–7,7 contro 10,3): spostano il gioco più che arricchirlo.
+- **Misère e Pesante** cambiano metà degli esiti senza togliere scelte, ma non riducono la fase meccanica: vanno bene come modificatori di
+  varietà, non come cura.
+- **Modificatori casuali**: le regole provate sono abbastanza diverse tra loro (nessuna conoscenza si trasferisce), tengono l'equilibrio
+  (52–53%, esclusa Max 3) e sono tutte di una frase. Un mazzetto «regola della partita» (Nessuna, Misère, Pesante, Fuoco per ultimo,
+  Gufo–Aquila per ultimo) costringe a ragionare invece di ricordare. È la strada indicata dal resoconto e i numeri la sostengono.
+
+## Proposte ancora da misurare
+- **Legame segreto** (informazione nascosta, leggera): ognuno pesca in segreto un collegamento; chi lo chiude per ultimo… vince lui anche se
+  Makoka l'ha fatto l'altro. Serve un solutore con informazione incompleta (bot che campionano la carta avversaria).
+- **Modificatore scelto dal perdente** della partita precedente nel meglio di tre (scelta, non caso).
+- **Pesante + Fuoco per ultimo** insieme, e le partenze equilibrate per Max 3.
+- Ricontrollare «Il Fuoco per ultimo» con il Makoka del giorno e con la torta.
