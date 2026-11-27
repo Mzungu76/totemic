@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves, winningMoves } from '../interlock/model';
-import { dateKeyOf, puzzleFor, puzzleNumber, puzzleSolution, starsFor, winningFirstMoves } from '../interlock/puzzle';
+import { dateKeyOf, NO_OBVIOUS_FROM, puzzleFor, puzzleNumber, puzzleSolution, starsFor, winnerAlignsBoth, winningFirstMoves } from '../interlock/puzzle';
 
 describe('solve', () => {
   it('è coerente con mustWin e conta i mezzi turni', () => {
@@ -85,6 +85,20 @@ describe('soluzione del Makoka del giorno', () => {
         o = turnGroup(o, m);
       });
       expect(isFinished(o)).toBe(true);
+    }
+  });
+});
+
+describe('niente mossa vincente ovvia', () => {
+  it('i puzzle già giocati non cambiano (27 novembre) e dal 28 la mossa vincente non allinea sotto e sopra insieme', () => {
+    expect(puzzleFor('2026-11-27').o).toEqual([5, 3, 2, 2, 3, 1]);
+    expect(winnerAlignsBoth(puzzleFor('2026-11-27').o)).toBe(true); // era il caso facile
+    for (let d = 0; d < 120; d++) {
+      const key = new Date(Date.UTC(2026, 10, 28 + d)).toISOString().slice(0, 10);
+      const p = puzzleFor(key);
+      expect(key >= NO_OBVIOUS_FROM).toBe(true);
+      expect(winnerAlignsBoth(p.o), key).toBe(false);
+      expect(winningFirstMoves(p.o), key).toBe(1);
     }
   });
 });

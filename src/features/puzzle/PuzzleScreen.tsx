@@ -73,7 +73,7 @@ export function PuzzleScreen() {
 
   const share = useCallback(async () => {
     if (!puzzle || !result) return;
-    const text = `Makoka · Makoka del giorno #${puzzle.id} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)} ${window.location.origin}`;
+    const text = `Makoka del giorno #${puzzle.id} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)} · ${result.used} ${result.used === 1 ? 'mossa' : 'mosse'}\n${window.location.origin}`;
     const sk2 = streakState(days, puzzle.dateKey);
     const blob = await renderShareCard({
       id: puzzle.id,

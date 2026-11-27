@@ -112,3 +112,10 @@ Il risultato ha la stessa distribuzione del generatore dell'app (`randomStart`),
 - Se si capisce subito il pericolo di «lasciare un collegamento a un passo» per l'avversario.
 - Se due numeri per blocco sono troppi o aiutano a capire.
 - Se la partita, a livello Medio, è abbastanza breve e tesa.
+
+## Totem di partenza equilibrati
+Il totem casuale non è più uniforme: a ogni partita si tira una moneta («vince chi inizia» / «vince l'altro») e si estrae a caso tra i totem validi di quella
+classe, scartando quelli già decisi in pochi mezzi turni (1,5 per blocco). Le classi sono in `src/domain/interlock/startClasses.ts`, generato da
+`scripts/genStarts.ts` (un test controlla che coincida con il solutore): nessun calcolo al volo, nemmeno sul server. Effetto, con la prima mossa di un solo scatto:
+chi inizia vinceva il 45,6% / 48,7% / 50,8% / 53,2% con 3 / 4 / 5 / 6 blocchi, ora circa il 50% a tutte le altezze. Con la regola della torta il totem lo prepara
+un giocatore, quindi non cambia nulla.

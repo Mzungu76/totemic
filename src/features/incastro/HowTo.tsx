@@ -94,7 +94,7 @@ function Slide({ art, title, hint }: { art: ReactNode; title: ReactNode; hint?: 
   );
 }
 
-export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
+export function HowTo({ n, onClose, onTutorial, sleep }: { n: number; onClose: () => void; onTutorial?: () => void; /** Partita con la variante Sonno: compare la sua regola. */ sleep?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const COUNT = 5;
@@ -237,6 +237,19 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>
           </ul>
         </details>
+
+        {sleep && (
+          <details className="howto__more" open data-testid="incastro-sleep-rules">
+            <summary>Variante Sonno</summary>
+            <ul>
+              <li>Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato): tocca «Addormenta» e poi l'animale.</li>
+              <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
+              <li>Chi dorme è congelato: non gira e non conta per gli allineamenti (i vicini lo scavalcano). Un legame fatto scavalcandolo può rompersi quando si risveglia.</li>
+              <li>Il totem è finito quando tutte le teste sono allineate, anche se una dorme. Se l'animale che dorme non è allineato, nessuno può finire: puoi usarlo per impedire all'avversario di vincere.</li>
+              <li>Chi non ha mosse possibili perde. La prima mossa della partita non può essere un sonno. Variante in prova: non dà punti.</li>
+            </ul>
+          </details>
+        )}
 
         <details className="howto__more" data-testid="incastro-strategy">
           <summary>Strategia</summary>

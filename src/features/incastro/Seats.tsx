@@ -5,6 +5,8 @@ export interface SeatInfo {
   src: string;
   /** Riga piccola sotto il nome (livello, «tocca a te»…). */
   sub?: string;
+  /** Variante Sonno: 'ready' = ha ancora il suo sonno, 'used' = già usato. */
+  zz?: 'ready' | 'used';
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
@@ -14,6 +16,11 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
       {seats.map((s, i) => (
         <div key={i} className={`mseat${i === 1 ? ' r' : ''}${active === i ? ' on' : ''}`} data-seat={i} data-active={active === i ? 'true' : 'false'}>
           <Face src={s.src} size={40} />
+          {s.zz && (
+            <i className={`mseat__zz ${s.zz}`} data-testid={`zz-${s.zz}-${i}`} title={s.zz === 'ready' ? 'Ha ancora il sonno' : 'Sonno già usato'}>
+              Zz
+            </i>
+          )}
           <div>
             <b>{s.name}</b>
             <small>{s.sub ?? ''}</small>

@@ -1,0 +1,251 @@
+/**
+ * Variante «Sonno» (opzionale alla creazione della partita). Una volta per giocatore e per partita, al posto della rotazione, si
+ * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato (non ruota)
+ * e non partecipa agli allineamenti (i vicini lo scavalcano); si risveglia a inizio turno di chi l'ha addormentato. Finché un
+ * animale dorme nessuno può addormentarne un altro. Il totem è finito quando TUTTI i blocchi sono allineati (anche se uno dorme).
+ * Un legame creato scavalcando un animale che dorme può rompersi al risveglio. Chi non ha mosse legali perde. Come nel Classico la
+ * prima mossa della partita è una rotazione di un solo scatto (niente sonno al primo turno).
+ * Misure e motivazioni: docs/modalita-advanced.md, scripts/lab/sleepLab.ts.
+ *
+ * Una mossa è un IMove: `steps` ≥ 1 = rotazione del gruppo che contiene `pos`; `steps` 0 = addormenta il blocco `pos`.
+ */
+import { mod6 } from '../model/orientation';
+import { firstMoveSteps, type IMove, type IState, type SleepState } from './model';
+
+export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false] };
+export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false] } });
+export const isSleepMove = (m: IMove): boolean => m.steps === 0;
+
+/** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
+export interface AwakeGroup {
+  members: number[];
+  lo: number;
+  hi: number;
+  /** Posizione del blocco sveglio sotto il gruppo (−1 = il Fuoco). */
+  belowIdx: number;
+  /** Posizione del blocco sveglio sopra il gruppo (−1 = nessuno). */
+  aboveIdx: number;
+  /** Scatti per allinearsi al blocco sotto e a quello sopra (Infinity se non c'è). */
+  below: number;
+  above: number;
+  max: number;
+  anchored: boolean;
+}
+
+export function awakeGroups(o: readonly number[], sleeper: number): AwakeGroup[] {
+  const up: number[] = [];
+  for (let i = 0; i < o.length; i++) if (i !== sleeper) up.push(i);
+  const out: AwakeGroup[] = [];
+  let a = 0;
+  while (a < up.length) {
+    let b = a;
+    while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
+    const first = up[a];
+    const last = up[b];
+    const anchored = a === 0 && o[first] === 0;
+    const belowIdx = a === 0 ? -1 : up[a - 1];
+    const aboveIdx = b < up.length - 1 ? up[b + 1] : -1;
+    const below = mod6((belowIdx < 0 ? 0 : o[belowIdx]) - o[first]);
+    const above = aboveIdx < 0 ? Infinity : mod6(o[aboveIdx] - o[last]);
+    out.push({ members: up.slice(a, b + 1), lo: first, hi: last, belowIdx, aboveIdx, below: anchored ? 0 : below, above, max: anchored ? 0 : Math.min(below, above), anchored });
+    a = b + 1;
+  }
+  return out;
+}
+
+export function sleepGroupInfo(o: readonly number[], sleeper: number, pos: number): AwakeGroup | null {
+  return awakeGroups(o, sleeper).find((g) => g.members.includes(pos)) ?? null;
+}
+
+const sleeperOf = (s: Pick<IState, 'sleep'>) => s.sleep?.sleeper ?? -1;
+
+/** Massimo di scatti del gruppo che contiene `pos` in questo momento (prima mossa: un solo scatto). */
+export function sleepMaxSteps(state: Pick<IState, 'o' | 'turn' | 'sleep'>, pos: number): number {
+  const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
+  if (!g) return 0;
+  return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
+}
+
+/** Collari dorati da disegnare: solo tra blocchi svegli adiacenti (chi dorme non ha legami visibili). */
+export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
+  return o.map((v, i) => i !== sleeper && (i === 0 ? v === 0 : i - 1 !== sleeper && v === o[i - 1]));
+}
+
+/** Può addormentare un animale adesso chi sta per muovere? */
+export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
+  const s = state.sleep;
+  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0;
+}
+
+export function sleepMoves(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>): IMove[] {
+  const out: IMove[] = [];
+  for (const g of awakeGroups(state.o, sleeperOf(state))) {
+    const max = state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
+    for (let s = 1; s <= max; s++) out.push({ pos: g.lo, steps: s });
+  }
+  if (canSleep(state)) for (let i = 0; i < state.o.length; i++) out.push({ pos: i, steps: 0 });
+  return out;
+}
+
+function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
+  const r = [...o];
+  for (const j of members) r[j] = mod6(r[j] + steps);
+  return r;
+}
+const allZero = (o: readonly number[]) => o.every((x) => x === 0);
+
+export function applySleepMove(state: IState, m: IMove): IState {
+  const sl = state.sleep;
+  if (!sl) throw new Error('Partita senza Sonno');
+  if (state.over) throw new Error('Partita finita');
+  const me = state.current;
+  const other: 0 | 1 = me === 0 ? 1 : 0;
+  const finish = (next: IState): IState => {
+    if (next.over || sleepMoves(next).length > 0) return next;
+    // nessuna mossa possibile: perde chi dovrebbe muovere
+    return { ...next, over: true, winner: me, current: me };
+  };
+  if (m.steps === 0) {
+    if (!canSleep(state) || m.pos < 0 || m.pos >= state.o.length) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
+    const used: [boolean, boolean] = me === 0 ? [true, sl.used[1]] : [sl.used[0], true];
+    return finish({
+      ...state,
+      current: other,
+      turn: state.turn + 1,
+      sleep: { sleeper: m.pos, left: 1, used },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
+    });
+  }
+  const g = sleepGroupInfo(state.o, sl.sleeper, m.pos);
+  if (!g || g.anchored || m.steps < 1 || m.steps > sleepMaxSteps(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
+  const o = rotated(state.o, g.members, m.steps);
+  const done = allZero(o);
+  const nowOrient = o[g.lo];
+  const gluedBelow = nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
+  const gluedAbove = g.aboveIdx >= 0 && nowOrient === o[g.aboveIdx];
+  const left = sl.sleeper >= 0 ? sl.left - 1 : 0;
+  const next: IState = {
+    o,
+    current: done ? me : other,
+    turn: state.turn + 1,
+    over: done,
+    winner: done ? me : -1,
+    sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used },
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove }],
+  };
+  return finish(next);
+}
+
+// ───────────────────────────── Solutore e bot ─────────────────────────────
+
+/** Stato compatto per la ricerca: orientamenti, animale che dorme (−1), chi muove ha già usato il sonno, chi non muove lo ha usato. */
+interface St {
+  o: number[];
+  sl: number;
+  uM: 0 | 1;
+  uO: 0 | 1;
+}
+
+function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
+  for (const g of awakeGroups(st.o, st.sl)) {
+    for (let s = 1; s <= g.max; s++) cb({ o: rotated(st.o, g.members, s), sl: -1, uM: st.uO, uO: st.uM }, false, { pos: g.lo, steps: s });
+  }
+  if (canSleepNow && !st.uM && st.sl < 0) for (let i = 0; i < st.o.length; i++) cb({ o: st.o, sl: i, uM: st.uO, uO: 1 }, true, { pos: i, steps: 0 });
+}
+/** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
+
+const keyOf = (st: St): number => {
+  let c = 0;
+  for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
+  return (c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO;
+};
+const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
+
+function solveSt(st: St): number {
+  if (allZero(st.o)) return 0;
+  const k = keyOf(st) * 8 + st.o.length;
+  const hit = memo.get(k);
+  if (hit !== undefined) return hit;
+  let bestWin = Infinity;
+  let worstLoss = 0;
+  succ(st, true, (n) => {
+    const v = solveSt(n);
+    if (v & 1) worstLoss = Math.max(worstLoss, (v >> 1) + 1);
+    else bestWin = Math.min(bestWin, (v >> 1) + 1);
+  });
+  const r = bestWin < Infinity ? bestWin * 2 + 1 : worstLoss * 2;
+  memo.set(k, r);
+  return r;
+}
+
+function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
+  const sl = state.sleep!;
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0 };
+}
+
+/** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
+export function sleepMustWin(state: Pick<IState, 'o' | 'current' | 'sleep'>): boolean {
+  return (solveSt(stOf(state)) & 1) === 1;
+}
+
+function forced(st: St, depth: number): boolean {
+  if (allZero(st.o) || depth <= 0) return false;
+  let w = false;
+  succ(st, true, (n) => {
+    if (!w && (allZero(n.o) || forcedLoss(n, depth - 1))) w = true;
+  });
+  return w;
+}
+function forcedLoss(st: St, depth: number): boolean {
+  if (allZero(st.o)) return true;
+  if (depth <= 0) return false;
+  let any = false;
+  let all = true;
+  succ(st, true, (n) => {
+    any = true;
+    if (all && !forced(n, depth - 1)) all = false;
+  });
+  return !any || all;
+}
+
+const BOT_DEPTH = [1, 3, 5, 99] as const;
+
+/** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno tra le mosse possibili. */
+export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  const all = sleepMoves(state);
+  const rots = all.filter((m) => m.steps > 0);
+  const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
+  const depth = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
+  const st = stOf(state);
+  const evalNext = (m: IMove) => {
+    let res: St | null = null;
+    succ(st, true, (n, _s, mv) => {
+      if (mv.pos === m.pos && mv.steps === m.steps) res = n;
+    });
+    return res as unknown as St;
+  };
+  const next = all.map((m) => ({ m, n: evalNext(m) }));
+  const finishing = next.filter((x) => allZero(x.n.o));
+  if (finishing.length) return pick(finishing).m;
+  if (depth >= 99) {
+    const w = next.filter((x) => (solveSt(x.n) & 1) === 0);
+    if (w.length) return pick(w).m;
+    const resist = next.map((x) => solveSt(x.n) >> 1);
+    const best = Math.max(...resist);
+    return pick(next.filter((_, i) => resist[i] === best)).m;
+  }
+  if (depth <= 1) {
+    // a livello facile il sonno si usa di rado e a caso
+    const sleepy = all.filter((m) => m.steps === 0);
+    if (sleepy.length && rots.length && rand() < 0.08) return pick(sleepy);
+    return pick(rots.length ? rots : all);
+  }
+  const winning = next.filter((x) => forcedLoss(x.n, depth - 1));
+  if (winning.length) return pick(winning).m;
+  const safe = next.filter((x) => !forced(x.n, depth - 1));
+  if (safe.length) {
+    const safeRots = safe.filter((x) => x.m.steps > 0);
+    return pick(safeRots.length && rand() > 0.15 ? safeRots : safe).m;
+  }
+  return pick(next).m;
+}
