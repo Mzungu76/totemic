@@ -124,6 +124,7 @@ const key = (an: number[], o: number[], u: number) => {
 
 class Solver {
   memo = new Map<number, number>(); // plies*2 + win
+  edges = 0;
   constructor(public f: F) {}
   solve(an: number[], o: number[], u: number): number {
     if (o.every((x) => x === 0)) return 0; // finito: perde chi deve muovere
@@ -132,7 +133,7 @@ class Solver {
     if (hit !== undefined) return hit;
     let bestWin = Infinity, worstLoss = 0, any = false;
     gen(this.f, an, o, u, (a2, o2, u2) => {
-      any = true;
+      any = true; this.edges++;
       const v = this.solve(a2, o2, u2);
       if (v & 1) worstLoss = Math.max(worstLoss, (v >> 1) + 1);
       else bestWin = Math.min(bestWin, (v >> 1) + 1);
@@ -206,6 +207,7 @@ for (const nm of names) {
   A.forEach((x, i) => { if (x.w) w++; if (x.w !== base[i].w) fl++; pl += x.plies; });
   B.forEach((x) => { if (x.w) wb++; mv += x.moves; });
   const T = starts.length;
+  console.error(`  ramificazione media per stato: ${(s.edges / s.memo.size).toFixed(2)}`);
   console.log(`| ${nm} | ${((100 * w) / T).toFixed(1)}% | ${((100 * fl) / T).toFixed(1)}% | ${(pl / T).toFixed(1)} | ${((100 * wb) / T).toFixed(1)}% | ${(mv / T).toFixed(1)} | ${s.memo.size} |`);
   console.error(`  (${nm}: ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
