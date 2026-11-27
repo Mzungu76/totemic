@@ -180,6 +180,21 @@ function ringSleepVariant(name: string, desc: string, fl: boolean, allowSleep: b
     },
   };
 }
+/** Fuoco ovunque (vedi la variante omonima): ogni gruppo a 0 resta fermo, un gruppo che gira si ferma anche davanti al Fuoco. */
+function ovunqueMoves(o: number[]): Mv[] {
+  const out: Mv[] = [];
+  let lo = 0;
+  while (lo < N) {
+    let hi = lo; while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+    if (o[lo] !== 0) {
+      const below = lo === 0 ? mod6(0 - o[0]) : mod6(o[lo - 1] - o[lo]);
+      const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+      for (let st = 1; st <= Math.min(below, above, mod6(0 - o[lo]), 5); st++) out.push({ o: rot(o, lo, hi, st), x: 0, s: st });
+    }
+    lo = hi + 1;
+  }
+  return out;
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -466,6 +481,24 @@ const VARIANTS: Variant[] = [
     },
     end: (o, x) => (allZero(o) && x === 0 ? 'L' : null),
   }))),
+  // La base che sceglie la testa: oltre a girare un gruppo, si può girare la base: tutto il totem ruota in modo rigido (i legami restano) finché la testa scelta guarda il Fuoco.
+  // «baseRot»: il Fuoco ferma solo la base come oggi; «baseSel»: il Fuoco ferma qualunque testa (Fuoco ovunque). «1»: ogni testa si può scegliere una sola volta per partita.
+  ...([['baseRot', false, false], ['baseRot1', false, true], ['baseSel', true, false], ['baseSel1', true, true]] as const).map(([name, any, once]): Variant => ({
+    name,
+    desc: `si può girare la base: tutto il totem ruota in modo rigido finché la testa scelta guarda il Fuoco (${any ? 'il Fuoco ferma qualunque gruppo che lo guarda' : 'il Fuoco ferma solo la base, come oggi'}; ${once ? 'ogni testa si può scegliere una sola volta' : 'senza limiti'})`,
+    x0: 0,
+    moves: (o, x) => {
+      const out: Mv[] = (any ? ovunqueMoves(o) : plain(o)).map((m) => ({ o: m.o, x, s: m.s }));
+      for (let h = 0; h < N; h++) {
+        if (once && x & (1 << h)) continue;
+        const d = mod6(0 - o[h]);
+        if (d === 0) continue;
+        out.push({ o: o.map((v) => mod6(v + d)), x: once ? x | (1 << h) : 0, s: d });
+      }
+      return out;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  })),
   // Chiralità: chi inizia gira solo in senso orario, l'altro solo in senso antiorario.
   {
     name: 'chiralita',

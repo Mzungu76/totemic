@@ -404,6 +404,32 @@ dinamica di ogni risorsa «una tantum»: si tiene per ultima. Squilibrio lieve a
 Usi possibili da misurare: il buco di partenza come **leva di bilanciamento** (K dispari o pari ribalta gli esiti: chi sceglie il buco fa da «torta»), oppure il percorso **obbligatorio**
 (il totem avanza da solo ogni tot mosse: è «Il Fuoco danza», già provato senza guadagno).
 
+### Il legame segreto (regola; non ancora misurata)
+All'inizio ogni giocatore pesca in segreto una carta con un collegamento del totem (per esempio «Puma–Gufo»). Si gioca come sempre. A totem completo conta **quale collegamento si è
+chiuso per ultimo**: se è quello della carta di un giocatore vince quel giocatore, anche se la mossa finale l'ha fatta l'altro; se non è di nessuno dei due, vince chi ha fatto la
+mossa finale, come oggi. Fare Makoka non basta più (a volte conviene lasciare la mossa finale all'avversario) e bisogna indovinare il collegamento dell'altro senza svelare il proprio.
+Costi: carte sul tavolo, un server che custodisce i segreti online, un bot che ragiona sulle carte possibili dell'avversario (informazione nascosta: il solutore esatto non basta).
+
+### La base che sceglie la testa (proposta del 27/11) — `baseRot`, `baseRot1`, `baseSel`, `baseSel1`
+La base ha sei facce verticali, una per testa. Oltre a girare un gruppo, si può **girare la base**: tutto il totem ruota in modo rigido (i legami restano) finché la testa scelta guarda
+il Fuoco, e quella testa si blocca lì. Letture: `baseRot` = il Fuoco ferma solo la base come oggi; `baseSel` = il Fuoco ferma qualunque testa (Fuoco ovunque); suffisso `1` = ogni testa
+si può scegliere una sola volta per partita (come i sonni). **Senza limite la partita non finisce**: ruotando la base si torna alla stessa posizione (89–97% di patte a 5 blocchi), quindi serve il limite.
+
+6 blocchi, 150 partenze simulate; Classico come riferimento:
+
+| variante | chi inizia vince | esiti cambiati | mosse per turno | turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | decisa a | mezzi turni giocati | orizzonte 4 / 8 / 12 | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | 7,0 | 38% | 9 / 47 / 44% | 48% | 12,3 | 100 / 100 / 98 | – |
+| Fuoco ovunque | 50% | 47% | 5,2 | 28% | 0 / 2 / 98% | 26% | 7,4 | 97 / 82 / 62 | 8% |
+| Base che gira, una volta per testa (`baseRot1`) | 53% | 48% | 9,5 | 33% | 24 / 55 / 22% | 67% | 19,2 | 100 / 100 / 99 | 1% |
+| **Base che sceglie + Fuoco ovunque, una volta per testa (`baseSel1`)** | 52% | 47% | **8,3** | **21%** | 6 / 21 / **73%** | 48% | **12,4** | 100 / 99 / 97 | 2% |
+
+**Lettura.** `baseSel1` è la prima regola provata che **aumenta le scelte** (8,3 contro 7,0), tiene la profondità (100 / 99 / 97 come il Classico), non cambia la durata (12,4 mezzi turni),
+tiene l'equilibrio (52%), riduce la fase finale (21% dei turni con ≤2 aperti contro 38%) e sposta gli errori decisivi verso l'inizio (73% con ≥4 aperti contro 44%). Rende inutili le
+conoscenze di oggi (2%). `baseRot1` (senza il Fuoco ovunque) aggiunge scelte ma allunga la partita (19,2) e la decide più tardi (67%). Costo: ogni testa che si blocca al Fuoco
+diventa un punto fermo in mezzo alla pila (come in Fuoco ovunque) e serve segnare quali facce della base sono già state usate. Non misurata con il Sonno (stati × 64: da valutare se sostituisce
+il Sonno o si somma).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
