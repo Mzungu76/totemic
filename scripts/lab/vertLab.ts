@@ -5,6 +5,7 @@
  *
  * Uso: npx tsx scripts/lab/vertLab.ts <altezza> [variante|variante|...]
  */
+import { totemFor } from '../../src/domain/model/constants';
 import { groupInfo, isFinished, isValidStart } from '../../src/domain/interlock/model';
 
 const mod6 = (x: number) => ((x % 6) + 6) % 6;
@@ -198,7 +199,128 @@ const eagleBudget = (mode: 'shared' | 'each', K: number): Variant => ({
   },
 });
 
+/**
+ * Gerarchia di influenza: orso → bisonte → puma → lupo → gufo (l'Aquila ne è fuori). Quando ruoti un gruppo che contiene un animale influente,
+ * puoi (o devi, in modalità `auto`) ruotare anche il gruppo dell'animale influenzato: di 1 scatto (`one`) o dello stesso numero di scatti (`same`).
+ * Il secondo movimento si applica dopo il primo e deve essere legale (nei limiti dell'allineamento); i movimenti restano tutti in avanti.
+ */
+const INFL: Record<string, string> = { bear: 'bison', bison: 'puma', puma: 'wolf', wolf: 'owl' };
+/** Gerarchia che segue l'ordine nel totem (dal basso: orso, bisonte, lupo, puma, gufo): le influenze sono tra vicini. */
+const INFL_STACK: Record<string, string> = { bear: 'bison', bison: 'wolf', wolf: 'puma', puma: 'owl' };
+/** Catena a scelta: ogni anello della gerarchia si può far scattare (o fermare) in cascata, di 1 scatto per animale influenzato. */
+function chain(map: Record<string, string>): Variant {
+  return {
+    aux: 1,
+    init: () => 0,
+    moves: (o, _a, n) => {
+      const order = totemFor(n) as readonly string[];
+      const out: Next[] = [];
+      const seen = new Set<number>();
+      const key = (x: number[]) => x.reduce((c, v, i) => c + v * 6 ** i, 0);
+      const expand = (cur: number[], moved: Set<number>, depth: number) => {
+        const k = key(cur);
+        if (seen.has(k)) return;
+        seen.add(k);
+        out.push({ o: cur, aux: 0 });
+        if (depth >= 4) return;
+        for (const j of [...moved]) {
+          const to = map[order[j]];
+          const q = to ? order.indexOf(to) : -1;
+          if (q < 0 || moved.has(q)) continue;
+          const gy = groupInfo(cur, q);
+          if (gy.anchored || gy.max < 1) continue;
+          const nxt = [...cur];
+          const nm = new Set(moved);
+          for (let t = gy.lo; t <= gy.hi; t++) {
+            nxt[t] = mod6(nxt[t] + 1);
+            nm.add(t);
+          }
+          expand(nxt, nm, depth + 1);
+        }
+      };
+      const seenG = new Set<number>();
+      for (let p = 0; p < n; p++) {
+        const g = groupInfo(o, p);
+        if (seenG.has(g.lo) || g.anchored) continue;
+        seenG.add(g.lo);
+        for (let st = 1; st <= g.max; st++) {
+          const o1 = [...o];
+          const moved = new Set<number>();
+          for (let j = g.lo; j <= g.hi; j++) {
+            o1[j] = mod6(o1[j] + st);
+            moved.add(j);
+          }
+          expand(o1, moved, 0);
+        }
+      }
+      return out;
+    },
+  };
+}
+
+function influence(kind: 'one' | 'same', auto: boolean, rev = false, map: Record<string, string> = INFL): Variant {
+  return {
+    aux: 1,
+    init: () => 0,
+    moves: (o, _a, n) => {
+      const order = totemFor(n) as readonly string[];
+      const pos = (name: string) => order.indexOf(name);
+      const out: Next[] = [];
+      const seen = new Set<number>();
+      const seenG = new Set<number>();
+      for (let p = 0; p < n; p++) {
+        const g = groupInfo(o, p);
+        if (seenG.has(g.lo)) continue;
+        seenG.add(g.lo);
+        if (g.anchored) continue;
+        for (let st = 1; st <= g.max; st++) {
+          const o1 = [...o];
+          for (let j = g.lo; j <= g.hi; j++) o1[j] = mod6(o1[j] + st);
+          // animali influenti nel gruppo mosso → gruppi influenzati
+          const targets: number[] = [];
+          for (let j = g.lo; j <= g.hi; j++) {
+            const from = rev ? Object.keys(map).find((k) => map[k] === order[j]) : order[j];
+            const to = rev ? from : map[order[j]];
+            const q = to ? pos(rev ? to : to) : -1;
+            if (q >= 0 && (q < g.lo || q > g.hi) && !targets.includes(q)) targets.push(q);
+          }
+          let applied = false;
+          for (const q of targets) {
+            const gy = groupInfo(o1, q);
+            if (gy.anchored) continue;
+            const cs = kind === 'one' ? 1 : st;
+            if (cs > gy.max) continue;
+            const o2 = [...o1];
+            for (let j = gy.lo; j <= gy.hi; j++) o2[j] = mod6(o2[j] + cs);
+            const key = o2.reduce((c, x, i) => c + x * 6 ** i, 0);
+            if (!seen.has(key)) {
+              seen.add(key);
+              out.push({ o: o2, aux: 0 });
+            }
+            applied = true;
+          }
+          if (!(auto && applied)) {
+            const key = o1.reduce((c, x, i) => c + x * 6 ** i, 0);
+            if (!seen.has(key)) {
+              seen.add(key);
+              out.push({ o: o1, aux: 0 });
+            }
+          }
+        }
+      }
+      return out;
+    },
+  };
+}
+
 const VARIANTS: Record<string, Variant> = {
+  'influenza a catena (a scelta, ogni anello)': chain(INFL),
+  'influenza tra vicini nel totem: trascina di 1 (a scelta)': influence('one', false, false, INFL_STACK),
+  'influenza a catena tra vicini (a scelta)': chain(INFL_STACK),
+  'influenza: trascina di 1 (a scelta)': influence('one', false),
+  'influenza: trascina dello stesso numero (a scelta)': influence('same', false),
+  'influenza: trascina di 1 (automatico)': influence('one', true),
+  'influenza: trascina dello stesso numero (automatico)': influence('same', true),
   'Aquila ovunque, una volta (anche se allineata)': eagleFly(true, false),
   'Aquila ovunque, al più 2 volte (condivise)': eagleBudget('shared', 2),
   'Aquila ovunque, al più 3 volte (condivise)': eagleBudget('shared', 3),

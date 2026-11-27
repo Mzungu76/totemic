@@ -54,3 +54,19 @@ Lettura:
 - Gli spostamenti che *guadagnano allineamento* non cambiano nessun esito: il valore sta negli spostamenti «di tempo», quelli che non allineano nulla.
 - **Sempre** non è utilizzabile così com'è: i giocatori possono spostare l'Aquila avanti e indietro all'infinito. Le versioni che restano finite perdono tutto l'effetto.
 - La condizione «solo se non allineata» abbassa gli esiti cambiati (22% → 16,5%) ma crea un gioco nel gioco: allineare l'Aquila diventa una difesa, perché la blocca.
+
+## Gerarchia di influenza tra i pezzi (proposta dell'utente)
+Orso → Bisonte → Puma → Lupo → Gufo (l'Aquila ne è fuori). Quando si ruota un gruppo che contiene un animale influente, si può (a scelta) ruotare **di 1 scatto**
+anche il gruppo dell'animale influenzato, se la mossa è legale (nei limiti dell'allineamento). Tutti i movimenti restano in avanti: la partita resta finita.
+Altezza 6 (a 5 blocchi i valori sono simili):
+
+| Regola | Esiti cambiati | Scelte per turno (Classico 12,3) | Mezzi turni (32,5) | Chi muove vince (86,4%) |
+|---|---|---|---|---|
+| Trascina di 1 (a scelta) | 19,9% | 20,0 | 25,4 | 90,9% |
+| Trascina dello stesso numero di scatti (a scelta) | 21,0% | 18,1 | 25,2 | 89,5% |
+| A catena, ogni anello a scelta | 18,1% | 29,2 | 20,7 | 93,9% |
+| Trascina di 1 (automatico) | 23,6% | 12,4 | 20,4 | 86,3% |
+| Gerarchia tra vicini nel totem (orso, bisonte, lupo, puma, gufo) | 19,9% | 19,6 | 24,0 | 90,6% |
+
+Lettura: l'influenza rende il gioco **più largo e più corto** (più scelte, partita più breve); l'albero di gioco non cresce (20^25 ≈ 10^33 contro 12^32 ≈ 10^35).
+La versione a scelta alza il vantaggio di chi muove: servirebbero totem di partenza ribilanciati. L'ordine esatto della gerarchia conta poco.
