@@ -255,6 +255,41 @@ Nelle tabelle la colonna «mezzi turni (perfetto)» è la durata con entrambi ch
 Vieta 3 18,2, Luna 3 8,9, Sonno 11,7, Sonno + Fuoco per ultimo 11,1, Sonno + Luna 3 9,2, punti (F = N − 2) 7,4. Perciò la Luna accorcia del 30% (Sonno + Luna:
 21%), non della metà come scritto sopra, e i punti del 42%.
 
+### Il Fuoco che si spegne e la Luna (proposta del 27/11) — `scripts/lab/fireOutLab.ts`
+Regola misurata: si parte come oggi (l'àncora è il Fuoco). Dopo ogni mossa chi ha mosso tira un dado; se il vento spegne il Fuoco, da lì l'àncora è la
+Luna in alto (direzione 3) e si porta tutto il totem verso la Luna. Sul tavolo: «dopo ogni mossa tira un d12; il Fuoco si spegne se esce un numero
+≤ (mosse giocate − k)», cioè la probabilità sale di una faccia a ogni mossa dopo k mosse senza vento. Due letture della fase con la Luna:
+**àncora** (la testa in cima che guarda la Luna resta ferma, le altre la rincorrono) e **Aquila per ultima** (la Luna non ferma nessuno; l'Aquila
+può fermarsi sulla Luna solo con la mossa che completa il totem). Entrambe sono finite, senza patte (contrariamente a quanto ci si aspetterebbe
+togliendo ogni punto fermo: il limite imposto all'Aquila basta a far finire la partita). Il solutore è un expectimax (probabilità di vittoria con il dado)
+per ogni posizione e numero di mosse giocate; 6 blocchi, tutte le partenze valide, partite simulate su 300 partenze × 2 posti.
+
+**Nota di metodo.** Un dado tirato solo a fine giro regalava sempre la fase con la Luna a chi ha iniziato (chi muove all'inizio della fase 2 vince l'86% delle
+posizioni): vantaggio nascosto, non del gioco. Il dado va tirato dopo ogni mossa. Nota di design: con questo vantaggio di chi muove, quando soffia il vento
+sta meglio chi *non* ha appena mosso: chi tira spera che non si spenga.
+
+Aquila per ultima (la lettura più fedele alla proposta; «àncora» dà valori molto simili):
+
+| calendario del dado | chi inizia vince | il favorito vince | prima mossa buona − media | la mossa ottima di oggi resta ottima | il Fuoco si spegne | mezzi turni | perfetto contro ingenuo | perfetto contro mosse a caso |
+|---|---|---|---|---|---|---|---|---|
+| Classico (mai) | 53% | 100% | 39 punti | – | 0% | – | – | 100% |
+| d12 dalla 1ª mossa | 51% | 61% | 17 | 19% | 93% | 22,5 | 84% | 99% |
+| d12 dalla 3ª mossa | 50% | 53% | 7 | 24% | 94% | 19,6 | 85% | 98% |
+| d12 dalla 5ª mossa | 50% | 52% | 5 | 26% | 93% | 19,6 | 76% | 99% |
+| d12 dalla 7ª mossa | 51% | 52% | 6 | 31% | 90% | 20,8 | 70% | 99% |
+| d12 dalla 9ª mossa | 52% | 54% | 8 | 35% | 86% | 22,9 | 66% | 100% |
+| d20 dalla 5ª mossa | 50% | 52% | 5 | 35% | 86% | 18,8 | 72% | 99% |
+
+(«ingenuo» = gioca da Classico finché c'è il Fuoco, ignorando il vento, e bene dopo. «il favorito vince» = quanto vince chi parte con la posizione migliore.)
+
+**Lettura.** Equilibrio perfetto (50–52%) senza nuove partenze; il gioco non si risolve a tavolino (la mossa ottima di oggi resta ottima solo nel 19–35% dei casi,
+cioè le conoscenze non si trasferiscono); l'abilità conta ancora (chi sa del vento batte chi lo ignora il 66–85% delle volte; chi gioca bene batte il caso il 99%).
+Ma **l'effetto sulle prime scelte è l'opposto di quello cercato**: scegliere bene la prima mossa vale 5–17 punti di probabilità invece di 39, e il
+favorito di partenza vince solo il 52–61% (nel Classico 100%): il vento rimescola la struttura costruita e una buona parte dell'esito passa al dado.
+Meno fortuna più tardi il vento arriva (d12 dalla 9ª mossa: favorito 54%, mossa di oggi ancora ottima il 35%), ma l'80% dei vantaggi
+della fase iniziale resta cancellabile: il Fuoco si spegne comunque in 86–94% delle partite. Va giocata a mano per capire se la tensione («il vento arriva?»)
+compensa la perdita di controllo. Non misurata con il Sonno.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
