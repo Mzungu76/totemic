@@ -2,7 +2,9 @@
 """Importa una tavola generata con i 5 volti a occhi chiusi di un animale (ordine di lettura: 0°, 30°, 60°, 300°, 330°) e crea
 art-src/sleep/<animale>-<angolo>.png: sfondo a scacchi tolto (trasparenza vera), ridimensionato e allineato alla vista originale
 (altezza del palo e centro del palo), canvas 469x320.
-Uso: python3 scripts/art/importSleepSheet.py <animale> <tavola.png> [angoli separati da virgola, default 0,30,60,300,330]"""
+Accetta sfondo a scacchi, bianco/grigio chiaro oppure trasparente vero (PNG con alfa).
+Uso: python3 scripts/art/importSleepSheet.py <animale> <tavola.png> [angoli separati da virgola, default 0,30,60,300,330] [pole|bbox]
+  pole (default): allinea l'altezza e il centro del palo; bbox: allinea altezza e centro dell'intero disegno (utile con corna o ali molto larghe)."""
 import sys
 import numpy as np
 from PIL import Image
@@ -11,9 +13,13 @@ from scipy import ndimage
 W, H = 469, 320
 animal, sheet = sys.argv[1], sys.argv[2]
 angles = [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '0,30,60,300,330').split(',')]
-im = Image.open(sheet).convert('RGB')
-a = np.array(im).astype(int)
-gray = (abs(a[..., 0] - a[..., 1]) < 9) & (abs(a[..., 1] - a[..., 2]) < 9) & (a[..., 0] > 165)
+align = sys.argv[4] if len(sys.argv) > 4 else 'pole'
+src = Image.open(sheet)
+has_alpha = src.mode in ('RGBA', 'LA') and np.array(src.convert('RGBA'))[..., 3].min() < 250
+rgba = np.array(src.convert('RGBA')).astype(int)
+a = rgba[..., :3]
+# sfondo: trasparente (alfa) oppure grigio/bianco chiaro (anche a scacchi)
+gray = (rgba[..., 3] < 128) if has_alpha else ((abs(a[..., 0] - a[..., 1]) < 9) & (abs(a[..., 1] - a[..., 2]) < 9) & (a[..., 0] > 165))
 fg_all = ndimage.binary_closing(~gray, iterations=3)
 lab, n = ndimage.label(fg_all)
 sizes = ndimage.sum(~gray, lab, range(1, n + 1))
@@ -31,6 +37,8 @@ def main_mask(alpha):
 def pole_span(mask):
     ys, xs = np.where(mask)
     y0, y1 = ys.min(), ys.max()
+    if align == 'bbox':
+        return (xs.min() + xs.max()) / 2, y0, y1
     rows = mask[y0 + int((y1 - y0) * 0.02): y0 + int((y1 - y0) * 0.08)]
     cols = np.where(rows.any(0))[0]
     return (cols.min() + cols.max()) / 2, y0, y1
@@ -49,8 +57,11 @@ for (sl, _), ang in zip(objs, angles):
     rgb = crop.copy()
     edge = fg & (dist > 0)
     rgb[edge] = crop[iy[edge], ix[edge]]
-    alpha = ndimage.gaussian_filter(fg.astype(float), 0.8)
-    alpha = np.clip((alpha - 0.5) * 2.2 + 0.5, 0, 1)
+    if has_alpha:
+        alpha = rgba[y0:y1, x0:x1, 3] / 255.0 * fg  # l'alfa vero resta com'è (bordi già morbidi)
+    else:
+        alpha = ndimage.gaussian_filter(fg.astype(float), 0.8)
+        alpha = np.clip((alpha - 0.5) * 2.2 + 0.5, 0, 1)
     gen = np.dstack([rgb.clip(0, 255).astype(np.uint8), (alpha * 255).astype(np.uint8)])
     # originale: allineamento per altezza e centro del palo
     orig = np.array(Image.open(f'art-src/{animal}-{ang}.webp').convert('RGBA'))
