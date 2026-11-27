@@ -168,3 +168,57 @@ describe('Sonno: solutore e bot', () => {
     }
   });
 });
+
+describe('Sonno: i bot capiscono la variante', () => {
+  const opponentFinishes = (s: IState) => !s.over && sleepMoves(s).some((m) => {
+    const n = applySleepMove(s, m);
+    return n.over && n.winner === s.current; // anche per mancanza di mosse dell'altro
+  });
+
+  it('Medio e Difficile non regalano mai la vittoria in una mossa se hanno un\'alternativa (anche scavalcando chi dorme, anche col sonno dell\'avversario)', () => {
+    let checked = 0;
+    for (const level of [1, 2]) {
+      for (let seed = 1; seed <= 25; seed++) {
+        let g = withSleep(createGame(seed * 7919 + level, undefined, 4 + (seed % 2)));
+        const rng = createRng(seed * 31 + level);
+        let plies = 0;
+        while (!g.over && plies < 200) {
+          const m = botSleepMove(g, level, () => rng.next());
+          const next = applySleepMove(g, m);
+          if (opponentFinishes(next)) {
+            const alternative = sleepMoves(g).some((x) => {
+              const n = applySleepMove(g, x);
+              return n.over || !opponentFinishes(n);
+            });
+            expect(alternative, `livello ${level}, seed ${seed}, mezzo turno ${plies}: ha regalato la partita con un'alternativa`).toBe(false);
+            checked++;
+          }
+          g = next;
+          if (!g.over) g = applySleepMove(g, botSleepMove(g, 3, () => rng.next()));
+          plies += 2;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('un bot non spreca il sonno a caso: a livello Difficile è usato di rado quando esiste una rotazione sicura', () => {
+    let sleeps = 0;
+    let decisions = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let g = withSleep(createGame(seed * 104729, undefined, 5));
+      const rng = createRng(seed);
+      let plies = 0;
+      while (!g.over && plies < 200) {
+        const m = botSleepMove(g, 2, () => rng.next());
+        if (m.steps === 0) sleeps++;
+        decisions++;
+        g = applySleepMove(g, m);
+        if (!g.over) g = applySleepMove(g, botSleepMove(g, 3, () => rng.next()));
+        plies += 2;
+      }
+    }
+    expect(sleeps).toBeLessThan(decisions * 0.2);
+  });
+});
+

@@ -205,14 +205,19 @@ function forced(st: St, depth: number): boolean {
 }
 function forcedLoss(st: St, depth: number): boolean {
   if (allZero(st.o)) return true;
-  if (depth <= 0) return false;
   let any = false;
-  let all = true;
+  let all = depth > 0;
   succ(st, true, (n) => {
     any = true;
     if (all && !forced(n, depth - 1)) all = false;
   });
-  return !any || all;
+  return !any || all; // senza mosse perde subito (anche oltre l'orizzonte)
+}
+
+/** Minimo numero di mezzi turni (entro `cap`) con cui chi muove da `st` può forzare la vittoria; Infinity se non lo vede. */
+function lossDistance(st: St, cap: number): number {
+  for (let k = 1; k <= cap; k++) if (forced(st, k)) return k;
+  return Infinity;
 }
 
 const BOT_DEPTH = [1, 3, 5, 99] as const;
@@ -251,8 +256,15 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   if (winning.length) return pick(winning).m;
   const safe = next.filter((x) => !forced(x.n, depth - 1));
   if (safe.length) {
+    // il sonno è una risorsa unica: a questi livelli lo si usa quando serve (vittoria forzata, o l'unica via per non perdere),
+    // non a caso; ogni tanto, per varietà, anche senza un motivo preciso (Medio e Difficile molto di rado)
     const safeRots = safe.filter((x) => x.m.steps > 0);
-    return pick(safeRots.length && rand() > 0.15 ? safeRots : safe).m;
+    const sleepy = safe.filter((x) => x.m.steps === 0);
+    if (safeRots.length && sleepy.length && rand() < 0.03) return pick(sleepy).m;
+    return pick(safeRots.length ? safeRots : safe).m;
   }
-  return pick(next).m;
+  // nessuna mossa sembra salvarsi entro il suo orizzonte: ritarda la sconfitta quanto riesce a vedere (come nel Classico)
+  const dist = next.map((x) => lossDistance(x.n, depth - 1));
+  const far = Math.max(...dist);
+  return pick(next.filter((_, i) => dist[i] === far)).m;
 }
