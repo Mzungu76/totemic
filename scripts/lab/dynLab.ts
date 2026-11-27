@@ -278,6 +278,23 @@ const VARIANTS: Variant[] = [
     },
     end: (o, x) => (allZero(o) ? (x - 30 > 0 ? 'W' : 'L') : null),
   })),
+  // Punti per collegamento: ogni collegamento tra due teste vale 1 punto (N−1 in tutto), il collegamento con il Fuoco vale F (la proposta: N−2,
+  // così non basta chiudere il Fuoco). Vince chi ha più punti quando il totem è completo; a parità chi ha fatto l'ultima mossa.
+  ...([[1, 1], [1, 2], [1, N - 3], [1, N - 2], [1, N - 1], [1, N], [-1, N - 2]] as [number, number][]).filter(([g, f], i, a) => f >= 1 && a.findIndex(([g2, f2]) => g2 === g && f2 === f) === i).map(([SG, F]): Variant => ({
+    name: SG > 0 ? `puntiUltimoF${F}` : `puntiUltimoRegaloF${F}`,
+    desc: `${SG > 0 ? '' : 'REGALO: i punti di un collegamento chiuso vanno all’avversario. '}ogni collegamento tra teste vale 1 punto (${N - 1} in tutto), il collegamento con il Fuoco ne vale ${F}${F === N - 2 ? ' (teste−2: la proposta)' : ''}; vince chi ha più punti, a parità chi ha fatto l'ultima mossa`,
+    x0: 30,
+    moves: (o, x) => {
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st, closed) => {
+        const gain = SG * closed.reduce((a, i) => a + (i === 0 ? F : 1), 0);
+        const d = Math.max(-30, Math.min(30, x - 30 + gain));
+        out.push({ o: o2, x: 30 - d, s: st });
+      });
+      return out;
+    },
+    end: (o, x) => (allZero(o) ? (x - 30 > 0 ? 'W' : 'L') : null),
+  })),
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
@@ -529,8 +546,8 @@ if (process.env.MATRIX) {
   }
 } else {
   console.log(`Altezza ${N}, ${starts.length} partenze; partite simulate su ${sample.length} partenze × 2 (si scambia chi inizia)\n`);
-  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a (quota) |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
+  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a (quota) | mezzi turni giocati (orizzonte 10) |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const v of list) {
     const t = Date.now();
     const S = get(v.name);
@@ -550,17 +567,18 @@ if (process.env.MATRIX) {
     // partite tra giocatori bravi ma non perfetti (orizzonte 10): dove si passa la partita e dove si decide
     let low = 0, all = 0, br = 0, brN = 0;
     const last = [0, 0, 0];
-    let decAt = 0, decN = 0;
+    let decAt = 0, decN = 0, plySum = 0, plyN = 0;
     const H = horizon(S, 10);
     for (const o of sample) for (let r = 0; r < 2; r++) {
       const g = play(v, S, o, [H, H]);
+      plySum += g.plies; plyN++;
       all += g.opens.length; low += g.opens.filter((x) => x <= 2).length;
       br += g.branch.reduce((a, b) => a + b, 0); brN += g.branch.length;
       if (g.flipAt.length) { decAt += g.flipAt[g.flipAt.length - 1] / g.plies; decN++; }
       if (g.flips.length) { const f = g.flips[g.flips.length - 1]; last[f <= 2 ? 0 : f === 3 ? 1 : 2]++; }
     }
     const L = last[0] + last[1] + last[2];
-    console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} |`);
+    console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} | ${(plySum / Math.max(plyN, 1)).toFixed(1)} |`);
     if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   const pts = list.filter((v) => v.name.startsWith('puntiUltimo'));

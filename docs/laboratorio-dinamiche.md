@@ -219,6 +219,42 @@ La partita crolla a 10–15 mezzi turni (chi è in vantaggio chiude subito il to
 scelte, ma la durata no). Il risultato è un gioco di «raccolta»: ogni mossa vale, ma la partita diventa troppo breve e l'ultimo collegamento perde
 senso (il 26% delle volte chi lo chiude perde, con 1 / 1). Non misurato con il Sonno.
 
+### Punti: collegamenti tra teste 1 punto, collegamento con il Fuoco teste − 2 (proposta corretta del 27/11)
+Regola misurata: ogni collegamento tra due teste vale 1 punto (N − 1 in tutto); il collegamento con il Fuoco ne vale F (la proposta: F = N − 2, cioè
+meno della somma degli altri: chiudere il Fuoco non basta). Vince chi ha più punti quando il totem è completo; a parità (possibile solo se alcuni
+collegamenti erano già chiusi alla partenza) chi ha fatto l'ultima mossa. Classico (`puntiUltimoF<F>` in `dynLab.ts`).
+
+6 blocchi:
+
+| F | chi inizia vince | esiti cambiati | perfetto contro orizzonte 12 / 20 | mosse per turno | ≥4 aperti | partita decisa a | mezzi turni giocati | l'ultimo a muovere perde (perfetti) |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | 99 / 95% | 7,4 | 51% | 50% | 12,8 | 0% |
+| 1 | 69% | 45% | 55 / 50% | 6,7 | 85% | 28% | – | 26% |
+| 2 | 63% | 47% | 52 / 50% | 6,8 | 86% | 26% | – | 24% |
+| 3 | 53% | 49% | 57 / 50% | 7,4 | 91% | 27% | – | 22% |
+| **4 (teste − 2)** | **49%** | 50% | **65 / 53%** | **7,8** | 87% | 34% | **7,4** | 22% |
+| 5 | 45% | 50% | 69 / 58% | 8,0 | 91% | 37% | – | 22% |
+| 6 | 42% | 50% | 72 / 65% | 8,0 | 89% | 40% | – | 22% |
+
+4 blocchi (l'esempio della proposta, F = 2): chi inizia vince 53%, mosse per turno 5,3 (Classico 5,8), perfetto contro orizzonte 12 / 20: 50 / 50% (87 / 67%),
+mezzi turni giocati 4,6 (Classico 9,4), partita decisa a 26%, l'ultimo a muovere perde il 10% con gioco perfetto, il 23% tra giocatori bravi.
+
+**Variante «regalo»** (i punti di un collegamento chiuso vanno all'avversario), F = N − 2: 51%, mosse per turno 7,6, 99 / 94% contro gli orizzonti (come il
+Classico), mezzi turni giocati 13,9, chi fa l'ultima mossa perde il 74%. Diventa una misère del collegamento: cambia gli esiti ma non la
+complessità. Scartata.
+
+**Lettura.** La regola proposta fa quello che si voleva: chiudere il Fuoco non basta (chi fa l'ultima mossa perde il 22% delle volte con gioco perfetto,
+il 31% tra giocatori bravi), le prime scelte pesano (l'87% degli errori decisivi cade con ≥4 aperti, la partita si decide al 34%), il gioco è molto meno
+calcolabile (chi vede 20 mezzi turni avanti vince il 53% contro il perfetto, invece del 95%), non toglie scelte (7,8 contro 7,4) ed è equilibrata con
+F = N − 2 (49%) o N − 3 (53%). Il costo è la durata: 7,4 mezzi turni giocati contro 12,8 (4,6 contro 9,4 a 4 blocchi), perché ogni punto si prende chiudendo
+un collegamento e nessuno ha motivo di rimandare. Non misurata con il Sonno.
+
+### Correzione sulle durate
+Nelle tabelle la colonna «mezzi turni (perfetto)» è la durata con entrambi che giocano alla perfezione e chi perde che resiste il più possibile (Classico
+37,6): **non è la durata di una partita vera**. La durata vera, tra giocatori bravi (orizzonte 10), è: Classico 12,8, Il Fuoco per ultimo 12,6,
+Vieta 3 18,2, Luna 3 8,9, Sonno 11,7, Sonno + Fuoco per ultimo 11,1, Sonno + Luna 3 9,2, punti (F = N − 2) 7,4. Perciò la Luna accorcia del 30% (Sonno + Luna:
+21%), non della metà come scritto sopra, e i punti del 42%.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
