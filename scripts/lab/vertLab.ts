@@ -290,6 +290,39 @@ function run(n: number, name: string, v: Variant, baseline: Uint8Array | null) {
       }
     }
   }
+  // partite perfette contro perfette dalle partenze valide (un campione a 6 blocchi): scelte lungo il percorso
+  const a1 = v.init(n) * six;
+  let pTurns = 0, pLegal = 0, wTurns = 0, wLegal = 0, wWin = 0, wUniq = 0, pGames = 0, pPlies = 0, pOnes = 0;
+  const stride = n === 6 ? 9 : 1;
+  for (let c = 0; c < six; c += stride) {
+    if (!isValidStart(decode(c))) continue;
+    let st = a1 + c;
+    if (!res[st]) continue;
+    pGames++;
+    for (let g = 0; g < 600; g++) {
+      const k0 = start[st], k1 = start[st + 1];
+      if (k0 === k1 || !res[st]) break;
+      const succ = Array.from(edges.subarray(k0, k1));
+      pTurns++;
+      pLegal += succ.length;
+      let pick: number;
+      if (res[st] === 1) {
+        const wins = succ.filter((t) => res[t] === 2);
+        wTurns++;
+        wLegal += succ.length;
+        wWin += wins.length;
+        if (wins.length === 1) wUniq++;
+        pick = wins.sort((a, b) => plies[a] - plies[b])[0];
+      } else {
+        pick = succ.sort((a, b) => plies[b] - plies[a])[0];
+      }
+      pPlies++;
+      st = pick;
+    }
+    if (pGames && false) pOnes++;
+  }
+  void pOnes;
+  console.log(`   percorso perfetto: durata ${(pPlies / pGames).toFixed(1)} mezzi turni · scelte per turno ${(pLegal / pTurns).toFixed(1)} · per chi vince: ${(wLegal / wTurns).toFixed(1)} mosse, ${(wWin / wTurns).toFixed(2)} vincenti, mossa unica nel ${((100 * wUniq) / wTurns).toFixed(0)}% dei turni`);
   const a0 = v.init(n) * six;
   let tot = 0, win = 0, lose = 0, draw = 0, flips = 0, plySum = 0, dec = 0, br = 0;
   const outRes = new Uint8Array(six);
