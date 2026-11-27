@@ -146,6 +146,8 @@ const RULES: [string, string, Rules][] = [
   ['vieta3', 'vietato lasciare esattamente 3 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(3) }],
   ['chiudi1', 'un collegamento si chiude solo con una mossa di un solo scatto', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.s > 1; } }],
   ['chiudiSolo', 'un collegamento si chiude solo girando un blocco da solo (non un gruppo)', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.g > 1; } }],
+  ['fuoco+vieta3', 'il Fuoco per ultimo e vietato lasciare esattamente 3 collegamenti aperti', { forbid: (o, o2) => closes(0)(o, o2) || openLinks(o2) === 3 }],
+  ['fuoco+pesante', 'il Fuoco per ultimo e un gruppo di g blocchi gira al massimo di 6−g scatti', { forbid: closes(0), cap: (g) => 6 - g }],
   ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
 ];
 
@@ -181,6 +183,47 @@ const VARIANTS: Variant[] = [
     }),
     end: (o) => (allZero(o) ? 'L' : null),
   },
+  // «Il legame è tuo»: chi chiude un collegamento ci mette il suo segno. x = miei + 64·suoi (quelli già chiusi alla partenza non sono di nessuno).
+  ...([
+    ['maggioranza', 'il legame è tuo: a Makoka vince chi ha chiuso più collegamenti (a parità chi fa Makoka)', 0],
+    ['tuo1scatto', 'il legame è tuo: un gruppo che contiene un collegamento dell’avversario lo giri solo di 1 scatto', 1],
+    ['tuoNo', 'il legame è tuo: non puoi girare un gruppo che contiene solo collegamenti dell’avversario (se non hai altro, puoi)', 2],
+  ] as const).map(([name, desc, kind]): Variant => ({
+    name, desc, x0: 0,
+    moves: (o, x) => {
+      const closedMask = (q: number[]) => { let m = 0; for (let i = 0; i < N; i++) if (linkEq(q, i)) m |= 1 << i; return m; };
+      const mineNow = x % 64, theirs = Math.floor(x / 64);
+      const out: Mv[] = [];
+      const blocked: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo;
+        while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        if (!(lo === 0 && o[0] === 0)) {
+          let inner = 0; for (let i = lo + 1; i <= hi; i++) inner |= 1 << i;
+          const hasTheirs = !!(inner & theirs), onlyTheirs = inner !== 0 && (inner & theirs) === inner;
+          const below = mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+          const max = Math.min(below, above, kind === 1 && hasTheirs ? 1 : 99);
+          for (let st = 1; st <= max; st++) {
+            const r = o.slice(); for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + st);
+            const mine = mineNow | (closedMask(r) & ~closedMask(o));
+            const m = { o: r, x: theirs + 64 * mine, s: st };
+            (kind === 2 && onlyTheirs ? blocked : out).push(m);
+          }
+        }
+        lo = hi + 1;
+      }
+      return out.length ? out : blocked;
+    },
+    end: (o, x) => {
+      if (!allZero(o)) return null;
+      if (kind !== 0) return 'L';
+      // x = collegamenti di chi muove ora (l'altro ha appena fatto Makoka): vince lui solo con la maggioranza stretta
+      let a = 0, b = 0; for (let i = 0; i < N; i++) { if (x & (1 << i)) a++; if (x & (64 << i)) b++; }
+      return a > b ? 'W' : 'L';
+    },
+  })),
   {
     name: 'punti',
     desc: 'chi chiude un legame prende tanti punti quanti il numero del legame (Fuoco 1 … Aquila 6); a Makoka vince chi ha più punti, a parità chi fa Makoka',

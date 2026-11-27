@@ -66,6 +66,37 @@ Due letture: **A** un collegamento si chiude solo con una mossa di un solo scatt
 Entrambe tolgono un terzo delle scelte e spostano le decisioni **verso il finale** (con ≥4 aperti: 47–49% contro 67%), cioè l'opposto di
 quello che si cerca. La A sbilancia anche (62–63% per chi inizia). Scartate.
 
+### Come rendere importanti le prime scelte
+Il problema: con le regole di oggi le prime rotazioni non lasciano traccia. Quello che conta è solo la parità del finale, quindi un errore
+all'inizio non si vede e spesso si recupera. Per farle contare servono (a) una conseguenza permanente delle prime chiusure o (b) un finale
+che dipende da come è fatto il totem, non solo da quanti scatti mancano.
+
+**(a) Il legame è tuo**: chi chiude un collegamento ci mette il suo segno (quelli chiusi alla partenza non sono di nessuno). Sul Classico:
+
+| variante | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | ultimo errore decisivo con ≥4 aperti |
+|---|---|---|---|---|---|
+| Classico | 53% | 37,6 | 99 / 95% | 7,4 | 51% |
+| Maggioranza (a Makoka vince chi ha chiuso più collegamenti, a parità chi fa Makoka) | 69% | 9,8 | 55 / 50% | 6,7 | 85% |
+| Un gruppo con un collegamento dell'avversario gira solo di 1 scatto | 61% | 11,5 | 61 / 50% | 5,6 | 93% |
+| Non puoi girare un gruppo fatto solo di collegamenti dell'avversario | 61% | 14,2 | 70 / 54% | 6,4 | 76% |
+
+Le prime scelte contano davvero (76–93%), ma troppo: la partita diventa una corsa a chiudere, dura 10–14 mezzi turni, è sbilanciata, ed è
+così corta che chi vede 20 mezzi turni avanti gioca già alla perfezione. Scartate come sono; l'idea del segno si può tenere solo come
+spareggio leggero.
+
+**(b) Finale che dipende dalla forma**, sul Sonno:
+
+| variante | chi inizia vince | mezzi turni (perfetto) | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|
+| Sonno (oggi) | 53% | 47,3 | 10,3 | 39% | 11 / 24 / 65% |
+| + Il Fuoco per ultimo | 52% | 38,8 | 9,6 | 37% | 4 / 21 / 75% |
+| + Il Fuoco per ultimo + Pesante | 53% | 37,9 | **10,4** | 34% | 1 / 29 / 70% |
+| + Il Fuoco per ultimo + Vieta 3 | 52% | 51,1 | 6,9 | **24%** | 1 / 0 / **99%** |
+
+Con *Il Fuoco per ultimo* l'ultima mossa gira sempre tutto il totem insieme: per arrivarci bisogna aver costruito un unico gruppo, quindi
+conta l'ordine in cui si sono chiusi i collegamenti fin dall'inizio. *Pesante* aggiunto rende le scelte di nuovo quante oggi (10,4) senza
+perdere l'equilibrio. *Vieta 3* aggiunto porta quasi tutte le decisioni all'inizio (99%), ma costa un terzo delle scelte.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
