@@ -355,3 +355,15 @@ Nelle prime misure (`sleepLab.ts` senza `WALL`) l'animale che dorme era traspare
 
 Con il muro il sonno è più chiaro (niente allineamenti che appaiono e poi si rompono) ma cambia meno gli esiti (circa 23% invece di 47%): resta un'azione tattica reale, meno incisiva. Il risveglio a fine turno non cambia gli esiti (0%) e non si usa.
 
+
+## Divieto di "2 soli collegamenti mancanti" (misure, regole classiche, 6 blocchi)
+
+Script: `scripts/lab/forbidLab.ts` (arg: altezza, lista di K; `SKILL=1`, `DYN=1`, `TABLE=1`). Una mossa che lascia esattamente K collegamenti aperti è vietata, salvo non ce ne siano altre.
+
+| Variante | 1° vince | Esiti cambiati | Plies | Quota del finale con 2 aperti |
+|---|---|---|---|---|
+| Classico | 53,2% | 0% | 37,6 | 23% |
+| vieta 2 aperti | 52,5% | 47% | 34,3 | 6% (ma 57% a 3 aperti) |
+| vieta 3 aperti | 51,9% | 48% | 38,8 | 10% (80% a 4+ aperti) |
+
+Lettura: vietare 2 sposta l'"inseguimento" a 3 aperti; vietare 3 lo ritarda molto di più. Non applicato al gioco.
