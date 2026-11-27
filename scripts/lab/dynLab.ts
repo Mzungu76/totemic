@@ -17,7 +17,7 @@
  */
 import { isValidStart } from '../../src/domain/interlock/model';
 
-const N = 6;
+const N = Number(process.env.N ?? 6); // N=5 per le varianti con molti stati (budget)
 const P = 6 ** N;
 const mod6 = (x: number) => ((x % 6) + 6) % 6;
 const enc = (o: number[]) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
@@ -150,6 +150,8 @@ const RULES: [string, string, Rules][] = [
   ['chiudiSolo', 'un collegamento si chiude solo girando un blocco da solo (non un gruppo)', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.g > 1; } }],
   ['fuoco+vieta3', 'il Fuoco per ultimo e vietato lasciare esattamente 3 collegamenti aperti', { forbid: (o, o2) => closes(0)(o, o2) || openLinks(o2) === 3 }],
   ['fuoco+pesante', 'il Fuoco per ultimo e un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { forbid: closes(0), cap: (g) => Math.max(1, 6 - g) }],
+  ['daSotto', 'si costruisce dal basso: un collegamento si chiude solo se tutti quelli sotto sono già chiusi', { forbid: (o, o2) => { for (let i = 1; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i) && !allZero(o2)) for (let j = 0; j < i; j++) if (!linkEq(o2, j)) return true; return false; } }],
+  ['daSopra', 'si costruisce dall’alto (il Fuoco resta per ultimo): un collegamento si chiude solo se tutti quelli sopra sono già chiusi', { forbid: (o, o2) => { for (let i = 0; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i) && !allZero(o2)) for (let j = i + 1; j < N; j++) if (!linkEq(o2, j)) return true; return false; } }],
   ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
 ];
 
@@ -177,6 +179,53 @@ const VARIANTS: Variant[] = [
     },
     end: (o) => (allZero(o) ? 'L' : null),
   })),
+  ...[8, 11, 14].map((B): Variant => ({
+    name: `budget${B}`,
+    desc: `ogni giocatore ha ${B} scatti dopo la prima mossa (chi inizia ne ha ${B + 1}, la prima ne costa uno): ogni mossa ne spende quanti ne gira; chi non può più muovere perde`,
+    x0: B + 1 + 100 * B,
+    moves: (o, x) => {
+      const bM = x % 100, bO = Math.floor(x / 100);
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => { if (st <= bM) out.push({ o: o2, x: bO + 100 * (bM - st), s: st }); });
+      return out;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  })),
+  ...[8, 11].map((B): Variant => ({
+    name: `budgetMorbido${B}`,
+    desc: `come budget${B}, ma finiti gli scatti si può solo girare di 1 scatto: nessuno perde per esaurimento`,
+    x0: B + 1 + 100 * B,
+    moves: (o, x) => {
+      const bM = x % 100, bO = Math.floor(x / 100);
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => { if (st <= Math.max(bM, 1)) out.push({ o: o2, x: bO + 100 * Math.max(0, bM - st), s: st }); });
+      return out;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  })),
+  {
+    name: 'altroGruppo',
+    desc: 'non puoi girare il gruppo che l’avversario ha appena girato (se non hai altro, puoi)',
+    x0: 0,
+    moves: (o, x) => {
+      const all: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => { let lo = 0; while (o2[lo] === o[lo]) lo++; all.push({ o: o2, x: lo + 1, s: st }); });
+      const ok = all.filter((m) => m.x !== x);
+      return ok.length ? ok : all;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  },
+  {
+    name: 'altroPasso',
+    desc: 'non puoi fare lo stesso numero di scatti dell’avversario (se non hai altro, puoi)',
+    x0: 0,
+    moves: (o, x) => {
+      const all = plain(o).map((m) => ({ ...m, x: m.s }));
+      const ok = all.filter((m) => m.s !== x);
+      return ok.length ? ok : all;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  },
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
@@ -370,11 +419,12 @@ const expert = (S: Solved, R: Solved, full: boolean): Policy => (c) => {
   return pick(c.filter((i) => cv(i).d === d));
 };
 
-interface GameLog { winner: 0 | 1 | -1; plies: number; opens: number[]; flips: number[]; branch: number[] }
+interface GameLog { winner: 0 | 1 | -1; plies: number; opens: number[]; flips: number[]; flipAt: number[]; branch: number[] }
 function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): GameLog {
   const first = v.moves(o0, v.x0).filter((m) => m.s === 1).map((m) => S.idx.get(key(m.o, m.x))!);
   const opens = [openLinks(o0)];
   const flips: number[] = [];
+  const flipAt: number[] = [];
   const branch: number[] = [];
   let cur = pols[0](first);
   let ply = 1;
@@ -384,11 +434,11 @@ function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): Game
   for (;;) {
     const mover = (ply % 2) as 0 | 1;
     const t0 = mover === 0 ? S.val[cur] : -S.val[cur];
-    if (t0 !== theo) { flips.push(opens[opens.length - 1]); theo = t0; }
+    if (t0 !== theo) { flips.push(opens[opens.length - 1]); flipAt.push(ply); theo = t0; }
     const o = dec(S.keys[cur] % P);
     opens.push(openLinks(o));
-    if (!S.kids[cur].length) return { winner: S.val[cur] === 1 ? mover : ((1 - mover) as 0 | 1), plies: ply, opens, flips, branch };
-    if (ply >= 300) return { winner: -1, plies: ply, opens, flips, branch };
+    if (!S.kids[cur].length) return { winner: S.val[cur] === 1 ? mover : ((1 - mover) as 0 | 1), plies: ply, opens, flips, flipAt, branch };
+    if (ply >= 300) return { winner: -1, plies: ply, opens, flips, flipAt, branch };
     branch.push(S.kids[cur].length);
     cur = pols[mover](S.kids[cur]);
     ply++;
@@ -426,8 +476,8 @@ if (process.env.MATRIX) {
   }
 } else {
   console.log(`Altezza ${N}, ${starts.length} partenze; partite simulate su ${sample.length} partenze × 2 (si scambia chi inizia)\n`);
-  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a (quota) |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const v of list) {
     const t = Date.now();
     const S = get(v.name);
@@ -447,15 +497,17 @@ if (process.env.MATRIX) {
     // partite tra giocatori bravi ma non perfetti (orizzonte 10): dove si passa la partita e dove si decide
     let low = 0, all = 0, br = 0, brN = 0;
     const last = [0, 0, 0];
+    let decAt = 0, decN = 0;
     const H = horizon(S, 10);
     for (const o of sample) for (let r = 0; r < 2; r++) {
       const g = play(v, S, o, [H, H]);
       all += g.opens.length; low += g.opens.filter((x) => x <= 2).length;
       br += g.branch.reduce((a, b) => a + b, 0); brN += g.branch.length;
+      if (g.flipAt.length) { decAt += g.flipAt[g.flipAt.length - 1] / g.plies; decN++; }
       if (g.flips.length) { const f = g.flips[g.flips.length - 1]; last[f <= 2 ? 0 : f === 3 ? 1 : 2]++; }
     }
     const L = last[0] + last[1] + last[2];
-    console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} |`);
+    console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} |`);
     if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   console.log('\nVarianti (rif. = Classico, o Sonno per quelle che iniziano con «sonno»):');

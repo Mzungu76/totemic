@@ -117,6 +117,45 @@ Con un limite la partita torna finita ed equilibrata, ma l'attraversamento diven
 con ≤2 aperti torna a crescere (44–52%) e la partita si decide di nuovo alla fine (solo 20–24% con ≥4 aperti, contro 75%). È l'opposto di
 quello che si cerca, come le altre risorse «una volta per partita» che si spendono per ultime. Scartata; resta Il Fuoco per ultimo com'è.
 
+### Alternative per far pesare ogni mossa fin dall'inizio (27/11)
+Nuova misura, **partita decisa a**: in partite tra giocatori bravi ma non perfetti (orizzonte 10), a che punto della partita cade l'ultimo errore
+che ribalta l'esito teorico (0% = subito, 100% = alla fine). Più è bassa, prima si decide.
+
+**A 6 blocchi** (Classico e Sonno):
+
+| variante | chi inizia vince | mosse per turno | turni con ≤2 aperti | ultimo errore decisivo con ≥4 aperti | partita decisa a |
+|---|---|---|---|---|---|
+| Classico | 53% | 7,4 | 35% | 51% | 50% |
+| Il Fuoco per ultimo | 52% | 6,6 | 28% | 73% | 45% |
+| Vieta 3 | 52% | 5,3 | 19% | 99% | 57% |
+| Fuoco per ultimo + Vieta 3 | 52% | 4,6 | 20% | 100% | 45% |
+| Costruzione dall'alto (un collegamento si chiude solo se quelli sopra sono già chiusi) | 48% | 5,3 | 19% | 86% | 49% |
+| Non girare il gruppo appena girato dall'avversario | 60% | 6,3 | 36% | 63% | 48% |
+| Sonno (oggi) | 53% | 10,2 | 40% | 71% | 37% |
+| Sonno + Il Fuoco per ultimo | 52% | 9,6 | 37% | 78% | 36% |
+| Sonno + Vieta 3 | 52% | 8,0 | 25% | 97% | 44% |
+| Sonno + Fuoco per ultimo + Vieta 3 | 52% | 7,2 | 25% | 99% | 39% |
+
+**A 5 blocchi** (varianti con molti stati; Classico: 51%, decisa a 46%):
+
+| variante | chi inizia vince | mezzi turni | partita decisa a | lettura |
+|---|---|---|---|---|
+| Costruzione dal basso | 46% | 31,7 | 59% | più tardi, non prima: scartata |
+| Non fare lo stesso numero di scatti dell'avversario | **97%** | 12,0 | 34% | sbilanciata e brevissima: scartata |
+| Budget di scatti per giocatore (8 / 11 / 14) | 95 / 90 / 85% (con un budget in meno 10 / 18 / 28%) | 15–23 | 34–41% | gara a esaurire gli scatti: scartata |
+| Budget «morbido» (finiti gli scatti, solo 1 scatto per mossa) | 95 / 90% | 20–22 | 40% | stesso problema |
+
+Il **budget** fa pesare ogni mossa (ogni scatto speso è perso), ma sposta il gioco altrove: con budget pari dopo la prima mossa chi muove per
+secondo vince il 95%, con uno scatto in meno il 10%. Decide la parità dei budget, non la costruzione del totem: non si vince più facendo Makoka
+ma esaurendo l'altro.
+
+**Lettura.** Le regole sul modo di muovere non spostano di molto il momento in cui la partita si decide: resta tra il 36% e il 57% in tutte le
+varianti equilibrate. Quello che si sposta è *con quanti collegamenti ancora aperti* si sbaglia (da 51–71% fino a 97–100% con ≥4 aperti):
+Vieta 3 e Fuoco per ultimo + Vieta 3 sono i più netti, a costo di un terzo di scelte in meno. Il motivo è strutturale: il gioco ha informazione
+completa e circa 6^N posizioni, quindi l'esito è già deciso alla prima mossa; una regola può solo cambiare *dove* gli errori sono visibili a chi
+non calcola tutto. Per far sentire davvero la costruzione servono cose che il solutore esatto non può «appiattire»: informazione nascosta (legame
+segreto) o conseguenze permanenti e visibili delle prime mosse (il segno sul collegamento, in versione più leggera della maggioranza).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
