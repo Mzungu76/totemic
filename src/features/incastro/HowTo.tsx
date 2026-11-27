@@ -242,7 +242,7 @@ export function HowTo({ n, onClose, onTutorial, sleep }: { n: number; onClose: (
           <details className="howto__more" open data-testid="incastro-sleep-rules">
             <summary>Variante Sonno</summary>
             <ul>
-              <li>Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato): tocca «Addormenta» e poi l'animale.</li>
+              <li>Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato): tocca la sua testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare).</li>
               <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
               <li>Chi dorme è congelato: non gira e non conta per gli allineamenti (i vicini lo scavalcano). Un legame fatto scavalcandolo può rompersi quando si risveglia.</li>
               <li>Il totem è finito quando tutte le teste sono allineate, anche se una dorme. Se l'animale che dorme non è allineato, nessuno può finire: puoi usarlo per impedire all'avversario di vincere.</li>

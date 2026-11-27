@@ -677,15 +677,18 @@
 /* ── variante Sonno ── */
 .camp-zz { position: absolute; z-index: 4; font-family: var(--font-display); font-weight: 400; line-height: 1; color: #fff; text-shadow: -1px -1px 0 #1d2b4d, 1px -1px 0 #1d2b4d, -1px 1px 0 #1d2b4d, 1px 1px 0 #1d2b4d, 0 2px 0 #1d2b4d; letter-spacing: .02em; pointer-events: none; animation: zzfloat 2.4s ease-in-out infinite; }
 @keyframes zzfloat { 0%, 100% { transform: translateY(2px) rotate(-6deg); opacity: .85; } 50% { transform: translateY(-5px) rotate(4deg); opacity: 1; } }
-.sleepbtn { position: absolute; z-index: 40; left: 50%; bottom: calc(var(--safe-bottom) + 16px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 3px solid var(--ink); background: #cfd8ff; box-shadow: 0 4px 0 var(--ink); font: 800 .9rem var(--font-body); color: var(--ink); cursor: pointer; white-space: nowrap; }
-.sleepbtn b { font-family: var(--font-display); font-weight: 400; color: #3b4a96; }
-.sleepbtn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-.sleepbar { position: absolute; z-index: 41; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 14px); max-width: 460px; margin: 0 auto; display: grid; gap: 8px; padding: 10px 12px; border-radius: 20px; border: 3px solid var(--ink); background: #e2e8ff; box-shadow: 0 4px 0 var(--ink), 0 0 0 3px rgba(150,170,255,.6); color: var(--ink); text-align: center; }
-.sleepbar p { margin: 0; font: 800 .86rem/1.2 var(--font-body); }
-.sleepbar__btns { display: flex; gap: 8px; justify-content: center; }
 .sleepstat { padding: 5px 10px; border-radius: 12px; background: #e2e8ff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 .74rem/1.25 var(--font-body); color: var(--ink); max-width: 100%; }
 .sleepstat b { font-family: var(--font-display); font-weight: 400; color: #3b4a96; margin-right: 4px; }
 .mseat__zz { font: 400 .68rem/1 var(--font-display); font-style: normal; padding: 2px 5px; border-radius: 9px; border: 2px solid var(--ink); background: #cfd8ff; color: #3b4a96; align-self: flex-start; }
 .mseat__zz.used { background: #d8d4cb; color: #8a8478; text-decoration: line-through; }
 @media (prefers-reduced-motion: reduce) { .camp-zz { animation: none; } }
 .reduce-motion .camp-zz { animation: none; }
+.ring__zz { position: absolute; z-index: 4; width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; display: grid; place-items: center; font: 400 1rem/1 var(--font-display); color: #fff; filter: drop-shadow(0 0 7px rgba(150,170,255,.85)); -webkit-tap-highlight-color: transparent; }
+.ring__zz::before { content: ""; position: absolute; inset: -8px; }
+.ring__zz svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring__zz span { position: relative; z-index: 1; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+.ring__zz small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 1px; font: 800 .6rem/1 var(--font-body); color: #e6ebff; text-shadow: 0 1px 0 #1d130d, 0 0 4px #1d130d; white-space: nowrap; }
+.ring__zz.is-chosen { animation: stonechosen .9s ease-in-out infinite; filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 18px rgba(150,170,255,1)); }
+.ring--watch .ring__zz { display: none; }
+@media (prefers-reduced-motion: reduce) { .ring__zz.is-chosen { animation: none; } }
+.reduce-motion .ring__zz.is-chosen { animation: none; }

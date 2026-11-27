@@ -38,6 +38,8 @@ interface Props {
   onPick?: (steps: number) => void;
   onCancel?: () => void;
   onConfirm?: () => void;
+  /** Variante Sonno: pietra «Zz» per addormentare l'animale toccato (presente solo se il sonno è ancora disponibile). */
+  sleep?: { chosen: boolean; name: string; onPick: () => void };
 }
 
 const N = 6;
@@ -65,7 +67,8 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep }: Props) {
+  const armed = steps !== null || !!sleep?.chosen; // c'è qualcosa da confermare (scatti o sonno)
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
   const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
@@ -86,7 +89,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
     if (timer.current) clearTimeout(timer.current);
   }, []);
   const begin = (e: PointerEvent<HTMLDivElement>) => {
-    if (watch || steps === null) return;
+    if (watch || !armed) return;
     start.current = { x: e.clientX, y: e.clientY };
     setHolding(true);
     timer.current = setTimeout(() => {
@@ -101,7 +104,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (steps !== null) onConfirm?.();
+      if (armed) onConfirm?.();
     }
   };
 
@@ -120,12 +123,12 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const svgBox: CSSProperties = { position: 'absolute', left: 0, top: 0, width: stageWidth, height: Math.max(cy + ry + 60, 10), overflow: 'visible', pointerEvents: 'none' };
 
   return (
-    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
         <ellipse className="ring__orbit" cx={cx} cy={cy} rx={rx} ry={ry} />
         <ellipse className="ring__orbit ring__orbit--out" cx={cx} cy={cy} rx={rx + 14} ry={ry + 6} />
         {comet && <path key={`${steps}`} className="ring__comet" d={comet} pathLength={1} />}
-        {steps !== null && !watch && <ellipse className="ring__press" cx={hx} cy={hy} rx={hrx} ry={hry} />}
+        {armed && !watch && <ellipse className="ring__press" cx={hx} cy={hy} rx={hrx} ry={hry} />}
         {holding && <ellipse key="charge" className="ring__charge" cx={hx} cy={hy} rx={hrx} ry={hry} pathLength={1} style={{ animationDuration: `${holdMs}ms` }} />}
       </svg>
 
@@ -136,7 +139,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-holding={holding ? 'true' : 'false'}
           role="button"
           tabIndex={0}
-          aria-label="Tieni premuto per girare"
+          aria-label={sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : 'Tieni premuto per girare'}
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={stop}
@@ -223,6 +226,25 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           </button>
         );
       })}
+
+      {!watch && sleep && (
+        <button
+          type="button"
+          className={`ring__zz${sleep.chosen ? ' is-chosen' : ''}`}
+          data-testid="stone-zz"
+          aria-label={sleep.chosen ? `Conferma: addormenta ${sleep.name}` : `Addormenta ${sleep.name}`}
+          aria-pressed={sleep.chosen}
+          onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
+          style={{ left: Math.max(18, cx - rx - 36), top: Math.max(4, cy - ry - 36) }}
+        >
+          <svg viewBox="0 0 48 48" aria-hidden>
+            <polygon points={OUTER} fill="#8a96e0" stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
+            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
+          </svg>
+          <span>Zz</span>
+          <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
+        </button>
+      )}
 
       {!watch && (
         <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()} style={{ left: Math.min(stageWidth - 30, cx + rx + 4), top: Math.max(4, cy - ry - 34) }}>
