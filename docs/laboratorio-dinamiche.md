@@ -50,6 +50,22 @@ regge anche le regole che permettono di tornare indietro. Le partite simulate us
 | + Vieta 3 aperti | 52% | 49% | 46,5 | 0% | 7,7 | 23% | 3 / 0 / **97%** |
 | + Vieta 2 aperti | 52% | 48% | 54,4 | 0% | 7,3 | **17%** | 0 / 52 / 48% |
 
+### Collegamento solo con un movimento singolo (proposta del 27/11)
+Due letture: **A** un collegamento si chiude solo con una mossa di un solo scatto (è la regola di `distLab.ts`, qui rimisurata anche col Sonno);
+**B** un collegamento si chiude solo girando un blocco da solo, non un gruppo.
+
+| variante | chi inizia vince | esiti cambiati | mezzi turni (perfetto) | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|---|
+| Classico | 53% | – | 37,6 | 7,4 | 35% | 4 / 44 / 51% |
+| A: chiudi con 1 scatto | 63% | 50% | 42,9 | 5,2 | 35% | 8 / 52 / 40% |
+| B: chiudi solo da solo | 52% | 50% | 35,9 | 5,1 | 40% | 8 / 44 / 48% |
+| Sonno | 53% | – | 47,3 | 10,5 | 38% | 10 / 24 / 67% |
+| Sonno + A | 62% | 49% | 51,4 | 6,9 | 30% | 7 / 43 / 49% |
+| Sonno + B | 52% | 49% | 50,8 | 7,0 | 38% | 12 / 40 / 47% |
+
+Entrambe tolgono un terzo delle scelte e spostano le decisioni **verso il finale** (con ≥4 aperti: 47–49% contro 67%), cioè l'opposto di
+quello che si cerca. La A sbilancia anche (62–63% per chi inizia). Scartate.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

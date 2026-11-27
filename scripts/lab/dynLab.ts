@@ -129,6 +129,12 @@ function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
 
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
+/** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
+const moveInfo = (o: number[], o2: number[]) => {
+  let s = 0, g = 0, closed = false;
+  for (let i = 0; i < N; i++) { if (o2[i] !== o[i]) { s = mod6(o2[i] - o[i]); g++; } if (!linkEq(o, i) && linkEq(o2, i)) closed = true; }
+  return { s, g, closed };
+};
 const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
 const RULES: [string, string, Rules][] = [
   ['misere', 'chi fa Makoka perde', { misere: true }],
@@ -138,6 +144,8 @@ const RULES: [string, string, Rules][] = [
   ['sigillo3', `il legame ${ANIMALI[3]}–${ANIMALI[4]} si chiude solo per ultimo`, { forbid: closes(3) }],
   ['sigillo5', `il legame ${ANIMALI[5]}–${ANIMALI[6]} si chiude solo per ultimo`, { forbid: closes(5) }],
   ['vieta3', 'vietato lasciare esattamente 3 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(3) }],
+  ['chiudi1', 'un collegamento si chiude solo con una mossa di un solo scatto', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.s > 1; } }],
+  ['chiudiSolo', 'un collegamento si chiude solo girando un blocco da solo (non un gruppo)', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.g > 1; } }],
   ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
 ];
 
