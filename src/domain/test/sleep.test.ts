@@ -87,6 +87,36 @@ describe('Sonno: regole', () => {
   });
 });
 
+describe('Sonno: allineamento scavalcando chi dorme', () => {
+  it('un allineamento con il Fuoco scavalcando l’animale alla base che dorme è virtuale: niente effetti, e al risveglio si rompe', () => {
+    // il blocco 0 è a 1 scatto dal Fuoco (orientamento 5) e il blocco 1 è già incollato a lui; il blocco 0 dorme
+    let g = game([5, 5, 2, 3], 0, 1);
+    g = applySleepMove(g, { pos: 0, steps: 0 });
+    // l'altro giocatore ruota di 1 il blocco 1: per le regole si allinea al Fuoco (il blocco 0 non conta), ma non è adiacente al Fuoco
+    const moves = sleepMoves(g).filter((m) => m.pos === 1 && m.steps === 1);
+    expect(moves.length).toBe(1);
+    g = applySleepMove(g, { pos: 1, steps: 1 });
+    expect(g.o).toEqual([5, 0, 2, 3]);
+    const ev = g.log.at(-1)!;
+    expect(ev.gluedBelow).toBe(false); // niente effetto «si allinea al Fuoco»
+    expect(ev.across).toBe(0);
+    expect(ev.broke).toBe(0); // il legame col Bisonte che dorme si spezza
+    expect(g.sleep!.sleeper).toBe(-1); // si è risvegliato
+    // al risveglio il blocco 1 NON è allineato al Fuoco: il blocco 0 è ancora a 5
+    expect(sleepLocked(g.o, -1)).toEqual([false, false, false, false]);
+  });
+
+  it('un allineamento con il vicino adiacente resta vero (effetti e legame)', () => {
+    let g = game([3, 1, 4, 4], 0, 1);
+    g = applySleepMove(g, { pos: 3, steps: 0 }); // dorme il blocco 3
+    const m = sleepMoves(g).find((x) => x.pos === 1 && x.steps === 2)!;
+    expect(m).toBeTruthy();
+    g = applySleepMove(g, m); // il blocco 1 (1+2=3) si allinea col blocco 0 (3), adiacente
+    expect(g.log.at(-1)!.gluedBelow).toBe(true);
+    expect(g.log.at(-1)!.across).toBeUndefined();
+  });
+});
+
 describe('Sonno: solutore e bot', () => {
   it('il massimo di scatti segue i gruppi svegli', () => {
     const g = game([3, 1, 4, 4, 2, 5]);

@@ -121,8 +121,15 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const o = rotated(state.o, g.members, m.steps);
   const done = allZero(o);
   const nowOrient = o[g.lo];
-  const gluedBelow = nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
-  const gluedAbove = g.aboveIdx >= 0 && nowOrient === o[g.aboveIdx];
+  // allineamento «vero» solo con il vicino fisicamente adiacente; scavalcando chi dorme è virtuale (al risveglio può rompersi) e non produce effetti
+  const matchBelow = nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
+  const matchAbove = g.aboveIdx >= 0 && nowOrient === o[g.aboveIdx];
+  const gluedBelow = matchBelow && g.belowIdx === g.lo - 1;
+  const gluedAbove = matchAbove && g.aboveIdx === g.hi + 1;
+  const across = (matchBelow && !gluedBelow) || (matchAbove && !gluedAbove) ? sl.sleeper : undefined;
+  // il gruppo che ruota era incollato all'animale che dorme (adiacente e uguale): ruotando lo lascia indietro, il legame si spezza
+  const sI = sl.sleeper;
+  const broke = sI >= 0 && ((sI === g.lo - 1 && state.o[sI] === state.o[g.lo]) || (sI === g.hi + 1 && state.o[sI] === state.o[g.hi])) ? sI : undefined;
   const left = sl.sleeper >= 0 ? sl.left - 1 : 0;
   const next: IState = {
     o,
@@ -131,7 +138,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     over: done,
     winner: done ? me : -1,
     sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used },
-    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove }],
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(across !== undefined ? { across } : {}), ...(broke !== undefined ? { broke } : {}) }],
   };
   return finish(next);
 }
