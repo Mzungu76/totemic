@@ -562,6 +562,35 @@ la profondità del Sonno (100 / 98 / 90), riduce la fase finale (33% invece di 3
 decisioni più all'inizio (77–81% con ≥4 aperti) ma sbilancia (56–64%). Il finale con ≤2 aperti resta il 33–38% dei turni: lo stacco è una risorsa che si tiene per ultima. Costo: 6–12 milioni di stati (2–4 volte), cioè un Maestro esatto più pesante
 nel Web Worker.
 
+### Azioni speciali sugli animali: Sonno, Rabbia, Radice, Paura, Scambio (27/11) — `special-<S|A|R|P|X>` (`specialVariant`)
+Ogni azione si usa **una volta per giocatore**, al posto della mossa (mai alla prima); una sola condizione attiva alla volta; la condizione dura la sola mossa dell'avversario. **Modello semplificato** (senza il vincolo «ogni animale una volta per partita»,
+per contenere gli stati): il riferimento è il Sonno nello stesso modello, non quello dell'app.
+- **S Sonno**: l'animale non esiste (come nell'app).
+- **A Rabbia**: l'animale arrabbiato non può chiudere nessun collegamento che lo riguardi; se all'attivazione è allineato con un vicino si stacca di 1 scatto.
+- **R Radice**: l'animale è inchiodato: il suo gruppo non può ruotare, ma gli altri possono allinearsi con lui.
+- **P Paura**: l'animale ruota subito di 3 scatti, da solo (azione istantanea).
+- **X Scambio**: due animali vicini si scambiano la direzione (azione istantanea).
+
+5 blocchi (125 partenze… 300 radici, 150 simulate × 2 posti); orizzonte 12 / 20 / 30; «forme del finale» = posizioni distinte con due aperti includendo le risorse:
+
+| azioni | stati | chi inizia vince | scelte per turno | orizzonte 12 / 20 / 30 | turni con ≤2 aperti | mezzi turni giocati | forme del finale (2 aperti) |
+|---|---|---|---|---|---|---|---|
+| Sonno | 109 mila | 56% | 9,2 | 97 / 91 / 69 | 49% | 9,3 | 350 |
+| Sonno + Rabbia | 679 mila | 50% | 11,5 | 99 / 97 / **87** | 40% | 12,4 | 2.400 |
+| Rabbia da sola | 92 mila | 51% | 9,4 | 98 / 90 / 70 | 42% | 9,9 | 350 |
+| Sonno + Radice | 746 mila | 56% | 11,6 | 97 / 90 / 71 | 40% | 11,0 | 2.400 |
+| Sonno + Paura | 435 mila | 56% | 12,1 | 98 / 93 / 75 | 39% | 11,8 | 1.400 |
+| Sonno + Scambio | 435 mila | 56% | 10,9 | 98 / 93 / 76 | 39% | 12,0 | 1.400 |
+| Sonno + Rabbia + Radice | 4,0 mln | 51% | 13,5 | 99 / 97 / 85 | **31%** | 13,9 | 13.600 |
+| **Sonno + Rabbia + Paura** | 2,7 mln | 50% | **14,0** | 99 / 99 / **90** | 33% | 15,1 | 9.600 |
+| **Sonno + Rabbia + Scambio** | 2,7 mln | 50% | 13,0 | 99 / 98 / **90** | 33% | 14,7 | 9.600 |
+
+6 blocchi: Sonno semplificato 0,74 mln di stati, 49% a chi inizia, 10,7 scelte, 99 / 97 / 83, 40% finale, 10,6 mezzi turni; **Sonno + Rabbia** 4,7 mln di stati, 56%, 13,1 scelte (+22%), 100 / 100 / 97, 32% finale, 13,6 mezzi turni.
+
+**Lettura.** La Rabbia è l'azione che alza la profondità (+14–18 punti a k = 30) e le scelte (+22–25%), tiene l'equilibrio a 5 blocchi (56% a 6: da riequilibrare), riduce il finale e allunga la partita di un quarto/un terzo. La Radice (blocca) alza
+scelte e stati ma non la profondità. Come terza azione, quelle che **cambiano la struttura dei collegamenti** (Paura, Scambio) alzano la profondità a 90 a k = 30 con meno stati della Radice (2,7 contro 4,0 milioni); con tre azioni il finale con due aperti passa da
+350 a 9.600–13.600 posizioni (non memorizzabile). La Paura dà qualche scelta in più dello Scambio (14,0 contro 13,0). Da fare: la versione con il vincolo «ogni animale una volta» e il controllo a 6 blocchi con tre azioni (stati stimati: decine di milioni).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
