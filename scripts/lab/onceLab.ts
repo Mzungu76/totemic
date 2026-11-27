@@ -31,7 +31,7 @@ const VARIANTS: Record<string, F> = {
 
 const N = Number(process.argv[2] ?? 5);
 const K = Number(process.argv[3] ?? 200);
-const ORDER = [BEAR, BISON, WOLF, PUMA, OWL, EAGLE].slice(6 - N);
+let ORDER = [BEAR, BISON, WOLF, PUMA, OWL, EAGLE].slice(6 - N);
 type Cb = (an: number[], o: number[], u: number, kind: number, steps: number) => void;
 
 function gen(f: F, an: number[], o: number[], u: number, cb: Cb) {
@@ -171,6 +171,26 @@ function outcome(s: Solver, o: number[], firstOnly: boolean): Out {
   return win < Infinity ? { w: true, plies: win, moves } : { w: false, plies: lose, moves };
 }
 
+if (process.env.SCANTOP) {
+  const ids = ORDER.filter((x) => x !== EAGLE);
+  const perms = (a: number[]): number[][] => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+  const NM = ['orso', 'bisonte', 'lupo', 'puma', 'gufo', 'aquila'];
+  const rows: { ord: string; w: number; len: number; wb: number }[] = [];
+  for (const pm of perms(ids)) {
+    ORDER = [...pm, EAGLE];
+    const sv = new Solver(VARIANTS[process.env.SCANTOP]);
+    let w = 0, wb = 0, pl = 0;
+    for (const o of starts) { const a = outcome(sv, o, true); if (a.w) w++; pl += a.plies; if (outcome(sv, o, false).w) wb++; }
+    rows.push({ ord: ORDER.map((x) => NM[x]).join(' > '), w: (100 * w) / starts.length, len: pl / starts.length, wb: (100 * wb) / starts.length });
+    console.error(rows.length, rows[rows.length - 1].ord);
+  }
+  rows.sort((a, b) => Math.abs(a.w - 50) - Math.abs(b.w - 50));
+  console.log('| ordine dal basso | chi inizia vince (1 scatto) | mezzi turni | 1ª mossa libera |\n|---|---|---|---|');
+  for (const r of rows.slice(0, 10)) console.log(`| ${r.ord} | ${r.w.toFixed(1)}% | ${r.len.toFixed(1)} | ${r.wb.toFixed(1)}% |`);
+  console.log('...');
+  for (const r of rows.slice(-3)) console.log(`| ${r.ord} | ${r.w.toFixed(1)}% | ${r.len.toFixed(1)} | ${r.wb.toFixed(1)}% |`);
+  process.exit(0);
+}
 const names = (process.argv[4] ?? Object.keys(VARIANTS).join('|')).split('|');
 console.log(`Altezza ${N}, ${starts.length} partenze (di ${all.length}); animali dal basso: ${ORDER.join(',')}`);
 console.log('| variante | chi inizia vince (1ª mossa a 1 scatto) | esiti cambiati | mezzi turni | 1ª mossa libera: chi inizia vince | mosse alla partenza | stati |');
