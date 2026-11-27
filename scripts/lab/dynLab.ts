@@ -913,8 +913,14 @@ const VARIANTS: Variant[] = [
 const refOf = (v: Variant) => (v.name.startsWith('sonno') ? 'sonno' : 'classico');
 
 // ───────────── Solutore retrogrado (vince / perde / patta, con distanza) ─────────────
+/** Mappa a frammenti: una Map di JS non supera i 16,7 milioni di voci. */
+class BigMap {
+  private shards = Array.from({ length: 64 }, () => new Map<number, number>());
+  get(k: number): number | undefined { return this.shards[k % 64].get(k); }
+  set(k: number, v: number): void { this.shards[k % 64].set(k, v); }
+}
 interface Solved {
-  idx: Map<number, number>;
+  idx: BigMap;
   keys: number[];
   /** 1 = vince chi muove, −1 = perde, 0 = patta */
   val: Int8Array;
@@ -924,7 +930,7 @@ interface Solved {
 const key = (o: number[], x: number) => enc(o) + P * x;
 
 function solve(v: Variant, roots: number[][]): Solved {
-  const idx = new Map<number, number>();
+  const idx = new BigMap();
   const keys: number[] = [];
   const kids: number[][] = [];
   const queue: number[] = [];
