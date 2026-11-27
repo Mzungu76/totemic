@@ -30,6 +30,8 @@ const allZero = (o: number[]) => o.every((x) => x === 0);
 interface Mv { o: number[]; x: number; s: number }
 interface Variant {
   name: string;
+  /** direzione della Luna (punto fisso sopra il totem), se c'è */
+  moon?: number;
   desc: string;
   x0: number;
   /** Mosse da (o, x). `first` = prima mossa della partita (solo un scatto). */
@@ -75,6 +77,8 @@ interface Rules {
   /** mossa vietata (se ce ne sono altre): da o a o2 */
   forbid?: (o: number[], o2: number[]) => boolean;
   misere?: boolean;
+  /** direzione della Luna (punto fisso sopra il totem): vedi le varianti «luna» */
+  moon?: number;
   /** il Fuoco non ferma la base (la si può girare oltre): serve con il divieto di fermarsi sul Fuoco */
   passFire?: boolean;
 }
@@ -95,7 +99,8 @@ function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
  * limite dal basso e niente Fuoco; massimo 5 scatti), poi si sveglia. Chi non ha mosse perde (nell'app salta il turno: caso raro).
  * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro lo ha usato) + 28·(maschera degli animali già addormentati).
  */
-function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false) {
+function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false, moon = -1) {
+  const topAwake = sl === N - 1 ? N - 2 : N - 1; // la Luna guarda la testa più alta sveglia
   const lower: number[] = [], upper: number[] = [];
   for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
   for (const up of [lower, upper]) {
@@ -105,9 +110,10 @@ function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: 
     while (a < up.length) {
       let b = a;
       while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
-      if (!(fromBase && a === 0 && o[up[0]] === 0)) {
+      const hasMoon = moon >= 0 && b === up.length - 1 && up[b] === topAwake;
+      if (!(fromBase && a === 0 && o[up[0]] === 0) && !(hasMoon && o[up[b]] === moon)) {
         const below = a === 0 && (!fromBase || passFire) ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
-        const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : 99;
+        const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : hasMoon ? mod6(moon - o[up[b]]) : 99;
         const max = Math.min(below, above, 5, cap(b - a + 1));
         for (let s = 1; s <= max; s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
       }
@@ -117,11 +123,13 @@ function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: 
 }
 function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
   return {
-    name, desc, x0: 0, end: endOf(r),
+    name, desc, x0: 0,
+    ...(r.moon !== undefined ? { moon: r.moon } : {}),
+    end: r.moon === undefined ? endOf(r) : (o: number[]) => { let any = false; sleepRot(o, -1, noCap, () => { any = true; }, false, r.moon); return any ? null : 'L'; },
     moves: (o, x) => {
       const sl = (x % 7) - 1, uM = Math.floor(x / 7) % 2, uO = Math.floor(x / 14) % 2, mask = Math.floor(x / 28);
       const out: Mv[] = [];
-      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }), !!r.passFire);
+      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }), !!r.passFire, r.moon ?? -1);
       if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2 * 1) + 28 * (mask | (1 << i)), s: 0 });
       return applyForbid(o, out, r);
     },
@@ -226,6 +234,33 @@ const VARIANTS: Variant[] = [
     },
     end: (o) => (allZero(o) ? 'L' : null),
   },
+  // «Luna»: un secondo punto fisso sopra il totem, in direzione M. Il gruppo che arriva in cima e guarda la Luna è fermo come quello al Fuoco;
+  // un gruppo che gira si ferma anche allineandosi alla Luna (se è in cima). Finisce quando nessun gruppo è libero: vince chi ha mosso per ultimo.
+  ...[1, 2, 3, 4, 5].map((M): Variant => ({
+    name: `luna${M}`,
+    moon: M,
+    desc: `la Luna in direzione ${M} (sopra il totem): la testa in cima che la guarda resta ferma; finisce quando nessun gruppo può più muoversi`,
+    x0: 0,
+    moves: (o) => {
+      const out: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo;
+        while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        const fireFixed = lo === 0 && o[0] === 0;
+        const moonFixed = hi === N - 1 && o[hi] === M;
+        if (!fireFixed && !moonFixed) {
+          const below = mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : mod6(M - o[hi]);
+          const max = Math.min(below, above, 5);
+          for (let st = 1; st <= max; st++) { const r = o.slice(); for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + st); out.push({ o: r, x: 0, s: st }); }
+        }
+        lo = hi + 1;
+      }
+      return out;
+    },
+    end: () => null,
+  })),
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
@@ -312,6 +347,7 @@ const VARIANTS: Variant[] = [
   },
   sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
   ...RULES.map(([n, d, r]) => sleepVariant(`sonno+${n}`, `Sonno e: ${d}`, r)),
+  ...[1, 3, 5].map((M) => sleepVariant(`sonno+luna${M}`, `Sonno e la Luna in direzione ${M}: la testa più alta sveglia che la guarda resta ferma; il totem è finito quando nessun gruppo può più ruotare`, { moon: M })),
 ];
 /** Riferimento per l'«esperto»: chi conosce alla perfezione il gioco senza la regola nuova. */
 const refOf = (v: Variant) => (v.name.startsWith('sonno') ? 'sonno' : 'classico');
@@ -419,7 +455,7 @@ const expert = (S: Solved, R: Solved, full: boolean): Policy => (c) => {
   return pick(c.filter((i) => cv(i).d === d));
 };
 
-interface GameLog { winner: 0 | 1 | -1; plies: number; opens: number[]; flips: number[]; flipAt: number[]; branch: number[] }
+interface GameLog { winner: 0 | 1 | -1; plies: number; opens: number[]; flips: number[]; flipAt: number[]; branch: number[]; final: number[] }
 function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): GameLog {
   const first = v.moves(o0, v.x0).filter((m) => m.s === 1).map((m) => S.idx.get(key(m.o, m.x))!);
   const opens = [openLinks(o0)];
@@ -437,8 +473,8 @@ function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): Game
     if (t0 !== theo) { flips.push(opens[opens.length - 1]); flipAt.push(ply); theo = t0; }
     const o = dec(S.keys[cur] % P);
     opens.push(openLinks(o));
-    if (!S.kids[cur].length) return { winner: S.val[cur] === 1 ? mover : ((1 - mover) as 0 | 1), plies: ply, opens, flips, flipAt, branch };
-    if (ply >= 300) return { winner: -1, plies: ply, opens, flips, flipAt, branch };
+    if (!S.kids[cur].length) return { winner: S.val[cur] === 1 ? mover : ((1 - mover) as 0 | 1), plies: ply, opens, flips, flipAt, branch, final: o };
+    if (ply >= 300) return { winner: -1, plies: ply, opens, flips, flipAt, branch, final: o };
     branch.push(S.kids[cur].length);
     cur = pols[mover](S.kids[cur]);
     ply++;
@@ -509,6 +545,23 @@ if (process.env.MATRIX) {
     const L = last[0] + last[1] + last[2];
     console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} |`);
     if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  }
+  const moons = list.filter((v) => v.moon);
+  if (moons.length) {
+    console.log('\nCome finisce la partita con la Luna (partite tra giocatori bravi, orizzonte 10): tutto al Fuoco / tutto alla Luna / diviso (teste alla Luna in media nei divisi)\n\n| variante | tutto al Fuoco | tutto alla Luna | diviso | teste alla Luna (divisi) |\n|---|---|---|---|---|');
+    for (const v of moons) {
+      const S = get(v.name);
+      const H = horizon(S, 10);
+      let f = 0, m = 0, d = 0, heads = 0, g = 0;
+      for (const o of sample) for (let r = 0; r < 2; r++) {
+        const fin = play(v, S, o, [H, H]).final;
+        g++;
+        if (fin.every((x) => x === 0)) f++;
+        else if (fin.every((x) => x === v.moon)) m++;
+        else { d++; heads += fin.filter((x) => x === v.moon).length; }
+      }
+      console.log(`| ${v.name} | ${pct(f, g)} | ${pct(m, g)} | ${pct(d, g)} | ${(heads / Math.max(d, 1)).toFixed(1)} su ${N} |`);
+    }
   }
   console.log('\nVarianti (rif. = Classico, o Sonno per quelle che iniziano con «sonno»):');
   for (const v of list) console.log(`- **${v.name}**: ${v.desc}`);

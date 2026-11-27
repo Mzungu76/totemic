@@ -156,6 +156,45 @@ completa e circa 6^N posizioni, quindi l'esito è già deciso alla prima mossa; 
 non calcola tutto. Per far sentire davvero la costruzione servono cose che il solutore esatto non può «appiattire»: informazione nascosta (legame
 segreto) o conseguenze permanenti e visibili delle prime mosse (il segno sul collegamento, in versione più leggera della maggioranza).
 
+### La Luna: un secondo punto di allineamento in cima (proposta del 27/11)
+Regola misurata: sopra il totem c'è un punto fisso, la **Luna**, in una direzione M (1–5). La testa in cima si allinea alla Luna come la base al Fuoco:
+il gruppo che comprende la testa in cima e guarda la Luna è fermo. Un gruppo che gira si ferma anche allineandosi alla Luna (se è in cima), oltre che
+ai vicini e al Fuoco. La partita finisce quando nessun gruppo può più muoversi; vince chi ha mosso per ultimo. Finali possibili: tutto al Fuoco,
+tutto alla Luna, oppure **diviso** (un gruppo basso al Fuoco e uno alto alla Luna, con il confine deciso giocando). Con il Sonno la Luna guarda la
+testa più alta *sveglia*. 6 blocchi (`luna1`…`luna5`, `sonno+luna1/3/5` in `dynLab.ts`); 150–200 partenze simulate × 2.
+
+| variante | chi inizia vince | mezzi turni (perfetto) | mosse per turno | perfetto contro orizzonte 12 / 20 | partita decisa a | esperto di oggi vince |
+|---|---|---|---|---|---|---|
+| Classico | 53% | 37,6 | 7,4 | 99 / 95% | 50% | – |
+| Luna 1 | 54% | 18,9 | 7,3 | 86 / 67% | 40% | 0% |
+| Luna 2 | 54% | 19,2 | 7,3 | 88 / 67% | 42% | 0% |
+| **Luna 3 (opposta al Fuoco)** | 54% | 17,7 | 7,2 | **81 / 64%** | 38% | 0% |
+| Luna 4 | 54% | 19,2 | 7,1 | 87 / 65% | 39% | 0% |
+| Luna 5 | 54% | 18,9 | 7,3 | 88 / 64% | 39% | 1% |
+| Sonno (oggi) | 53% | 47,3 | 9,9 | 100 / 99% | 38% | – |
+| Sonno + Luna 1 | 54% | 23,7 | 10,1 | 91 / 75% | 34% | 0% |
+| Sonno + Luna 3 | 54% | 21,7 | 10,1 | 91 / 69% | 33% | 0% |
+| Sonno + Luna 5 | 54% | 22,7 | 10,1 | 94 / 68% | 34% | 0% |
+
+Come finisce una partita tra giocatori bravi (tutto al Fuoco / tutto alla Luna / diviso; teste alla Luna nei divisi):
+
+| variante | tutto al Fuoco | tutto alla Luna | diviso | teste alla Luna |
+|---|---|---|---|---|
+| Luna 1 | 28% | 1% | 70% | 2,4 su 6 |
+| Luna 3 | 5% | 7% | **87%** | 3,0 su 6 |
+| Luna 5 | 1% | 39% | 60% | 3,7 su 6 |
+| Sonno + Luna 3 | 4% | 3% | **92%** | 3,2 su 6 |
+
+Matrice di trasferimento (esperto perfetto di una Luna contro il perfetto di un'altra): 0–1% ovunque. Chi sa giocare con una Luna non sa giocare con un'altra.
+
+**Lettura.** È la prima regola provata che fa tutte queste cose insieme: tiene l'equilibrio (54%), **non toglie scelte** (7,2–7,3, con il Sonno 10,1) e
+rende il gioco molto meno calcolabile (chi vede 20 mezzi turni avanti perde un terzo delle partite contro il perfetto: 64–69% invece di 95–99%).
+Il finale non è più una corsa a un solo traguardo ma una scelta: ogni testa va al Fuoco o alla Luna, e dove sta il confine si decide giocando,
+dalla prima mossa. Con la Luna opposta al Fuoco (3) l'87–92% delle partite finisce diviso; con M vicino al Fuoco (1) o a ridosso (5) un'àncora
+prevale sull'altra (28% tutto al Fuoco con M = 1, 39% tutto alla Luna con M = 5).
+Avvertenze: la partita dura circa la metà (18–23 mezzi turni contro 38–47); le misure «con ≥4 aperti» non sono confrontabili perché il finale non
+è più «zero collegamenti aperti»; servono nuove partenze equilibrate, nuova grafica (la Luna) e di decidere se M è fisso (3) o casuale per partita.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
