@@ -3,7 +3,8 @@
  * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato (non ruota)
  * e non partecipa agli allineamenti (i vicini lo scavalcano); si risveglia a inizio turno di chi l'ha addormentato. Finché un
  * animale dorme nessuno può addormentarne un altro. Il totem è finito quando TUTTI i blocchi sono allineati (anche se uno dorme).
- * Un legame creato scavalcando un animale che dorme può rompersi al risveglio. Chi non ha mosse legali perde. Come nel Classico la
+ * Un legame creato scavalcando un animale che dorme può rompersi al risveglio. Chi non ha mosse legali SALTA IL TURNO (l'animale che
+ * dorme si sveglia e muove ancora chi ha appena mosso). Come nel Classico la
  * prima mossa della partita è una rotazione di un solo scatto (niente sonno al primo turno).
  * Misure e motivazioni: docs/modalita-advanced.md, scripts/lab/sleepLab.ts.
  *
@@ -102,8 +103,18 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const other: 0 | 1 = me === 0 ? 1 : 0;
   const finish = (next: IState): IState => {
     if (next.over || sleepMoves(next).length > 0) return next;
-    // nessuna mossa possibile: perde chi dovrebbe muovere
-    return { ...next, over: true, winner: me, current: me };
+    // chi dovrebbe muovere non ha mosse: salta il turno (l'animale che dorme si sveglia) e muove ancora chi ha appena mosso
+    const skipper = next.current;
+    const last = next.log[next.log.length - 1];
+    const passed: IState = {
+      ...next,
+      current: me,
+      turn: next.turn + 1,
+      sleep: { sleeper: -1, left: 0, used: next.sleep!.used },
+      log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
+    };
+    // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
+    return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
   if (m.steps === 0) {
     if (!canSleep(state) || m.pos < 0 || m.pos >= state.o.length) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
@@ -168,17 +179,38 @@ const keyOf = (st: St): number => {
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
+/** Ha mosse chi muove in `st`? */
+function hasMoves(st: St): boolean {
+  let any = false;
+  succ(st, true, () => {
+    any = true;
+  });
+  return any;
+}
+/** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM });
+
+/** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
+function after(n: St): { win: boolean; plies: number } {
+  if (hasMoves(n) || allZero(n.o)) {
+    const v = solveSt(n);
+    return { win: (v & 1) === 0, plies: (v >> 1) + 1 };
+  }
+  const v = solveSt(passed(n));
+  return { win: (v & 1) === 1, plies: (v >> 1) + 2 };
+}
+
 function solveSt(st: St): number {
-  if (allZero(st.o)) return 0;
+  if (allZero(st.o)) return 0; // finito: perde chi deve muovere
   const k = keyOf(st) * 8 + st.o.length;
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
   let bestWin = Infinity;
   let worstLoss = 0;
   succ(st, true, (n) => {
-    const v = solveSt(n);
-    if (v & 1) worstLoss = Math.max(worstLoss, (v >> 1) + 1);
-    else bestWin = Math.min(bestWin, (v >> 1) + 1);
+    const r = after(n);
+    if (r.win) bestWin = Math.min(bestWin, r.plies);
+    else worstLoss = Math.max(worstLoss, r.plies);
   });
   const r = bestWin < Infinity ? bestWin * 2 + 1 : worstLoss * 2;
   memo.set(k, r);
@@ -199,24 +231,37 @@ function forced(st: St, depth: number): boolean {
   if (allZero(st.o) || depth <= 0) return false;
   let w = false;
   succ(st, true, (n) => {
-    if (!w && (allZero(n.o) || forcedLoss(n, depth - 1))) w = true;
+    if (!w && settles(n, depth)) w = true;
   });
   return w;
 }
+/** Dopo una mossa che lascia `n`: chi ha mosso forza la vittoria entro `depth` mezzi turni (la sua mossa compresa)? */
+function settles(n: St, depth: number): boolean {
+  if (allZero(n.o)) return true;
+  if (hasMoves(n)) return forcedLoss(n, depth - 1);
+  return forced(passed(n), depth - 2); // l'altro salta il turno: muove ancora lui
+}
 function forcedLoss(st: St, depth: number): boolean {
   if (allZero(st.o)) return true;
+  if (depth <= 0) return false;
   let any = false;
-  let all = depth > 0;
+  let all = true;
   succ(st, true, (n) => {
     any = true;
-    if (all && !forced(n, depth - 1)) all = false;
+    if (all && !leaves(n, depth)) all = false;
   });
-  return !any || all; // senza mosse perde subito (anche oltre l'orizzonte)
+  return any && all;
+}
+/** La mossa che lascia `n` perde (per chi l'ha fatta) entro `depth` mezzi turni? */
+function leaves(n: St, depth: number): boolean {
+  if (allZero(n.o)) return false;
+  if (hasMoves(n)) return forced(n, depth - 1);
+  return forcedLoss(passed(n), depth - 2);
 }
 
-/** Minimo numero di mezzi turni (entro `cap`) con cui chi muove da `st` può forzare la vittoria; Infinity se non lo vede. */
-function lossDistance(st: St, cap: number): number {
-  for (let k = 1; k <= cap; k++) if (forced(st, k)) return k;
+/** Minimo numero di mezzi turni (entro `cap`) con cui l'avversario può forzare la vittoria dopo la mossa che lascia `n`; Infinity se non lo vede. */
+function lossDistance(n: St, cap: number): number {
+  for (let k = 1; k <= cap; k++) if (leaves(n, k + 1)) return k;
   return Infinity;
 }
 
@@ -240,11 +285,11 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   const finishing = next.filter((x) => allZero(x.n.o));
   if (finishing.length) return pick(finishing).m;
   if (depth >= 99) {
-    const w = next.filter((x) => (solveSt(x.n) & 1) === 0);
+    const res = next.map((x) => after(x.n));
+    const w = next.filter((_, i) => res[i].win);
     if (w.length) return pick(w).m;
-    const resist = next.map((x) => solveSt(x.n) >> 1);
-    const best = Math.max(...resist);
-    return pick(next.filter((_, i) => resist[i] === best)).m;
+    const best = Math.max(...res.map((r) => r.plies));
+    return pick(next.filter((_, i) => res[i].plies === best)).m;
   }
   if (depth <= 1) {
     // a livello facile il sonno si usa di rado e a caso
@@ -252,9 +297,9 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
     if (sleepy.length && rots.length && rand() < 0.08) return pick(sleepy);
     return pick(rots.length ? rots : all);
   }
-  const winning = next.filter((x) => forcedLoss(x.n, depth - 1));
+  const winning = next.filter((x) => settles(x.n, depth));
   if (winning.length) return pick(winning).m;
-  const safe = next.filter((x) => !forced(x.n, depth - 1));
+  const safe = next.filter((x) => !leaves(x.n, depth));
   if (safe.length) {
     // il sonno è una risorsa unica: a questi livelli lo si usa quando serve (vittoria forzata, o l'unica via per non perdere),
     // non a caso; ogni tanto, per varietà, anche senza un motivo preciso (Medio e Difficile molto di rado)
