@@ -82,8 +82,8 @@ errore è fatale, quindi questa misura dice «le soluzioni sono diverse», non q
   Gufo–Aquila per ultimo) costringe a ragionare invece di ricordare. È la strada indicata dal resoconto e i numeri la sostengono.
 
 ## Proposte ancora da misurare
-- **Legame segreto** (informazione nascosta, leggera): ognuno pesca in segreto un collegamento; chi lo chiude per ultimo… vince lui anche se
-  Makoka l'ha fatto l'altro. Serve un solutore con informazione incompleta (bot che campionano la carta avversaria).
+- **Legame segreto** (informazione nascosta, leggera): ognuno pesca in segreto un collegamento; se l'ultimo collegamento chiuso (quello che fa
+  Makoka) è il tuo, vinci tu anche se Makoka l'ha fatto l'avversario. Serve un solutore con informazione incompleta (bot che campionano la carta avversaria).
 - **Modificatore scelto dal perdente** della partita precedente nel meglio di tre (scelta, non caso).
 - **Pesante + Fuoco per ultimo** insieme, e le partenze equilibrate per Max 3.
 - Ricontrollare «Il Fuoco per ultimo» con il Makoka del giorno e con la torta.
