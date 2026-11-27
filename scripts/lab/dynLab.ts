@@ -439,6 +439,33 @@ const VARIANTS: Variant[] = [
     },
     end: () => null,
   })),
+  // Percorso sulla base: il totem parte da un buco sul bordo e deve arrivare al centro in K passi (x = passi che mancano). Una mossa è girare un gruppo
+  // (regole classiche) oppure spostare tutto il totem di un passo. Finito quando le teste sono tutte allineate al Fuoco E il totem è al centro.
+  //  - «percorsoTempo»: lo spostamento non cambia le teste (solo un passo da fare, una risorsa di tempo);
+  //  - «percorso»: la direzione verso il Fuoco dipende da dove sta il totem: ogni passo la ruota di 60° (tutte le teste scalano di 1, visto dal Fuoco).
+  ...[2, 4, 6].map((K): Variant => ({
+    name: `percorso${K}+fuoco`,
+    desc: `percorso a ${K} passi (il Fuoco gira) e il Fuoco per ultimo: né una rotazione né un passo può portare la base sul Fuoco, tranne la mossa che completa le teste`,
+    x0: K,
+    moves: (o, x) => {
+      const out: Mv[] = [], held: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => { (closes(0)(o, o2) ? held : out).push({ o: o2, x, s: st }); });
+      if (x > 0) { const o2 = o.map((v) => mod6(v - 1)); (o[0] !== 0 && o2[0] === 0 && !allZero(o2) ? held : out).push({ o: o2, x: x - 1, s: 1 }); }
+      return out.length ? out : held;
+    },
+    end: (o, x) => (allZero(o) && x === 0 ? 'L' : null),
+  })),
+  ...([false, true] as boolean[]).flatMap((coupled) => [1, 2, 3, 4, 5, 6].map((K): Variant => ({
+    name: `${coupled ? 'percorso' : 'percorsoTempo'}${K}`,
+    desc: `${coupled ? 'ogni passo del totem ruota di uno scatto il riferimento del Fuoco (le teste scalano di 1)' : 'lo spostamento del totem è un semplice passo (tempo)'}; il totem parte a ${K} passi dal centro; finito con tutte le teste al Fuoco e il totem al centro`,
+    x0: K,
+    moves: (o, x) => {
+      const out: Mv[] = plain(o).map((m) => ({ o: m.o, x, s: m.s }));
+      if (x > 0) out.push({ o: coupled ? o.map((v) => mod6(v - 1)) : o, x: x - 1, s: 1 });
+      return out;
+    },
+    end: (o, x) => (allZero(o) && x === 0 ? 'L' : null),
+  }))),
   // Chiralità: chi inizia gira solo in senso orario, l'altro solo in senso antiorario.
   {
     name: 'chiralita',

@@ -375,6 +375,35 @@ si decide al 31%, con ≥4 aperti nel 94% dei casi) e rende inutili le conoscenz
 (chi vede 12 mezzi turni avanti perde il 78% invece del 99%). *Zona vietata* esagera: dimezza le scelte (3,3 nel Classico). Da giocare a mano: ogni testa che si ferma al
 Fuoco diventa un punto fermo in mezzo alla pila, quindi il totem si «cristallizza» da più punti e la partita diventa un montaggio di segmenti.
 
+### Un nuovo strato: il percorso del totem sulla base (proposta del 27/11)
+Regola misurata: la base è un esagono con il Fuoco al centro; il totem parte da un buco sul bordo e deve arrivare al centro in K passi (da 1 a 6 mancanti: un passo per lato più
+l'ultimo verso il centro). Una mossa è girare un gruppo (regole di oggi) **oppure** spostare tutto il totem di un passo. Il totem è finito quando tutte le teste guardano
+il Fuoco **e** il totem è al centro. Due letture dello spostamento: **tempo puro** (`percorsoTempoK`: non cambia le teste) e **il Fuoco gira** (`percorsoK`: la direzione verso il Fuoco
+dipende da dove sta il totem; ogni passo la ruota di 60°, quindi tutte le teste scalano di uno visto dal Fuoco; dopo 6 passi un giro completo). Classico, 6 blocchi, K = passi che mancano;
+`percorsoK+fuoco` aggiunge Il Fuoco per ultimo (né una rotazione né un passo può portare la base sul Fuoco, tranne la mossa che completa le teste).
+
+| variante | chi inizia vince | esiti cambiati | esperto di oggi vince | mosse per turno | turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | – | 7,4 | 34% | 7 / 45 / 48% | 52% | 13,0 |
+| Tempo, K pari | 58% | **4%** | 44% | 6,4–7,8 | 40–54% | – | 45–51% | 14–18 |
+| Tempo, K dispari | 57% | **61%** | 13% | 6,7–7,7 | 38–52% | – | 46–50% | 14–17 |
+| Il Fuoco gira, K = 1 | 58% | 48% | 9% | 7,6 | 39% | – | 50% | 13,7 |
+| Il Fuoco gira, K = 3 | 58% | 47% | 0% | 6,9 | 49% | – | 52% | 17,1 |
+| Il Fuoco gira, K = 6 | 57% | 42% | 0% | 5,5 | 63% | – | 50% | 21,3 |
+| Il Fuoco gira + Fuoco per ultimo, K = 2 | 56% | 47% | 0% | 6,4 | 45% | 15 / 41 / 43% | 47% | 15,0 |
+| Il Fuoco gira + Fuoco per ultimo, K = 4 | 57% | 44% | 0% | 5,9 | 53% | 44 / 41 / 14% | 51% | 19,1 |
+| Il Fuoco gira + Fuoco per ultimo, K = 6 | 56% | 45% | 0% | 5,1 | 61% | **81** / 14 / 4% | 51% | 21,6 |
+
+Profondità invariata (il giocatore perfetto batte il 100% contro orizzonte 4 e 8, come il Classico). Non misurata con il Sonno (stati × 7).
+
+**Lettura.** Come *tempo puro* il percorso è un interruttore di parità (K dispari ribalta il 61% degli esiti, K pari quasi nessuno), come il Totem smontato. Con *il Fuoco che gira*
+cambia il 42–48% degli esiti per ogni K, rende inutili le conoscenze di oggi (0–9%) e aggiunge una decisione vera (spendere un passo sposta il bersaglio di tutte le teste). Ma
+**peggiora il problema delle prime scelte**: i passi sono una riserva di mosse che si spende alla fine, quindi gli errori decisivi si spostano verso la fine (con K = 6 l'81%
+cade con ≤2 aperti, contro 7% oggi), la fase finale occupa il 61% della partita (34% oggi), il totale si allunga fino a 21 mezzi turni e le scelte scendono a 5,1–5,5. È la stessa
+dinamica di ogni risorsa «una tantum»: si tiene per ultima. Squilibrio lieve a favore di chi inizia (56–58%).
+Usi possibili da misurare: il buco di partenza come **leva di bilanciamento** (K dispari o pari ribalta gli esiti: chi sceglie il buco fa da «torta»), oppure il percorso **obbligatorio**
+(il totem avanza da solo ogni tot mosse: è «Il Fuoco danza», già provato senza guadagno).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
