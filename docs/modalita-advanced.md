@@ -202,3 +202,18 @@ Conclusione: il montaggio è una risorsa di tempo (parità) condivisa e irrevers
 | Blocchi propri (asimmetrico), 10 schemi | 5–99% | 46–59% | 7–19 | 5,9–6,8 |
 
 Lezioni: lo sdraiare/rialzare è una coppia di tempi che l'avversario annulla (esiti identici al Classico); trascinamento, limiti di scatti e blocchi propri cambiano il gioco ma lo accorciano e riducono le scelte; lo spazio degli stati resta 6^N.
+
+## Sonno (`scripts/lab/sleepLab.ts`)
+Una volta per partita e per giocatore si addormenta un animale (a scelta, anche allineato): congelato (non ruota), non partecipa agli allineamenti (i vicini lo scavalcano); si risveglia a inizio turno dell'attivatore (dorme solo durante la mossa dell'avversario) o a fine turno (dorme anche durante la sua mossa successiva).
+«alt»: addormentare sostituisce la rotazione; «comb»: si addormenta e si ruota nello stesso turno. Altezza 6, 150 partenze (±4 punti), 1ª mossa a 1 scatto.
+
+| Variante | Chi inizia vince | Esiti cambiati | Mezzi turni | Mosse alla partenza | Ramificazione | Mosse vincenti per turno vinto |
+|---|---|---|---|---|---|---|
+| Classico | 55,3% | – | 38,6 | 12,3 | 11,8 | 1,23 su 8,3 |
+| alt / inizio | 52,7% | 46,7% | 41,6 | 18,3 | 11,2 | 1,64 su 13,4 |
+| alt / fine | 56,0% | 47,3% | 40,9 | 18,3 | 10,6 | 1,70 su 13,6 |
+| comb / inizio | 50,0% | 46,7% | 37,9 | 74,7 | 17,8 | 2,40 su 52,0 |
+| comb / fine | 52,0% | 44,7% | 33,3 | 74,7 | 14,5 | 2,10 su 53,0 |
+
+Albero (ramificazione^lunghezza): Classico ≈ 10^41; alt/inizio ≈ 10^44; comb/inizio ≈ 10^47; comb/fine ≈ 10^39. Stati 16–29 volte quelli del Classico.
+Nota di modello: i legami derivano dall'uguaglianza, quindi al risveglio un legame che i vicini avevano chiuso scavalcando l'animale può rompersi.
