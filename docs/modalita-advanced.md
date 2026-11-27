@@ -217,3 +217,37 @@ Una volta per partita e per giocatore si addormenta un animale (a scelta, anche 
 
 Albero (ramificazione^lunghezza): Classico ≈ 10^41; alt/inizio ≈ 10^44; comb/inizio ≈ 10^47; comb/fine ≈ 10^39. Stati 16–29 volte quelli del Classico.
 Nota di modello: i legami derivano dall'uguaglianza, quindi al risveglio un legame che i vicini avevano chiuso scavalcando l'animale può rompersi.
+
+## Quanto serve per un gioco «decisamente profondo» e cosa romperebbe
+Il numero che conta non è l'albero delle mosse (che per il Classico è già enorme, circa 10^41) ma le **posizioni distinte**: il Classico ne ha circa 6^6 ≈ 4,7×10^4 (risolvibile in un istante). Riferimenti noti: Forza 4 ≈ 10^13 (risolto), Dama ≈ 10^20 (risolta nel 2007 dopo anni di calcolo), Scacchi ≈ 10^44 (non risolti), Othello ≈ 10^28 (non risolto in pratica).
+
+### `scripts/lab/treeLab.ts`: generalizzazione da colonna a ALBERO
+Stessa regola del Classico (incollato = stesso orientamento del genitore; una mossa ruota un sottoalbero connesso di 1..max scatti, max = minimo tra gli scatti per il genitore e quelli per OGNI ramo ancora aperto). Degenera esattamente nel Classico se l'albero è una catena: verificato bit per bit (N=6: 53,2% / 37,6 mezzi turni / ramificazione 11,80 / 46.655 stati, identici ai valori del Classico). Nessun collasso con la ramificazione:
+
+| Forma (N blocchi) | Chi inizia vince | Mezzi turni | Ramificazione media | Stati |
+|---|---|---|---|---|
+| Catena, N=6 (Classico) | 53,2% | 37,6 | 11,80 | 46.655 |
+| Catena, N=7 | 55,4% | 50,7 | 13,63 | 279.935 |
+| Catena, N=8 | 57,5% | 66,5 | 15,47 | 1.679.615 |
+| Y (tronco 3 + 2 rami di 2), N=7 | 53,1% | 45,5 | 14,26 | 279.935 |
+| 3 rami di 2 dal tronco, N=7 | 52,8% | 32,6 | 14,66 | 279.935 |
+
+La ramificazione cresce **con il numero di blocchi** (≈ 2·N), quasi indipendentemente dalla forma; a parità di N, più rami = partite **più corte** (i fronti si chiudono prima), una catena unica = partite più lunghe. Le posizioni raggiunte sono sempre ≈ 6^N − 1: la forma (catena o albero) non cambia la grandezza dello spazio, la cambia solo il numero di blocchi N.
+
+### La soglia, in numero di blocchi
+Per restare con blocchi a 6 orientamenti (quelli di oggi): 6^N ≥ 10^20 richiede **N ≥ 26**. Cambiando anche la forma del blocco (24 orientamenti, come le rotazioni di un dado, invece di 6 facce rivolte al Fuoco) bastano **N ≥ 15**. Per un traguardo meno estremo ma già "serio" (livello Forza 4, 10^13): bastano N ≥ 17 con i blocchi attuali.
+
+| Obiettivo | Alfabeto per blocco | Blocchi necessari | Posizioni |
+|---|---|---|---|
+| 10^13 (Forza 4) | 6 (attuale) | 17 | 1,7×10^13 |
+| 10^20 (Dama) | 6 (attuale) | 26 | 1,7×10^20 |
+| 10^20 (Dama) | 10 | 20 | 1,0×10^20 |
+| 10^20 (Dama) | 24 (dado) | 15 | 5,0×10^20 |
+
+### Il limite che nessuna regola furba evita
+È un conteggio, non una questione di regole: con un alfabeto per blocco di 6 valori, le posizioni distinte sono sempre ≈ 6^N. Nessuna nuova azione (sonno, salti, scambi) cambia questo numero, perché aggiunge solo stati temporanei (chi dorme, chi ha già usato l'azione), non nuove configurazioni permanenti del totem. Per salire di ordini di grandezza serve **più blocchi o più orientamenti per blocco** — è l'unica leva che sposta davvero l'esponente.
+
+### Attenzione a non ingannarsi: totem indipendenti vs un unico totem connesso
+Mettere più totem separati (es. 5 totem da 6 blocchi) darebbe 6^30 posizioni "sulla carta", ma se sono indipendenti il gioco si scompone (teoria di Sprague-Grundy): un esperto valuta ogni totem per conto suo e li combina, e il gioco "sembra" grande ma si gioca a pezzi, perdendo la profondità reale che cerchiamo. Un **unico albero connesso** non si scompone così: i rami condividono gli stessi vincoli di "minimo scatti" lungo il percorso verso il tronco, quindi la scelta su un ramo influenza gli altri. `treeLab.ts` implementa questa versione connessa, non quella scomponibile.
+
+**Il prezzo è reale**: arrivare a 10^20 significa un totem di 15–26 blocchi, non più i 3–6 di oggi. Non è una regola che si "rompe" a parole, è l'identità fisica dell'oggetto che cambia.
