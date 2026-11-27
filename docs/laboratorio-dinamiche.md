@@ -508,6 +508,24 @@ grande; con il secondo giocatore avvantaggiato a 5 blocchi, vanno rigenerate le 
 Il limite a 3 toglie quasi nessuna scelta (−4%), sposta gli errori decisivi verso l'inizio e rende inutili le conoscenze di oggi; richiede partenze riequilibrate (57%). Il limite a 2 sposta di più ma
 toglie il 22% delle scelte e sbilancia (62%). Non misurato con il Sonno né con le due azioni (misura interrotta).
 
+### Profondità (27/11): quanti mezzi turni bisogna vedere avanti per giocare come il perfetto
+Misura: percentuale di partite che il giocatore perfetto vince contro uno che vede solo k mezzi turni avanti (il resto a caso); **50% = chi vede k gioca già come il perfetto**. La profondità del gioco è il
+k a cui scende verso 50%. Partite simulate su 120–150 partenze × 2 posti.
+
+| gioco | posizioni | lunghezza con gioco perfetto | contro k = 20 | k = 30 | k = 50 |
+|---|---|---|---|---|---|
+| Classico, 6 blocchi | 46 mila | 37 | 91% | 74% | 57% |
+| Classico, 7 blocchi | 266 mila | 50 | 99% | 91% | 70% |
+| **Classico, 8 blocchi** | 1,7 milioni | 66 | 99% | 98% | **88%** |
+| Sonno | 3 milioni | 47 | 100% | 91% | 63% |
+| Sonno + Il Fuoco per ultimo | 2,5 milioni | 39 | 95% | 80% | 57% |
+| Sonno + pedana + Fuoco per ultimo | 15 milioni | 50 | 99% | 91% | 66% |
+| Sonno + due azioni (k in azioni) | 3 milioni | 32 azioni | 90% | 68% | 51% |
+
+**Lettura.** La leva che sposta la profondità è il numero di blocchi: +20–30 mezzi turni di previsione necessaria per blocco (a 6 blocchi basta vedere circa 50 mezzi turni, a 8 ne servono circa 100).
+Il Sonno aggiunge un po' (da 57% a 63% a k = 50); Il Fuoco per ultimo e le due azioni la riducono (accorciano la partita); la pedana con il Sonno e il Fuoco per ultimo la riporta al livello del Sonno (66%).
+Nessuna regola provata a 6 blocchi supera nettamente il Sonno da solo. Un Maestro esatto resta possibile fino a circa 15–20 milioni di stati; oltre servirebbe una ricerca limitata (il Maestro non sarebbe più perfetto).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
