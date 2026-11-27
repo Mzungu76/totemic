@@ -9,7 +9,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
-import { getImage, isDrawable, mipFor } from './campImages';
+import { getImage, isDrawable, mipFor, sleepyImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
 
 export interface BlockDraw {
@@ -17,6 +17,8 @@ export interface BlockDraw {
   /** Orientazione (scatti di 60°, frazionaria durante una rotazione). */
   angle: number;
   stackIndex: number;
+  /** Animale addormentato: colori spenti. */
+  asleep?: boolean;
 }
 
 export interface DrawParams {
@@ -61,9 +63,11 @@ function poly(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: numbe
 }
 
 /** Una tessera di un atlante, disegnata nel rettangolo (dx, dy, dw, dh). */
-function tile(ctx: CanvasRenderingContext2D, im: HTMLImageElement, cols: number, rows: number, t: number, dx: number, dy: number, dw: number, dh: number) {
-  const sw = im.naturalWidth / cols;
-  const sh = im.naturalHeight / rows;
+function tile(ctx: CanvasRenderingContext2D, im: CanvasImageSource, cols: number, rows: number, t: number, dx: number, dy: number, dw: number, dh: number) {
+  const iw = im instanceof HTMLImageElement ? im.naturalWidth : (im as HTMLCanvasElement).width;
+  const ih = im instanceof HTMLImageElement ? im.naturalHeight : (im as HTMLCanvasElement).height;
+  const sw = iw / cols;
+  const sh = ih / rows;
   ctx.drawImage(im, (t % cols) * sw, Math.floor(t / cols) * sh, sw, sh, dx, dy, dw, dh);
 }
 
@@ -522,8 +526,9 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
         .sort((a, b) => a.stackIndex - b.stackIndex)
         .forEach((b) => {
           const atlas = BLOCK_SPRITES[b.animal];
-          const im = getImage(atlas?.href ?? '');
-          if (!atlas || !isDrawable(im)) return;
+          const im0 = getImage(atlas?.href ?? '');
+          if (!atlas || !isDrawable(im0)) return;
+          const im: CanvasImageSource = b.asleep ? sleepyImage(im0) : im0;
           const i = b.stackIndex;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;

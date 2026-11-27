@@ -61,7 +61,8 @@ function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {
 const key = (st: St) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + st.o[i]; return ((c * 7 + st.sl + 1) * 3 + st.r) * 4 + st.uM * 2 + st.uO; };
 class S {
   memo = new Map<number, number>(); edges = 0;
-  constructor(public v: V) {}
+    v: V;
+  constructor(v: V) { this.v = v; }
   solve(st: St): number {
     if (st.o.every((x) => x === 0)) return 0;
     const k = key(st);

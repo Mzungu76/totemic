@@ -166,7 +166,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       sx,
       yawDeg,
       yawRef,
-      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex })),
+      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep })),
       selected: selList,
       effects: effects ?? [],
       intro,
@@ -315,6 +315,11 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               aria-label={`Blocco ${b.stackIndex + 1}`}
               style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: 'none' }}
             >
+              {b.asleep && (
+                <span className="camp-zz" data-testid={`zz-${b.stackIndex + 1}`} aria-label="dorme" style={{ right: W * 0.08, top: H * 0.1, fontSize: Math.max(12, W * 0.13) }}>
+                  Zz
+                </span>
+              )}
               {interactive && (
                 <div
                   data-testid={`hit-${b.stackIndex + 1}`}

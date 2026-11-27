@@ -125,7 +125,8 @@ const key = (an: number[], o: number[], u: number) => {
 class Solver {
   memo = new Map<number, number>(); // plies*2 + win
   edges = 0;
-  constructor(public f: F) {}
+    f: F;
+  constructor(f: F) { this.f = f; }
   solve(an: number[], o: number[], u: number): number {
     if (o.every((x) => x === 0)) return 0; // finito: perde chi deve muovere
     const k = key(an, o, u);

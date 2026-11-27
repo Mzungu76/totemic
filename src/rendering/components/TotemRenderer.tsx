@@ -37,6 +37,8 @@ export interface RenderBlock {
   /** Rotazione in scatti (orientamento, frazionario durante l'animazione). */
   angle: number;
   stackIndex: number;
+  /** Variante Sonno: l'animale dorme (colori spenti, «Zz»). */
+  asleep?: boolean;
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */

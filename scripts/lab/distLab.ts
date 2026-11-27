@@ -30,7 +30,8 @@ function moves(o: number[], restrict: boolean, cb: (o2: number[], s: number) => 
 const enc = (o: number[]) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
 class S {
   memo = new Map<number, number>(); edges = 0; stuck = 0;
-  constructor(public restrict: boolean) {}
+    restrict: boolean;
+  constructor(restrict: boolean) { this.restrict = restrict; }
   solve(o: number[]): number {
     if (o.every((x) => x === 0)) return 0;
     const k = enc(o);

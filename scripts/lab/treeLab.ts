@@ -23,7 +23,7 @@ function locked(o: number[]): boolean[] {
 }
 
 /** Componenti connesse di blocchi incollati tra loro (stesso valore propagato dalla radice del gruppo). */
-function groups(o: number[], lk: boolean[]): { nodes: number[]; root: number }[] {
+function groups(lk: boolean[]): { nodes: number[]; root: number }[] {
   const seen = new Array(N).fill(false);
   const out: { nodes: number[]; root: number }[] = [];
   for (let i = 0; i < N; i++) {
@@ -48,7 +48,7 @@ function groups(o: number[], lk: boolean[]): { nodes: number[]; root: number }[]
 
 function moves(o: number[], cb: (o2: number[]) => void) {
   const lk = locked(o);
-  for (const g of groups(o, lk)) {
+  for (const g of groups(lk)) {
     const anchored = PAR[g.root] < 0 && lk[g.root];
     if (anchored) continue;
     const og = o[g.root];

@@ -30,7 +30,9 @@ function gen(o: number[], owner: number[], pl: number, rule: Rule | null, cb: (o
 const key = (o: number[], pl: number) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + o[i]; return c * 2 + pl; };
 class S {
   memo = new Map<number, number>(); edges = 0;
-  constructor(public owner: number[], public rule: Rule | null) {}
+    owner: number[];
+  rule: Rule | null;
+  constructor(owner: number[], rule: Rule | null) { this.owner = owner; this.rule = rule; }
   solve(o: number[], pl: number): number {
     if (o.every((x) => x === 0)) return 0;
     const k = key(o, pl);
@@ -65,7 +67,7 @@ for (const [nm, rule, pat] of cfgs) {
     // prima mossa: 1 scatto
     gen(o, owner, 0, rule, (o2) => { if (o2.reduce((a, x, i) => a + mod6(x - o[i]), 0) === 0) return; });
     const firsts: number[][] = [];
-    gen(o, owner, 0, rule, (o2) => { const g = o2.filter((x, i) => x !== o[i]); if (g.length && g.every((_, i) => true) && o2.some((x, i) => mod6(x - o[i]) === 1 && x !== o[i])) { const steps = new Set(o2.map((x, i) => mod6(x - o[i])).filter((d) => d)); if (steps.size === 1 && steps.has(1)) firsts.push(o2); } });
+    gen(o, owner, 0, rule, (o2) => { const g = o2.filter((x, i) => x !== o[i]); if (g.length && o2.some((x, i) => mod6(x - o[i]) === 1 && x !== o[i])) { const steps = new Set(o2.map((x, i) => mod6(x - o[i])).filter((d) => d)); if (steps.size === 1 && steps.has(1)) firsts.push(o2); } });
     for (const o2 of firsts) { const x = s.solve(o2, 1); if (x & 1) lose = Math.max(lose, (x >> 1) + 1); else win = Math.min(win, (x >> 1) + 1); }
     const wn = win < Infinity; if (wn) w++;
     if (!firsts.length) { /* nessuna mossa: perde */ }

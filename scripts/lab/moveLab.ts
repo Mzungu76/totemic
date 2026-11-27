@@ -53,7 +53,10 @@ type Cb = (kind: number, steps: number, e: number, w: number, o: number[], u: nu
 class Engine {
   aAt: number[][][]; // [e][w][pos] = animale
   posOf: number[][][]; // [e][w][animale] = pos
-  constructor(public land: number[], public f: Flags) {
+  land: number[];
+  f: Flags;
+  constructor(land: number[], f: Flags) {
+    this.land = land; this.f = f;
     this.aAt = []; this.posOf = [];
     for (let e = 0; e < N; e++) {
       this.aAt.push([]); this.posOf.push([]);
@@ -262,7 +265,6 @@ if (!process.env.SCAN) {
 if (process.env.SCAN) {
   const perms = (a: string[]): string[][] => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
   const rows: { arr: string; a: number; d: number; len: number; b: number }[] = [];
-  const ANI = ['orso', 'bisonte', 'lupo', 'puma', 'gufo', 'aquila'];
   for (const lp of perms(LAND_DEFAULT)) {
     const r = solve(lp.map((x) => ID[x]), VARIANTS[process.env.SCAN]);
     for (let e0 = 0; e0 < N; e0++) for (let w0 = 0; w0 < N; w0++) {

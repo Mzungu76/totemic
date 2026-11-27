@@ -27,6 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
+import { applySleepMove, botSleepMove, canSleep, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -50,6 +51,28 @@ function groupRect(api: { blockRect: (pos: number) => { left: number; top: numbe
 }
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
 
+/** Il gruppo che contiene `pos`, con o senza Sonno (con il Sonno chi dorme è scavalcato e può stare in mezzo al gruppo). */
+interface Grp {
+  lo: number;
+  hi: number;
+  members: number[];
+  below: number;
+  above: number;
+  max: number;
+  anchored: boolean;
+}
+function grpOf(state: Pick<IState, 'o' | 'sleep'>, pos: number): Grp | null {
+  if (state.sleep) {
+    const g = sleepGroupInfo(state.o, state.sleep.sleeper, pos);
+    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored } : null;
+  }
+  const g = groupInfo(state.o, pos);
+  return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above, max: g.max, anchored: g.anchored };
+}
+const maxFor = (state: IState, pos: number) => (state.sleep ? sleepMaxSteps(state, pos) : maxStepsFor(state, pos));
+const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(state, m) : applyMove(state, m));
+const allZero = (o: readonly number[]) => o.every((x) => x === 0);
+
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const DRAG_KEY = 'totem.incastro.dragHint.v1';
@@ -60,6 +83,8 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
 const PIE_KEY = 'totem.incastro.pie.v1';
+/** Variante «Sonno»: scelta alla creazione della partita. */
+const SLEEP_KEY = 'totem.incastro.sleep.v1';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -102,6 +127,7 @@ export function IncastroScreen() {
   const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
   const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
   const [pie, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
+  const [sleepOn, setSleepOn] = useState<boolean>(() => !boot && readJSON<boolean>(SLEEP_KEY, false) === true);
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -111,6 +137,7 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
+  const mk = (g: IState): IState => (sleepOn ? withSleep(g) : g);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
@@ -120,11 +147,11 @@ export function IncastroScreen() {
     const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
     const o = pre.o;
     const t = setTimeout(() => {
-      setGame(createGameFrom(o, first ? 1 : 0));
+      setGame(mk(createGameFrom(o, first ? 1 : 0)));
       setPre(null);
     }, Math.max(250, (botBase * 1.8) | 0));
     return () => clearTimeout(t);
-  }, [pre, opp, seed, botBase]);
+  }, [pre, opp, seed, botBase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const beginGame = (sr: Series) => {
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
@@ -138,7 +165,7 @@ export function IncastroScreen() {
       setPre({ o: balancedStart(s, height), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
-      setGame(createGame(s, sr.loser ?? undefined, height));
+      setGame(mk(createGame(s, sr.loser ?? undefined, height)));
     }
   };
   /** Nuova serie (o partita singola). */
@@ -151,6 +178,7 @@ export function IncastroScreen() {
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
     writeJSON(PIE_KEY, pie);
+    writeJSON(SLEEP_KEY, sleepOn);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -160,7 +188,7 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot) return;
+    if (!series.done || opp >= 4 || boot || sleepOn) return; // la variante Sonno è in prova: niente punti né classifica
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -189,7 +217,7 @@ export function IncastroScreen() {
         chooserName={pieNames[chooser]}
         waiting={botChooses}
         onChoose={(first) => {
-          setGame(createGameFrom(pre.o, first ? chooser : pre.preparer));
+          setGame(mk(createGameFrom(pre.o, first ? chooser : pre.preparer)));
           setPre(null);
         }}
       />
@@ -253,12 +281,25 @@ export function IncastroScreen() {
               ))}
             </div>
             {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
+            <div className="mlbl" style={{ margin: 0 }}>Variante</div>
+            <div className="mtokens" role="radiogroup" aria-label="Variante">
+              {([[false, 'Classica'], [true, 'Sonno']] as const).map(([v, name]) => (
+                <button key={name} type="button" role="radio" aria-checked={sleepOn === v} className={`mtoken wide ${sleepOn === v ? 'on' : ''}`} onClick={() => setSleepOn(v)} data-testid={v ? 'sleep-on' : 'sleep-off'}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {sleepOn && (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
+                Una volta a testa puoi addormentare un animale al posto di girare: per la mossa dell'avversario non ruota e non conta per gli allineamenti. In prova: niente punti.
+              </p>
+            )}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
           </div>
         </div>
-        {help && <HelpModal n={height} onClose={() => setHelp(false)} />}
+        {help && <HelpModal n={height} onClose={() => setHelp(false)} sleep={sleepOn} />}
       </main>
     );
   }
@@ -367,8 +408,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const myTurn = !game.over && !botTurn && !intro && (!remote || game.current === 0);
 
   // interfaccia legata al turno: cambiando turno si azzera
-  const [uiRaw, setUi] = useState<{ turn: number; sel: number | null; steps: number | null; intent: IMove | null }>({ turn: -1, sel: null, steps: null, intent: null });
-  const ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; sleepMode: boolean; sleepPick: number | null };
+  const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, sleepMode: false, sleepPick: null });
+  const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, sleepMode: false, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -407,14 +449,29 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
   const announce = useCallback(
     (state: IState | null, next: IState) => {
-      if (state) {
+      if (state && next.log.at(-1)?.sleep !== undefined) {
+        // Sonno: un animale si addormenta (sostituisce la rotazione)
+        const ev = next.log.at(-1)!;
+        const who = names[ev.player];
+        setCaption({ text: `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[ev.sleep!]])}: non gira e non conta per gli allineamenti.`, key: next.turn });
+        setOppGlow(null);
+        setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => setFx([]), 1200);
+        if (next.over) {
+          onGameOver(next.winner as 0 | 1);
+          timers.current.push(setTimeout(() => setCelebrate(true), 300));
+          timers.current.push(setTimeout(() => setShowEnd(true), 300 + Math.max(150, 3000 * k)));
+        }
+      } else if (state) {
         const ev = next.log.at(-1)!;
         const m = ev.move;
-        const g = groupInfo(state.o, m.pos);
+        const g = grpOf(state, m.pos) ?? { lo: m.pos, hi: m.pos, members: [m.pos], below: 0, above: 0, max: 0, anchored: false };
         const who = names[ev.player];
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
-        const group = g.hi > g.lo ? ' (con i blocchi già allineati)' : '';
-        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.`, key: next.turn });
+        const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
+        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]])} si risveglia.` : '';
+        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${woke}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -453,7 +510,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const commit = useCallback(
     (state: IState, m: IMove) => {
-      const next = applyMove(state, m);
+      const next = applyAny(state, m);
       announce(state, next);
       setGame(next);
     },
@@ -482,33 +539,55 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!botTurn || intro) return;
     const rng = createRng((seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0);
     const t1 = setTimeout(() => {
-      const m = botMoveFor(game, opp, () => rng.next());
-      setUi({ turn: game.turn, sel: null, steps: null, intent: m });
+      const m = game.sleep ? botSleepMove(game, opp, () => rng.next()) : botMoveFor(game, opp, () => rng.next());
+      setUi({ turn: game.turn, sel: null, steps: null, intent: m, sleepMode: false, sleepPick: null });
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
     }, base * 2.4);
     return () => clearTimeout(t1);
   }, [botTurn, intro, game, opp, seed, commit, base]);
 
-  const locked = locksFromOrientations(game.o);
+  const sleeper = game.sleep ? game.sleep.sleeper : -1;
+  const locked = game.sleep ? sleepLocked(game.o, sleeper) : locksFromOrientations(game.o);
   const sel = ui.sel;
-  const info = sel === null ? null : groupInfo(game.o, sel);
-  const intentInfo = ui.intent ? groupInfo(game.o, ui.intent.pos) : null;
+  const info = sel === null ? null : grpOf(game, sel);
+  const intentIsSleep = !!ui.intent && ui.intent.steps === 0;
+  const intentInfo = ui.intent && !intentIsSleep ? grpOf(game, ui.intent.pos) : null;
   const active = info ?? intentInfo;
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i })), [angles, order]);
+  const lit: number[] | null = active ? active.members : intentIsSleep ? [ui.intent!.pos] : ui.sleepPick !== null ? [ui.sleepPick] : null;
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
+  const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
-    const g = groupInfo(game.o, pos);
+    if (ui.sleepMode) {
+      // «Addormenta»: si sceglie l'animale (poi si conferma)
+      patch({ sleepPick: pos });
+      return;
+    }
+    if (pos === sleeper) {
+      setNotice(`${ANIMAL_NAMES_IT[order[pos]]} dorme: non gira e non conta per gli allineamenti.`);
+      return;
+    }
+    const g = grpOf(game, pos);
+    if (!g) return;
     if (g.anchored || g.max === 0) {
       setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
-    const max = maxStepsFor(game, pos);
+    const max = maxFor(game, pos);
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
     if (sel !== g.lo) patch({ sel: g.lo, steps: Math.min(1, max) });
   };
   const pick = (st: number) => patch({ steps: st });
   const cancel = () => patch({ sel: null, steps: null });
+  const openSleep = () => patch({ sleepMode: true, sleepPick: null, sel: null, steps: null });
+  const closeSleep = () => patch({ sleepMode: false, sleepPick: null });
+  const confirmSleep = () => {
+    if (ui.sleepPick === null) return;
+    const m: IMove = { pos: ui.sleepPick, steps: 0 };
+    patch({ sleepMode: false, sleepPick: null });
+    commit(game, m);
+  };
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (remote) {
@@ -550,7 +629,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         blocks={blocks}
         interactive={myTurn}
         onSelect={onBlock}
-        selected={active ? range(active.lo, active.hi) : null}
+        selected={lit}
         locked={locked}
         insetTop={182}
         insetBottom={0}
@@ -561,8 +640,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         overlay={(api) => {
           let body = null;
           if (sel !== null && myTurn && ui.steps !== null && info) {
-            const max = maxStepsFor(game, sel);
-            const win = range(1, max).find((st) => isFinished(turnGroup(game.o, { pos: sel, steps: st }))) ?? null;
+            const max = maxFor(game, sel);
+            const win =
+              range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
             body = (
               <SpiritRing
                 head={api.blockRect(info.lo)}
@@ -613,10 +693,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], sub: game.over ? (game.winner === 0 ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
+                zz: game.sleep ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
             ]}
@@ -628,12 +709,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
+        {!intro && !game.over && sleeper >= 0 && (
+          <div className="sleepstat" data-testid="sleep-status" role="status">
+            <b>Zz</b> {names[game.log.at(-1)?.player ?? 0]} ha addormentato {withArticle(ANIMAL_NAMES_IT[order[sleeper]])}: non gira e non conta per gli allineamenti.
+          </div>
+        )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (
           <div className="minfo__msg" data-testid="first-rule">
             Prima mossa della partita: {firstMoveText(n)}.
           </div>
         )}
-        {!intro && caption && !ui.intent && !game.over && (
+        {!intro && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && (
           <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
             {caption.text}
           </div>
@@ -658,7 +744,28 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         </div>
       )}
 
-      {dragHint && !intro && !game.over && !coachOn && (
+      {sleepAvailable && !ui.sleepMode && sel === null && (
+        <button type="button" className="sleepbtn" data-testid="sleep-open" onClick={openSleep}>
+          <b>Zz</b> Addormenta un animale
+        </button>
+      )}
+      {myTurn && ui.sleepMode && (
+        <div className="sleepbar" data-testid="sleep-bar" role="group" aria-label="Addormenta un animale">
+          <p data-testid="sleep-prompt">{ui.sleepPick === null ? "Tocca l'animale da addormentare." : `Addormenti ${withArticle(ANIMAL_NAMES_IT[order[ui.sleepPick]])}?`}</p>
+          <div className="sleepbar__btns">
+            {ui.sleepPick !== null && (
+              <MButton tone="pri" small onClick={confirmSleep} data-testid="sleep-confirm">
+                Addormenta
+              </MButton>
+            )}
+            <MButton small onClick={closeSleep} data-testid="sleep-cancel">
+              Annulla
+            </MButton>
+          </div>
+        </div>
+      )}
+
+      {dragHint && !intro && !game.over && !coachOn && !sleepAvailable && !ui.sleepMode && (
         <div className="mdraghint" data-testid="drag-hint" aria-hidden>
           <span>⟵</span> Trascina per girare il totem <span>⟶</span>
         </div>
@@ -670,7 +777,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <MButton tone="pri" onClick={() => setNotice(null)}>Ok</MButton>
         </Modal>
       )}
-      {help && <HelpModal n={n} onClose={() => setHelp(false)} />}
+      {help && <HelpModal n={n} onClose={() => setHelp(false)} sleep={!!game.sleep} />}
       {menu && (
         <Modal title="Partita" onClose={() => setMenu(false)}>
           <div style={{ display: 'grid', gap: 10 }}>
@@ -769,6 +876,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   );
 }
 
-export function HelpModal({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
-  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} />;
+export function HelpModal({ n, onClose, onTutorial, sleep }: { n: number; onClose: () => void; onTutorial?: () => void; sleep?: boolean }) {
+  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} sleep={sleep} />;
 }

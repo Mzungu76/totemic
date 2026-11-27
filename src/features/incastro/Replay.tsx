@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IState } from '../../domain/interlock/model';
+import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
+import { applySleepMove, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { Face } from '../profile/profile';
 import { SpiritRing } from './SpiritRing';
@@ -20,6 +21,26 @@ type Verdict = 'win' | 'ok' | 'err';
 
 const stepsText = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+
+/** Il gruppo che si muove (con o senza Sonno, dove chi dorme può stare in mezzo). */
+function grpOf(st: IState, pos: number) {
+  if (st.sleep) {
+    const g = sleepGroupInfo(st.o, st.sleep.sleeper, pos);
+    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above } : null;
+  }
+  const g = groupInfo(st.o, pos);
+  return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above };
+}
+const maxOf = (st: IState, pos: number) => (st.sleep ? sleepMaxSteps(st, pos) : maxStepsFor(st, pos));
+const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : mustWin(st.o));
+const stepOn = (st: IState, m: IMove) => (st.sleep ? applySleepMove(st, m) : applyMove(st, m));
+const winningAt = (st: IState): IMove[] =>
+  st.sleep
+    ? sleepMoves(st).filter((m) => {
+        const n = applySleepMove(st, m);
+        return n.over || !sleepMustWin(n);
+      })
+    : winningMoves(st.o);
 
 interface Props {
   /** Stato iniziale (prima della prima mossa) e partita finita con il registro delle mosse. */
@@ -42,11 +63,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      const winning = mustWin(s.o);
-      const played = winningMoves(s.o).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+      const winning = mustWinAt(s);
+      const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
       // la prima mossa ha il limite di uno scatto: non la si giudica come errore
       vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
-      s = applyMove(s, e.move);
+      s = stepOn(s, e.move);
       st.push(s);
     });
     return { states: st, verdicts: vd };
@@ -73,16 +94,20 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const state = states[cur];
   const entry = cur > 0 ? final.log[cur - 1] : null;
   const before = cur > 0 ? states[cur - 1] : null;
-  const info = before && entry ? groupInfo(before.o, entry.move.pos) : null;
+  const asleepMove = entry?.sleep !== undefined;
+  const info = before && entry && !asleepMove ? grpOf(before, entry.move.pos) : null;
 
   const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i })), [angles, order]);
-  const locked = locksFromOrientations(state.o);
+  const sleeper = state.sleep ? state.sleep.sleeper : -1;
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
+  const locked = state.sleep ? sleepLocked(state.o, sleeper) : locksFromOrientations(state.o);
 
   const caption = (() => {
-    if (!entry || !before || !info) return 'Il totem prima della prima mossa.';
+    if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
-    const group = info.hi > info.lo ? ' (con i blocchi già allineati)' : '';
+    if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.`;
+    if (!info) return 'Il totem prima della prima mossa.';
+    const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.`;
   })();
@@ -96,7 +121,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? range(info.lo, info.hi) : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}
@@ -108,7 +133,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
               head={api.blockRect(info.lo)}
               group={api.blockRect(info.lo)}
               stageWidth={api.width}
-              max={maxStepsFor(before, info.lo)}
+              max={maxOf(before, info.lo)}
               facing={before.o[info.lo] * 60 - api.yaw}
               steps={entry.move.steps}
               below={info.below}

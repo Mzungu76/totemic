@@ -67,7 +67,8 @@ const key = (o: number[], ph: number[]) => { let c = 0, p = 0; for (let i = N - 
 
 class S {
   memo = new Map<number, number>(); edges = 0;
-  constructor(public v: V) {}
+    v: V;
+  constructor(v: V) { this.v = v; }
   solve(o: number[], ph: number[]): number {
     if (finished(this.v, o, ph)) return 0;
     const k = key(o, ph);
@@ -96,15 +97,15 @@ console.log('| variante | chi inizia vince (1ª mossa 1 scatto) | esiti cambiati
 for (const v of names) {
   const s = new S(v);
   let w = 0, fl = 0, pl = 0, mv = 0, good = 0, tot = 0, dec = 0;
+  const res: boolean[] = [];
   const ph0 = new Array(N).fill(0);
-  starts.forEach((o, i) => {
+  starts.forEach((o) => {
     let win = Infinity, lose = 0, m = 0;
     gen(v, o, ph0, (o2, p2, kind, steps) => { m++; if (kind === 0 && steps === 1) { const x = s.solve(o2, p2); if (x & 1) lose = Math.max(lose, (x >> 1) + 1); else win = Math.min(win, (x >> 1) + 1); } });
     const wn = win < Infinity;
     if (wn) w++;
-    if (!base[i] && !base.length) { /* fill later */ }
     pl += wn ? win : lose; mv += m;
-    (starts as any)._r ??= []; (starts as any)._r[v + i] = wn;
+    res.push(wn);
     // mosse buone lungo il percorso perfetto
     let cur = o, ph = ph0;
     for (let g = 0; g < 400; g++) {
@@ -118,9 +119,8 @@ for (const v of names) {
       cur = pick.o; ph = pick.p;
     }
   });
-  const r = (starts as any)._r;
-  if (!base.length) base = starts.map((_, i) => r[v + i]);
-  starts.forEach((_, i) => { if (r[v + i] !== base[i]) fl++; });
+  if (!base.length) base = res;
+  res.forEach((x, i) => { if (x !== base[i]) fl++; });
   const T = starts.length;
   console.log(`| ${v} | ${((100 * w) / T).toFixed(1)}% | ${((100 * fl) / T).toFixed(1)}% | ${(pl / T).toFixed(1)} | ${(mv / T).toFixed(1)} | ${(s.edges / s.memo.size).toFixed(1)} | ${s.memo.size} | ${(good / Math.max(dec, 1)).toFixed(2)} su ${(tot / Math.max(dec, 1)).toFixed(1)} |`);
 }

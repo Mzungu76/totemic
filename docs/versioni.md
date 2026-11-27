@@ -16,3 +16,11 @@ sono distinti da quelli del Classico, e il Classico non ne dipende. I materiali 
 
 Principio per ogni regola Advanced: deve **aggiungere scelte vere** (esiti cambiati, più strade) senza rompere la finitezza della partita (niente cicli infiniti),
 la verificabilità con il solutore e l'equilibrio tra i due giocatori.
+
+## Variante «Sonno» (in prova sul campo)
+Opzionale alla creazione della partita («Variante: Classica / Sonno», spenta di default): non tocca il Classico (stesso motore, stessa interfaccia, stessi punti) e vive in codice separato
+(`src/domain/interlock/sleep.ts`). Una volta per giocatore e per partita, al posto di girare, si addormenta un animale: per la sola mossa dell'avversario non ruota e non conta per gli allineamenti
+(i vicini lo scavalcano; un legame fatto scavalcandolo può rompersi al risveglio). Finché uno dorme nessuno può addormentarne un altro; il totem è finito quando **tutte** le teste sono allineate
+(anche se una dorme: se non lo è, nessuno può finire); chi non ha mosse perde; mai alla prima mossa. Disponibile contro i bot (Maestro con solutore esatto, livelli bassi lo usano di rado) e con due persone sullo
+stesso telefono; **non online** per ora. Le partite con il Sonno **non assegnano punti** né toccano la bravura finché è in prova. Immagini: per ora animale desaturato + «Zz» (occhi chiusi da produrre).
+Misure e motivazioni: `docs/modalita-advanced.md` (sezione Sonno), `scripts/lab/sleepLab.ts`, `scripts/lab/sleep2Lab.ts`.

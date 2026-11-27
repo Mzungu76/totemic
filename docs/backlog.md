@@ -7,3 +7,4 @@
 - **Aquila**: rigenerare le 12 viste con la stessa inquadratura degli altri animali (prompt già pronto). Per ora lasciata com'è.
 - **Cronologia delle partite** («Le tue partite») e **suono**: rimandati dopo la sistemazione delle pagine.
 - **Variante inversa** (chi allinea per ultimo perde): i calcoli dicono che non cambia l'equilibrio, solo il finale. Priorità bassa.
+- **Variante Sonno** (opzionale, in prova): fatta; restano da fare gli **occhi chiusi** per i 6 animali (ora desaturazione + «Zz»), l'eventuale **online** (server) e i **punti** (oggi nessuno), da decidere dopo la prova sul campo. Vedi `docs/versioni.md`.

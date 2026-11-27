@@ -32,14 +32,25 @@ export interface IMove {
   steps: number;
 }
 
+/** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
+export interface SleepState {
+  /** Animale (posizione) che dorme, −1 = nessuno. */
+  sleeper: number;
+  /** Mosse ancora da giocare mentre dorme (si risveglia a inizio turno di chi l'ha addormentato: dura la sola mossa dell'avversario). */
+  left: number;
+  /** used[giocatore]: ha già usato il suo sonno (uno per giocatore, per partita). */
+  used: [boolean, boolean];
+}
+
 export interface IState {
   o: number[];
   current: 0 | 1;
   turn: number;
   over: boolean;
   winner: -1 | 0 | 1;
-  /** Mosse giocate (per la didascalia). */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean }[];
+  /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta». */
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number }[];
+  sleep?: SleepState;
 }
 
 /** Estremi del gruppo che contiene `pos` e scatti a ciascun vicino. */

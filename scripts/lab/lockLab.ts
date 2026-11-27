@@ -131,7 +131,8 @@ const res = names.map((nm) => ({ nm, r: run(n, nm) }));
 const out = (r: ReturnType<typeof run>) =>
   r.starts.map((_, k) => {
     // chi inizia: vince se almeno una prima mossa porta in uno stato perso per l'avversario
-    let best = 0, plies = 0;
+    let best: 0 | 1 | 2;
+    let plies: number;
     let win = Infinity, lose = 0, draw = false;
     for (const j of r.roots[k]) {
       if (r.val[j] === 2) win = Math.min(win, r.depth[j] + 1);
