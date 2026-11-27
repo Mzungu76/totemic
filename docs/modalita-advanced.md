@@ -122,3 +122,33 @@ Circa metà degli esiti cambia (=indipendente dal Classico): è un gioco davvero
 ### Variante «rinvio» (blocco rimandabile)
 Come «fermo», ma i due gruppi allineati e non bloccati restano congelati **finché qualcuno spende un turno per bloccarli** (chiunque, anche l'avversario). Si vince ancora allineando tutto (obiettivo Makoka invariato).
 Esiti cambiati rispetto al Classico: 48,7% / 49,3% / 49,8% (alt. 4/5/6); chi inizia vince 48,0 / 52,8 / 55,5%; mezzi turni 21,0 / 25,9 / 33,8 (Classico 19,4 / 27,0 / 37,6); niente patte.
+
+## Movimenti permanenti per animale (`scripts/lab/moveLab.ts`)
+Regole simulate (facoltative, alternative alla mossa normale; Aquila/Gufo si muovono solo se la loro testa non è allineata): Aquila scende di quanti posti vuole; Gufo di un posto (su o giù); Puma «Balzo» (oltre il primo allineamento); Lupo antiorario di 1;
+Orso fa ruotare un altro gruppo fino a far guardare l'animale scelto opposto alla faccia dell'Orso; Bisonte ruota di 1 il solo blocco sopra o sotto (lo stacca). Solutore retrogrado esatto, altezza 6, ordine standard (Orso>Bisonte>Lupo>Puma>Gufo>Aquila).
+
+| Variante | Chi inizia vince (1ª mossa a 1 scatto) | Patte | Esiti cambiati | Mezzi turni | Mosse alla partenza |
+|---|---|---|---|---|---|
+| Classico | 53,2% | 0% | – | 37,6 | 12,3 |
+| + Aquila | 45,2% | 0% | 37,1% | 79,5 | 16,6 |
+| + Gufo (su e giù) | 22,6% | 62,8% | 62,8% | 29,4 | 13,8 |
+| + Puma Balzo permanente | 22,5% | 63,0% | 63,0% | 29,2 | 13,8 |
+| + Lupo antiorario permanente | 0,6% | 99,3% | 99,3% | 10,8 | 13,3 |
+| + Bisonte permanente | 1,0% | 99,0% | 99,2% | 20,1 | 14,3 |
+| + Orso (come definito) | 53,2% | 0% | **0%** | 37,6 | 14,0 |
+
+Lezioni: le azioni **reversibili e permanenti** (Gufo ±1, Puma, Lupo antiorario, Bisonte) creano cicli → patte. L'Orso come definito è **ridondante** (muove un altro gruppo di quanto già permesso dalla mossa normale).
+
+Versioni «riparate»: Gufo solo verso l'alto; Puma solo fino al secondo allineamento; Lupo, Bisonte e Orso (libero di scavalcare gli arresti) una volta per partita, condivisi.
+
+| Variante | Chi inizia vince | Esiti cambiati | Mezzi turni | Mosse alla partenza |
+|---|---|---|---|---|
+| + Gufo su | 52,1% | 25,9% | 41,1 | 13,1 |
+| + Puma esatto | 53,2% | 0% | 37,6 | 12,9 |
+| + Lupo 1 volta | 53,2% | 0% | 39,5 | 13,3 |
+| + Bisonte 1 volta | 50,5% | 44,8% | 50,0 | 14,3 |
+| + Orso libero 1 volta | 50,7% | 24,4% | 41,5 | 15,9 |
+| **Tutte riparate** | 40,2% | 48,3% | 104,5 | 24,4 |
+| Tutte riparate senza Aquila | 44,6% | 46,7% | 59,5 | 20,2 |
+
+Scansione di tutte le 720 disposizioni iniziali (Aquila e Gufo ovunque, terra in qualunque ordine): chi inizia vince tra 38,5% e 47,8% (mai ≥ 50% con 1ª mossa a 1 scatto), mezzi turni da 57 a 179. Le più equilibrate hanno l'Aquila alla base (di fatto inattiva).
