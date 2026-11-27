@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, createGame, createGameFrom, isFinished, type IState } from '../interlock/model';
-import { allGroups, applySleepMove, awakeGroups, botSleepMove, canSleep, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
+import { applySleepMove, awakeGroups, botSleepMove, canSleep, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current)), turn });
@@ -13,83 +13,75 @@ describe('Sonno: regole', () => {
     expect(() => applySleepMove(g, { pos: 2, steps: 0 })).toThrow();
   });
 
-  it('addormentare sostituisce la rotazione, dura la sola mossa dell’avversario e si usa una volta per giocatore', () => {
+  it('addormentare sostituisce la rotazione, dura la sola mossa dell’avversario e si usa UNA SOLA VOLTA per partita', () => {
     let g = game([3, 1, 4, 4, 2, 5]);
     expect(canSleep(g)).toBe(true);
     g = applySleepMove(g, { pos: 3, steps: 0 });
-    expect(g.sleep).toEqual({ sleeper: 3, left: 1, used: [true, false] });
+    expect(g.sleep).toEqual({ sleeper: 3, left: 1, used: [true, true] }); // consumato per tutti
     expect(g.o).toEqual([3, 1, 4, 4, 2, 5]); // nessuna rotazione
     expect(g.current).toBe(1);
     // finché dorme nessuno può addormentare un altro animale
     expect(canSleep(g)).toBe(false);
     expect(sleepMoves(g).some((m) => m.steps === 0)).toBe(false);
     // l'avversario muove: l'animale si risveglia
-    const m = sleepMoves(g)[0];
-    g = applySleepMove(g, m);
+    g = applySleepMove(g, sleepMoves(g)[0]);
     expect(g.sleep!.sleeper).toBe(-1);
-    // ora il giocatore 1 può addormentare (è il suo turno?) -> tocca al giocatore 0, che ha già usato il suo
-    expect(g.current).toBe(0);
-    expect(canSleep(g)).toBe(false);
+    // il sonno è uno solo per partita: non lo ha nessuno, né chi l'ha usato né l'altro
+    for (let k = 0; k < 6 && !g.over; k++) {
+      expect(canSleep(g)).toBe(false);
+      expect(sleepMoves(g).some((m) => m.steps === 0)).toBe(false);
+      g = applySleepMove(g, sleepMoves(g)[0]);
+    }
   });
 
-  it('chi dorme è congelato con il suo gruppo e non si allinea: i vicini si fermano un passo prima del suo orientamento', () => {
-    // blocchi 1 e 2 incollati (orientamento 1): se il blocco 2 dorme, resta fermo tutto il gruppo {1,2}
-    const all = allGroups([0, 1, 1, 3], 2);
-    expect(all.map((g) => g.members)).toEqual([[0], [1, 2], [3]]);
-    expect(all[1].frozen).toBe(true);
-    expect(all[1].max).toBe(0);
-    expect(awakeGroups([0, 1, 1, 3], 2).map((g) => g.members)).toEqual([[0], [3]]);
-    // il blocco 3 (a 3) ha sotto il gruppo che dorme (a 1): il suo orientamento è a 4 scatti, ma non si può raggiungere: massimo 3
-    const g3 = all[2];
-    expect(g3.below).toBe(4);
-    expect(g3.max).toBe(3);
-    expect(g3.blocked).toBe(false);
+  it('chi dorme è un muro: divide il totem, non si scavalca e sopra di lui non ci sono limiti dal basso', () => {
+    // blocchi 1 e 2 incollati (orientamento 1): se il blocco 2 dorme, il blocco 1 è un gruppo da solo (sotto il muro) e il 3 un altro (sopra)
+    const sleeping = awakeGroups([0, 1, 1, 3], 2);
+    expect(sleeping.map((g) => g.members)).toEqual([[0], [1], [3]]);
+    const g1 = sleeping[1];
+    expect(g1.below).toBe(5);
+    expect(g1.above).toBe(Infinity); // niente blocco sopra con cui allinearsi: sopra c'è il muro
+    expect(g1.max).toBe(5);
+    const g3 = sleeping[2];
+    expect(g3.belowIdx).toBe(-2); // sotto: il muro, non il Fuoco e nemmeno il blocco 1
+    expect(g3.below).toBe(Infinity);
+    expect(g3.anchored).toBe(false);
+    expect(g3.max).toBe(5);
   });
 
-  it('il caso segnalato: il gruppo sopra l’animale che dorme alla base non si allinea al Fuoco e non fa un giro completo', () => {
-    // il blocco 0 (5, a 1 scatto dal Fuoco) dorme; sopra, tre blocchi incollati a 1
-    const gs = awakeGroups([5, 1, 1, 1], 0);
+  it('il caso segnalato: il gruppo sopra l’animale che dorme alla base non si ferma a 2 e non può allinearsi al Fuoco', () => {
+    // il blocco 0 è a 1 scatto dal Fuoco (5) e dorme; sopra, tre blocchi incollati a lui (5)
+    const gs = awakeGroups([5, 5, 5, 5], 0);
     expect(gs).toHaveLength(1);
     expect(gs[0].members).toEqual([1, 2, 3]);
-    expect(gs[0].belowIdx).toBe(0); // sotto c'è chi dorme, non il Fuoco
-    expect(gs[0].below).toBe(4); // il suo orientamento è a 4 scatti: non lo si raggiunge
-    expect(gs[0].max).toBe(3);
-    let g = game([5, 1, 1, 1], 0, 1);
+    expect(gs[0].below).toBe(Infinity); // nessun allineamento «in basso»
+    expect(gs[0].max).toBe(5); // tutti gli scatti, non solo quelli che arriverebbero al Fuoco
+    let g = game([5, 5, 5, 5], 0, 1);
     g = applySleepMove(g, { pos: 0, steps: 0 });
-    expect(sleepMaxSteps(g, 1)).toBe(3);
-    expect(() => applySleepMove(g, { pos: 1, steps: 4 })).toThrow(); // 4 scatti = raggiungerebbe l'orientamento di chi dorme
-    const after = applySleepMove(g, { pos: 1, steps: 3 });
-    expect(after.o).toEqual([5, 4, 4, 4]);
+    expect(sleepMaxSteps(g, 1)).toBe(5);
+    const after = applySleepMove(g, { pos: 1, steps: 1 }); // il gruppo arriverebbe a 0 (il Fuoco), ma il blocco che dorme è in mezzo
+    expect(after.o).toEqual([5, 0, 0, 0]);
     expect(after.log.at(-1)!.gluedBelow).toBe(false);
+    expect(after.log.at(-1)!.broke).toBe(0); // il legame col blocco che dorme si spezza
   });
 
-  it('un gruppo a un solo scatto da chi dorme resta bloccato; uno incollato a chi dorme resta fermo con lui', () => {
-    const blocked = awakeGroups([5, 4, 4, 4], 0);
-    expect(blocked[0].blocked).toBe(true);
-    expect(blocked[0].max).toBe(0);
-    const g = applySleepMove(game([5, 4, 4, 4], 0, 1), { pos: 0, steps: 0 });
-    expect(g.log.at(-1)!.skipped).toBe(1); // nessuna rotazione possibile: l'altro giocatore salta il turno
-    expect(g.sleep!.sleeper).toBe(-1);
-    // incollato: il gruppo {1,2} dorme con il blocco 2 e non si muove
-    const glued = applySleepMove(game([0, 1, 1, 3], 0, 1), { pos: 2, steps: 0 });
-    expect(() => applySleepMove(glued, { pos: 1, steps: 1 })).toThrow();
-    expect(sleepMaxSteps(glued, 1)).toBe(0);
+  it('un legame incollato si può rompere: il vicino ruota mentre dorme', () => {
+    let g = game([0, 1, 1, 3], 0, 1);
+    g = applySleepMove(g, { pos: 2, steps: 0 }); // il giocatore 0 addormenta il blocco 2
+    g = applySleepMove(g, { pos: 1, steps: 2 }); // il giocatore 1 ruota il blocco 1 da solo
+    expect(g.o).toEqual([0, 3, 1, 3]);
+    expect(g.sleep!.sleeper).toBe(-1); // risvegliato: il legame 1–2 è rotto (3 ≠ 1)
+    expect(sleepLocked(g.o, -1)).toEqual([true, false, false, false]);
   });
 
-  it('finché un animale dorme nessuno può chiudere il totem: l’ultimo gruppo non può raggiungere l’orientamento di chi dorme', () => {
-    // il blocco 3 dorme già a 0 (allineato): il blocco 2 (a 2) sarebbe l'ultimo da allineare, ma è suo vicino e si ferma un passo prima
-    const k = applySleepMove(game([0, 0, 2, 0], 0, 1), { pos: 3, steps: 0 });
-    expect(k.over).toBe(false);
-    expect(k.log.at(-1)!.skipped).toBeUndefined();
-    expect(sleepMaxSteps(k, 2)).toBe(3); // servirebbero 4 scatti
-    expect(() => applySleepMove(k, { pos: 2, steps: 4 })).toThrow();
-    // se il sonno non è più attivo (si è risvegliato) si può chiudere
-    const woke = applySleepMove(k, { pos: 2, steps: 3 });
-    expect(woke.sleep!.sleeper).toBe(-1);
-    expect(woke.o).toEqual([0, 0, 5, 0]);
-    const done = applySleepMove(woke, { pos: 2, steps: 1 });
-    expect(done.over).toBe(true);
-    expect(done.o).toEqual([0, 0, 0, 0]);
+  it('un animale addormentato allineato conta per la vittoria; se non lo è impedisce di finire', () => {
+    // con l'animale che dorme già allineato basta allineare gli altri
+    let h = game([0, 0, 2, 0], 0, 1);
+    h = applySleepMove(h, { pos: 3, steps: 0 }); // addormenta il blocco 3 (già a 0)
+    h = applySleepMove(h, { pos: 2, steps: 4 }); // il giocatore 1 allinea l'altro blocco: tutti a 0
+    expect(h.o).toEqual([0, 0, 0, 0]);
+    expect(h.over).toBe(true);
+    expect(h.winner).toBe(1);
   });
 
   it('chi non ha mosse salta il turno: l\'animale che dorme si sveglia e muove ancora chi ha appena mosso', () => {
@@ -100,7 +92,7 @@ describe('Sonno: regole', () => {
     expect(g.current).toBe(0); // l'avversario ha saltato il turno: muove ancora il giocatore 0
     expect(g.log.at(-1)!.skipped).toBe(1);
     expect(g.sleep!.sleeper).toBe(-1); // l'animale si è svegliato
-    expect(g.sleep!.used).toEqual([true, false]);
+    expect(g.sleep!.used).toEqual([true, true]);
     // ora il giocatore 0 può allineare il blocco 3 e vincere
     g = applySleepMove(g, { pos: 3, steps: 4 });
     expect(g.over).toBe(true);
@@ -130,15 +122,27 @@ describe('Sonno: regole', () => {
 });
 
 describe('Sonno: allineamenti vicino a chi dorme', () => {
-  it('l’allineamento con un vicino normale resta vero, con chi dorme non si fa', () => {
-    // dorme il blocco 3 (con il 2, incollato): il blocco 1 (a 1) arriva a 3 e si incolla al blocco 0 (a 3), ma non può raggiungere il 4 di chi dorme
+  it('niente allineamento attraverso l’animale che dorme: effetti e legami solo con il vicino adiacente', () => {
+    // il bisonte (blocco 0) dorme; il blocco 1 (incollato a lui, a 5) ruota di 1 e arriva a 0 senza toccare il Fuoco
+    let g = game([5, 5, 2, 3], 0, 1);
+    g = applySleepMove(g, { pos: 0, steps: 0 });
+    expect(sleepMaxSteps(g, 1)).toBe(3); // si ferma solo all'allineamento col blocco 2 (sopra)
+    g = applySleepMove(g, { pos: 1, steps: 1 });
+    expect(g.o).toEqual([5, 0, 2, 3]);
+    const ev = g.log.at(-1)!;
+    expect(ev.gluedBelow).toBe(false); // niente effetto «si allinea al Fuoco»
+    expect(ev.broke).toBe(0); // il legame col blocco che dorme si spezza
+    expect(g.sleep!.sleeper).toBe(-1);
+    expect(sleepLocked(g.o, -1)).toEqual([false, false, false, false]);
+  });
+
+  it('un allineamento con il vicino adiacente resta vero (effetti e legame)', () => {
     let g = game([3, 1, 4, 4], 0, 1);
-    g = applySleepMove(g, { pos: 3, steps: 0 });
-    expect(sleepMaxSteps(g, 1)).toBe(2);
-    expect(() => applySleepMove(g, { pos: 1, steps: 3 })).toThrow();
-    g = applySleepMove(g, { pos: 1, steps: 2 });
+    g = applySleepMove(g, { pos: 3, steps: 0 }); // dorme il blocco 3
+    const m = sleepMoves(g).find((x) => x.pos === 1 && x.steps === 2)!;
+    expect(m).toBeTruthy();
+    g = applySleepMove(g, m); // il blocco 1 (1+2=3) si allinea col blocco 0 (3), adiacente
     expect(g.log.at(-1)!.gluedBelow).toBe(true);
-    expect(g.log.at(-1)!.gluedAbove).toBe(false);
   });
 });
 
@@ -160,7 +164,7 @@ describe('Sonno: solutore e bot', () => {
       }
       expect(g.over).toBe(true);
       expect(g.winner).not.toBe(-1);
-      expect(g.sleep!.used.filter(Boolean).length).toBeLessThanOrEqual(2);
+      expect(g.sleep!.used.filter(Boolean).length).toBe(g.sleep!.used[0] ? 2 : 0); // consumato per tutti o mai usato
     }
   });
 
@@ -274,4 +278,3 @@ describe('Sonno: coerenza tra regole e solutore', () => {
     expect(withSleeper).toBeGreaterThan(5);
   });
 });
-

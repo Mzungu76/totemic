@@ -19,8 +19,32 @@ const VARS: V[] = [
 ];
 interface St { o: number[]; sl: number; r: number; uM: number; uO: number }
 
-const WALL = !!process.env.WALL; // WALL=1: regola dell'app (chi dorme resta fermo con il suo gruppo incollato e non si allinea: i vicini si fermano un passo prima)
+const MURO = process.env.WALL === 'muro'; // WALL=muro: chi dorme è come se non esistesse e sopra di lui non c'è nulla a cui allinearsi (nemmeno il Fuoco); tetto di 5 scatti
+const SHARED = !!process.env.SHARED; // SHARED=1: un solo sonno per partita (condiviso), invece di uno a testa
+const WALL = !!process.env.WALL && !MURO; // WALL=1: regola dell'app (chi dorme resta fermo con il suo gruppo incollato e non si allinea: i vicini si fermano un passo prima)
 function rotations(o: number[], sl: number, cb: (o2: number[], s: number) => void) {
+  if (MURO) {
+    const lower: number[] = [];
+    const upper: number[] = [];
+    for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
+    for (const up of [lower, upper]) {
+      if (!up.length) continue;
+      const fromBase = up[0] === 0;
+      let a = 0;
+      while (a < up.length) {
+        let b = a;
+        while (b + 1 < up.length && o[up[b + 1]] === o[up[b]]) b++;
+        const first = up[a], last = up[b];
+        if (!(fromBase && a === 0 && o[first] === 0)) {
+          const below = a === 0 && !fromBase ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[first]);
+          const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[last]) : 99;
+          for (let s = 1; s <= Math.min(below, above, 5); s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
+        }
+        a = b + 1;
+      }
+    }
+    return;
+  }
   if (!WALL) {
     const up: number[] = [];
     for (let i = 0; i < N; i++) if (i !== sl) up.push(i);
@@ -57,7 +81,7 @@ function rotations(o: number[], sl: number, cb: (o2: number[], s: number) => voi
 function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {
   const advance = (o2: number[], sl: number, r: number, uM: number): St => {
     // dopo la mossa: scende il timer del sonno (se già dormiva prima di questa mossa)
-    return { o: o2, sl, r, uM: st.uO, uO: uM };
+    return { o: o2, sl, r, uM: SHARED && uM ? 1 : st.uO, uO: uM };
   };
   const wasSleeping = st.sl >= 0;
   const tick = (sl: number, r: number): [number, number] => (r - 1 <= 0 ? [-1, 0] : [sl, r - 1]);

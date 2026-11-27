@@ -74,7 +74,7 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('sleep-on')).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('si addormenta un animale: stato, badge, risveglio; una volta a testa e mai alla prima mossa', async ({ page }) => {
+  test('si addormenta un animale: stato, badge, risveglio; un solo sonno per partita e mai alla prima mossa', async ({ page }) => {
     await prepare(page, 4); // seme pari: inizia il giocatore 0
     await begin(page, 4, true);
     // alla prima mossa della partita il sonno non c'è
@@ -95,8 +95,8 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('ring')).toHaveCount(0);
     await expect(page.getByTestId('sleep-status')).toContainText('dorme');
     await expect(page.getByTestId('zz-2')).toBeVisible(); // il «Zz» sull'animale
-    await expect(page.getByTestId('zz-used-1')).toBeVisible();
-    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
+    await expect(page.getByTestId('zz-used-1')).toBeVisible(); // un solo sonno per partita: consumato per tutti
+    await expect(page.getByTestId('zz-used-0')).toBeVisible();
     await expect(page.getByTestId('sleep-status')).toContainText('dorme: non gira');
     // finché dorme nessuno può addormentarne un altro, e l'animale non si può girare
     await page.getByTestId('hit-2').click();
@@ -111,10 +111,14 @@ test.describe('Variante Sonno', () => {
     expect(await turnSomething(page)).toBe(true);
     await expect(page.getByTestId('sleep-status')).toHaveCount(0);
     await expect(page.getByTestId('zz-2')).toHaveCount(0);
-    // il giocatore 1 ha già usato il suo sonno: nel cerchio non c'è più la pietra «Zz» (il giocatore 0 sì)
-    const mover = await turnText(page);
-    expect(mover).toContain('tocca a te');
+    // il sonno era uno solo: non c'è più per nessuno
+    await expect(page.getByTestId('zz-used-0')).toBeVisible();
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
+    await page.getByTestId('hit-3').click();
+    if (await page.getByTestId('ring').count()) {
+      await expect(page.getByTestId('stone-zz')).toHaveCount(0);
+      await page.getByTestId('stone-0').click({ force: true });
+    } else await page.getByRole('button', { name: 'Ok' }).click();
   });
 
   test('annullare l\'addormentamento non cambia nulla; la pietra Zz non compare alla prima mossa né dopo averla usata', async ({ page }) => {
