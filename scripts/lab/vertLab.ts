@@ -258,6 +258,75 @@ function chain(map: Record<string, string>): Variant {
   };
 }
 
+
+/** Stati raggiungibili con una rotazione più l'eventuale trascinamento del gruppo influenzato, dato l'ordine corrente degli animali. */
+function rotationsWithInfluence(o: number[], n: number, order: readonly string[], kind: 'one' | 'same', map: Record<string, string>): number[][] {
+  const out: number[][] = [];
+  const seen = new Set<number>();
+  const key = (x: number[]) => x.reduce((c, v, i) => c + v * 6 ** i, 0);
+  const add = (x: number[]) => {
+    const k = key(x);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(x);
+    }
+  };
+  const seenG = new Set<number>();
+  for (let p = 0; p < n; p++) {
+    const g = groupInfo(o, p);
+    if (seenG.has(g.lo) || g.anchored) continue;
+    seenG.add(g.lo);
+    for (let st = 1; st <= g.max; st++) {
+      const o1 = [...o];
+      for (let j = g.lo; j <= g.hi; j++) o1[j] = mod6(o1[j] + st);
+      add(o1);
+      const targets: number[] = [];
+      for (let j = g.lo; j <= g.hi; j++) {
+        const to = map[order[j]];
+        const q = to ? order.indexOf(to) : -1;
+        if (q >= 0 && (q < g.lo || q > g.hi) && !targets.includes(q)) targets.push(q);
+      }
+      for (const q of targets) {
+        const gy = groupInfo(o1, q);
+        const cs = kind === 'one' ? 1 : st;
+        if (gy.anchored || cs > gy.max) continue;
+        const o2 = [...o1];
+        for (let j = gy.lo; j <= gy.hi; j++) o2[j] = mod6(o2[j] + cs);
+        add(o2);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Influenza (orso → bisonte → puma → lupo → gufo) più l'Aquila che si sposta una volta, come definito: ovunque, tenendo l'orientamento, spezzando legami,
+ * solo se non è allineata, una volta in tutta la partita (condivisa). aux = posizione dell'Aquila (+ 8 se già usata). Gli altri animali restano nel loro ordine
+ * e l'Aquila si inserisce dove va: la gerarchia segue gli animali, non le posizioni.
+ */
+function combo(kind: 'one' | 'same'): Variant {
+  return {
+    aux: 16,
+    init: (n) => n - 1,
+    moves: (o, aux, n) => {
+      const e = aux % 8;
+      const used = aux >= 8;
+      const others = (totemFor(n) as readonly string[]).filter((a) => a !== 'eagle');
+      const order = [...others.slice(0, e), 'eagle', ...others.slice(e)];
+      const out: Next[] = rotationsWithInfluence(o, n, order, kind, INFL).map((x) => ({ o: x, aux }));
+      if (!used && !glued(o, e)) {
+        for (let t = 0; t < n; t++) {
+          if (t === e) continue;
+          const o2 = o.filter((_, i) => i !== e);
+          o2.splice(t, 0, o[e]);
+          out.push({ o: o2, aux: t + 8 });
+        }
+      }
+      return out;
+    },
+  };
+}
+
 function influence(kind: 'one' | 'same', auto: boolean, rev = false, map: Record<string, string> = INFL): Variant {
   return {
     aux: 1,
@@ -314,6 +383,8 @@ function influence(kind: 'one' | 'same', auto: boolean, rev = false, map: Record
 }
 
 const VARIANTS: Record<string, Variant> = {
+  'influenza di 1 + Aquila una volta': combo('one'),
+  'influenza stesso numero + Aquila una volta': combo('same'),
   'influenza a catena (a scelta, ogni anello)': chain(INFL),
   'influenza tra vicini nel totem: trascina di 1 (a scelta)': influence('one', false, false, INFL_STACK),
   'influenza a catena tra vicini (a scelta)': chain(INFL_STACK),
@@ -472,9 +543,27 @@ const names = (process.argv[3] ?? Object.keys(VARIANTS).join('|')).split('|');
 console.log(`| variante (altezza ${n}) | vince chi muove | perde | patta | esiti cambiati | mezzi turni | mosse per turno | stati |`);
 console.log('|---|---|---|---|---|---|---|---|');
 let base: Uint8Array | null = null;
+const results: Record<string, Uint8Array> = {};
 for (const nm of names) {
   const t0 = Date.now();
   const r = run(n, nm, VARIANTS[nm], base);
+  results[nm] = r;
   if (nm === 'classico') base = r;
   console.error(`  (${nm}: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+}
+// quanto una regola aggiunge all'altra: partenze in cui l'esito del gioco completo differisce da quello con una sola delle due
+const diff = (a: string, b: string) => {
+  const x = results[a], y = results[b];
+  if (!x || !y) return;
+  let tot = 0, d = 0;
+  for (let c = 0; c < x.length; c++) {
+    if (!isValidStart(Array.from({ length: n }, (_, i) => Math.floor(c / 6 ** i) % 6))) continue;
+    tot++;
+    if (x[c] !== y[c]) d++;
+  }
+  console.log(`  ${a}  ≠  ${b}: ${((100 * d) / tot).toFixed(1)}% delle partenze`);
+};
+for (const nm of names.filter((x) => x.includes('+ Aquila'))) {
+  diff(nm, 'influenza: trascina di 1 (a scelta)');
+  diff(nm, 'Aquila ovunque, una volta (solo se non allineata)');
 }

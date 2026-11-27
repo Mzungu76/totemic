@@ -70,3 +70,19 @@ Altezza 6 (a 5 blocchi i valori sono simili):
 
 Lettura: l'influenza rende il gioco **più largo e più corto** (più scelte, partita più breve); l'albero di gioco non cresce (20^25 ≈ 10^33 contro 12^32 ≈ 10^35).
 La versione a scelta alza il vantaggio di chi muove: servirebbero totem di partenza ribilanciati. L'ordine esatto della gerarchia conta poco.
+
+## Influenza + Aquila insieme
+Regole: influenza a scelta (orso → bisonte → puma → lupo → gufo, 1 scatto) e Aquila che si sposta dove vuole, una volta in tutta la partita (condivisa), solo se non allineata,
+può spezzare legami, tiene l'orientamento. La gerarchia segue gli animali, non le posizioni (se l'Aquila si sposta gli altri animali restano nel loro ordine).
+
+| Altezza 6 | Esiti cambiati vs Classico | Scelte per turno, percorso perfetto | Durata, percorso perfetto | Chi vince: mosse vincenti / mossa unica | Chi muove vince |
+|---|---|---|---|---|---|
+| Classico | – | 8,4 | 35,8 | 1,24 / 81% | 86,4% |
+| Solo influenza (1 scatto) | 19,9% | 10,7 | 27,3 | 1,18 / 87% | 90,9% |
+| Solo Aquila (una volta) | 16,5% | 9,6 | 43,6 | 1,25 / 81% | 88,3% |
+| **Influenza di 1 + Aquila** | 19,5% | 13,2 | 34,2 | 1,24 / 82% | 91,6% |
+| Influenza dello stesso numero + Aquila | 20,7% | 12,3 | 33,4 | 1,27 / 80% | 90,5% |
+
+Come si sommano: l'Aquila cambia ancora il 12,6% degli esiti rispetto alla sola influenza, e l'influenza il 17,9% rispetto alla sola Aquila; non sono additivi (molti totem
+sono già cambiati da una delle due). L'influenza accorcia, l'Aquila allunga: insieme la durata resta quella del Classico. Albero di gioco (scelte^durata sul percorso perfetto):
+≈10^33 Classico, ≈10^28 solo influenza, ≈10^43 solo Aquila, ≈10^38 insieme. Il vantaggio di chi muove sale a ≈92%: servono partenze ribilanciate.
