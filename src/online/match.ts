@@ -4,6 +4,7 @@
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
 import { applyMove, balancedStart, createGameFrom, isValidStart, type IState } from '../domain/interlock/model';
+import { applySleepMove, withSleep } from '../domain/interlock/sleep';
 import { ABANDON_MS, FORFEIT_MS, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
@@ -23,7 +24,8 @@ export interface MatchData {
   seriesWinner: -1 | 0 | 1;
   forfeit: boolean;
   gameId: number;
-  game: { o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[] } | null;
+  /** `sleep`: partita con il Sonno (le stanze salvate prima non lo avevano: restano classiche). */
+  game: { o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[]; sleep?: boolean } | null;
   pending: { o: number[]; preparer: 0 | 1 } | null;
   ready: [boolean, boolean];
   createdAt: number;
@@ -41,6 +43,11 @@ export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
 
 /** Lo stato del motore per una partita (identità del giocatore = numero del posto). */
 export function replay(game: NonNullable<MatchData['game']>): IState {
+  if (game.sleep) {
+    let s = withSleep(createGameFrom(game.o, game.starter));
+    for (const m of game.moves) s = applySleepMove(s, m);
+    return s;
+  }
   let s = createGameFrom(game.o, game.starter);
   for (const m of game.moves) s = applyMove(s, m);
   return s;
@@ -121,7 +128,7 @@ export class MatchCore {
     const d = this.data;
     d.ready = [false, false];
     const blocks = d.config.height;
-    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks);
+    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks, true); // partenze equilibrate per le regole con il Sonno
     if (d.series.game === 1) d.series.firstPrep = rand() < 0.5 ? 0 : 1;
     if (d.config.pie) {
       d.game = null;
@@ -131,7 +138,7 @@ export class MatchCore {
     }
     const starter: 0 | 1 = d.series.game === 1 || d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    d.game = { o, starter, blocks, moves: [] };
+    d.game = { o, starter, blocks, moves: [], sleep: true };
     d.pending = null;
     d.phase = 'playing';
   }
@@ -156,7 +163,7 @@ export class MatchCore {
     if (typeof first !== 'boolean') return fail('bad-message', 'Scelta non valida.');
     const starter: 0 | 1 = first ? (seat as 0 | 1) : d.pending.preparer;
     d.gameId++;
-    d.game = { o: d.pending.o, starter, blocks: d.config.height, moves: [] };
+    d.game = { o: d.pending.o, starter, blocks: d.config.height, moves: [], sleep: true };
     d.pending = null;
     d.phase = 'playing';
     return { ok: true };
@@ -172,7 +179,7 @@ export class MatchCore {
     if (state.current !== seat) return fail('not-your-turn', 'Non tocca a te.');
     let next: IState;
     try {
-      next = applyMove(state, { pos, steps });
+      next = d.game.sleep ? applySleepMove(state, { pos, steps }) : applyMove(state, { pos, steps });
     } catch {
       return fail('illegal', 'Mossa illegale.');
     }
@@ -261,7 +268,7 @@ export class MatchCore {
       series: { wins: [d.series.wins[0], d.series.wins[1]], game: d.series.game, done: d.series.done },
       seriesWinner: d.seriesWinner,
       forfeit: d.forfeit,
-      game: d.game ? { id: d.gameId, o: [...d.game.o], starter: d.game.starter, blocks: d.game.blocks, moves: d.game.moves.map((m) => ({ ...m })) } : null,
+      game: d.game ? { id: d.gameId, o: [...d.game.o], starter: d.game.starter, blocks: d.game.blocks, moves: d.game.moves.map((m) => ({ ...m })), sleep: d.game.sleep === true } : null,
       pending: d.pending ? { o: [...d.pending.o], preparer: d.pending.preparer } : null,
       ready: [d.ready[0], d.ready[1]],
     };

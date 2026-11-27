@@ -361,12 +361,40 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   return pick(next.filter((_, i) => dist[i] === far)).m;
 }
 
-/** Con il Sonno, chi inizia vince con gioco perfetto da questo totem (prima mossa di un solo scatto)? Serve alla regola della torta. */
-export function sleepStartingPlayerWins(o: readonly number[]): boolean {
+/**
+ * Esito esatto dal totem di partenza con il Sonno (prima mossa di un solo scatto): chi inizia vince? e tra quanti mezzi turni finisce
+ * (chi vince cerca di finire presto, chi perde di resistere il più possibile). Serve alla regola della torta e alle tabelle delle partenze.
+ */
+export function sleepStartResult(o: readonly number[]): { win: boolean; plies: number } {
   const g = withSleep(createGameFrom(o, 0));
-  return sleepMoves(g).some((m) => {
+  let bestWin = Infinity;
+  let worstLoss = 0;
+  for (const m of sleepMoves(g)) {
     const n = applySleepMove(g, m);
-    if (n.over) return n.winner === 0;
-    return n.current === 0 ? sleepMustWin(n) : !sleepMustWin(n);
-  });
+    let win: boolean;
+    let plies: number;
+    if (n.over) {
+      win = n.winner === 0;
+      plies = 1;
+    } else {
+      const v = solveSt(stOf(n));
+      if (n.current === 0) {
+        win = (v & 1) === 1; // l'avversario ha saltato il turno: muove ancora chi ha iniziato
+        plies = (v >> 1) + 2;
+      } else {
+        win = (v & 1) === 0;
+        plies = (v >> 1) + 1;
+      }
+    }
+    if (win) bestWin = Math.min(bestWin, plies);
+    else worstLoss = Math.max(worstLoss, plies);
+  }
+  return bestWin < Infinity ? { win: true, plies: bestWin } : { win: false, plies: worstLoss };
 }
+
+/** Con il Sonno, chi inizia vince con gioco perfetto da questo totem (prima mossa di un solo scatto)? */
+export const sleepStartingPlayerWins = (o: readonly number[]): boolean => sleepStartResult(o).win;
+
+/** Svuota la memoria del solutore (serve solo agli script che risolvono migliaia di partenze). */
+export const clearSleepMemo = (): void => memo.clear();
+export const sleepMemoSize = (): number => memo.size;

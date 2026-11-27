@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4; // 4: il Sonno (mosse con steps 0 = addormenta)
 
 export type Fmt = 'bo3' | 'single';
 
@@ -25,6 +25,7 @@ export type Phase = 'waiting' | 'preparing' | 'choosing' | 'playing' | 'between'
 
 export interface MoveRec {
   pos: number;
+  /** ≥ 1 = rotazione; 0 = addormenta il blocco `pos` (variante Sonno, ora parte del gioco base). */
   steps: number;
 }
 
@@ -40,7 +41,7 @@ export interface MatchView {
   /** Vero se la serie è finita perché uno ha abbandonato (assente troppo a lungo). */
   forfeit: boolean;
   /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
-  game: { id: number; o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[] } | null;
+  game: { id: number; o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[]; /** Partita con il Sonno (le mosse con steps 0 addormentano un animale). */ sleep: boolean } | null;
   /** Regola della torta: il totem in preparazione (preparing) o da scegliere (choosing), con chi lo prepara. */
   pending: { o: number[]; preparer: 0 | 1 } | null;
   /** Chi ha già premuto «pronto» per la prossima partita o la rivincita. */

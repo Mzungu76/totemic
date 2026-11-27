@@ -20,6 +20,7 @@ import { createRng } from '../model/rng';
 import { allLocked, groupBounds, isAnchoredBounds, locksFromOrientations, stepsToAlignment } from '../rules/kernel';
 import { mod6 } from '../model/orientation';
 import { START_CLASSES } from './startClasses';
+import { START_CLASSES_SLEEP } from './startClassesSleep';
 
 /** Altezze permesse del totem (numero di blocchi). */
 export const HEIGHTS = [3, 4, 5, 6] as const;
@@ -99,8 +100,8 @@ export const firstMoveSteps = (_blocks: number): number => 1;
  * `seed` decide la partenza; `blocks` è l'altezza del totem (3–6). `starter` forza chi inizia (nel meglio di tre: chi ha perso la
  * partita precedente), altrimenti decide il seme.
  */
-export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_BLOCKS): IState {
-  return { o: balancedStart(seed, blocks), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
+export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_BLOCKS, sleep = false): IState {
+  return { o: balancedStart(seed, blocks, sleep), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
 }
 
 /** Una partita da un totem scelto (regola della torta, puzzle): `starter` è chi muove per primo. */
@@ -293,8 +294,8 @@ function bit(b64: string, code: number): boolean {
 /** Indice del totem nelle tabelle delle classi (somma di o[i]·6^i). */
 export const startCode = (o: readonly number[]): number => o.reduce((c, v, i) => c + v * 6 ** i, 0);
 /** Chi inizia vince con gioco perfetto (prima mossa di un solo scatto)? Da tabella, senza calcolo: vale per i totem validi a 3–6 blocchi. */
-export const startFavorsFirst = (o: readonly number[]): boolean | null => {
-  const cls = START_CLASSES[o.length];
+export const startFavorsFirst = (o: readonly number[], sleep = false): boolean | null => {
+  const cls = (sleep ? START_CLASSES_SLEEP : START_CLASSES)[o.length];
   return cls ? bit(cls.first, startCode(o)) : null;
 };
 
@@ -303,8 +304,8 @@ export const startFavorsFirst = (o: readonly number[]): boolean | null => {
  * validi di quella classe, scartando quelli «già decisi» in pochi mezzi turni. A lungo andare nessun lato è avvantaggiato, ma di volta in volta
  * non si può sapere quale lo è. Le classi sono in tabella (scripts/genStarts.ts): nessun calcolo, nemmeno sul server.
  */
-export function balancedStart(seed: number, blocks: number = MAX_BLOCKS): number[] {
-  const cls = START_CLASSES[blocks];
+export function balancedStart(seed: number, blocks: number = MAX_BLOCKS, sleep = false): number[] {
+  const cls = (sleep ? START_CLASSES_SLEEP : START_CLASSES)[blocks];
   if (!cls) return randomStart(seed, blocks);
   const rng = createRng(seed >>> 0);
   const wantFirst = rng.next() < 0.5;

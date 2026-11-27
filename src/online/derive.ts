@@ -3,6 +3,7 @@
  * l'avversario il giocatore 1. Così tutta l'interfaccia locale (nomi, sedie, vittoria, Rivedi) funziona senza cambiare.
  */
 import { applyMove, createGameFrom, type IState } from '../domain/interlock/model';
+import { applySleepMove, withSleep } from '../domain/interlock/sleep';
 import type { MatchView } from './protocol';
 
 export interface Derived {
@@ -19,9 +20,11 @@ const flip = <T extends 0 | 1>(x: T, mySeat: number): 0 | 1 => (mySeat === 0 ? x
 export function derive(view: MatchView, mySeat: number): Derived | null {
   if (!view.game) return null;
   const g = view.game;
-  const initial = createGameFrom(g.o, flip(g.starter, mySeat));
+  const base = createGameFrom(g.o, flip(g.starter, mySeat));
+  // con il Sonno gli indici dei giocatori sono quelli del mio punto di vista (io = 0): i conteggi dei sonni usati seguono
+  const initial = g.sleep ? withSleep(base) : base;
   let state = initial;
-  for (const m of g.moves) state = applyMove(state, m);
+  for (const m of g.moves) state = g.sleep ? applySleepMove(state, m) : applyMove(state, m);
   const w = view.series.wins;
   return {
     initial,

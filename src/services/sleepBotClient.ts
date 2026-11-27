@@ -1,0 +1,58 @@
+/**
+ * Mossa del bot con il Sonno, calcolata in un Web Worker (senza bloccare l'interfaccia). Dove i worker non ci sono (o falliscono) si
+ * calcola sul thread principale dopo una pausa, come prima.
+ */
+import type { IMove, IState } from '../domain/interlock/model';
+import { botSleepMove } from '../domain/interlock/sleep';
+import { createRng } from '../domain/model/rng';
+import type { SleepBotRequest, SleepBotResponse } from '../workers/sleepBot.worker';
+
+let worker: Worker | null = null;
+let broken = false;
+let seq = 0;
+const pending = new Map<number, { resolve: (m: IMove) => void; reject: (e: Error) => void }>();
+
+function getWorker(): Worker | null {
+  if (broken || typeof Worker === 'undefined') return null;
+  if (worker) return worker;
+  try {
+    worker = new Worker(new URL('../workers/sleepBot.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<SleepBotResponse>) => {
+      const r = ev.data;
+      const p = pending.get(r.id);
+      if (!p) return;
+      pending.delete(r.id);
+      if ('move' in r) p.resolve(r.move);
+      else p.reject(new Error(r.error));
+    };
+    worker.onerror = () => {
+      broken = true;
+      worker?.terminate();
+      worker = null;
+      for (const p of pending.values()) p.reject(new Error('worker-failed'));
+      pending.clear();
+    };
+    return worker;
+  } catch {
+    broken = true;
+    return null;
+  }
+}
+
+/** La mossa del bot (livello 0–3) da questo stato; `seed` rende la scelta ripetibile. */
+export function requestSleepBotMove(state: IState, level: number, seed: number): Promise<IMove> {
+  const local = () =>
+    new Promise<IMove>((resolve) =>
+      setTimeout(() => {
+        const rng = createRng(seed >>> 0);
+        resolve(botSleepMove(state, level, () => rng.next()));
+      }, 0),
+    );
+  const w = getWorker();
+  if (!w) return local();
+  const id = ++seq;
+  return new Promise<IMove>((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    w.postMessage({ id, state, level, seed } satisfies SleepBotRequest);
+  }).catch(() => local());
+}

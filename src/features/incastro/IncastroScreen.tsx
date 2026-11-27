@@ -7,7 +7,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, botMoveFor, balancedStart, createGameFrom, movesFor, startingPlayerWins, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, balancedStart, startFavorsFirst, createGameFrom, movesFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -27,7 +27,8 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, botSleepMove, canSleep, canSleepAnimal, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { applySleepMove, canSleep, canSleepAnimal, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -114,7 +115,7 @@ export function IncastroScreen() {
   }, []);
   const [bootSeed] = useState(() => (Math.random() * 2 ** 32) >>> 0);
   const [opp, setOpp] = useState<number>(() => (boot ? 0 : Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1)))));
-  const [game, setGame] = useState<IState | null>(() => (boot ? createGame(bootSeed, undefined, 3) : null));
+  const [game, setGame] = useState<IState | null>(() => (boot ? withSleep(createGame(bootSeed, undefined, 3, true)) : null));
   const [seed, setSeed] = useState(() => (boot ? bootSeed : 0));
   const [gameId, setGameId] = useState(boot ? 1 : 0);
   const [height, setHeight] = useState<number>(() => {
@@ -134,14 +135,14 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
-  /** Il Sonno fa parte del gioco base; la partita guidata iniziale resta senza, per imparare prima le regole di fondo. */
-  const mk = (g: IState): IState => (boot ? g : withSleep(g));
+  /** Il Sonno fa parte del gioco base. */
+  const mk = (g: IState): IState => withSleep(g);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
     if (!pre || pre.stage !== 'choose' || opp >= 4 || pre.preparer !== 0) return;
     const rng = createRng((seed ^ 0x9e3779b1) >>> 0);
-    const good = boot ? startingPlayerWins(pre.o) : sleepStartingPlayerWins(pre.o); // con il Sonno gli esiti sono diversi dal Classico
+    const good = startFavorsFirst(pre.o, true) ?? sleepStartingPlayerWins(pre.o); // con il Sonno gli esiti sono diversi dal Classico (tabella: nessun calcolo)
     const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
     const o = pre.o;
     const t = setTimeout(() => {
@@ -149,7 +150,7 @@ export function IncastroScreen() {
       setPre(null);
     }, Math.max(250, (botBase * 1.8) | 0));
     return () => clearTimeout(t);
-  }, [pre, opp, seed, botBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pre, opp, seed, botBase]);
 
   const beginGame = (sr: Series) => {
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
@@ -160,10 +161,10 @@ export function IncastroScreen() {
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
       const botPrepares = opp < 4 && preparer === 1;
       setGame(null);
-      setPre({ o: balancedStart(s, height), preparer, stage: botPrepares ? 'choose' : 'prep' });
+      setPre({ o: balancedStart(s, height, true), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
-      setGame(mk(createGame(s, sr.loser ?? undefined, height)));
+      setGame(mk(createGame(s, sr.loser ?? undefined, height, true)));
     }
   };
   /** Nuova serie (o partita singola). */
@@ -278,11 +279,9 @@ export function IncastroScreen() {
               ))}
             </div>
             {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
-            {!boot && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-                Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse.
-              </p>
-            )}
+            <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
+              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse.
+            </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
@@ -526,16 +525,27 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     });
   }, [subscribeRemote, announce]);
 
-  // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira
+  // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
     if (!botTurn || intro) return;
-    const rng = createRng((seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0);
-    const t1 = setTimeout(() => {
-      const m = game.sleep ? botSleepMove(game, opp, () => rng.next()) : botMoveFor(game, opp, () => rng.next());
+    const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
+    let cancelled = false;
+    const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
+    const t1 = setTimeout(async () => {
+      let m: IMove;
+      if (searching) m = await searching;
+      else {
+        const rng = createRng(moveSeed);
+        m = botMoveFor(game, opp, () => rng.next());
+      }
+      if (cancelled) return;
       setUi({ turn: game.turn, sel: null, steps: null, intent: m, tap: null, sleepPick: null });
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
     }, base * 2.4);
-    return () => clearTimeout(t1);
+    return () => {
+      cancelled = true;
+      clearTimeout(t1);
+    };
   }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
@@ -575,7 +585,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (ui.sleepPick === null) return;
     const m: IMove = { pos: ui.sleepPick, steps: 0 };
     patch({ sel: null, steps: null, tap: null, sleepPick: null });
-    commit(game, m);
+    if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
+    else commit(game, m);
   };
   const confirm = () => (ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
@@ -601,7 +612,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     turn: 'Tocca la pietra con le frecce ↻ per girare. Ciano e arancione allineano.',
     opp: 'Ora gioca l’avversario.',
     numbers: 'Le pietre colorate dicono dove ti allinei: ciano ▼ col blocco sotto, arancione ▲ col blocco sopra.',
-    goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita.',
+    goal: 'Allinea tutte le teste e fai MAKOKA! Una volta puoi anche addormentare un animale: tocca una testa e poi la pietra Zz. Buona partita.',
   };
 
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
