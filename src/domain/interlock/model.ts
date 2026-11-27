@@ -19,6 +19,7 @@
 import { createRng } from '../model/rng';
 import { allLocked, groupBounds, isAnchoredBounds, locksFromOrientations, stepsToAlignment } from '../rules/kernel';
 import { mod6 } from '../model/orientation';
+import { START_CLASSES } from './startClasses';
 
 /** Altezze permesse del totem (numero di blocchi). */
 export const HEIGHTS = [3, 4, 5, 6] as const;
@@ -86,7 +87,7 @@ export const firstMoveSteps = (_blocks: number): number => 1;
  * partita precedente), altrimenti decide il seme.
  */
 export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_BLOCKS): IState {
-  return { o: randomStart(seed, blocks), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
+  return { o: balancedStart(seed, blocks), current: starter ?? (seed % 2 === 0 ? 0 : 1), turn: 0, over: false, winner: -1, log: [] };
 }
 
 /** Una partita da un totem scelto (regola della torta, puzzle): `starter` è chi muove per primo. */
@@ -263,6 +264,45 @@ export function randomStart(seed: number, blocks: number = MAX_BLOCKS): number[]
     if (isValidStart(o)) return o;
   }
   return Array.from({ length: blocks }, (_, k) => [3, 1, 4, 4, 2, 5][k % 6]);
+}
+
+const decoded = new Map<string, Uint8Array>();
+function bit(b64: string, code: number): boolean {
+  let bytes = decoded.get(b64);
+  if (!bytes) {
+    const raw = atob(b64);
+    bytes = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+    decoded.set(b64, bytes);
+  }
+  return ((bytes[code >> 3] >> (code & 7)) & 1) === 1;
+}
+
+/** Indice del totem nelle tabelle delle classi (somma di o[i]·6^i). */
+export const startCode = (o: readonly number[]): number => o.reduce((c, v, i) => c + v * 6 ** i, 0);
+/** Chi inizia vince con gioco perfetto (prima mossa di un solo scatto)? Da tabella, senza calcolo: vale per i totem validi a 3–6 blocchi. */
+export const startFavorsFirst = (o: readonly number[]): boolean | null => {
+  const cls = START_CLASSES[o.length];
+  return cls ? bit(cls.first, startCode(o)) : null;
+};
+
+/**
+ * Totem di partenza equilibrato: si sceglie con una moneta se deve vincere chi inizia o l'altro (50 e 50) e si estrae a caso tra i totem
+ * validi di quella classe, scartando quelli «già decisi» in pochi mezzi turni. A lungo andare nessun lato è avvantaggiato, ma di volta in volta
+ * non si può sapere quale lo è. Le classi sono in tabella (scripts/genStarts.ts): nessun calcolo, nemmeno sul server.
+ */
+export function balancedStart(seed: number, blocks: number = MAX_BLOCKS): number[] {
+  const cls = START_CLASSES[blocks];
+  if (!cls) return randomStart(seed, blocks);
+  const rng = createRng(seed >>> 0);
+  const wantFirst = rng.next() < 0.5;
+  for (let i = 0; i < 20_000; i++) {
+    const o = Array.from({ length: blocks }, () => rng.int(6));
+    if (!isValidStart(o)) continue;
+    const c = startCode(o);
+    if (bit(cls.quick, c) || bit(cls.first, c) !== wantFirst) continue;
+    return o;
+  }
+  return randomStart(seed, blocks);
 }
 
 /**

@@ -3,7 +3,7 @@
  * La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
-import { applyMove, createGameFrom, isValidStart, randomStart, type IState } from '../domain/interlock/model';
+import { applyMove, balancedStart, createGameFrom, isValidStart, type IState } from '../domain/interlock/model';
 import { ABANDON_MS, FORFEIT_MS, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
@@ -76,7 +76,7 @@ export class MatchCore {
     data.pending ??= null;
     data.series.firstPrep ??= 0;
     const g = data.game as (MatchData['game'] & { seed?: number }) | null;
-    if (g && !g.o) g.o = randomStart(g.seed ?? 0, g.blocks);
+    if (g && !g.o) g.o = balancedStart(g.seed ?? 0, g.blocks);
     c.data = data;
     return c;
   }
@@ -121,7 +121,7 @@ export class MatchCore {
     const d = this.data;
     d.ready = [false, false];
     const blocks = d.config.height;
-    const o = randomStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks);
+    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks);
     if (d.series.game === 1) d.series.firstPrep = rand() < 0.5 ? 0 : 1;
     if (d.config.pie) {
       d.game = null;

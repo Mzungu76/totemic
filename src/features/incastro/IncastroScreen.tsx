@@ -7,7 +7,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, botMoveFor, createGameFrom, movesFor, randomStart, startingPlayerWins, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, balancedStart, createGameFrom, movesFor, startingPlayerWins, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -135,7 +135,7 @@ export function IncastroScreen() {
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
       const botPrepares = opp < 4 && preparer === 1;
       setGame(null);
-      setPre({ o: randomStart(s, height), preparer, stage: botPrepares ? 'choose' : 'prep' });
+      setPre({ o: balancedStart(s, height), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
       setGame(createGame(s, sr.loser ?? undefined, height));
