@@ -265,3 +265,17 @@ Regola: una mossa può ancora avvicinare un gruppo di 1..max scatti, ma se max>1
 
 Esito: è un gioco diverso (50% di esiti cambiati) e **più lungo** (+14% di mezzi turni a 6 blocchi), ma con **meno scelte** (ramificazione −28%) e una proporzione **più alta** di mosse vincenti sul totale (21% contro 15% del Classico): è più facile trovare per caso la mossa giusta, quindi meno profondo, non più. Peggiora anche l'equilibrio (chi inizia arriva al 62,7%, richiederebbe nuove partenze bilanciate).
 Lezione: imporre un "avvicinamento forzato" toglie proprio le mosse che aprivano più strade (i blocchi di scatti ampi, che oggi permettono di scegliere fra molte chiusure diverse), quindi va nella direzione opposta a quella cercata.
+
+### Sonno: due animali addormentati insieme (`scripts/lab/sleep2Lab.ts`, altezza 6, 150 partenze)
+Se si permette di rispondere subito (attivare il proprio sonno mentre l'animale dell'avversario dorme), le due azioni si annullano a coppie:
+
+| Variante | Chi inizia vince | Esiti cambiati | Mezzi turni | Ramificazione |
+|---|---|---|---|---|
+| Classico | 55,3% | – | 38,6 | 11,8 |
+| Un solo sonno alla volta / risveglio a inizio | 52,7% | 46,7% | 41,6 | 11,2 |
+| **Due sonni insieme / risveglio a inizio** | 55,3% | **0,0%** | 40,6 | 13,0 |
+| Un solo sonno alla volta / risveglio a fine | 56,0% | 47,3% | 40,9 | 10,6 |
+| Due sonni insieme / risveglio a fine | 58,0% | 33,3% | 42,0 | 9,8 |
+
+Con la risposta immediata a «inizio» gli esiti restano identici al Classico (strategia di accoppiamento: chi risponde ripristina la parità). Regola da tenere: finché un animale dorme nessuno può addormentarne un altro.
+Vittoria: un animale addormentato conta con la sua orientazione reale; il totem è finito quando tutti i blocchi sono allineati, anche se uno dorme; un animale addormentato non allineato impedisce di finire (è il modo di negare la vittoria).
