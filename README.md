@@ -1,5 +1,7 @@
 # TOTEM
 
+> **Versione Classica congelata:** il gioco in app (Nim a incastro) è bello perché immediato e **si mantiene esattamente così com'è**: nessuna nuova azione di gioco. Le idee per renderlo più profondo vanno in una versione **Advanced** separata. Vedi `docs/versioni.md`.
+
 > **Stato attuale:** il gioco in app è solo il **Nim a incastro** (home → «Gioca»): regole, misure e bot in `docs/regole-nim-a-incastro.md`. Le varianti precedenti (Nim classico, identità segrete, scommessa, carte) non sono più raggiungibili dall'interfaccia: i motori e le simulazioni restano in `src/domain` e in `docs/` come archivio, le loro schermate sono nella cronologia di git.
 
 Gioco da tavolo digitale mobile-first (PWA) in stile cartoon fumettoso: allinea i **sei blocchi a prisma esagonale** del Totem al **Fuoco Sacro**. Partite contro bot di cinque livelli o in pass-and-play da 2 a 6 giocatori, giocabile offline.

@@ -1,5 +1,7 @@
 # Cose in attesa (da ricordare)
 
+- **Versione Advanced** (separata dal Classico, che resta congelato: `docs/versioni.md`). Primo esperimento: **spostamenti verticali** dei blocchi, note in `docs/modalita-advanced.md`.
+
 - **Classifica ed Elo** — in lavorazione: decisioni e piano in `docs/classifica-elo.md` (accesso Google/Apple, filtro soprannomi, puzzle solo personale). Fatti: Elo e filtro soprannomi con test; manca D1, accesso, coda classificata.
 - **Secondo strato di profondità (Modalità Sciamano, in pausa)** — analisi in `docs/modalita-sciamano.md`; poteri delle teste (una volta per partita, condivisi) o poteri degli spiriti scelti dal giocatore: da prototipare nel motore con il solutore prima di toccare l'interfaccia.
 - **Aquila**: rigenerare le 12 viste con la stessa inquadratura degli altri animali (prompt già pronto). Per ora lasciata com'è.
