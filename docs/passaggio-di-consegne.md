@@ -1,0 +1,33 @@
+# Passaggio di consegne (stato al 27/11/2026)
+
+Sintesi per chi riprende il lavoro in una nuova sessione. Per i dettagli vedere `docs/versioni.md`, `docs/modalita-advanced.md`, `docs/backlog.md`.
+
+## Progetto e regole di lavoro
+- **MAKOKA**: gioco da tavolo mobile-first in forma di PWA (React + Vite + TypeScript, Cloudflare Workers + Durable Objects, deploy con Workers Builds). Repository `mzungu76/totemic`, ramo di sviluppo `ccr-ce9528f5-wbkr95`.
+- Rispondere sempre **in italiano**.
+- Messaggi di commit che finiscono con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` e `Claude-Session: <url della sessione>`; corpo delle PR che finisce con «🤖 Generated with [Claude Code]» e l'URL della sessione.
+- Le **PR le crea l'assistente come bozza** e **le mergia l'utente**; se una PR è già mergiata e restano commit nuovi se ne apre una nuova. Niente segreti nel repository.
+- Il **Classico è congelato** (`docs/versioni.md`): nessuna nuova azione di gioco nel Classico. Una regola nuova si propone solo se aumenta molto le variabili mantenendo la stessa semplicità.
+- Prima di ogni push: `npx tsc -b` (include `scripts/`: niente parametri nel costruttore, niente variabili inutilizzate), `npx eslint .`, `npx vitest run`, `npx playwright test --trace off`. Cancellare ogni file temporaneo in `e2e/` (la build lo controlla).
+- PR aperta al momento di questa nota: **#17** (Sonno, regola finale), da mergiare. Le #1–#16 sono già in `main`.
+
+## Cosa c'è
+- **Gioco**: Nim a incastro (blocchi con 6 orientamenti, si gira un gruppo fino al primo allineamento, vince chi allinea tutto). Partenze equilibrate da tabelle pre-calcolate (`scripts/genStarts.ts`), solver esatto, 4 bot (Facile, Medio, Difficile, Maestro), regola della torta, meglio di tre.
+- **Interfaccia e contenuti**: tutorial al primo avvio, Makoka del giorno con condivisione e album, cerchio degli spiriti, fascia del turno, vibrazione, punteggio unificato (Bravura Elo + Costanza), 500 giocatori fittizi «competitor» con editor (`tools/`), classifica.
+- **In sospeso**: accesso Google/Apple con punteggi validati dal server, cronologia delle partite e suono, variante misère (priorità bassa), Sciamano in pausa, Sonno online e punti (da decidere dopo la prova sul campo).
+
+## Ricerca Advanced (`docs/modalita-advanced.md`, `scripts/lab/*.ts`, `npx tsx`)
+Provati e misurati con solutori esatti: spostamenti verticali, azioni monouso, blocco a scelta, totem smontato, trascinamento, limiti di scatti, blocchi propri, totem ad albero, Sonno. Solo il Sonno è stato adottato. Gli stati possibili restano circa 6^N: non si arriva a 10^20 senza cambiare l'oggetto fisico.
+
+## Variante «Sonno» (opzionale alla creazione della partita, spenta di default, in prova)
+- **Regola finale**: un sonno a testa, ogni animale si addormenta **una sola volta per partita** (da chiunque); al posto di girare; mai alla prima mossa; si usa dal cerchio degli spiriti (tocchi la testa, tocchi la pietra «Zz», confermi toccandola di nuovo o tenendo premuto). Il dormiente è **come se non esistesse** per la mossa dell'avversario: la testa appena sopra non ha nulla sotto (nemmeno il Fuoco) e ruota liberamente, al massimo 5 scatti. Finché uno dorme nessuno può addormentarne un altro. Il totem finisce quando tutte le teste sono allineate. Al risveglio i legami si ricalcolano (la didascalia segnala il legame rotto). Chi non ha mosse salta il turno. Niente punti, non online.
+- **Codice**: `src/domain/interlock/sleep.ts` (regole, solutore esatto, bot); `model.ts` (`SleepState`, campi del registro); interfaccia in `IncastroScreen.tsx`, `SpiritRing.tsx`, `Seats.tsx`, `HowTo.tsx`, `Replay.tsx`. Il Maestro calcola sul thread principale (circa 0,7 s alla prima mossa a 6 blocchi): se pesa sul telefono, spostarlo in un Worker.
+- **Test**: `src/domain/test/sleep.test.ts` (compreso un test di coerenza tra regole e solutore), `e2e/sleep.spec.ts`.
+- **Immagini**: animali addormentati con atlanti a occhi chiusi `src/assets/art/*-sleep-atlas.webp`, colori un po' spenti (`sleepyImage`) e «Zz» che fluttua. Procedura: `docs/prompt-occhi-chiusi.md`, `scripts/art/importSleepSheet.py`, `scripts/art/buildSleepAtlas.py`.
+
+## Contesto tecnico per le animazioni sulle facce (prossimo obiettivo)
+- Il totem è disegnato su **un solo canvas** (`src/rendering/scene/CampScene.tsx`, `campCanvas.ts`). Ogni animale ha un atlante 4×3 con tessere da 352×240 px (`src/assets/art/<animale>-atlas.webp`, 12 viste da 30°, `src/rendering/sprites/blockSprites.ts`). Le zone di tocco sono elementi HTML sopra il canvas.
+- A riposo il ridisegno è a 30 fotogrammi al secondo ed esiste il controllo del movimento ridotto: ogni animazione deve rispettarlo e non pesare sulla batteria.
+- **Ammiccamento**: gli occhi chiusi di tutti e sei gli animali esistono già per le viste a 0°, 30°, 60°, 300°, 330°; si può alternare la tessera normale con quella a occhi chiusi senza nuove immagini.
+- **Respiro** (anche per chi dorme): lenta variazione di scala o posizione della tessera.
+- **Il lupo che ringhia** e simili: servono nuovi fotogrammi con la bocca aperta, generati come le tavole degli occhi chiusi (5 viste per animale) e importati con lo script esistente.
