@@ -216,7 +216,8 @@ Una volta per partita e per giocatore si addormenta un animale (a scelta, anche 
 | comb / fine | 52,0% | 44,7% | 33,3 | 74,7 | 14,5 | 2,10 su 53,0 |
 
 Albero (ramificazione^lunghezza): Classico ≈ 10^41; alt/inizio ≈ 10^44; comb/inizio ≈ 10^47; comb/fine ≈ 10^39. Stati 16–29 volte quelli del Classico.
-Nota di modello: i legami derivano dall'uguaglianza, quindi al risveglio un legame che i vicini avevano chiuso scavalcando l'animale può rompersi.
+Nota di modello, verificata con un esempio concreto (N=4, o=[0,1,1,3]: i blocchi 1 e 2 sono incollati, stesso orientamento 1): se il blocco2 dorme, il blocco1 diventa un gruppo a sé (il blocco2 è invisibile come confine) e può ruotare da solo; ruotandolo di 2 scatti si ottiene o=[0,3,1,3] col blocco2 ancora fermo a 1. Al risveglio il legame 1↔2 risulta **rotto** (3≠1), pur essendo nato prima del sonno.
+Il Sonno è quindi l'unica regola fra tutte quelle provate che permette di **sciogliere un legame già incollato**, cosa che il Classico considera permanente per definizione («due blocchi allineati diventano solidali per sempre»). È una scelta di design aperta: tenerla (dà al Sonno un uso tattico in più, annullare un errore o disturbare una struttura dell'avversario) oppure evitarla congelando l'INTERO gruppo incollato dell'animale, non il solo animale.
 
 ## Quanto serve per un gioco «decisamente profondo» e cosa romperebbe
 Il numero che conta non è l'albero delle mosse (che per il Classico è già enorme, circa 10^41) ma le **posizioni distinte**: il Classico ne ha circa 6^6 ≈ 4,7×10^4 (risolvibile in un istante). Riferimenti noti: Forza 4 ≈ 10^13 (risolto), Dama ≈ 10^20 (risolta nel 2007 dopo anni di calcolo), Scacchi ≈ 10^44 (non risolti), Othello ≈ 10^28 (non risolto in pratica).
