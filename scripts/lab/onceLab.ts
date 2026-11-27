@@ -192,6 +192,51 @@ if (process.env.SCANTOP) {
   for (const r of rows.slice(-3)) console.log(`| ${r.ord} | ${r.w.toFixed(1)}% | ${r.len.toFixed(1)} | ${r.wb.toFixed(1)}% |`);
   process.exit(0);
 }
+
+/** Profondità di gioco: quanto vince il giocatore perfetto contro uno che vede solo k mezzi turni avanti (e per il resto sceglie a caso). */
+function skill(s: Solver, nm: string) {
+  const KS = [0, 1, 2, 3, 4, 6, 8, 12, 20];
+  let sd = 987654;
+  const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 2 ** 32; };
+  const choose = (an: number[], o: number[], u: number, k: number, first: boolean) => {
+    const cands: { a: number[]; o: number[]; u: number; opp: number }[] = [];
+    gen(s.f, an, o, u, (a2, o2, u2, kind, steps) => {
+      if (first && !(kind === 0 && steps === 1)) return;
+      cands.push({ a: a2, o: o2, u: u2, opp: s.solve(a2, o2, u2) });
+    });
+    if (!cands.length) return null;
+    const pick = (xs: typeof cands) => xs[Math.floor(r() * xs.length)];
+    if (k === 0) return { m: pick(cands), good: 0, n: cands.length, win: false };
+    const wins = cands.filter((c) => !(c.opp & 1) && (c.opp >> 1) + 1 <= k);
+    const allWins = cands.filter((c) => !(c.opp & 1));
+    if (wins.length) { const best = Math.min(...wins.map((c) => c.opp >> 1)); return { m: pick(wins.filter((c) => c.opp >> 1 === best)), good: allWins.length, n: cands.length, win: true }; }
+    const safe = cands.filter((c) => !((c.opp & 1) && (c.opp >> 1) + 1 <= k));
+    if (k >= 1000 && !allWins.length) { const worst = Math.max(...cands.map((c) => c.opp >> 1)); return { m: pick(cands.filter((c) => c.opp >> 1 === worst)), good: 0, n: cands.length, win: false }; }
+    return { m: pick(safe.length ? safe : cands), good: allWins.length, n: cands.length, win: allWins.length > 0 };
+  };
+  const play = (o0: number[], kFirst: number, kSecond: number) => {
+    let an = ORDER.slice(), o = o0.slice(), u = 0, ply = 0, goodSum = 0, nSum = 0, dec = 0;
+    for (;;) {
+      if (o.every((x) => x === 0)) return { firstWon: ply % 2 === 1, goodSum, nSum, dec };
+      const k = ply % 2 === 0 ? kFirst : kSecond;
+      const c = choose(an, o, u, k, ply === 0);
+      if (!c) return { firstWon: ply % 2 === 1, goodSum, nSum, dec };
+      if (k >= 1000 && c.win) { goodSum += c.good; nSum += c.n; dec++; }
+      an = c.m.a; o = c.m.o; u = c.m.u; ply++;
+    }
+  };
+  const rows: string[] = [];
+  let g = 0, nn = 0, dd = 0;
+  for (const k of KS) {
+    let w = 0, games = 0;
+    for (const o of starts) {
+      const a = play(o, 1000, k); if (a.firstWon) w++; games++; g += a.goodSum; nn += a.nSum; dd += a.dec;
+      const b = play(o, k, 1000); if (!b.firstWon) w++; games++;
+    }
+    rows.push(`k=${k}: ${((100 * w) / games).toFixed(0)}%`);
+  }
+  console.log(`  [profondità ${nm}] perfetto contro orizzonte k → ${rows.join(' | ')} | mosse vincenti per turno vinto: ${(g / dd).toFixed(2)} su ${(nn / dd).toFixed(1)} mosse`);
+}
 const names = (process.argv[4] ?? Object.keys(VARIANTS).join('|')).split('|');
 console.log(`Altezza ${N}, ${starts.length} partenze (di ${all.length}); animali dal basso: ${ORDER.join(',')}`);
 console.log('| variante | chi inizia vince (1ª mossa a 1 scatto) | esiti cambiati | mezzi turni | 1ª mossa libera: chi inizia vince | mosse alla partenza | stati |');
@@ -207,6 +252,7 @@ for (const nm of names) {
   A.forEach((x, i) => { if (x.w) w++; if (x.w !== base[i].w) fl++; pl += x.plies; });
   B.forEach((x) => { if (x.w) wb++; mv += x.moves; });
   const T = starts.length;
+  if (process.env.SKILL) skill(s, nm);
   console.error(`  ramificazione media per stato: ${(s.edges / s.memo.size).toFixed(2)}`);
   console.log(`| ${nm} | ${((100 * w) / T).toFixed(1)}% | ${((100 * fl) / T).toFixed(1)}% | ${(pl / T).toFixed(1)} | ${((100 * wb) / T).toFixed(1)}% | ${(mv / T).toFixed(1)} | ${s.memo.size} |`);
   console.error(`  (${nm}: ${((Date.now() - t0) / 1000).toFixed(0)} s)`);

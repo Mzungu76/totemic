@@ -174,3 +174,7 @@ Grafo aciclico (niente patte). Altezza 6, ordine standard, campione di 200 parte
 | **Tutte** | 41,0% | 49,5% | 72,9 | 36,1 |
 
 50% di esiti cambiati = esito indipendente dal Classico (saturazione). Stati raggiunti con tutte le azioni: 10,7 milioni su 200 partenze.
+
+### Misura di profondità (onceLab con SKILL=1, altezza 6, 100 partenze)
+Il giocatore perfetto contro uno che vede k mezzi turni e per il resto gioca a caso (media sui due lati): Classico 100% fino a k=8, 99% a k=12, 93% a k=20; tutte le azioni 100% fino a k=8, 99% a k=12 e k=20.
+Mosse vincenti per turno vinto: Classico 1,36 su 6,7; tutte le azioni 1,60 su 10,3 (20% → 16% di mosse buone). Entrambi i giochi richiedono calcolo profondo e nessuna scorciatoia euristica semplice.
