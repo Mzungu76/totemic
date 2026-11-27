@@ -1,0 +1,389 @@
+/**
+ * Laboratorio «dinamiche»: confronta, con gli stessi criteri, varianti di regola pensate contro il finale meccanico
+ * (vedi docs/resoconto-dinamiche.md). Non tocca il gioco dell'app: usa solo `isValidStart`.
+ *
+ * Ogni variante è descritta da: stato = orientamenti + un numero «extra» (legami freschi, fase del Fuoco, punteggio…),
+ * mosse legali, fine partita. Il solutore è retrogrado (vince / perde / patta con distanza), quindi regge anche le varianti
+ * in cui il totem può tornare indietro (cicli = patta).
+ *
+ * Misure per variante (6 blocchi, tutte le partenze valide, prima mossa di un solo scatto):
+ *  - chi inizia vince / patte / esiti cambiati rispetto al Classico / mezzi turni con gioco perfetto
+ *  - Esperto del Classico: quanto vince chi gioca alla perfezione con le regole classiche (ignora la regola nuova) contro il perfetto
+ *  - perfetto contro orizzonte 4 / 8 (chi vede solo k mezzi turni avanti): profondità
+ *  - fase meccanica, in partite orizzonte 10 contro orizzonte 10: quota di mezzi turni con ≤2 collegamenti aperti e
+ *    quota degli «errori decisivi» (mosse che ribaltano l'esito teorico) fatti con ≥4 collegamenti aperti
+ *
+ * Uso: npx tsx scripts/lab/dynLab.ts [variante,variante,...]   (senza argomenti: tutte)   SAMPLE=300 per le partite simulate
+ */
+import { isValidStart } from '../../src/domain/interlock/model';
+
+const N = 6;
+const P = 6 ** N;
+const mod6 = (x: number) => ((x % 6) + 6) % 6;
+const enc = (o: number[]) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
+const dec = (c: number) => { const o: number[] = []; for (let i = 0; i < N; i++) { o.push(c % 6); c = Math.floor(c / 6); } return o; };
+/** Il legame i è tra il blocco i−1 e il blocco i (il legame 0 è tra la base e il Fuoco). */
+const linkEq = (o: number[], i: number) => (i === 0 ? o[0] === 0 : o[i] === o[i - 1]);
+const openLinks = (o: number[]) => { let c = 0; for (let i = 0; i < N; i++) if (!linkEq(o, i)) c++; return c; };
+const allZero = (o: number[]) => o.every((x) => x === 0);
+
+interface Mv { o: number[]; x: number; s: number }
+interface Variant {
+  name: string;
+  desc: string;
+  x0: number;
+  /** Mosse da (o, x). `first` = prima mossa della partita (solo un scatto). */
+  moves(o: number[], x: number): Mv[];
+  /** Fine partita per chi deve muovere: 'L' ha perso, 'W' ha vinto, null si continua. */
+  end(o: number[], x: number): 'L' | 'W' | null;
+}
+
+/**
+ * Rotazioni con regole classiche, generalizzate: `cut(i)` = il legame i non incolla (anche se uguale); `cap(g)` = massimo di scatti
+ * per un gruppo di g blocchi. Restituisce anche quali legami la mossa ha chiuso.
+ */
+function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number) => number, cb: (o2: number[], s: number, closed: number[]) => void) {
+  let lo = 0;
+  while (lo < N) {
+    let hi = lo;
+    while (hi + 1 < N && o[hi + 1] === o[lo] && !cut(hi + 1)) hi++;
+    const anchored = lo === 0 && o[0] === 0 && !cut(0);
+    if (!anchored) {
+      const below = mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]) || 6;
+      const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) || 6 : 99;
+      const max = Math.min(below, above, 5, cap(hi - lo + 1));
+      for (let s = 1; s <= max; s++) {
+        const r = o.slice();
+        for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
+        const closed: number[] = [];
+        if (s === below) closed.push(lo);
+        if (s === above) closed.push(hi + 1);
+        cb(r, s, closed);
+      }
+    }
+    lo = hi + 1;
+  }
+}
+const noCut = () => false;
+const noCap = () => 99;
+const plain = (o: number[], cap: (g: number) => number = noCap): Mv[] => { const out: Mv[] = []; rotations(o, noCut, cap, (o2, s) => out.push({ o: o2, x: 0, s })); return out; };
+const makokaLoses = (o: number[]) => (allZero(o) ? 'L' : null);
+
+// ───────────── Motori: Classico e Sonno (regola dell'app) ─────────────
+interface Rules {
+  /** massimo di scatti per un gruppo di g blocchi */
+  cap?: (g: number) => number;
+  /** mossa vietata (se ce ne sono altre): da o a o2 */
+  forbid?: (o: number[], o2: number[]) => boolean;
+  misere?: boolean;
+}
+const applyForbid = (o: number[], all: Mv[], r: Rules) => {
+  if (!r.forbid) return all;
+  const ok = all.filter((m) => m.s === 0 || !r.forbid!(o, m.o));
+  return ok.length ? ok : all;
+};
+const endOf = (r: Rules) => (o: number[]) => (allZero(o) ? (r.misere ? 'W' : 'L') : null);
+
+function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
+  return { name, desc, x0: 0, moves: (o) => applyForbid(o, plain(o, r.cap ?? noCap), r), end: endOf(r) };
+}
+
+/**
+ * Sonno come nell'app (src/domain/interlock/sleep.ts): un sonno a testa, al posto di girare, mai alla prima mossa; ogni animale si
+ * addormenta una sola volta per partita (da chiunque); il dormiente non esiste durante la mossa dell'avversario (sopra di lui nessun
+ * limite dal basso e niente Fuoco; massimo 5 scatti), poi si sveglia. Chi non ha mosse perde (nell'app salta il turno: caso raro).
+ * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro lo ha usato) + 28·(maschera degli animali già addormentati).
+ */
+function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void) {
+  const lower: number[] = [], upper: number[] = [];
+  for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
+  for (const up of [lower, upper]) {
+    if (!up.length) continue;
+    const fromBase = up[0] === 0;
+    let a = 0;
+    while (a < up.length) {
+      let b = a;
+      while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
+      if (!(fromBase && a === 0 && o[up[0]] === 0)) {
+        const below = a === 0 && !fromBase ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
+        const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : 99;
+        const max = Math.min(below, above, 5, cap(b - a + 1));
+        for (let s = 1; s <= max; s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
+      }
+      a = b + 1;
+    }
+  }
+}
+function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
+  return {
+    name, desc, x0: 0, end: endOf(r),
+    moves: (o, x) => {
+      const sl = (x % 7) - 1, uM = Math.floor(x / 7) % 2, uO = Math.floor(x / 14) % 2, mask = Math.floor(x / 28);
+      const out: Mv[] = [];
+      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }));
+      if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2 * 1) + 28 * (mask | (1 << i)), s: 0 });
+      return applyForbid(o, out, r);
+    },
+  };
+}
+
+const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
+const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
+const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
+const RULES: [string, string, Rules][] = [
+  ['misere', 'chi fa Makoka perde', { misere: true }],
+  ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
+  ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti', { cap: (g) => 6 - g }],
+  ['sigillo0', 'il Fuoco si accende per ultimo: la base si allinea al Fuoco solo con l’ultima mossa', { forbid: closes(0) }],
+  ['sigillo3', `il legame ${ANIMALI[3]}–${ANIMALI[4]} si chiude solo per ultimo`, { forbid: closes(3) }],
+  ['sigillo5', `il legame ${ANIMALI[5]}–${ANIMALI[6]} si chiude solo per ultimo`, { forbid: closes(5) }],
+  ['vieta3', 'vietato lasciare esattamente 3 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(3) }],
+  ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
+];
+
+const VARIANTS: Variant[] = [
+  classicVariant('classico', 'regole di oggi senza Sonno'),
+  ...RULES.map(([n, d, r]) => classicVariant(n, d, r)),
+  {
+    name: 'strappo',
+    desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
+    x0: 0,
+    moves: (o, x) => {
+      const fresh = x % 64, uM = Math.floor(x / 64) % 2, uO = Math.floor(x / 128) % 2;
+      const out: Mv[] = [];
+      const freshOf = (o2: number[]) => { let f = 0; for (let i = 0; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i)) f |= 1 << i; return f; };
+      rotations(o, noCut, noCap, (o2, s) => out.push({ o: o2, x: freshOf(o2) + 64 * (uO + 2 * uM), s }));
+      if (fresh && !uM) rotations(o, (i) => !!(fresh & (1 << i)), noCap, (o2, s) => {
+        let tears = false;
+        for (let i = 0; i < N; i++) if (fresh & (1 << i) && !linkEq(o2, i)) tears = true;
+        if (tears) out.push({ o: o2, x: freshOf(o2) + 64 * (uO + 2 * 1), s });
+      });
+      return out;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  },
+  {
+    name: 'fuoco4',
+    desc: 'il Fuoco gira di uno scatto ogni 4 mezzi turni (le teste lo devono rincorrere)',
+    x0: 0,
+    moves: (o, x) => plain(o).map((m) => {
+      if (allZero(m.o)) return { ...m, x: 0 };
+      const t = x + 1;
+      return t === 4 ? { o: m.o.map((v) => mod6(v - 1)), x: 0, s: m.s } : { ...m, x: t };
+    }),
+    end: (o) => (allZero(o) ? 'L' : null),
+  },
+  {
+    name: 'punti',
+    desc: 'chi chiude un legame prende tanti punti quanti il numero del legame (Fuoco 1 … Aquila 6); a Makoka vince chi ha più punti, a parità chi fa Makoka',
+    x0: 21,
+    moves: (o, x) => {
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, s, closed) => {
+        const d = x - 21 + closed.reduce((a, i) => a + i + 1, 0);
+        out.push({ o: o2, x: -d + 21, s });
+      });
+      return out;
+    },
+    end: (o, x) => (allZero(o) ? (x - 21 > 0 ? 'W' : 'L') : null),
+  },
+  sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
+  ...RULES.map(([n, d, r]) => sleepVariant(`sonno+${n}`, `Sonno e: ${d}`, r)),
+];
+/** Riferimento per l'«esperto»: chi conosce alla perfezione il gioco senza la regola nuova. */
+const refOf = (v: Variant) => (v.name.startsWith('sonno') ? 'sonno' : 'classico');
+
+// ───────────── Solutore retrogrado (vince / perde / patta, con distanza) ─────────────
+interface Solved {
+  idx: Map<number, number>;
+  keys: number[];
+  /** 1 = vince chi muove, −1 = perde, 0 = patta */
+  val: Int8Array;
+  dist: Int32Array;
+  kids: number[][];
+}
+const key = (o: number[], x: number) => enc(o) + P * x;
+
+function solve(v: Variant, roots: number[][]): Solved {
+  const idx = new Map<number, number>();
+  const keys: number[] = [];
+  const kids: number[][] = [];
+  const queue: number[] = [];
+  const add = (o: number[], x: number) => {
+    const k = key(o, x);
+    let i = idx.get(k);
+    if (i === undefined) { i = keys.length; idx.set(k, i); keys.push(k); kids.push([]); queue.push(i); }
+    return i;
+  };
+  for (const o of roots) for (const m of v.moves(o, v.x0)) if (m.s === 1) add(m.o, m.x);
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    const o = dec(keys[i] % P);
+    const x = Math.floor(keys[i] / P);
+    if (v.end(o, x)) continue;
+    kids[i] = v.moves(o, x).map((m) => add(m.o, m.x));
+  }
+  const n = keys.length;
+  const val = new Int8Array(n);
+  const dist = new Int32Array(n).fill(-1);
+  const left = new Int32Array(n);
+  const parents: number[][] = Array.from({ length: n }, () => []);
+  for (let i = 0; i < n; i++) { left[i] = kids[i].length; for (const c of kids[i]) parents[c].push(i); }
+  const done: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const o = dec(keys[i] % P);
+    const e = v.end(o, Math.floor(keys[i] / P));
+    if (e) { val[i] = e === 'W' ? 1 : -1; dist[i] = 0; done.push(i); }
+    else if (!kids[i].length) { val[i] = -1; dist[i] = 0; done.push(i); } // senza mosse: perde
+  }
+  for (let q = 0; q < done.length; q++) {
+    const c = done[q];
+    for (const p of parents[c]) {
+      if (dist[p] >= 0) continue;
+      if (val[c] === -1) { val[p] = 1; dist[p] = dist[c] + 1; done.push(p); }
+      else if (--left[p] === 0) { val[p] = -1; dist[p] = dist[c] + 1; done.push(p); }
+    }
+  }
+  return { idx, keys, val, dist, kids };
+}
+
+/** Valore della partenza (prima mossa di un scatto) per chi inizia, con la lunghezza della partita perfetta. */
+function rootValue(v: Variant, S: Solved, o: number[]): { val: number; len: number } {
+  let bestW = Infinity, worstL = -1, draw = false;
+  for (const m of v.moves(o, v.x0)) {
+    if (m.s !== 1) continue;
+    const c = S.idx.get(key(m.o, m.x))!;
+    if (S.val[c] === -1) bestW = Math.min(bestW, S.dist[c] + 1);
+    else if (S.val[c] === 0) draw = true;
+    else worstL = Math.max(worstL, S.dist[c] + 1);
+  }
+  if (bestW < Infinity) return { val: 1, len: bestW };
+  if (draw) return { val: 0, len: -1 };
+  return { val: -1, len: worstL };
+}
+
+// ───────────── Giocatori ─────────────
+let seed = 12345;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
+type Policy = (cands: number[]) => number;
+
+/** Perfetto: vince nel minor numero di mosse, altrimenti patta, altrimenti resiste il più a lungo. */
+const perfect = (S: Solved): Policy => (c) => {
+  const w = c.filter((i) => S.val[i] === -1);
+  if (w.length) { const d = Math.min(...w.map((i) => S.dist[i])); return pick(w.filter((i) => S.dist[i] === d)); }
+  const d0 = c.filter((i) => S.val[i] === 0);
+  if (d0.length) return pick(d0);
+  const d = Math.max(...c.map((i) => S.dist[i]));
+  return pick(c.filter((i) => S.dist[i] === d));
+};
+/** Orizzonte k: vede vittorie e sconfitte entro k mezzi turni, il resto lo sceglie a caso. */
+const horizon = (S: Solved, k: number): Policy => (c) => {
+  const w = c.filter((i) => S.val[i] === -1 && S.dist[i] + 1 <= k);
+  if (w.length) { const d = Math.min(...w.map((i) => S.dist[i])); return pick(w.filter((i) => S.dist[i] === d)); }
+  const safe = c.filter((i) => !(S.val[i] === 1 && S.dist[i] + 2 <= k));
+  return pick(safe.length ? safe : c);
+};
+/**
+ * Esperto del riferimento: gioca alla perfezione secondo un'altra regola (R) e ignora quella vera. Se R ha lo stesso «extra» (Sonno)
+ * guarda lo stato intero, altrimenti solo gli orientamenti.
+ */
+const expert = (S: Solved, R: Solved, full: boolean): Policy => (c) => {
+  const cv = (i: number) => { const ri = R.idx.get(full ? S.keys[i] : S.keys[i] % P); return ri === undefined ? { v: 1, d: 0 } : { v: R.val[ri], d: R.dist[ri] }; };
+  const w = c.filter((i) => cv(i).v === -1);
+  if (w.length) { const d = Math.min(...w.map((i) => cv(i).d)); return pick(w.filter((i) => cv(i).d === d)); }
+  const d = Math.max(...c.map((i) => cv(i).d));
+  return pick(c.filter((i) => cv(i).d === d));
+};
+
+interface GameLog { winner: 0 | 1 | -1; plies: number; opens: number[]; flips: number[]; branch: number[] }
+function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): GameLog {
+  const first = v.moves(o0, v.x0).filter((m) => m.s === 1).map((m) => S.idx.get(key(m.o, m.x))!);
+  const opens = [openLinks(o0)];
+  const flips: number[] = [];
+  const branch: number[] = [];
+  let cur = pols[0](first);
+  let ply = 1;
+  const rv = rootValue(v, S, o0).val;
+  // valore teorico per il giocatore 0 prima e dopo ogni mossa: un cambio è un errore decisivo
+  let theo = rv;
+  for (;;) {
+    const mover = (ply % 2) as 0 | 1;
+    const t0 = mover === 0 ? S.val[cur] : -S.val[cur];
+    if (t0 !== theo) { flips.push(opens[opens.length - 1]); theo = t0; }
+    const o = dec(S.keys[cur] % P);
+    opens.push(openLinks(o));
+    if (!S.kids[cur].length) return { winner: S.val[cur] === 1 ? mover : ((1 - mover) as 0 | 1), plies: ply, opens, flips, branch };
+    if (ply >= 300) return { winner: -1, plies: ply, opens, flips, branch };
+    branch.push(S.kids[cur].length);
+    cur = pols[mover](S.kids[cur]);
+    ply++;
+  }
+}
+
+// ───────────── Misure ─────────────
+const starts: number[][] = [];
+{ const rec = (a: number[]) => { if (a.length === N) { if (isValidStart(a)) starts.push(a); return; } for (let x = 0; x < 6; x++) rec([...a, x]); }; rec([]); }
+const SAMPLE = Number(process.env.SAMPLE ?? 300);
+const sample = starts.filter((_, i) => i % Math.floor(starts.length / SAMPLE) === 0);
+const pct = (a: number, b: number) => `${((100 * a) / Math.max(b, 1)).toFixed(0)}%`;
+
+const want = process.argv[2]?.split(',');
+const list = VARIANTS.filter((v) => !want || want.includes(v.name));
+const solved = new Map<string, Solved>();
+const get = (name: string) => {
+  let S = solved.get(name);
+  if (!S) { S = solve(VARIANTS.find((v) => v.name === name)!, starts); solved.set(name, S); }
+  return S;
+};
+const outcomes = (v: Variant) => starts.map((o) => rootValue(v, get(v.name), o));
+const duel = (v: Variant, S: Solved, a: Policy, b: Policy) => {
+  let won = 0, g = 0;
+  for (const o of sample) { if (play(v, S, o, [a, b]).winner === 0) won++; if (play(v, S, o, [b, a]).winner === 1) won++; g += 2; }
+  return pct(won, g);
+};
+
+if (process.env.MATRIX) {
+  // Quanto vale la conoscenza di una regola nelle altre: esperto della riga contro il perfetto della colonna
+  console.log(`| esperto di ↓ / gioca a → | ${list.map((v) => v.name).join(' | ')} |\n|---|${list.map(() => '---|').join('')}`);
+  for (const r of list) {
+    const row = list.map((v) => (v === r ? '–' : duel(v, get(v.name), expert(get(v.name), get(r.name), refOf(r) === refOf(v) && refOf(v) === 'sonno'), perfect(get(v.name)))));
+    console.log(`| ${r.name} | ${row.join(' | ')} |`);
+  }
+} else {
+  console.log(`Altezza ${N}, ${starts.length} partenze; partite simulate su ${sample.length} partenze × 2 (si scambia chi inizia)\n`);
+  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const v of list) {
+    const t = Date.now();
+    const S = get(v.name);
+    const ref = VARIANTS.find((x) => x.name === refOf(v))!;
+    const res = outcomes(v);
+    const base = ref === v ? res : outcomes(ref);
+    let w = 0, d = 0, ch = 0, len = 0, lenN = 0;
+    res.forEach((r, i) => {
+      if (r.val === 1) w++; else if (r.val === 0) d++;
+      if (r.val !== base[i].val) ch++;
+      if (r.len >= 0) { len += r.len; lenN++; }
+    });
+    const T = starts.length;
+    const P0 = perfect(S);
+    const exp = ref === v ? '–' : duel(v, S, expert(S, get(ref.name), ref.name === 'sonno'), P0);
+    const hz = [12, 20].map((k) => duel(v, S, P0, horizon(S, k))).join(' / ');
+    // partite tra giocatori bravi ma non perfetti (orizzonte 10): dove si passa la partita e dove si decide
+    let low = 0, all = 0, br = 0, brN = 0;
+    const last = [0, 0, 0];
+    const H = horizon(S, 10);
+    for (const o of sample) for (let r = 0; r < 2; r++) {
+      const g = play(v, S, o, [H, H]);
+      all += g.opens.length; low += g.opens.filter((x) => x <= 2).length;
+      br += g.branch.reduce((a, b) => a + b, 0); brN += g.branch.length;
+      if (g.flips.length) { const f = g.flips[g.flips.length - 1]; last[f <= 2 ? 0 : f === 3 ? 1 : 2]++; }
+    }
+    const L = last[0] + last[1] + last[2];
+    console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} |`);
+    if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  }
+  console.log('\nVarianti (rif. = Classico, o Sonno per quelle che iniziano con «sonno»):');
+  for (const v of list) console.log(`- **${v.name}**: ${v.desc}`);
+}
