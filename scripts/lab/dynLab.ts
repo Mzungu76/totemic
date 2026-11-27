@@ -293,6 +293,37 @@ function animalCapVariant(name: string, desc: string, caps: number[], mode: 'min
     },
   };
 }
+/**
+ * Sonno + «staccare una testa»: al posto della mossa si può staccare una testa da un allineamento (ruota di 1 scatto in senso orario, da sola; se così si allinea con l'altro vicino passa all'altro gruppo).
+ * Vale per gli allineamenti tra teste svegli adiacenti, non per quello della base con il Fuoco. `mode`: 'inf' illimitato, 'gioco' una volta per partita (per tutti), 'giocatore' una volta a testa.
+ * `lento3`: un gruppo di tre o più teste gira al massimo di 1 scatto. x = flag del sonno (come `sleepVariant`) + 2048·(flag dello stacco: gioco = 0/1; giocatore = io + 2·l'altro).
+ */
+function detachSleepVariant(name: string, desc: string, mode: 'inf' | 'gioco' | 'giocatore', lento3: boolean): Variant {
+  return {
+    name, desc, x0: 0, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o, x) => {
+      const xs = x % 2048, dd = Math.floor(x / 2048);
+      const sl = (xs % 7) - 1, uM = Math.floor(xs / 7) % 2, uO = Math.floor(xs / 14) % 2, mask = Math.floor(xs / 28);
+      const swap = mode === 'giocatore' ? (dd % 2) * 2 + Math.floor(dd / 2) : dd; // dopo una mossa tocca all'altro
+      const base = 7 * (uO + 2 * uM) + 28 * mask;
+      const out: Mv[] = [];
+      sleepRot(o, sl, lento3 ? (g) => (g >= 3 ? 1 : 99) : noCap, (o2, st) => out.push({ o: o2, x: base + 2048 * swap, s: st }));
+      if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2) + 28 * (mask | (1 << i)) + 2048 * swap, s: 0 });
+      const can = mode === 'inf' || (mode === 'gioco' ? dd === 0 : dd % 2 === 0);
+      if (can) {
+        const nd = mode === 'inf' ? 0 : mode === 'gioco' ? 1 : Math.floor(dd / 2) + 2; // giocatore: l'altro conserva il suo, io segno di averlo usato
+        for (let i = 0; i < N; i++) {
+          if (i === sl) continue;
+          const glued = (i - 1 >= 0 && i - 1 !== sl && o[i - 1] === o[i]) || (i + 1 < N && i + 1 !== sl && o[i + 1] === o[i]);
+          if (!glued) continue;
+          const o2 = o.slice(); o2[i] = mod6(o2[i] + 1);
+          out.push({ o: o2, x: base + 2048 * nd, s: 1 });
+        }
+      }
+      return out;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -305,6 +336,7 @@ const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
 const RULES: [string, string, Rules][] = [
   ['misere', 'chi fa Makoka perde', { misere: true }],
   ['velocitaSu', 'ogni animale ha una velocità (Orso 2, Bisonte 2, Lupo 3, Puma 3, Gufo 4, Aquila 5): un gruppo gira al massimo quanto il più lento', { cap: (_g, lo, hi) => (lo === undefined || hi === undefined ? 99 : Math.min(...[2, 2, 3, 3, 4, 5].slice(lo, hi + 1))) }],
+  ['lento3', 'un gruppo di tre o più teste gira al massimo di 1 scatto', { cap: (g) => (g >= 3 ? 1 : 99) }],
   ['max2', 'al massimo 2 scatti per mossa', { cap: () => 2 }],
   ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
   ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { cap: (g) => Math.max(1, 6 - g) }],
@@ -739,6 +771,7 @@ const VARIANTS: Variant[] = [
   animalCapVariant('velGiu', 'velocità al contrario (Orso 5 … Aquila 2): un gruppo gira al massimo quanto il più lento', [5, 4, 3, 3, 2, 2], 'min'),
   animalCapVariant('velAlt', 'velocità alternate (2, 4, 2, 4, 2, 4): un gruppo gira al massimo quanto il più lento', [2, 4, 2, 4, 2, 4], 'min'),
   animalCapVariant('velMax', 'velocità (2, 2, 3, 3, 4, 5): un gruppo gira al massimo quanto il più veloce', [2, 2, 3, 3, 4, 5], 'max'),
+  ...(['inf', 'gioco', 'giocatore'] as const).flatMap((m) => [false, true].map((l3) => detachSleepVariant(`sonno+${l3 ? 'lento3+' : ''}stacca${m === 'inf' ? 'Inf' : m === 'gioco' ? 'Gioco' : 'Giocatore'}`, `Sonno${l3 ? ', i gruppi da 3 o più teste girano di 1 scatto' : ''} e si può staccare una testa da un allineamento (${m === 'inf' ? 'illimitato' : m === 'gioco' ? 'una volta per partita' : 'una volta a testa'})`, m, l3))),
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
