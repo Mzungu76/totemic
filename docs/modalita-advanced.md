@@ -152,3 +152,25 @@ Versioni «riparate»: Gufo solo verso l'alto; Puma solo fino al secondo allinea
 | Tutte riparate senza Aquila | 44,6% | 46,7% | 59,5 | 20,2 |
 
 Scansione di tutte le 720 disposizioni iniziali (Aquila e Gufo ovunque, terra in qualunque ordine): chi inizia vince tra 38,5% e 47,8% (mai ≥ 50% con 1ª mossa a 1 scatto), mezzi turni da 57 a 179. Le più equilibrate hanno l'Aquila alla base (di fatto inattiva).
+
+## Azioni monouso per animale, versione 2 (`scripts/lab/onceLab.ts`)
+Ogni azione una volta per partita (condivisa), solo se la testa dell'animale non è allineata, alternativa alla mossa normale. Aquila: scende quanto vuole. Gufo: ±1 posto. Puma: Balzo (oltre il primo allineamento).
+Orso: **elimina** un animale a scelta (anche allineato). Bisonte: muove da solo un altro blocco a scelta (lo stacca), fino al primo allineamento. Lupo: muove di 1 (±) il blocco sopra o sotto, da solo.
+Grafo aciclico (niente patte). Altezza 6, ordine standard, campione di 200 partenze (±3,5 punti).
+
+| Variante | Chi inizia vince (1ª mossa a 1 scatto) | Esiti cambiati | Mezzi turni | Mosse alla partenza |
+|---|---|---|---|---|
+| Classico | 56,5% | – | 39,2 | 12,5 |
+| + Aquila | 53,0% | 41,5% | 50,4 | 17,1 |
+| + Orso (elimina) | 54,5% | 41,0% | 37,4 | 16,7 |
+| + Gufo | 49,0% | 31,5% | 44,5 | 14,0 |
+| + Puma | 52,0% | 23,5% | 45,4 | 13,9 |
+| + Lupo | 52,0% | 19,5% | 46,5 | 15,4 |
+| + Bisonte | 44,0% | 18,5% | 42,6 | 21,4 |
+| Solo uccelli | 52,5% | 35,0% | 54,0 | 18,6 |
+| Solo terra | 41,0% | 49,5% | 57,3 | 30,0 |
+| Tutte senza Orso | 33,5% | 49,0% | 78,1 | 31,9 |
+| Tutte senza Aquila | 42,0% | 46,5% | 63,4 | 31,5 |
+| **Tutte** | 41,0% | 49,5% | 72,9 | 36,1 |
+
+50% di esiti cambiati = esito indipendente dal Classico (saturazione). Stati raggiunti con tutte le azioni: 10,7 milioni su 200 partenze.
