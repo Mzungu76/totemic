@@ -496,6 +496,18 @@ secondo (13–17%): da scartare. A **5 blocchi** invece il secondo giocatore è 
 partita dura 8,2 turni (16 azioni, +45% rispetto a 11,4 mosse). Costo: il giocatore sceglie due azioni di seguito (≈10 × 10 possibilità, molte equivalenti) e il bot cerca in uno spazio molto più
 grande; con il secondo giocatore avvantaggiato a 5 blocchi, vanno rigenerate le partenze equilibrate.
 
+### Limite di scatti per mossa: 2 o 3 (Classico, una azione per turno; 27/11) — `max2`, `max3`
+6 blocchi, 300 partite simulate; prima mossa sempre di un solo scatto. Orizzonte 4 / 8 / 12:
+
+| variante | chi inizia vince | esiti cambiati | mosse per turno | ≥4 aperti | decisa a | mezzi turni giocati | orizzonte 4 / 8 / 12 | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | 7,3 | 47% | 50% | 12,3 | 100 / 100 / 99 | – |
+| Massimo 3 scatti | 57% | 49% | 7,0 | 78% | 44% | 12,1 | 100 / 98 / 96 | 0% |
+| Massimo 2 scatti | 62% | 48% | 5,7 | 91% | 41% | 12,5 | 100 / 98 / 93 | 0% |
+
+Il limite a 3 toglie quasi nessuna scelta (−4%), sposta gli errori decisivi verso l'inizio e rende inutili le conoscenze di oggi; richiede partenze riequilibrate (57%). Il limite a 2 sposta di più ma
+toglie il 22% delle scelte e sbilancia (62%). Non misurato con il Sonno né con le due azioni (misura interrotta).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

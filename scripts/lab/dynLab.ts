@@ -244,7 +244,7 @@ function pedanaSleepVariant(name: string, desc: string, h0: number, act: boolean
  * `firstSingle`: il primo turno della partita ha una sola azione (di un solo scatto), poi due; altrimenti anche il primo turno ha due azioni di un solo scatto.
  * x = (dormiente+1) + 7·(io ho usato il sonno + 2·l'altro) + 28·(animali già addormentati) + 2048·(primo turno).
  */
-function twoActionVariant(name: string, desc: string, withSleep: boolean, firstSingle: boolean): Variant {
+function twoActionVariant(name: string, desc: string, withSleep: boolean, firstSingle: boolean, maxSteps = 99): Variant {
   interface St { o: number[]; sl: number; u: number; m: number }
   return {
     name, desc, x0: 2048, end: (o) => (allZero(o) ? 'L' : null),
@@ -255,7 +255,7 @@ function twoActionVariant(name: string, desc: string, withSleep: boolean, firstS
       const out: Mv[] = [];
       const acts = (st: St): { st: St; s: number }[] => {
         const r: { st: St; s: number }[] = [];
-        sleepRot(st.o, st.sl, noCap, (o2, sc) => r.push({ st: { o: o2, sl: st.sl, u: st.u, m: st.m }, s: sc }));
+        sleepRot(st.o, st.sl, () => maxSteps, (o2, sc) => r.push({ st: { o: o2, sl: st.sl, u: st.u, m: st.m }, s: sc }));
         if (f === 0 && withSleep && !st.u && st.sl < 0) for (let i = 0; i < N; i++) if (!(st.m & (1 << i))) r.push({ st: { o: st.o, sl: i, u: 1, m: st.m | (1 << i) }, s: 0 });
         return r;
       };
@@ -288,6 +288,7 @@ const moveInfo = (o: number[], o2: number[]) => {
 const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
 const RULES: [string, string, Rules][] = [
   ['misere', 'chi fa Makoka perde', { misere: true }],
+  ['max2', 'al massimo 2 scatti per mossa', { cap: () => 2 }],
   ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
   ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { cap: (g) => Math.max(1, 6 - g) }],
   ['sigillo0', 'il Fuoco si accende per ultimo: la base si allinea al Fuoco solo con l’ultima mossa', { forbid: closes(0) }],
@@ -720,6 +721,8 @@ const VARIANTS: Variant[] = [
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
+  twoActionVariant('due+max3', 'Classico, due azioni per turno, al massimo 3 scatti per rotazione', false, false, 3),
+  twoActionVariant('sonno+due+max3', 'Sonno, due azioni per turno, al massimo 3 scatti per rotazione', true, false, 3),
   twoActionVariant('sonno+unoDue', 'Sonno, due azioni per turno (il primo turno una sola)', true, true),
   ringSleepVariant('anelloS+fuoco', 'controllo: anello + il Fuoco per ultimo, senza Sonno (deve coincidere con anello+fuoco)', true, false),
   ringSleepVariant('sonno+anello', 'Sonno e anello: l’Aquila (la testa più alta sveglia) ha come vicina la testa più bassa sveglia', false, true),
