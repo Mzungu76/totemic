@@ -139,7 +139,7 @@ const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
 const RULES: [string, string, Rules][] = [
   ['misere', 'chi fa Makoka perde', { misere: true }],
   ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
-  ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti', { cap: (g) => 6 - g }],
+  ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { cap: (g) => Math.max(1, 6 - g) }],
   ['sigillo0', 'il Fuoco si accende per ultimo: la base si allinea al Fuoco solo con l’ultima mossa', { forbid: closes(0) }],
   ['sigillo3', `il legame ${ANIMALI[3]}–${ANIMALI[4]} si chiude solo per ultimo`, { forbid: closes(3) }],
   ['sigillo5', `il legame ${ANIMALI[5]}–${ANIMALI[6]} si chiude solo per ultimo`, { forbid: closes(5) }],
@@ -147,7 +147,7 @@ const RULES: [string, string, Rules][] = [
   ['chiudi1', 'un collegamento si chiude solo con una mossa di un solo scatto', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.s > 1; } }],
   ['chiudiSolo', 'un collegamento si chiude solo girando un blocco da solo (non un gruppo)', { forbid: (o, o2) => { const m = moveInfo(o, o2); return m.closed && m.g > 1; } }],
   ['fuoco+vieta3', 'il Fuoco per ultimo e vietato lasciare esattamente 3 collegamenti aperti', { forbid: (o, o2) => closes(0)(o, o2) || openLinks(o2) === 3 }],
-  ['fuoco+pesante', 'il Fuoco per ultimo e un gruppo di g blocchi gira al massimo di 6−g scatti', { forbid: closes(0), cap: (g) => 6 - g }],
+  ['fuoco+pesante', 'il Fuoco per ultimo e un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { forbid: closes(0), cap: (g) => Math.max(1, 6 - g) }],
   ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
 ];
 

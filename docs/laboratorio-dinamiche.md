@@ -66,6 +66,11 @@ Due letture: **A** un collegamento si chiude solo con una mossa di un solo scatt
 Entrambe tolgono un terzo delle scelte e spostano le decisioni **verso il finale** (con ≥4 aperti: 47–49% contro 67%), cioè l'opposto di
 quello che si cerca. La A sbilancia anche (62–63% per chi inizia). Scartate.
 
+### Correzione: Pesante con il totem intero
+Nelle prime misure di *Pesante* un gruppo di 6 blocchi (tutto il totem) aveva 6−6 = 0 scatti, cioè restava fermo, e chi non aveva mosse perdeva:
+una regola nascosta. Ora il totem intero gira sempre di almeno 1 scatto. Valori corretti: Classico + Pesante 54%, 37,4 mezzi turni, 7,2 mosse,
+29% con ≤2 aperti, 0 / 40 / 60%; Sonno + Pesante 53%, 47,2, 9,8 mosse, 40%, 8 / 26 / 67%. Le righe «Pesante» delle tabelle sopra sono quelle vecchie.
+
 ### Come rendere importanti le prime scelte
 Il problema: con le regole di oggi le prime rotazioni non lasciano traccia. Quello che conta è solo la parità del finale, quindi un errore
 all'inizio non si vede e spesso si recupera. Per farle contare servono (a) una conseguenza permanente delle prime chiusure o (b) un finale
@@ -90,12 +95,11 @@ spareggio leggero.
 |---|---|---|---|---|---|
 | Sonno (oggi) | 53% | 47,3 | 10,3 | 39% | 11 / 24 / 65% |
 | + Il Fuoco per ultimo | 52% | 38,8 | 9,6 | 37% | 4 / 21 / 75% |
-| + Il Fuoco per ultimo + Pesante | 53% | 37,9 | **10,4** | 34% | 1 / 29 / 70% |
+| + Il Fuoco per ultimo + Pesante | 53% | 39,9 | 9,1 | 35% | 4 / 26 / 70% |
 | + Il Fuoco per ultimo + Vieta 3 | 52% | 51,1 | 6,9 | **24%** | 1 / 0 / **99%** |
 
 Con *Il Fuoco per ultimo* l'ultima mossa gira sempre tutto il totem insieme: per arrivarci bisogna aver costruito un unico gruppo, quindi
-conta l'ordine in cui si sono chiusi i collegamenti fin dall'inizio. *Pesante* aggiunto rende le scelte di nuovo quante oggi (10,4) senza
-perdere l'equilibrio. *Vieta 3* aggiunto porta quasi tutte le decisioni all'inizio (99%), ma costa un terzo delle scelte.
+conta l'ordine in cui si sono chiusi i collegamenti fin dall'inizio. *Pesante* aggiunto non porta niente in più (9,1 scelte, 70%). *Vieta 3* aggiunto porta quasi tutte le decisioni all'inizio (99%), ma costa un terzo delle scelte.
 
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
