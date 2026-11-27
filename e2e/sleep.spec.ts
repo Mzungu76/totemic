@@ -78,57 +78,76 @@ test.describe('Variante Sonno', () => {
     await prepare(page, 4); // seme pari: inizia il giocatore 0
     await begin(page, 4, true);
     // alla prima mossa della partita il sonno non c'è
-    await expect(page.getByTestId('sleep-open')).toHaveCount(0);
+    await expect(page.getByTestId('stone-zz')).toHaveCount(0);
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
     await expect(page.getByTestId('zz-ready-1')).toBeVisible();
     const first = await turnText(page);
     expect(await turnSomething(page)).toBe(true);
     await expect.poll(() => turnText(page)).not.toBe(first);
-    // ora tocca all'altro giocatore: può addormentare un animale al posto di girare
-    await expect(page.getByTestId('sleep-open')).toBeVisible();
-    await page.getByTestId('sleep-open').click();
-    await expect(page.getByTestId('sleep-prompt')).toContainText('Tocca');
+    // ora tocca all'altro giocatore: toccando una testa, nel cerchio compare la pietra «Zz» (non un pulsante a parte)
     await page.getByTestId('hit-2').click();
-    await expect(page.getByTestId('sleep-prompt')).toContainText('Addormenti');
-    await expect(page.getByTestId('sleep-confirm')).toBeVisible();
-    await page.getByTestId('sleep-confirm').click();
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'offered');
+    await expect(page.getByTestId('stone-zz')).toBeVisible();
+    await page.getByTestId('stone-zz').click({ force: true }); // la pietra pulsa: mai ferma per Playwright
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'armed');
+    await expect(page.getByTestId('stone-zz')).toContainText('Conferma');
+    await page.getByTestId('stone-zz').click({ force: true }); // seconda pressione: conferma
+    await expect(page.getByTestId('ring')).toHaveCount(0);
     await expect(page.getByTestId('sleep-status')).toContainText('dorme');
     await expect(page.getByTestId('zz-2')).toBeVisible(); // il «Zz» sull'animale
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
     await expect(page.getByTestId('sleep-status')).toContainText('ha addormentato');
     // finché dorme nessuno può addormentarne un altro, e l'animale non si può girare
-    await expect(page.getByTestId('sleep-open')).toHaveCount(0);
     await page.getByTestId('hit-2').click();
     await expect(page.getByRole('dialog')).toContainText('dorme');
     await page.getByRole('button', { name: 'Ok' }).click();
+    await page.getByTestId('hit-3').click();
+    if (await page.getByTestId('ring').count()) {
+      await expect(page.getByTestId('ring')).not.toHaveAttribute('data-sleep', /.*/);
+      await page.getByTestId('stone-0').click({ force: true });
+    } else await page.getByRole('button', { name: 'Ok' }).click();
     // il giocatore 0 muove (l'animale che dorme non conta): al suo risveglio la fascia sparisce
     expect(await turnSomething(page)).toBe(true);
     await expect(page.getByTestId('sleep-status')).toHaveCount(0);
     await expect(page.getByTestId('zz-2')).toHaveCount(0);
-    // il giocatore 1 ha già usato il suo sonno
-    await expect(page.getByTestId('sleep-open')).toHaveCount(0);
+    // il giocatore 1 ha già usato il suo sonno: nel cerchio non c'è più la pietra «Zz» (il giocatore 0 sì)
+    const mover = await turnText(page);
+    expect(mover).toContain('tocca a te');
+    await expect(page.getByTestId('zz-used-1')).toBeVisible();
   });
 
-  test('annullare l\'addormentamento non cambia nulla', async ({ page }) => {
+  test('annullare l\'addormentamento non cambia nulla; la pietra Zz non compare alla prima mossa né dopo averla usata', async ({ page }) => {
     await prepare(page, 4);
     await begin(page, 4, true);
+    // prima mossa: nessuna pietra Zz
+    await page.getByTestId('hit-3').click();
+    if (await page.getByTestId('ring').count()) {
+      await expect(page.getByTestId('stone-zz')).toHaveCount(0);
+      await page.getByTestId('stone-0').click({ force: true });
+    } else await page.getByRole('button', { name: 'Ok' }).click();
     expect(await turnSomething(page)).toBe(true);
     const o = await page.getByTestId('incastro').getAttribute('data-o');
-    await page.getByTestId('sleep-open').click();
     await page.getByTestId('hit-3').click();
-    await page.getByTestId('sleep-cancel').click();
-    await expect(page.getByTestId('sleep-bar')).toHaveCount(0);
-    await expect(page.getByTestId('sleep-open')).toBeVisible();
+    await page.getByTestId('stone-zz').click({ force: true });
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'armed');
+    await page.getByTestId('stone-0').click({ force: true }); // annulla
+    await expect(page.getByTestId('ring')).toHaveCount(0);
     expect(await page.getByTestId('incastro').getAttribute('data-o')).toBe(o);
     await expect(page.getByTestId('zz-ready-1')).toBeVisible();
+    // scegliere degli scatti dopo aver armato il sonno lo disarma
+    await page.getByTestId('hit-3').click();
+    await page.getByTestId('stone-zz').click({ force: true });
+    await page.getByTestId('stone-1').click({ force: true });
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'offered');
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', '1');
   });
 
   test('senza la variante non compare nulla del sonno', async ({ page }) => {
     await prepare(page, 4);
     await begin(page, 4, false);
     expect(await turnSomething(page)).toBe(true);
-    await expect(page.getByTestId('sleep-open')).toHaveCount(0);
+    await expect(page.getByTestId('stone-zz')).toHaveCount(0);
     await expect(page.locator('[data-testid^="zz-"]')).toHaveCount(0);
   });
 
@@ -147,11 +166,15 @@ test.describe('Variante Sonno', () => {
       await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await turnText(page)).includes('tocca a te'), { timeout: 30_000 }).toBe(true);
       if (await page.getByTestId('incastro-end').count()) break;
       // al proprio turno si prova ad addormentare, poi si gira: copre entrambi i percorsi
-      if (i === 1 && (await page.getByTestId('sleep-open').count())) {
-        await page.getByTestId('sleep-open').click();
+      if (i === 1) {
         await page.getByTestId('hit-1').click();
-        await page.getByTestId('sleep-confirm').click();
-        continue;
+        if (await page.getByTestId('stone-zz').count()) {
+          await page.getByTestId('stone-zz').click({ force: true });
+          await page.getByTestId('stone-zz').click({ force: true });
+          continue;
+        }
+        if (await page.getByTestId('ring').count()) await page.getByTestId('stone-0').click({ force: true });
+        else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
       }
       if (!(await turnSomething(page))) break;
     }

@@ -408,9 +408,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const myTurn = !game.over && !botTurn && !intro && (!remote || game.current === 0);
 
   // interfaccia legata al turno: cambiando turno si azzera
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; sleepMode: boolean; sleepPick: number | null };
-  const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, sleepMode: false, sleepPick: null });
-  const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, sleepMode: false, sleepPick: null };
+  /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null };
+  const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
+  const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -540,7 +541,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const rng = createRng((seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0);
     const t1 = setTimeout(() => {
       const m = game.sleep ? botSleepMove(game, opp, () => rng.next()) : botMoveFor(game, opp, () => rng.next());
-      setUi({ turn: game.turn, sel: null, steps: null, intent: m, sleepMode: false, sleepPick: null });
+      setUi({ turn: game.turn, sel: null, steps: null, intent: m, tap: null, sleepPick: null });
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
     }, base * 2.4);
     return () => clearTimeout(t1);
@@ -553,41 +554,37 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const intentIsSleep = !!ui.intent && ui.intent.steps === 0;
   const intentInfo = ui.intent && !intentIsSleep ? grpOf(game, ui.intent.pos) : null;
   const active = info ?? intentInfo;
-  const lit: number[] | null = active ? active.members : intentIsSleep ? [ui.intent!.pos] : ui.sleepPick !== null ? [ui.sleepPick] : null;
+  const lit: number[] | null = ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos] : null;
   const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
+  /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
-    if (ui.sleepMode) {
-      // «Addormenta»: si sceglie l'animale (poi si conferma)
-      patch({ sleepPick: pos });
-      return;
-    }
     if (pos === sleeper) {
       setNotice(`${ANIMAL_NAMES_IT[order[pos]]} dorme: non gira e non conta per gli allineamenti.`);
       return;
     }
     const g = grpOf(game, pos);
     if (!g) return;
-    if (g.anchored || g.max === 0) {
+    const max = g.anchored ? 0 : maxFor(game, pos);
+    if (max === 0 && !sleepAvailable) {
       setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
-    const max = maxFor(game, pos);
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
-    if (sel !== g.lo) patch({ sel: g.lo, steps: Math.min(1, max) });
+    // un gruppo fermo (allineato al Fuoco) si può comunque addormentare: il cerchio mostra solo la pietra «Zz»
+    if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
-  const pick = (st: number) => patch({ steps: st });
-  const cancel = () => patch({ sel: null, steps: null });
-  const openSleep = () => patch({ sleepMode: true, sleepPick: null, sel: null, steps: null });
-  const closeSleep = () => patch({ sleepMode: false, sleepPick: null });
+  const pick = (st: number) => patch({ steps: st, sleepPick: null });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null });
   const confirmSleep = () => {
     if (ui.sleepPick === null) return;
     const m: IMove = { pos: ui.sleepPick, steps: 0 };
-    patch({ sleepMode: false, sleepPick: null });
+    patch({ sel: null, steps: null, tap: null, sleepPick: null });
     commit(game, m);
   };
+  const confirm = () => (ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (remote) {
@@ -639,8 +636,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           let body = null;
-          if (sel !== null && myTurn && ui.steps !== null && info) {
-            const max = maxFor(game, sel);
+          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && sleepAvailable))) {
+            const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
             body = (
@@ -657,7 +654,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 holdMs={Math.max(150, 800 * k)}
                 onPick={pick}
                 onCancel={cancel}
-                onConfirm={rotate}
+                onConfirm={confirm}
+                sleep={sleepAvailable ? { chosen: ui.sleepPick !== null, name: withArticle(ANIMAL_NAMES_IT[order[ui.tap ?? sel]]), onPick: () => patch({ sleepPick: ui.tap ?? sel, steps: null }) } : undefined}
               />
             );
           }
@@ -744,28 +742,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         </div>
       )}
 
-      {sleepAvailable && !ui.sleepMode && sel === null && (
-        <button type="button" className="sleepbtn" data-testid="sleep-open" onClick={openSleep}>
-          <b>Zz</b> Addormenta un animale
-        </button>
-      )}
-      {myTurn && ui.sleepMode && (
-        <div className="sleepbar" data-testid="sleep-bar" role="group" aria-label="Addormenta un animale">
-          <p data-testid="sleep-prompt">{ui.sleepPick === null ? "Tocca l'animale da addormentare." : `Addormenti ${withArticle(ANIMAL_NAMES_IT[order[ui.sleepPick]])}?`}</p>
-          <div className="sleepbar__btns">
-            {ui.sleepPick !== null && (
-              <MButton tone="pri" small onClick={confirmSleep} data-testid="sleep-confirm">
-                Addormenta
-              </MButton>
-            )}
-            <MButton small onClick={closeSleep} data-testid="sleep-cancel">
-              Annulla
-            </MButton>
-          </div>
-        </div>
-      )}
-
-      {dragHint && !intro && !game.over && !coachOn && !sleepAvailable && !ui.sleepMode && (
+      {dragHint && !intro && !game.over && !coachOn && (
         <div className="mdraghint" data-testid="drag-hint" aria-hidden>
           <span>⟵</span> Trascina per girare il totem <span>⟶</span>
         </div>
