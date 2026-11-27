@@ -104,3 +104,17 @@ ruota di 1 un altro gruppo), Puma «Balzo» (salta il primo allineamento), Gufo 
 Saturazione (altezza 5, tutte le combinazioni): 1 azione in gioco → esiti cambiati 15,6% in media; 2 → 17,5%; 3 → 18,0%; tutte → 16,5%. Chi muove vince: 88% → 91% → 93% → 96%.
 Le azioni a scatto condiviso agiscono quasi tutte da **tempo** (cambiano chi ha l'iniziativa) e sono in parte intercambiabili: più azioni = molte più scelte (fino a 55 alla partenza)
 ma lo stesso ordine di effetto. Il «Branco» del Lupo è il caso peggiore: 45 scelte, 9,6% di esiti cambiati.
+
+## Blocco a scelta (`scripts/lab/lockLab.ts`)
+Dopo la rotazione, se la testa si allinea, chi ha mosso decide **a fine turno** se bloccare il legame. Solutore retrogrado esatto (pareggi inclusi).
+- **Variante «scelta» pura**: l'allineamento non bloccato resta libero e il gruppo può ruotare via → **100% di patte** (a ogni altezza). Chi sta perdendo non blocca mai: nessuno è obbligato a fare progressi.
+- **Variante «fermo»**: l'allineamento non bloccato resta ma **congela** i due gruppi (nessuno dei due può più ruotare); chi non ha mosse perde. Le mosse restano irreversibili (niente patte).
+
+| Altezza | Chi inizia vince (Classico → fermo) | Esiti cambiati | Mezzi turni (Classico → fermo) | Mosse per turno (Classico → fermo) |
+|---|---|---|---|---|
+| 3 | 45,6% → 40,0% | 50,4% | 14,2 → 12,2 | 3,0 → 4,1 (alla partenza) |
+| 4 | 48,7% → 44,5% | 50,4% | 19,4 → 16,6 | 3,6 → 5,0 |
+| 5 | 50,8% → 49,6% | 50,8% | 27,0 → 20,0 | 9,97 → 11,88 (media in partita) |
+| 6 | 53,2% → 53,5% | 50,5% | 37,6 → 26,0 | 11,80 → 13,90 |
+
+Circa metà degli esiti cambia (=indipendente dal Classico): è un gioco davvero diverso, ma più corto e con +18% di mosse per turno.
