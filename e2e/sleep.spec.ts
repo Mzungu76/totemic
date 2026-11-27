@@ -97,7 +97,7 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('zz-2')).toBeVisible(); // il «Zz» sull'animale
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
-    await expect(page.getByTestId('sleep-status')).toContainText('ha addormentato');
+    await expect(page.getByTestId('sleep-status')).toContainText('dorme: non gira');
     // finché dorme nessuno può addormentarne un altro, e l'animale non si può girare
     await page.getByTestId('hit-2').click();
     await expect(page.getByRole('dialog')).toContainText('dorme');

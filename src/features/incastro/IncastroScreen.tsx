@@ -709,7 +709,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && !game.over && sleeper >= 0 && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {names[game.log.at(-1)?.player ?? 0]} ha addormentato {withArticle(ANIMAL_NAMES_IT[order[sleeper]])}: non gira e non conta per gli allineamenti.
+            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira, non conta.
           </div>
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (
