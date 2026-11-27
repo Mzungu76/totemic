@@ -179,13 +179,14 @@ const keyOf = (st: St): number => {
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
-/** Ha mosse chi muove in `st`? */
+/**
+ * Ha mosse chi muove in `st`? Senza generarle: può addormentare (se non l'ha già fatto e nessuno dorme) oppure c'è un blocco sveglio non
+ * a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
+ */
 function hasMoves(st: St): boolean {
-  let any = false;
-  succ(st, true, () => {
-    any = true;
-  });
-  return any;
+  if (!st.uM && st.sl < 0) return true;
+  for (let i = 0; i < st.o.length; i++) if (i !== st.sl && st.o[i] !== 0) return true;
+  return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
 const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM });
