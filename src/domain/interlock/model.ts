@@ -48,8 +48,8 @@ export interface IState {
   turn: number;
   over: boolean;
   winner: -1 | 0 | 1;
-  /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta». */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number }[];
+  /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `across` = animale che dorme scavalcato da un allineamento solo virtuale (non adiacente: niente effetti); `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato. */
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; across?: number; broke?: number }[];
   sleep?: SleepState;
 }
 

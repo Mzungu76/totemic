@@ -471,8 +471,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
+        const acrossTxt = ev.across !== undefined ? ` L'allineamento scavalca ${withArticle(ANIMAL_NAMES_IT[order[ev.across]])} che dorme: non è definitivo, al risveglio può rompersi.` : '';
+        const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[ev.broke]])} che dorme si spezza.` : '';
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]])} si risveglia.` : '';
-        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${woke}`, key: next.turn });
+        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${acrossTxt}${brokeTxt}${woke}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
