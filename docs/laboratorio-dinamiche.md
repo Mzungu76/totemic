@@ -658,6 +658,21 @@ Con gli effetti veri il vantaggio è dell'altro: chi inizia deve fare una rotazi
 Il Sonno dell'app (uno a testa) non ha il problema perché ogni giocatore ha il proprio uso. Per tenere «ogni animale una volta» serve un limite per giocatore (per esempio al massimo 2 usi a testa), oppure nessuna azione speciale finché entrambi non hanno mosso lo stesso numero di volte,
 oppure animali assegnati ai giocatori. Profondità e partite lunghe (21–26 mezzi turni) sono la parte buona della regola; l'equilibrio va ricostruito.
 
+### Scegliere l'effetto dopo aver visto il totem (27/11) — `scelta-XY`, `META=1`
+Ognuno sceglie uno dei tre effetti (S Sonno, A Rabbia, F Paura che toglie) dopo aver visto il totem, monouso. Per ogni partenza ho calcolato l'esito delle 9 combinazioni (5 blocchi, 300 partenze). Chi inizia vince (riga = scelta di chi inizia, colonna = dell'altro):
+
+| | l'altro S | l'altro A | l'altro F |
+|---|---|---|---|
+| chi inizia S | 56% | 5% | 0% |
+| chi inizia A | 95% | 51% | 2% |
+| chi inizia F | 100% | 99% | 50% |
+
+La Paura che toglie domina (batte il Sonno e la Rabbia quasi sempre): scelte segrete, in sequenza o a ruoli invertiti valgono tutte 50% e **in tutte le partenze c'è un equilibrio in strategie pure (F contro F)**: la scelta cambia l'esito (100% delle partenze) ma non richiede di leggere il totem.
+Per renderla una scelta vera servono effetti bilanciati tra loro (come sasso-carta-forbici) o una Paura ridimensionata.
+
+### Effetti monouso per giocatore con un solo effetto per animale (5 blocchi) — `mask-SA`, `mask-SAP`, `fearmask-SF`, `fearmask-SAF`
+Ogni giocatore ha ogni effetto una volta; ogni animale riceve un solo effetto per partita (da chiunque). Equilibrio 46–55%, profondità più alta che senza il tetto per animale (Sonno + Rabbia: 93 contro 87 a k = 30). Tabelle di confronto in `docs/sintesi-profondita.md`.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
