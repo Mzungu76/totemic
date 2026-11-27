@@ -526,6 +526,21 @@ k a cui scende verso 50%. Partite simulate su 120–150 partenze × 2 posti.
 Il Sonno aggiunge un po' (da 57% a 63% a k = 50); Il Fuoco per ultimo e le due azioni la riducono (accorciano la partita); la pedana con il Sonno e il Fuoco per ultimo la riporta al livello del Sonno (66%).
 Nessuna regola provata a 6 blocchi supera nettamente il Sonno da solo. Un Maestro esatto resta possibile fino a circa 15–20 milioni di stati; oltre servirebbe una ricerca limitata (il Maestro non sarebbe più perfetto).
 
+### Il finale è una tabellina (27/11): perché più blocchi non basta
+Osservazione: tutte le partite arrivano a due collegamenti aperti. Misura (`ENDG=1`): posizioni con k collegamenti aperti raggruppate per «forma» (le distanze ordinate degli spazi aperti) e quanto l'esito è deciso dalla sola forma
+(purezza). 6 blocchi:
+
+| gioco | 2 aperti: forme / posizioni | l'esito dipende solo dalle distanze? | con le risorse (Sonno) | 3 aperti: forme |
+|---|---|---|---|---|
+| Classico | **25** / 375 | **sì (100%)** | – | 125 |
+| Classico + velocità degli animali (Orso 2 … Aquila 5, il gruppo gira come il più lento) | 25 / 375 | no (84–91%): conta quali collegamenti sono aperti, quindi **375 voci** | – | 125 / 2.500 |
+| Sonno | 25 / 24.000 | no (81%) | 1.600 forme, 95,6% | 8.000 forme |
+| Sonno + velocità | 25 / 24.000 | no (79%) | 1.600 forme, 90% | 8.000 forme |
+
+Nel Classico un gruppo si muove come un'unità, quindi dei blocchi conta solo la sequenza delle distanze: **il finale con due aperti sono 25 posizioni, con tre 125, con quattro 625**. Più blocchi allungano l'apertura e non
+cambiano il finale (le distanze restano 25). Il Sonno moltiplica le variabili ma le risorse una tantum si esauriscono. Per allargare il finale servono dimensioni che restano vive fino alla fine: identità delle teste (×15 con le
+velocità), risorse (Sonno ×64, pedana ×12), informazione nascosta (nessuna tabella). Profondità di ricerca con le velocità: Sonno + velocità 99 / 91 / 65 contro Sonno 100 / 91 / 63 (k = 20 / 30 / 50): nessun guadagno, −12% di scelte, 56% a chi inizia.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

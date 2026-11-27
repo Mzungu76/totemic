@@ -74,7 +74,7 @@ const plain = (o: number[], cap: (g: number) => number = noCap, passFire = false
 // ───────────── Motori: Classico e Sonno (regola dell'app) ─────────────
 interface Rules {
   /** massimo di scatti per un gruppo di g blocchi */
-  cap?: (g: number) => number;
+  cap?: (g: number, lo?: number, hi?: number) => number;
   /** mossa vietata (se ce ne sono altre): da o a o2 */
   forbid?: (o: number[], o2: number[]) => boolean;
   misere?: boolean;
@@ -102,7 +102,7 @@ function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
  * limite dal basso e niente Fuoco; massimo 5 scatti), poi si sveglia. Chi non ha mosse perde (nell'app salta il turno: caso raro).
  * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro lo ha usato) + 28·(maschera degli animali già addormentati).
  */
-function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false, moon = -1, fireAll = false) {
+function sleepRot(o: number[], sl: number, cap: (g: number, lo?: number, hi?: number) => number, cb: (o2: number[], s: number) => void, passFire = false, moon = -1, fireAll = false) {
   const topAwake = sl === N - 1 ? N - 2 : N - 1; // la Luna guarda la testa più alta sveglia
   const lower: number[] = [], upper: number[] = [];
   for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
@@ -118,7 +118,7 @@ function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: 
       if (!frozen && !(hasMoon && o[up[b]] === moon)) {
         const below = a === 0 && (!fromBase || passFire) ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
         const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : hasMoon ? mod6(moon - o[up[b]]) : 99;
-        const max = Math.min(below, above, 5, cap(b - a + 1), fireAll ? mod6(0 - o[up[a]]) : 99);
+        const max = Math.min(below, above, 5, cap(b - a + 1, up[a], up[b]), fireAll ? mod6(0 - o[up[a]]) : 99);
         for (let s = 1; s <= max; s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
       }
       a = b + 1;
@@ -277,6 +277,22 @@ function twoActionVariant(name: string, desc: string, withSleep: boolean, firstS
     },
   };
 }
+/** Animali con velocità diverse: ogni testa ha un massimo di scatti; un gruppo gira al massimo quanto la sua testa più lenta (min) o più veloce (max). */
+function animalCapVariant(name: string, desc: string, caps: number[], mode: 'min' | 'max'): Variant {
+  return {
+    name, desc, x0: 0, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o) => {
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => {
+        let lo = 0; while (o2[lo] === o[lo]) lo++;
+        let hi = lo; while (hi + 1 < N && o2[hi + 1] !== o[hi + 1]) hi++;
+        const cs = caps.slice(lo, hi + 1);
+        if (st <= (mode === 'min' ? Math.min(...cs) : Math.max(...cs))) out.push({ o: o2, x: 0, s: st });
+      });
+      return out;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -288,6 +304,7 @@ const moveInfo = (o: number[], o2: number[]) => {
 const ANIMALI = ['Fuoco', 'Orso', 'Bisonte', 'Lupo', 'Puma', 'Gufo', 'Aquila'];
 const RULES: [string, string, Rules][] = [
   ['misere', 'chi fa Makoka perde', { misere: true }],
+  ['velocitaSu', 'ogni animale ha una velocità (Orso 2, Bisonte 2, Lupo 3, Puma 3, Gufo 4, Aquila 5): un gruppo gira al massimo quanto il più lento', { cap: (_g, lo, hi) => (lo === undefined || hi === undefined ? 99 : Math.min(...[2, 2, 3, 3, 4, 5].slice(lo, hi + 1))) }],
   ['max2', 'al massimo 2 scatti per mossa', { cap: () => 2 }],
   ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
   ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { cap: (g) => Math.max(1, 6 - g) }],
@@ -718,6 +735,10 @@ const VARIANTS: Variant[] = [
   },
   sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
   ...[0, 1, 2, 3, 4, 5].flatMap((h0) => [pedanaSleepVariant(`sonno+pedana${h0}+fuoco`, `Sonno, pedana (testa del Fuoco ${h0}, la base si gira una volta) e il Fuoco per ultimo`, h0, true, true), pedanaSleepVariant(`sonno+pedana${h0}`, `Sonno e pedana (testa del Fuoco ${h0}, la base si gira una volta), senza il Fuoco per ultimo`, h0, true, false), pedanaSleepVariant(`sonno+pedanaSola${h0}+fuoco`, `Sonno, testa del Fuoco ${h0} fissa (senza girare la base) e il Fuoco per ultimo`, h0, false, true)]),
+  animalCapVariant('velSu', 'ogni animale ha una velocità (Orso 2, Bisonte 2, Lupo 3, Puma 3, Gufo 4, Aquila 5): un gruppo gira al massimo quanto il più lento', [2, 2, 3, 3, 4, 5], 'min'),
+  animalCapVariant('velGiu', 'velocità al contrario (Orso 5 … Aquila 2): un gruppo gira al massimo quanto il più lento', [5, 4, 3, 3, 2, 2], 'min'),
+  animalCapVariant('velAlt', 'velocità alternate (2, 4, 2, 4, 2, 4): un gruppo gira al massimo quanto il più lento', [2, 4, 2, 4, 2, 4], 'min'),
+  animalCapVariant('velMax', 'velocità (2, 2, 3, 3, 4, 5): un gruppo gira al massimo quanto il più veloce', [2, 2, 3, 3, 4, 5], 'max'),
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
@@ -929,6 +950,26 @@ if (process.env.MATRIX) {
     }
     const L = last[0] + last[1] + last[2];
     console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} | ${(plySum / Math.max(plyN, 1)).toFixed(1)} |`);
+    if (process.env.ENDG) {
+      // Quanto è «una tabellina» il finale: posizioni con k collegamenti aperti raggruppate per forma (distanze degli spazi aperti, in ordine) senza / con le variabili extra (x)
+      const cls = (withX: boolean | 2) => {
+        const m: Map<number, [number, number]>[] = Array.from({ length: N + 1 }, () => new Map());
+        for (let i = 0; i < S.keys.length; i++) {
+          if (S.val[i] === 0) continue;
+          const o = dec(S.keys[i] % P), x = Math.floor(S.keys[i] / P);
+          let c = 0, sig = 0;
+          for (let l = 0; l < N; l++) if (!linkEq(o, l)) { c++; sig = sig * 6 + mod6((l === 0 ? 0 : o[l - 1]) - o[l]); }
+          let mk = 0; for (let l = 0; l < N; l++) if (!linkEq(o, l)) mk |= 1 << l;
+          const key = withX === 2 ? (sig * 64 + mk) * 100000 + x : withX ? sig * 100000 + x : sig;
+          const e = m[c].get(key) ?? [0, 0];
+          e[S.val[i] === 1 ? 0 : 1]++;
+          m[c].set(key, e);
+        }
+        return m.map((mm) => { let tot = 0, ok = 0; for (const [w, l] of mm.values()) { tot += w + l; ok += Math.max(w, l); } return { n: mm.size, tot, pur: tot ? ok / tot : 1 }; });
+      };
+      const A = cls(false), B = cls(true), C = cls(2);
+      for (let c = 1; c <= Math.min(5, N); c++) console.log(`E|${v.name}|${c} aperti|posizioni ${A[c].tot}|forme ${A[c].n}|purezza ${(100 * A[c].pur).toFixed(1)}%|con variabili extra: forme ${B[c].n}, purezza ${(100 * B[c].pur).toFixed(1)}%|con quali collegamenti sono aperti: forme ${C[c].n}, purezza ${(100 * C[c].pur).toFixed(1)}%`);
+    }
     if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   const pts = list.filter((v) => v.name.startsWith('puntiUltimo'));
