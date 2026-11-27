@@ -324,6 +324,49 @@ function detachSleepVariant(name: string, desc: string, mode: 'inf' | 'gioco' | 
     },
   };
 }
+/**
+ * Azioni speciali sugli animali, una volta per tipo e per giocatore, al posto della mossa (mai alla prima), una sola condizione attiva alla volta; la condizione dura la sola mossa dell'avversario.
+ *  S = Sonno (l'animale non esiste, come nell'app); A = Rabbia (l'animale arrabbiato non può allinearsi con nessuno; se all'attivazione è allineato con un vicino si stacca di 1 scatto);
+ *  R = Radice (l'animale è inchiodato: il suo gruppo non può ruotare, ma gli altri possono allinearsi con lui). Modello semplificato: niente vincolo «ogni animale una volta».
+ * x = condizione (0, oppure 1 + tipo·N + animale) + (1 + 3N)·flag (per tipo: bit 2t = l'ho usato io, bit 2t+1 = l'ha usato l'altro).
+ */
+function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P' | 'X')[]): Variant {
+  const R3 = 1 + 3 * N;
+  const T = { S: 0, A: 1, R: 2, P: 3, X: 4 } as const;
+  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 5; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g; };
+  return {
+    name, desc, x0: 0, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o, x) => {
+      const st = x % R3, f = Math.floor(x / R3);
+      const type = st === 0 ? -1 : Math.floor((st - 1) / N), an = st === 0 ? -1 : (st - 1) % N;
+      const nf = swapF(f);
+      const out: Mv[] = [];
+      const rots: { o2: number[]; s: number }[] = [];
+      sleepRot(o, type === 0 ? an : -1, noCap, (o2, sc) => rots.push({ o2, s: sc }));
+      let ok = rots;
+      if (type === 1) {
+        ok = rots.filter(({ o2 }) => ![an, an + 1].some((l) => l < N && !linkEq(o, l) && linkEq(o2, l)));
+        if (!ok.length) ok = rots;
+      } else if (type === 2) {
+        ok = rots.filter(({ o2 }) => o2[an] === o[an]);
+        if (!ok.length) ok = rots;
+      }
+      for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
+      if (st === 0) for (const tp of types) {
+        const t = T[tp];
+        if ((f >> (2 * t)) & 1) continue;
+        for (let a = 0; a < N; a++) {
+          let o2 = o;
+          if (tp === 'A' && ((a > 0 && o[a - 1] === o[a]) || (a < N - 1 && o[a + 1] === o[a]))) { o2 = o.slice(); o2[a] = mod6(o2[a] + 1); }
+          if (tp === 'P') { o2 = o.slice(); o2[a] = mod6(o2[a] + 3); }
+          if (tp === 'X') { if (a >= N - 1 || o[a] === o[a + 1]) continue; o2 = o.slice(); o2[a] = o[a + 1]; o2[a + 1] = o[a]; }
+          out.push({ o: o2, x: (tp === 'P' || tp === 'X' ? 0 : 1 + t * N + a) + R3 * swapF(f | (1 << (2 * t))), s: 0 });
+        }
+      }
+      return out;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -772,6 +815,7 @@ const VARIANTS: Variant[] = [
   animalCapVariant('velAlt', 'velocità alternate (2, 4, 2, 4, 2, 4): un gruppo gira al massimo quanto il più lento', [2, 4, 2, 4, 2, 4], 'min'),
   animalCapVariant('velMax', 'velocità (2, 2, 3, 3, 4, 5): un gruppo gira al massimo quanto il più veloce', [2, 2, 3, 3, 4, 5], 'max'),
   ...(['inf', 'gioco', 'giocatore'] as const).flatMap((m) => [false, true].map((l3) => detachSleepVariant(`sonno+${l3 ? 'lento3+' : ''}stacca${m === 'inf' ? 'Inf' : m === 'gioco' ? 'Gioco' : 'Giocatore'}`, `Sonno${l3 ? ', i gruppi da 3 o più teste girano di 1 scatto' : ''} e si può staccare una testa da un allineamento (${m === 'inf' ? 'illimitato' : m === 'gioco' ? 'una volta per partita' : 'una volta a testa'})`, m, l3))),
+  ...(['S', 'SA', 'SAR', 'SR', 'A', 'SAP', 'SAX', 'SP', 'SX'] as const).map((k) => specialVariant(`special-${k}`, `azioni speciali: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', R: 'Radice', P: 'Paura (l’animale ruota subito di 3 scatti)', X: 'Scambio (due animali vicini scambiano la direzione)' })[c]).join(' + ')} (una volta per tipo e per giocatore)`, k.split('') as ('S' | 'A' | 'R' | 'P' | 'X')[])),
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
