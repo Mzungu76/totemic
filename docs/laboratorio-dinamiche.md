@@ -290,6 +290,46 @@ Meno fortuna più tardi il vento arriva (d12 dalla 9ª mossa: favorito 54%, moss
 della fase iniziale resta cancellabile: il Fuoco si spegne comunque in 86–94% delle partite. Va giocata a mano per capire se la tensione («il vento arriva?»)
 compensa la perdita di controllo. Non misurata con il Sonno.
 
+### Idee di fantasia (27/11): Anello, Due Fuochi, Il Fuoco danza, Chiralità, due sigilli
+Obiezione alla Luna che scatta a metà partita: quando arriva il totem è già in gran parte allineato e restano gruppi grandi da girare (le scelte sono poche
+proprio quando il traguardo cambia). Riferimento scelto: Il Fuoco per ultimo + Sonno. Regole provate (6 blocchi, Classico salvo dove indicato; `dynLab.ts`):
+
+- **Anello**: l'Aquila (la testa più alta) ha come vicina anche l'Orso (la più bassa): si ferma anche quando si allinea con lui, e se hanno la stessa direzione sono
+  incollate (si muovono insieme, con tutto ciò che è incollato a loro). Nessun oggetto nuovo.
+- **Due Fuochi**: la base si ferma su due direzioni (0 e K).
+- **Il Fuoco danza**: ogni collegamento tra teste chiuso sposta il Fuoco di uno scatto (il bersaglio si muove mentre si costruisce).
+- **Chiralità**: chi inizia gira solo in senso orario, l'altro solo antiorario.
+- **Due sigilli**: il Fuoco e il collegamento Gufo–Aquila si chiudono solo per ultimi.
+
+| variante | chi inizia vince | patte | esiti cambiati | perfetto contro orizzonte 12 / 20 | mosse per turno | ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | 0% | – | 99 / 95% | 7,4 | 51% | 50% | 12,8 |
+| Il Fuoco per ultimo | 52% | 0% | 45% | 99 / 90% | 6,6 | 73% | 45% | 12,6 |
+| Anello | 55% | 0% | 49% | 93 / 75% | 6,6 | 85% | 44% | 10,6 |
+| **Anello + Fuoco per ultimo** | 55% | 0% | 49% | **88 / 69%** | 5,8 | **91%** | 38% | 9,9 |
+| Due Fuochi (0 e 3) | 54% | 0% | 30% | 97 / 88% | 6,9 | 68% | 48% | 11,7 |
+| Due Fuochi + Fuoco per ultimo | 52% | 0% | 51% | 95 / 83% | 6,3 | 86% | 45% | 11,7 |
+| Il Fuoco danza | 53% | 0% | 50% | 99 / 96% | 7,4 | 39% | 52% | 14,1 |
+| Chiralità | 0% | **100%** | – | – | – | – | – | – |
+| Due sigilli (Fuoco e Gufo–Aquila) | 52% | 0% | 49% | 99 / 94% | **5,3** | 62% | 48% | 16,3 |
+
+Con il Sonno (riferimento: Sonno + Il Fuoco per ultimo; 150 partenze simulate; controllo: senza Sonno la nuova implementazione coincide con quella classica):
+
+| variante | chi inizia vince | mosse per turno | perfetto contro orizzonte 12 / 20 | ≥4 aperti | partita decisa a | mezzi turni giocati | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|
+| Sonno | 53% | 9,9 | 100 / 99% | 63% | 38% | 11,3 | – |
+| Sonno + Il Fuoco per ultimo | 52% | 9,5 | 99 / 95% | 74% | 36% | 10,8 | 0% |
+| Sonno + Anello | 55% | 9,7 | 97 / 81% | 77% | 36% | 9,8 | 0% |
+| **Sonno + Anello + Fuoco per ultimo** | 54% | 8,9 | **94 / 73%** | **83%** | 33% | 9,9 | 0% |
+
+**Lettura.** *Chiralità* è da scartare: chi gira avanti e chi gira indietro si annullano e ogni partita è patta. *Il Fuoco danza* sposta gli esiti ma non cambia nulla
+di ciò che conta (il gioco resta calcolabile, 96%, e si decide più tardi). *Due Fuochi* dà un piccolo guadagno. *Due sigilli* costa un quarto delle scelte.
+L'**Anello** è l'unica che fa abbassare in modo netto la calcolabilità (chi vede 20 mezzi turni avanti vince il 69–73% contro il perfetto, invece del 90–95%) mantenendo
+equilibrio (54–55%) e durata, e sposta gli errori decisivi verso l'inizio (83–91% con ≥4 aperti), a costo di circa il 6–12% di scelte in meno rispetto al Fuoco per ultimo.
+Costo di semplicità: la regola è breve («l'Aquila ha per vicina l'Orso») ma l'incollaggio tra teste non adiacenti rompe l'immagine della pila (sul tavolo servirebbe un
+segno, per esempio un nastro tra Aquila e Orso) e l'Aquila si muove quando si muove l'Orso se sono incollati. Non misurata la variante in cui l'anello ferma soltanto
+(senza incollare). Le partenze equilibrate andrebbero rigenerate (54–55% con quelle attuali).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

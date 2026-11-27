@@ -66,6 +66,7 @@ function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number)
     lo = hi + 1;
   }
 }
+const rot = (o: number[], lo: number, hi: number, st: number) => { const r = o.slice(); for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + st); return r; };
 const noCut = () => false;
 const noCap = () => 99;
 const plain = (o: number[], cap: (g: number) => number = noCap, passFire = false): Mv[] => { const out: Mv[] = []; rotations(o, noCut, cap, (o2, s) => out.push({ o: o2, x: 0, s }), passFire); return out; };
@@ -136,6 +137,46 @@ function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
   };
 }
 
+/**
+ * Anello + Sonno: l'animale che dorme non esiste (nessun legame con lui, sopra di lui non c'è nulla sotto né il Fuoco); l'Aquila (la testa più alta sveglia)
+ * ha come vicina la testa più bassa sveglia. Un gruppo = teste sveglie adiacenti uguali, più la coppia anello se uguale. Massimo 5 scatti.
+ * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro) + 28·(maschera degli animali già addormentati), come `sleepVariant`.
+ */
+function ringSleepVariant(name: string, desc: string, fl: boolean, allowSleep: boolean): Variant {
+  return {
+    name, desc, x0: 0, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o, x) => {
+      const sl = (x % 7) - 1, uM = Math.floor(x / 7) % 2, uO = Math.floor(x / 14) % 2, mask = Math.floor(x / 28);
+      const awake: number[] = []; for (let i = 0; i < N; i++) if (i !== sl) awake.push(i);
+      const lowest = awake[0], highest = awake[awake.length - 1];
+      const adj = (i: number): number[] => { const r: number[] = []; if (i - 1 >= 0 && i - 1 !== sl) r.push(i - 1); if (i + 1 < N && i + 1 !== sl) r.push(i + 1); if (i === highest && lowest !== highest) r.push(lowest); if (i === lowest && lowest !== highest) r.push(highest); return r; };
+      // gruppi: componenti connesse per uguaglianza
+      const compOf = new Array(N).fill(-1); const comps: number[][] = [];
+      for (const i of awake) {
+        if (compOf[i] >= 0) continue;
+        const stack = [i]; compOf[i] = comps.length; const mem: number[] = [];
+        while (stack.length) { const u = stack.pop()!; mem.push(u); for (const v of adj(u)) if (compOf[v] < 0 && o[v] === o[u]) { compOf[v] = comps.length; stack.push(v); } }
+        comps.push(mem);
+      }
+      const out: Mv[] = [], held: Mv[] = [];
+      for (const mem of comps) {
+        if (mem.includes(0) && sl !== 0 && o[0] === 0) continue; // ancorato al Fuoco
+        let max = 5;
+        for (const i of mem) {
+          for (const j of adj(i)) if (!mem.includes(j)) max = Math.min(max, mod6(o[j] - o[i]));
+          if (i === 0 && sl !== 0) max = Math.min(max, mod6(0 - o[0]));
+        }
+        for (let st = 1; st <= max; st++) {
+          const o2 = o.slice(); for (const i of mem) o2[i] = mod6(o2[i] + st);
+          const lands = fl && sl !== 0 && o[0] !== 0 && o2[0] === 0 && !allZero(o2);
+          (lands ? held : out).push({ o: o2, x: 7 * (uO + 2 * uM) * 0 + 7 * (uO + 2 * uM) + 28 * mask, s: st });
+        }
+      }
+      if (allowSleep && !uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2) + 28 * (mask | (1 << i)), s: 0 });
+      return out.length ? out : held;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -160,6 +201,7 @@ const RULES: [string, string, Rules][] = [
   ['fuoco+pesante', 'il Fuoco per ultimo e un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { forbid: closes(0), cap: (g) => Math.max(1, 6 - g) }],
   ['daSotto', 'si costruisce dal basso: un collegamento si chiude solo se tutti quelli sotto sono già chiusi', { forbid: (o, o2) => { for (let i = 1; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i) && !allZero(o2)) for (let j = 0; j < i; j++) if (!linkEq(o2, j)) return true; return false; } }],
   ['daSopra', 'si costruisce dall’alto (il Fuoco resta per ultimo): un collegamento si chiude solo se tutti quelli sopra sono già chiusi', { forbid: (o, o2) => { for (let i = 0; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i) && !allZero(o2)) for (let j = i + 1; j < N; j++) if (!linkEq(o2, j)) return true; return false; } }],
+  ['fuoco+sigillo5', 'il Fuoco e il collegamento Gufo–Aquila si chiudono solo per ultimi', { forbid: (o, o2) => closes(0)(o, o2) || closes(5)(o, o2) }],
   ['vieta2', 'vietato lasciare esattamente 2 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(2) }],
 ];
 
@@ -295,6 +337,101 @@ const VARIANTS: Variant[] = [
     },
     end: (o, x) => (allZero(o) ? (x - 30 > 0 ? 'W' : 'L') : null),
   })),
+  // ── Idee di fantasia (27/11) ──
+  // Anello: l'Aquila ha come vicino anche l'Orso (il totem è un anello). Un gruppo è l'insieme delle teste uguali adiacenti, compresa la coppia Aquila–Orso.
+  ...[false, true].map((fl): Variant => ({
+    name: fl ? 'anello+fuoco' : 'anello',
+    desc: `${fl ? 'il Fuoco per ultimo e ' : ''}anello: l'Aquila si ferma anche quando incontra l'Orso (e se hanno la stessa direzione sono incollati)`,
+    x0: 0,
+    moves: (o) => {
+      const runId: number[] = []; let r = 0;
+      for (let i = 0; i < N; i++) { if (i > 0 && o[i] !== o[i - 1]) r++; runId.push(r); }
+      const merged = o[0] === o[N - 1] && r > 0;
+      const idOf = (i: number) => (merged && runId[i] === r ? 0 : runId[i]);
+      const members: number[][] = Array.from({ length: r + 1 }, () => []);
+      for (let i = 0; i < N; i++) members[idOf(i)].push(i);
+      const out: Mv[] = [], held: Mv[] = [];
+      for (const mem of members) {
+        if (!mem.length || (mem.includes(0) && o[0] === 0)) continue;
+        let max = 5;
+        for (const i of mem) {
+          const nb = [i - 1, i + 1, ...(i === 0 ? [N - 1] : []), ...(i === N - 1 ? [0] : [])].filter((j) => j >= 0 && j < N && !mem.includes(j));
+          for (const j of nb) max = Math.min(max, mod6(o[j] - o[i]));
+          if (i === 0) max = Math.min(max, mod6(0 - o[0]));
+        }
+        for (let st = 1; st <= max; st++) {
+          const o2 = o.slice(); for (const i of mem) o2[i] = mod6(o2[i] + st);
+          (fl && closes(0)(o, o2) ? held : out).push({ o: o2, x: 0, s: st });
+        }
+      }
+      return out.length ? out : held;
+    },
+    end: () => null,
+  })),
+  // Due Fuochi: la base si ferma (e resta ferma) su due direzioni, 0 e K.
+  ...([[3, false], [3, true], [2, false]] as [number, boolean][]).map(([K, fl]): Variant => ({
+    name: `duefuochi${K}${fl ? '+fuoco' : ''}`,
+    desc: `${fl ? 'il Fuoco per ultimo e ' : ''}due Fuochi: la base si ferma su due direzioni (0 e ${K}), e vale anche per il Fuoco per ultimo`,
+    x0: 0,
+    moves: (o) => {
+      const out: Mv[] = [], held: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo; while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        if (!(lo === 0 && (o[0] === 0 || o[0] === K))) {
+          const below = lo === 0 ? Math.min(mod6(0 - o[0]), mod6(K - o[0])) : mod6(o[lo - 1] - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+          for (let st = 1; st <= Math.min(below, above, 5); st++) {
+            const o2 = rot(o, lo, hi, st);
+            const lands = lo === 0 && (o2[0] === 0 || o2[0] === K) && !o2.every((v) => v === o2[0]);
+            (fl && lands ? held : out).push({ o: o2, x: 0, s: st });
+          }
+        }
+        lo = hi + 1;
+      }
+      return out.length ? out : held;
+    },
+    end: () => null,
+  })),
+  // Il Fuoco danza: ogni collegamento tra teste chiuso sposta il Fuoco di uno scatto (equivale a togliere 1 a tutte le teste).
+  ...[false, true].map((fl): Variant => ({
+    name: fl ? 'fuocoDanza+fuoco' : 'fuocoDanza',
+    desc: `${fl ? 'il Fuoco per ultimo e ' : ''}il Fuoco danza: ogni collegamento tra teste chiuso sposta il Fuoco di uno scatto, quindi il bersaglio si muove mentre si costruisce`,
+    x0: 0,
+    moves: (o) => {
+      const out: Mv[] = [], held: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => {
+        if (allZero(o2)) { out.push({ o: o2, x: 0, s: st }); return; }
+        let k = 0; for (let i = 1; i < N; i++) if (!linkEq(o, i) && linkEq(o2, i)) k++;
+        (fl && closes(0)(o, o2) ? held : out).push({ o: o2.map((v) => mod6(v - k)), x: 0, s: st });
+      });
+      return out.length ? out : held;
+    },
+    end: () => null,
+  })),
+  // Chiralità: chi inizia gira solo in senso orario, l'altro solo in senso antiorario.
+  {
+    name: 'chiralita',
+    desc: 'ognuno ha il suo verso: chi inizia gira solo in senso orario, l’altro solo antiorario',
+    x0: 0,
+    moves: (o, x) => {
+      const d = x === 0 ? 1 : -1;
+      const dist = (cur: number, target: number) => (d > 0 ? mod6(target - cur) : mod6(cur - target));
+      const out: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo; while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        if (!(lo === 0 && o[0] === 0)) {
+          const below = dist(o[lo], lo === 0 ? 0 : o[lo - 1]);
+          const above = hi < N - 1 ? dist(o[hi], o[hi + 1]) : 99;
+          for (let st = 1; st <= Math.min(below, above, 5); st++) out.push({ o: rot(o, lo, hi, d * st), x: 1 - x, s: st });
+        }
+        lo = hi + 1;
+      }
+      return out;
+    },
+    end: () => null,
+  },
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
@@ -380,6 +517,9 @@ const VARIANTS: Variant[] = [
     end: (o, x) => (allZero(o) ? (x - 21 > 0 ? 'W' : 'L') : null),
   },
   sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
+  ringSleepVariant('anelloS+fuoco', 'controllo: anello + il Fuoco per ultimo, senza Sonno (deve coincidere con anello+fuoco)', true, false),
+  ringSleepVariant('sonno+anello', 'Sonno e anello: l’Aquila (la testa più alta sveglia) ha come vicina la testa più bassa sveglia', false, true),
+  ringSleepVariant('sonno+anello+fuoco', 'Sonno, anello e il Fuoco per ultimo', true, true),
   ...RULES.map(([n, d, r]) => sleepVariant(`sonno+${n}`, `Sonno e: ${d}`, r)),
   ...[1, 3, 5].map((M) => sleepVariant(`sonno+luna${M}`, `Sonno e la Luna in direzione ${M}: la testa più alta sveglia che la guarda resta ferma; il totem è finito quando nessun gruppo può più ruotare`, { moon: M })),
 ];
