@@ -6,7 +6,7 @@
  */
 import { INK } from '../art/AnimalEmblem';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
-import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { getImage, isDrawable, mipFor, sleepyImage } from './campImages';
@@ -528,7 +528,10 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const atlas = BLOCK_SPRITES[b.animal];
           const im0 = getImage(atlas?.href ?? '');
           if (!atlas || !isDrawable(im0)) return;
-          const im: CanvasImageSource = b.asleep ? sleepyImage(im0) : im0;
+          // addormentato: con gli occhi chiusi (se l'animale li ha) e colori solo un po' spenti, altrimenti colori molto spenti
+          const sleepAtlas = b.asleep ? BLOCK_SLEEP_SPRITES[b.animal] : undefined;
+          const imSleep = sleepAtlas ? getImage(sleepAtlas.href) : null;
+          const im: CanvasImageSource = !b.asleep ? im0 : isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0);
           const i = b.stackIndex;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;

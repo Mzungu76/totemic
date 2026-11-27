@@ -4,7 +4,7 @@
  * Per gli oggetti che si vedono molto piccoli si usa una versione ridotta (a metà, un quarto…) fatta con una riduzione
  * progressiva: da lontano non sfarfallano.
  */
-import { BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
+import { BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
 import { allSceneryUrls } from '../sprites/scenery';
 
 const cache = new Map<string, HTMLImageElement>();
@@ -27,7 +27,7 @@ export const isDrawable = (im: HTMLImageElement | null): im is HTMLImageElement 
 export const sceneImagesReady: Promise<void> =
   typeof Image === 'undefined'
     ? Promise.resolve()
-    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
+    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
 
 let allLoaded = false;
 void sceneImagesReady.then(() => {
@@ -63,15 +63,17 @@ export function mipFor(im: HTMLImageElement, targetW: number): CanvasImageSource
   return chain[Math.min(level, chain.length - 1)];
 }
 
-const sleepy = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+const sleepy = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
 
 /**
  * Versione «addormentata» di un atlante: colori quasi spenti, un po' più scuri e freddi. Si calcola una volta sola per immagine
  * (pixel per pixel, senza dipendere dal filtro del canvas che non tutti i browser hanno).
  */
-export function sleepyImage(im: HTMLImageElement): CanvasImageSource {
+export function sleepyImage(im: HTMLImageElement, k = 0.8): CanvasImageSource {
   if (typeof document === 'undefined') return im;
-  let c = sleepy.get(im);
+  let byK = sleepy.get(im);
+  if (!byK) sleepy.set(im, (byK = new Map()));
+  let c = byK.get(k);
   if (!c) {
     c = document.createElement('canvas');
     c.width = im.naturalWidth;
@@ -84,15 +86,16 @@ export function sleepyImage(im: HTMLImageElement): CanvasImageSource {
       const px = d.data;
       for (let i = 0; i < px.length; i += 4) {
         const g = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
-        px[i] = (px[i] * 0.2 + g * 0.8) * 0.78;
-        px[i + 1] = (px[i + 1] * 0.2 + g * 0.8) * 0.8;
-        px[i + 2] = Math.min(255, (px[i + 2] * 0.2 + g * 0.8) * 0.86 + 8);
+        const dark = 1 - 0.22 * (k / 0.8);
+        px[i] = (px[i] * (1 - k) + g * k) * dark;
+        px[i + 1] = (px[i + 1] * (1 - k) + g * k) * (dark + 0.02);
+        px[i + 2] = Math.min(255, (px[i + 2] * (1 - k) + g * k) * (dark + 0.08) + 8 * (k / 0.8));
       }
       cx.putImageData(d, 0, 0);
     } catch {
       return im;
     }
-    sleepy.set(im, c);
+    byK.set(k, c);
   }
   return c;
 }

@@ -38,6 +38,17 @@ function build(): Partial<Record<AnimalId, BlockAtlas>> {
 
 export const BLOCK_SPRITES = build();
 
+/** Atlanti con gli occhi CHIUSI (variante Sonno), solo per gli animali che li hanno: scripts/art/buildSleepAtlas.py. Gli altri usano la sola desaturazione. */
+function buildSleep(): Partial<Record<AnimalId, BlockAtlas>> {
+  const out: Partial<Record<AnimalId, BlockAtlas>> = {};
+  for (const animal of NAMES) {
+    const href = FILES[`../../assets/art/${animal}-sleep-atlas.webp`];
+    if (href) out[animal] = { href, tiles: SLOT_ANGLES.map((a) => a / 30) };
+  }
+  return out;
+}
+export const BLOCK_SLEEP_SPRITES = buildSleep();
+
 export const SPRITE_W = 469;
 export const SPRITE_H = 320;
 /** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */

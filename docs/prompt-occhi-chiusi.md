@@ -29,6 +29,8 @@ Ogni animale ha 12 viste da 30° in `art-src/<animale>-<angolo>.webp` (469×320 
 - Se un'immagine ha ancora un occhio aperto o ne inventa uno dove nell'originale è nascosto, scartarla.
 
 ## Dopo la generazione
+Se il generatore restituisce **una tavola con i 5 volti** (ordine di lettura: 0°, 30°, 60°, 300°, 330°, sfondo a scacchi incluso), basta `python3 scripts/art/importSleepSheet.py <animale> <tavola.png>`: toglie lo sfondo (trasparenza vera), ridimensiona e allinea ogni volto alla vista originale (altezza e centro del palo) e salva `art-src/sleep/<animale>-<angolo>.png`. Fatto per l'**Aquila** (da una tavola generata).
+
 `python3 scripts/art/buildSleepAtlas.py` unisce le immagini in `src/assets/art/<animale>-sleep-atlas.webp` (stessa griglia 4×3 dell'atlante normale: le tessere non fornite restano quelle con gli occhi aperti). Poi il disegno dell'animale addormentato userà questi atlanti al posto della sola desaturazione (da collegare al codice quando le immagini ci sono; la desaturazione può restare come aiuto in più, da decidere guardando il risultato).
 
 ## Prompt pronti (in inglese: i generatori di immagini rispondono meglio)
