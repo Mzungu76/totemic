@@ -183,3 +183,10 @@ Mosse vincenti per turno vinto: Classico 1,36 su 6,7; tutte le azioni 1,60 su 10
 Nessuna modalità Advanced per ora. Criterio fissato dal proprietario: **si cambia il gioco solo se si aumentano esponenzialmente le variabili mantenendo la stessa semplicità del Classico**.
 Tutte le varianti provate (azioni monouso, blocco a scelta, movimenti permanenti, influenza, spostamenti verticali) aumentano le scelte ma anche le regole da imparare, e la profondità reale cresce poco (vedi misure sopra).
 Il Classico resta invariato. I laboratori in `scripts/lab/` restano come archivio di ricerca; qualunque nuova idea va confrontata con questo criterio e con le stesse metriche (esiti cambiati, patte, scelte, mosse buone, profondità).
+
+## Totem smontato (`scripts/lab/mountLab.ts`)
+Si parte senza blocchi; a ogni turno si ruota (regole classiche) oppure si monta un pezzo con la rotazione voluta, non già allineato (col blocco sotto o, il primo, col Fuoco). Vince chi allinea l'ultimo legame a totem completo.
+Esito esatto (altezze 3–6): **dal totem vuoto chi inizia PERDE sempre**, con gioco perfetto in soli 2N mezzi turni (12 a 6 blocchi, Classico 38); 5 mosse alla partenza, nessuna vincente.
+Ramificazione media: 12,3 (montaggio in cima) / 15,6 (ovunque) contro 11,7 del Classico; stati totali 55.986 (stesso spazio di orientamenti del Classico); mosse vincenti per turno vinto 1,83 su 9,2.
+Con j pezzi già montati (senza allineamenti) chi inizia vince: j=1 100%, j=2 80%, j=3 84%, j=4 84,6%, j=5 86,1%, quindi molto sbilanciato (serve pie rule).
+Conclusione: il montaggio è una risorsa di tempo (parità) condivisa e irreversibile; non amplia lo spazio degli stati né la lunghezza: non soddisfa il criterio.
