@@ -252,3 +252,16 @@ Per restare con blocchi a 6 orientamenti (quelli di oggi): 6^N ≥ 10^20 richied
 Mettere più totem separati (es. 5 totem da 6 blocchi) darebbe 6^30 posizioni "sulla carta", ma se sono indipendenti il gioco si scompone (teoria di Sprague-Grundy): un esperto valuta ogni totem per conto suo e li combina, e il gioco "sembra" grande ma si gioca a pezzi, perdendo la profondità reale che cerchiamo. Un **unico albero connesso** non si scompone così: i rami condividono gli stessi vincoli di "minimo scatti" lungo il percorso verso il tronco, quindi la scelta su un ramo influenza gli altri. `treeLab.ts` implementa questa versione connessa, non quella scomponibile.
 
 **Il prezzo è reale**: arrivare a 10^20 significa un totem di 15–26 blocchi, non più i 3–6 di oggi. Non è una regola che si "rompe" a parole, è l'identità fisica dell'oggetto che cambia.
+
+## Allineamento solo a distanza 1 (`scripts/lab/distLab.ts`)
+Regola: una mossa può ancora avvicinare un gruppo di 1..max scatti, ma se max>1 (l'aggancio più vicino è a più di una rotazione) non si può scegliere lo scatto che lo chiuderebbe: bisogna prima avvicinarsi, poi chiudere con una mossa separata quando la distanza è scesa a 1. Nessun nuovo stato (stesso spazio 6^N, è un sottoinsieme delle mosse del Classico, quindi resta un grafo aciclico: verificato, 0 patte e 0 stati senza mosse legali a ogni altezza).
+
+| Altezza | Chi inizia vince (Classico → nuova) | Esiti cambiati | Mezzi turni (Classico → nuova) | Mosse alla partenza (Classico → nuova) | Ramificazione (Classico → nuova) | Mosse buone per turno vinto |
+|---|---|---|---|---|---|---|
+| 3 | 45,6% → 52,0% | 54,4% | 14,2 → 15,9 | 7,4 → 5,3 | 6,33 → 4,56 | 1,08 su 5,1 → 1,12 su 3,5 |
+| 4 | 48,7% → 57,2% | – | 19,4 → 22,0 | 8,8 → 6,3 | 8,14 → 5,84 | 1,15 su 6,0 → 1,21 su 4,3 |
+| 5 | 50,8% → 60,0% | 51,6% | 27,0 → 30,6 | 10,4 → 7,5 | 9,97 → 7,14 | 1,20 su 7,0 → 1,25 su 5,0 |
+| 6 | 53,2% → 62,7% | 50,2% | 37,6 → 42,9 | 12,3 → 8,8 | 11,80 → 8,44 | 1,22 su 8,2 → 1,27 su 5,9 |
+
+Esito: è un gioco diverso (50% di esiti cambiati) e **più lungo** (+14% di mezzi turni a 6 blocchi), ma con **meno scelte** (ramificazione −28%) e una proporzione **più alta** di mosse vincenti sul totale (21% contro 15% del Classico): è più facile trovare per caso la mossa giusta, quindi meno profondo, non più. Peggiora anche l'equilibrio (chi inizia arriva al 62,7%, richiederebbe nuove partenze bilanciate).
+Lezione: imporre un "avvicinamento forzato" toglie proprio le mosse che aprivano più strade (i blocchi di scatti ampi, che oggi permettono di scegliere fra molte chiusure diverse), quindi va nella direzione opposta a quella cercata.
