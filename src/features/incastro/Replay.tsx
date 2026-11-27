@@ -105,13 +105,13 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
-    if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.`;
+    if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     const across = entry.across !== undefined ? ` L'allineamento scavalca ${withArticle(ANIMAL_NAMES_IT[order[entry.across]])} che dorme: non è definitivo.` : '';
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[entry.broke]])} che dorme si spezza.` : '';
-    return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.${across}${broke}`;
+    return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.${across}${broke}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const verdictText = verdict === 'win' ? 'mossa vincente' : verdict === 'err' ? 'errore' : 'mossa neutra';

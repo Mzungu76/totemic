@@ -52,10 +52,6 @@ describe('Sonno: regole', () => {
   });
 
   it('un animale addormentato allineato conta per la vittoria; se non lo è impedisce di finire', () => {
-    // tutti a 0 tranne il blocco 3 (che dorme a 2): il totem non è finito e chi muove non può girare il dormiente
-    const g = applySleepMove(game([0, 0, 0, 2], 0, 1), { pos: 3, steps: 0 });
-    expect(g.over).toBe(true); // chi dovrebbe muovere non ha mosse legali: perde
-    expect(g.winner).toBe(0);
     // con l'animale che dorme già allineato basta allineare gli altri
     let h = game([0, 0, 2, 0], 0, 1);
     h = applySleepMove(h, { pos: 3, steps: 0 }); // addormenta il blocco 3 (già a 0)
@@ -63,6 +59,21 @@ describe('Sonno: regole', () => {
     expect(h.o).toEqual([0, 0, 0, 0]);
     expect(h.over).toBe(true);
     expect(h.winner).toBe(1);
+  });
+
+  it('chi non ha mosse salta il turno: l\'animale che dorme si sveglia e muove ancora chi ha appena mosso', () => {
+    // tutti a 0 tranne il blocco 3 (a 2): chi lo addormenta lascia l'altro senza mosse
+    let g = game([0, 0, 0, 2], 0, 1);
+    g = applySleepMove(g, { pos: 3, steps: 0 });
+    expect(g.over).toBe(false);
+    expect(g.current).toBe(0); // l'avversario ha saltato il turno: muove ancora il giocatore 0
+    expect(g.log.at(-1)!.skipped).toBe(1);
+    expect(g.sleep!.sleeper).toBe(-1); // l'animale si è svegliato
+    expect(g.sleep!.used).toEqual([true, false]);
+    // ora il giocatore 0 può allineare il blocco 3 e vincere
+    g = applySleepMove(g, { pos: 3, steps: 4 });
+    expect(g.over).toBe(true);
+    expect(g.winner).toBe(0);
   });
 
   it('senza sonno usato la partita con sleep è identica al Classico', () => {
@@ -168,3 +179,57 @@ describe('Sonno: solutore e bot', () => {
     }
   });
 });
+
+describe('Sonno: i bot capiscono la variante', () => {
+  const opponentFinishes = (s: IState) => !s.over && sleepMoves(s).some((m) => {
+    const n = applySleepMove(s, m);
+    return n.over && n.winner === s.current; // anche per mancanza di mosse dell'altro
+  });
+
+  it('Medio e Difficile non regalano mai la vittoria in una mossa se hanno un\'alternativa (anche scavalcando chi dorme, anche col sonno dell\'avversario)', () => {
+    let checked = 0;
+    for (const level of [1, 2]) {
+      for (let seed = 1; seed <= 25; seed++) {
+        let g = withSleep(createGame(seed * 7919 + level, undefined, 4 + (seed % 2)));
+        const rng = createRng(seed * 31 + level);
+        let plies = 0;
+        while (!g.over && plies < 200) {
+          const m = botSleepMove(g, level, () => rng.next());
+          const next = applySleepMove(g, m);
+          if (opponentFinishes(next)) {
+            const alternative = sleepMoves(g).some((x) => {
+              const n = applySleepMove(g, x);
+              return n.over || !opponentFinishes(n);
+            });
+            expect(alternative, `livello ${level}, seed ${seed}, mezzo turno ${plies}: ha regalato la partita con un'alternativa`).toBe(false);
+            checked++;
+          }
+          g = next;
+          if (!g.over) g = applySleepMove(g, botSleepMove(g, 3, () => rng.next()));
+          plies += 2;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('un bot non spreca il sonno a caso: a livello Difficile è usato di rado quando esiste una rotazione sicura', () => {
+    let sleeps = 0;
+    let decisions = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      let g = withSleep(createGame(seed * 104729, undefined, 5));
+      const rng = createRng(seed);
+      let plies = 0;
+      while (!g.over && plies < 200) {
+        const m = botSleepMove(g, 2, () => rng.next());
+        if (m.steps === 0) sleeps++;
+        decisions++;
+        g = applySleepMove(g, m);
+        if (!g.over) g = applySleepMove(g, botSleepMove(g, 3, () => rng.next()));
+        plies += 2;
+      }
+    }
+    expect(sleeps).toBeLessThan(decisions * 0.2);
+  });
+});
+

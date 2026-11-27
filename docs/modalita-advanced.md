@@ -279,3 +279,6 @@ Se si permette di rispondere subito (attivare il proprio sonno mentre l'animale 
 
 Con la risposta immediata a «inizio» gli esiti restano identici al Classico (strategia di accoppiamento: chi risponde ripristina la parità). Regola da tenere: finché un animale dorme nessuno può addormentarne un altro.
 Vittoria: un animale addormentato conta con la sua orientazione reale; il totem è finito quando tutti i blocchi sono allineati, anche se uno dorme; un animale addormentato non allineato impedisce di finire (è il modo di negare la vittoria).
+
+### Nota (app): chi non ha mosse salta il turno
+Nelle misure di laboratorio (`sleepLab.ts` e successivi) chi non aveva mosse perdeva. Nell'app, per scelta, **salta il turno**: l'animale che dorme si sveglia e muove ancora chi ha appena mosso. Il caso è raro (si verifica solo se si addormenta l'ultimo animale non allineato quando tutti gli altri sono già allineati) e non cambia le conclusioni delle misure.
