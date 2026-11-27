@@ -195,6 +195,30 @@ prevale sull'altra (28% tutto al Fuoco con M = 1, 39% tutto alla Luna con M = 5)
 Avvertenze: la partita dura circa la metà (18–23 mezzi turni contro 38–47); le misure «con ≥4 aperti» non sono confrontabili perché il finale non
 è più «zero collegamenti aperti»; servono nuove partenze equilibrate, nuova grafica (la Luna) e di decidere se M è fisso (3) o casuale per partita.
 
+### Punti per collegamento, con l'ultimo che vale di più (proposta del 27/11)
+Regola misurata: chi chiude un collegamento prende W punti (il Fuoco conta come primo collegamento); l'ultimo collegamento, quello che
+completa il totem, ne vale K (se la stessa mossa ne chiude due, il secondo vale W). Quando il totem è completo vince chi ha più punti, a parità chi
+ha fatto l'ultima mossa. Classico, 6 blocchi (`puntiUltimo_W_K` in `dynLab.ts`); proposta originale: W = 1, K = teste − 1 = 5.
+
+| W / K | chi inizia vince | esiti cambiati | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | ultimo errore decisivo con ≥4 aperti | partita decisa a | chi fa l'ultima mossa perde (perfetti) |
+|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | 37,6 | 99 / 95% | 51% | 50% | 0% |
+| 1 / 1 (tutti i collegamenti uguali) | 69% | 45% | 9,8 | 55 / 50% | 85% | 28% | 26% |
+| 1 / 2 | 66% | 42% | 14,7 | 75 / 58% | 66% | 39% | 8% |
+| 1 / 3 | 62% | 33% | 24,1 | 96 / 82% | 46% | 48% | 0% |
+| 1 / 4 | 58% | 16% | 30,1 | 99 / 93% | 47% | 49% | 0% |
+| **1 / 5 (proposta: teste − 1)** | 53% | **0%** | 37,6 | 100 / 95% | 46% | 51% | 0% |
+| 2 / 5 | 66% | 42% | 14,7 | 74 / 57% | 61% | 38% | 8% |
+| 3 / 5 | 69% | 45% | 9,8 | 58 / 50% | 80% | 30% | 26% |
+
+**Lettura.** Con l'ultimo collegamento che vale teste − 1 i punti degli altri collegamenti non possono mai superarlo (con 3–6 blocchi sono al più
+teste − 1, e a parità vince chi ha chiuso per ultimo): **non cambia nessun esito, il gioco è identico al Classico**. Bisogna che l'ultimo valga poco
+rispetto agli altri (da 1 a 3 volte un collegamento normale). Allora i punti pesano davvero e le prime scelte contano (con 1 / 1 l'85% degli errori
+decisivi cade con ≥4 aperti, la partita si decide a metà strada, chi vede 20 mezzi turni avanti vince solo il 50%): ma si paga cara.
+La partita crolla a 10–15 mezzi turni (chi è in vantaggio chiude subito il totem) e sbilancia il primo giocatore (62–69%; riequilibrabile con partenze
+scelte, ma la durata no). Il risultato è un gioco di «raccolta»: ogni mossa vale, ma la partita diventa troppo breve e l'ultimo collegamento perde
+senso (il 26% delle volte chi lo chiude perde, con 1 / 1). Non misurato con il Sonno.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

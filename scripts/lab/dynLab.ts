@@ -261,6 +261,23 @@ const VARIANTS: Variant[] = [
     },
     end: () => null,
   })),
+  // Ogni collegamento chiuso vale 1 punto; l'ultimo (la mossa che completa il totem) vale K (default teste−1). Vince chi ha più punti,
+  // a parità chi ha fatto l'ultima mossa. x = 30 + (miei punti − punti dell'avversario), dal punto di vista di chi muove.
+  ...([[1, 1], [1, 2], [1, 3], [1, 4], [1, N - 1], [2, N - 1], [3, N - 1]] as [number, number][]).map(([W, K]): Variant => ({
+    name: `puntiUltimo_${W}_${K}`,
+    desc: `ogni collegamento chiuso vale ${W} ${W === 1 ? 'punto' : 'punti'}, l'ultimo ne vale ${K}; vince chi ha più punti, a parità chi ha fatto l'ultima mossa`,
+    x0: 30,
+    moves: (o, x) => {
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st, closed) => {
+        const gain = allZero(o2) ? K + W * Math.max(0, closed.length - 1) : W * closed.length;
+        const d = Math.max(-30, Math.min(30, x - 30 + gain));
+        out.push({ o: o2, x: 30 - d, s: st });
+      });
+      return out;
+    },
+    end: (o, x) => (allZero(o) ? (x - 30 > 0 ? 'W' : 'L') : null),
+  })),
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
@@ -545,6 +562,16 @@ if (process.env.MATRIX) {
     const L = last[0] + last[1] + last[2];
     console.log(`| ${v.name} | ${S.keys.length} | ${pct(w, T)} | ${pct(d, T)} | ${ref === v ? '–' : pct(ch, T)} | ${(len / Math.max(lenN, 1)).toFixed(1)} | ${exp} | ${hz} | ${(br / Math.max(brN, 1)).toFixed(1)} | ${pct(low, all)} | ${last.map((x) => pct(x, L)).join(' / ')} | ${pct(decAt, decN)} |`);
     if (process.env.VERBOSE) console.error(`  ${v.name}: ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  }
+  const pts = list.filter((v) => v.name.startsWith('puntiUltimo'));
+  if (pts.length) {
+    console.log('\nChi fa l’ultima mossa (completa il totem) perde? Partite tra giocatori bravi (orizzonte 10) e tra perfetti\n\n| variante | l’ultimo a muovere perde (orizzonte 10) | l’ultimo a muovere perde (perfetti) |\n|---|---|---|');
+    for (const v of pts) {
+      const S = get(v.name);
+      const H = horizon(S, 10), P0 = perfect(S);
+      const lost = (pol: Policy) => { let l = 0, g = 0; for (const o of sample) for (let r = 0; r < 2; r++) { const gm = play(v, S, o, [pol, pol]); g++; if (gm.winner === gm.plies % 2) l++; } return pct(l, g); };
+      console.log(`| ${v.name} | ${lost(H)} | ${lost(P0)} |`);
+    }
   }
   const moons = list.filter((v) => v.moon);
   if (moons.length) {
