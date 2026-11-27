@@ -118,3 +118,7 @@ Dopo la rotazione, se la testa si allinea, chi ha mosso decide **a fine turno** 
 | 6 | 53,2% → 53,5% | 50,5% | 37,6 → 26,0 | 11,80 → 13,90 |
 
 Circa metà degli esiti cambia (=indipendente dal Classico): è un gioco davvero diverso, ma più corto e con +18% di mosse per turno.
+
+### Variante «rinvio» (blocco rimandabile)
+Come «fermo», ma i due gruppi allineati e non bloccati restano congelati **finché qualcuno spende un turno per bloccarli** (chiunque, anche l'avversario). Si vince ancora allineando tutto (obiettivo Makoka invariato).
+Esiti cambiati rispetto al Classico: 48,7% / 49,3% / 49,8% (alt. 4/5/6); chi inizia vince 48,0 / 52,8 / 55,5%; mezzi turni 21,0 / 25,9 / 33,8 (Classico 19,4 / 27,0 / 37,6); niente patte.

@@ -8,7 +8,7 @@
 import { isValidStart } from '../../src/domain/interlock/model';
 
 const mod6 = (x: number) => ((x % 6) + 6) % 6;
-type Variant = 'classico' | 'scelta' | 'fermo'; // sceltaSolo1: il blocco facoltativo vale solo per il legame sopra (testa che sale)
+type Variant = 'classico' | 'scelta' | 'fermo' | 'rinvio'; // sceltaSolo1: il blocco facoltativo vale solo per il legame sopra (testa che sale)
 
 function decode(code: number, n: number): { o: number[]; mask: number } {
   const mask = code % 64;
@@ -39,9 +39,9 @@ function successors(code: number, n: number, v: Variant, onlyOne: boolean): numb
     const anchored = lo === 0 && (mask & 1) !== 0;
     if (!anchored) {
       let dB = mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]);
-      if (dB === 0 && v !== 'fermo') dB = 6;
+      if (dB === 0 && (v !== 'fermo' && v !== 'rinvio')) dB = 6;
       let dA = hi < n - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
-      if (dA === 0 && v !== 'fermo') dA = 6;
+      if (dA === 0 && (v !== 'fermo' && v !== 'rinvio')) dA = 6;
       const lim = Math.min(dB, dA, 5);
       for (let s = 1; s <= (onlyOne ? 1 : lim); s++) {
         if (s > lim) break;
@@ -64,6 +64,14 @@ function successors(code: number, n: number, v: Variant, onlyOne: boolean): numb
       }
     }
     lo = hi + 1;
+  }
+  // «rinvio»: un legame allineato e non bloccato può essere bloccato in seguito da chiunque, come mossa (costa il turno)
+  if (v === 'rinvio' && !onlyOne) {
+    for (let i = 0; i < n; i++) {
+      if (mask & (1 << i)) continue;
+      const eq = i === 0 ? o[0] === 0 : o[i] === o[i - 1];
+      if (eq) out.push(encode(o, mask | (1 << i)));
+    }
   }
   return out;
 }
