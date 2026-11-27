@@ -1,6 +1,6 @@
 # Cose in attesa (da ricordare)
 
-- **Versione Advanced** (separata dal Classico, che resta congelato: `docs/versioni.md`). Primo esperimento: **spostamenti verticali** dei blocchi, note in `docs/modalita-advanced.md`.
+- **Versione Advanced** (separata dal Classico, che resta congelato: `docs/versioni.md`). Primo esperimento: **spostamenti verticali** dei blocchi, risultati e ragionamento in `docs/modalita-advanced.md` (candidato: l'Aquila scende di un posto, una volta per partita, condivisa).
 
 - **Classifica ed Elo** — in lavorazione: decisioni e piano in `docs/classifica-elo.md` (accesso Google/Apple, filtro soprannomi, puzzle solo personale). Fatti: Elo e filtro soprannomi con test; manca D1, accesso, coda classificata.
 - **Secondo strato di profondità (Modalità Sciamano, in pausa)** — analisi in `docs/modalita-sciamano.md`; poteri delle teste (una volta per partita, condivisi) o poteri degli spiriti scelti dal giocatore: da prototipare nel motore con il solutore prima di toccare l'interfaccia.

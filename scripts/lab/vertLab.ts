@@ -1,0 +1,249 @@
+/**
+ * Laboratorio «Advanced: spostamenti verticali». Il gioco Classico (gruppi che ruotano) resta com'è; qui si prova ad aggiungere lo scambio
+ * di due blocchi adiacenti e si misura con l'analisi a ritroso (vince / perde / patta) su tutti gli stati. Le regole che lasciano mosse
+ * reversibili senza limite producono partite infinite (patta): si cercano le versioni che restano finite.
+ *
+ * Uso: npx tsx scripts/lab/vertLab.ts <altezza> [variante|variante|...]
+ */
+import { groupInfo, isFinished, isValidStart } from '../../src/domain/interlock/model';
+
+const mod6 = (x: number) => ((x % 6) + 6) % 6;
+interface Next {
+  o: number[];
+  aux: number;
+}
+interface Variant {
+  aux: number; // numero di valori di aux
+  init: (n: number) => number;
+  moves: (o: number[], aux: number, n: number) => Next[];
+}
+
+const glued = (o: readonly number[], i: number): boolean => (i === 0 ? o[0] === 0 : o[i] === o[i - 1]) || (i < o.length - 1 && o[i] === o[i + 1]);
+
+function rotations(o: number[], mapAux: (a: number) => number, aux: number): Next[] {
+  const out: Next[] = [];
+  const seen = new Set<number>();
+  for (let p = 0; p < o.length; p++) {
+    const g = groupInfo(o, p);
+    if (seen.has(g.lo)) continue;
+    seen.add(g.lo);
+    if (g.anchored) continue;
+    for (let s = 1; s <= g.max; s++) {
+      const o2 = [...o];
+      for (let j = g.lo; j <= g.hi; j++) o2[j] = mod6(o2[j] + s);
+      out.push({ o: o2, aux: mapAux(aux) });
+    }
+  }
+  return out;
+}
+const swap = (o: number[], p: number): number[] => {
+  const r = [...o];
+  [r[p], r[p + 1]] = [r[p + 1], r[p]];
+  return r;
+};
+
+/** Gettoni: ognuno ha K scambi in tutto (aux = [miei][suoi] dal punto di vista di chi muove). */
+const tokens = (K: number, noBreak: boolean): Variant => ({
+  aux: (K + 1) * (K + 1),
+  init: () => K * (K + 1) + K,
+  moves: (o, aux, n) => {
+    const mine = Math.floor(aux / (K + 1));
+    const theirs = aux % (K + 1);
+    const flip = (m: number, t: number) => t * (K + 1) + m;
+    const out = rotations(o, (a) => flip(Math.floor(a / (K + 1)), a % (K + 1)), aux);
+    if (mine > 0) for (let p = 0; p < n - 1; p++) if (!noBreak || (!glued(o, p) && !glued(o, p + 1))) out.push({ o: swap(o, p), aux: flip(mine - 1, theirs) });
+    return out;
+  },
+});
+
+/** Scambio libero senza limite (reversibile: può non finire mai). */
+const free = (noBreak: boolean): Variant => ({
+  aux: 1,
+  init: () => 0,
+  moves: (o, _a, n) => {
+    const out = rotations(o, (a) => a, 0);
+    for (let p = 0; p < n - 1; p++) if (!noBreak || (!glued(o, p) && !glued(o, p + 1))) out.push({ o: swap(o, p), aux: 0 });
+    return out;
+  },
+});
+
+/** Solo l'Aquila (il blocco in cima all'inizio) scende di un posto per volta: aux = posizione dell'Aquila. */
+const eagleDown = (noBreak: boolean, maxSteps = 99): Variant => ({
+  aux: 8,
+  init: (n) => n - 1,
+  moves: (o, e, n) => {
+    const out = rotations(o, (a) => a, e);
+    if (e > 0 && n - 1 - e < maxSteps && (!noBreak || (!glued(o, e) && !glued(o, e - 1)))) out.push({ o: swap(o, e - 1), aux: e - 1 });
+    return out;
+  },
+});
+
+/** Ogni blocco può essere spostato una volta sola (aux = maschera dei blocchi già spostati, per posizione). */
+const onceEach = (noBreak: boolean): Variant => ({
+  aux: 64,
+  init: () => 0,
+  moves: (o, mask, n) => {
+    const out = rotations(o, (a) => a, mask);
+    for (let p = 0; p < n - 1; p++) {
+      if ((mask >> p) & 1 || (mask >> (p + 1)) & 1) continue;
+      if (noBreak && (glued(o, p) || glued(o, p + 1))) continue;
+      out.push({ o: swap(o, p), aux: mask | (1 << p) | (1 << (p + 1)) });
+    }
+    return out;
+  },
+});
+
+/**
+ * Scambio che allinea: si può scambiare due blocchi adiacenti solo se i legami chiusi aumentano. Con `keep` non se ne può spezzare nessuno.
+ * I legami chiusi non diminuiscono mai (le rotazioni non ne rompono) e ogni scambio ne aggiunge: la partita resta finita.
+ */
+const links = (o: readonly number[]): boolean[] => o.map((v, i) => (i === 0 ? v === 0 : v === o[i - 1]));
+const aligningSwap = (keep: boolean): Variant => ({
+  aux: 1,
+  init: () => 0,
+  moves: (o, _a, n) => {
+    const out = rotations(o, (a) => a, 0);
+    const before = links(o);
+    const nb = before.filter(Boolean).length;
+    for (let p = 0; p < n - 1; p++) {
+      const o2 = swap(o, p);
+      const after = links(o2);
+      const na = after.filter(Boolean).length;
+      if (na <= nb) continue;
+      if (keep && before.some((b, i) => b && !after[i])) continue;
+      out.push({ o: o2, aux: 0 });
+    }
+    return out;
+  },
+});
+
+/** Uno scambio in tutta la partita, condiviso tra i due giocatori, tra due blocchi adiacenti qualsiasi (aux: 1 = ancora disponibile). */
+const oneShared = (noBreak: boolean): Variant => ({
+  aux: 2,
+  init: () => 1,
+  moves: (o, a, n) => {
+    const out = rotations(o, (x) => x, a);
+    if (a === 1) for (let p = 0; p < n - 1; p++) if (!noBreak || (!glued(o, p) && !glued(o, p + 1))) out.push({ o: swap(o, p), aux: 0 });
+    return out;
+  },
+});
+
+const VARIANTS: Record<string, Variant> = {
+  'uno scambio in tutta la partita': oneShared(false),
+  'uno scambio in tutta la partita, senza spezzare': oneShared(true),
+  'Aquila giù al più 1 posto': eagleDown(false, 1),
+  'Aquila giù al più 2 posti': eagleDown(false, 2),
+  'Aquila giù al più 3 posti': eagleDown(false, 3),
+  'Aquila giù al più 2 posti, senza spezzare': eagleDown(true, 2),
+  'Aquila giù al più 3 posti, senza spezzare': eagleDown(true, 3),
+  'scambio che allinea (non spezza)': aligningSwap(true),
+  'scambio che allinea (può spezzare)': aligningSwap(false),
+  classico: { aux: 1, init: () => 0, moves: (o) => rotations(o, (a) => a, 0) },
+  'scambio libero': free(false),
+  'scambio libero, senza spezzare': free(true),
+  '1 scambio a testa': tokens(1, false),
+  '1 scambio a testa, senza spezzare': tokens(1, true),
+  '2 scambi a testa': tokens(2, false),
+  '2 scambi a testa, senza spezzare': tokens(2, true),
+  'Aquila solo in giù': eagleDown(false),
+  'Aquila solo in giù, senza spezzare': eagleDown(true),
+  'ogni blocco una volta': onceEach(false),
+};
+
+function run(n: number, name: string, v: Variant, baseline: Uint8Array | null) {
+  const six = 6 ** n;
+  const S = v.aux * six;
+  const decode = (c: number) => Array.from({ length: n }, (_, i) => Math.floor(c / 6 ** i) % 6);
+  const code = (o: readonly number[]) => o.reduce((c, x, i) => c + x * 6 ** i, 0);
+  const start = new Int32Array(S + 1);
+  let edges = new Int32Array(1 << 22);
+  let ne = 0;
+  for (let s = 0; s < S; s++) {
+    start[s] = ne;
+    const aux = Math.floor(s / six);
+    const o = decode(s % six);
+    if (isFinished(o)) continue;
+    const seen = new Set<number>();
+    for (const m of v.moves(o, aux, n)) {
+      const t = m.aux * six + code(m.o);
+      if (t !== s && !seen.has(t)) {
+        seen.add(t);
+        if (ne === edges.length) {
+          const e2 = new Int32Array(edges.length * 2);
+          e2.set(edges);
+          edges = e2;
+        }
+        edges[ne++] = t;
+      }
+    }
+  }
+  start[S] = ne;
+  const indeg = new Int32Array(S + 1);
+  for (let i = 0; i < ne; i++) indeg[edges[i] + 1]++;
+  for (let i = 0; i < S; i++) indeg[i + 1] += indeg[i];
+  const pred = new Int32Array(ne);
+  const fill = indeg.slice(0, S);
+  for (let s = 0; s < S; s++) for (let k = start[s]; k < start[s + 1]; k++) pred[fill[edges[k]]++] = s;
+  const res = new Uint8Array(S);
+  const plies = new Uint16Array(S);
+  const cnt = new Int32Array(S);
+  const q = new Int32Array(S);
+  let qh = 0, qt = 0;
+  for (let s = 0; s < S; s++) {
+    cnt[s] = start[s + 1] - start[s];
+    if (cnt[s] === 0) {
+      res[s] = 2;
+      q[qt++] = s;
+    }
+  }
+  while (qh < qt) {
+    const s = q[qh++];
+    for (let k = indeg[s]; k < indeg[s + 1]; k++) {
+      const p = pred[k];
+      if (res[p]) continue;
+      if (res[s] === 2) {
+        res[p] = 1;
+        plies[p] = plies[s] + 1;
+        q[qt++] = p;
+      } else if (--cnt[p] === 0) {
+        res[p] = 2;
+        plies[p] = plies[s] + 1;
+        q[qt++] = p;
+      }
+    }
+  }
+  const a0 = v.init(n) * six;
+  let tot = 0, win = 0, lose = 0, draw = 0, flips = 0, plySum = 0, dec = 0, br = 0;
+  const outRes = new Uint8Array(six);
+  for (let c = 0; c < six; c++) {
+    const o = decode(c);
+    if (!isValidStart(o)) continue;
+    tot++;
+    const r = res[a0 + c];
+    outRes[c] = r;
+    if (r === 1) win++;
+    else if (r === 2) lose++;
+    else draw++;
+    if (r) {
+      plySum += plies[a0 + c];
+      dec++;
+    }
+    br += start[a0 + c + 1] - start[a0 + c];
+    if (baseline && baseline[c] !== r) flips++;
+  }
+  const pct = (x: number) => ((100 * x) / tot).toFixed(1);
+  console.log(`| ${name} | ${pct(win)}% | ${pct(lose)}% | ${pct(draw)}% | ${baseline ? pct(flips) + '%' : '–'} | ${(plySum / Math.max(1, dec)).toFixed(1)} | ${(br / tot).toFixed(1)} | ${(S / 1e6).toFixed(2)} M |`);
+  return outRes;
+}
+
+const n = Number(process.argv[2] ?? 5);
+const names = (process.argv[3] ?? Object.keys(VARIANTS).join('|')).split('|');
+console.log(`| variante (altezza ${n}) | vince chi muove | perde | patta | esiti cambiati | mezzi turni | mosse per turno | stati |`);
+console.log('|---|---|---|---|---|---|---|---|');
+let base: Uint8Array | null = null;
+for (const nm of names) {
+  const t0 = Date.now();
+  const r = run(n, nm, VARIANTS[nm], base);
+  if (nm === 'classico') base = r;
+  console.error(`  (${nm}: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+}
