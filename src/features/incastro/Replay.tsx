@@ -100,7 +100,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
-  const locked = state.sleep ? sleepLocked(state.o, sleeper) : locksFromOrientations(state.o);
+  const locked = state.sleep ? sleepLocked(state.o) : locksFromOrientations(state.o);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
@@ -109,8 +109,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
-    const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[entry.broke]])} che dorme si spezza.` : '';
-    return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.${broke}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const verdictText = verdict === 'win' ? 'mossa vincente' : verdict === 'err' ? 'errore' : 'mossa neutra';

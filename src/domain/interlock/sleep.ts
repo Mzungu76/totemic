@@ -1,13 +1,12 @@
 /**
  * Variante «Sonno» (opzionale alla creazione della partita). Una volta per giocatore e per partita, al posto della rotazione, si
- * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato (non ruota)
- * ed è un MURO: non si allinea con nessuno e non si può scavalcare (chi sta sopra non ha limiti dal basso e non può allinearsi
- * al Fuoco attraverso di lui); si risveglia a inizio turno di chi l'ha addormentato. Finché un
- * animale dorme nessuno può addormentarne un altro. Il totem è finito quando TUTTI i blocchi sono allineati (anche se uno dorme).
- * Al risveglio i legami si ricalcolano per uguaglianza (un legame con lui può essersi rotto). Chi non ha mosse legali SALTA IL TURNO (l'animale che
- * dorme si sveglia e muove ancora chi ha appena mosso). Come nel Classico la
+ * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato e con lui resta
+ * fermo tutto il gruppo di blocchi incollati a lui; non si allinea con nessuno: i vicini non possono raggiungere il suo orientamento (si
+ * fermano un passo prima) e nulla si allinea attraverso di lui (il Fuoco compreso). Si risveglia a inizio turno di chi l'ha addormentato.
+ * Finché un animale dorme nessuno può addormentarne un altro. Il totem è finito quando TUTTI i blocchi sono allineati (anche se uno dorme).
+ * Chi non ha mosse legali SALTA IL TURNO (l'animale che dorme si sveglia e muove ancora chi ha appena mosso). Come nel Classico la
  * prima mossa della partita è una rotazione di un solo scatto (niente sonno al primo turno).
- * Misure e motivazioni: docs/modalita-advanced.md, scripts/lab/sleepLab.ts.
+ * Misure e motivazioni: docs/modalita-advanced.md, scripts/lab/sleepLab.ts (WALL=1).
  *
  * Una mossa è un IMove: `steps` ≥ 1 = rotazione del gruppo che contiene `pos`; `steps` 0 = addormenta il blocco `pos`.
  */
@@ -18,59 +17,70 @@ export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false]
 export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false] } });
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 
-/** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
+/** Un gruppo di blocchi incollati tra loro (come nel Classico); con il Sonno quello che contiene chi dorme è `frozen`. */
 export interface AwakeGroup {
   members: number[];
   lo: number;
   hi: number;
-  /** Posizione del blocco sveglio sotto il gruppo (−1 = il Fuoco, −2 = nessuno: sotto c'è l'animale che dorme, un muro). */
+  /** Posizione del blocco sotto il gruppo (−1 = il Fuoco). */
   belowIdx: number;
-  /** Posizione del blocco sveglio sopra il gruppo (−1 = nessuno: in cima o sotto l'animale che dorme). */
+  /** Posizione del blocco sopra il gruppo (−1 = nessuno, in cima). */
   aboveIdx: number;
   /** Scatti per allinearsi al blocco sotto e a quello sopra (Infinity se non c'è). */
   below: number;
   above: number;
   max: number;
   anchored: boolean;
+  /** Contiene l'animale che dorme: resta fermo. */
+  frozen: boolean;
+  /** Fermo perché un vicino è l'animale che dorme (o è incollato a lui) e non si può raggiungere il suo orientamento. */
+  blocked: boolean;
 }
 
 /**
- * Gruppi di blocchi svegli incollati. L'animale che dorme divide il totem in due parti che non si toccano: sotto di lui (con il Fuoco)
- * e sopra di lui (senza Fuoco e senza blocco sotto: nessun limite dal basso). Senza animale che dorme è il Classico.
+ * Tutti i gruppi incollati (anche quello congelato). Chi dorme non si allinea con nessuno: il gruppo vicino a lui (o incollato a lui)
+ * non può raggiungere il suo orientamento, quindi si ferma un passo prima. Senza animale che dorme è il Classico.
  */
-export function awakeGroups(o: readonly number[], sleeper: number): AwakeGroup[] {
-  const segments: number[][] = [];
-  const lower: number[] = [];
-  const upper: number[] = [];
-  for (let i = 0; i < o.length; i++) {
-    if (i === sleeper) continue;
-    (sleeper >= 0 && i > sleeper ? upper : lower).push(i);
+export function allGroups(o: readonly number[], sleeper: number): AwakeGroup[] {
+  const n = o.length;
+  const runs: { lo: number; hi: number; frozen: boolean }[] = [];
+  for (let lo = 0; lo < n; ) {
+    let hi = lo;
+    while (hi + 1 < n && o[hi + 1] === o[lo]) hi++;
+    runs.push({ lo, hi, frozen: sleeper >= lo && sleeper <= hi });
+    lo = hi + 1;
   }
-  if (lower.length) segments.push(lower);
-  if (upper.length) segments.push(upper);
-  const out: AwakeGroup[] = [];
-  for (const up of segments) {
-    const fromBase = up[0] === 0; // solo la parte che parte dal blocco 0 tocca il Fuoco
-    let a = 0;
-    while (a < up.length) {
-      let b = a;
-      while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
-      const first = up[a];
-      const last = up[b];
-      const anchored = fromBase && a === 0 && o[first] === 0;
-      const belowIdx = a > 0 ? up[a - 1] : fromBase ? -1 : -2;
-      const aboveIdx = b < up.length - 1 ? up[b + 1] : -1;
-      const below = belowIdx === -2 ? Infinity : mod6((belowIdx < 0 ? 0 : o[belowIdx]) - o[first]);
-      const above = aboveIdx < 0 ? Infinity : mod6(o[aboveIdx] - o[last]);
-      out.push({ members: up.slice(a, b + 1), lo: first, hi: last, belowIdx, aboveIdx, below: anchored ? 0 : below, above, max: anchored ? 0 : Math.min(below, above, 5), anchored });
-      a = b + 1;
-    }
-  }
-  return out;
+  return runs.map((r, k) => {
+    const anchored = r.lo === 0 && o[0] === 0;
+    const belowIdx = r.lo - 1; // −1 = il Fuoco
+    const aboveIdx = r.hi < n - 1 ? r.hi + 1 : -1;
+    const frozenBelow = k > 0 && runs[k - 1].frozen;
+    const frozenAbove = k < runs.length - 1 && runs[k + 1].frozen;
+    const below = mod6((belowIdx < 0 ? 0 : o[belowIdx]) - o[r.lo]);
+    const above = aboveIdx < 0 ? Infinity : mod6(o[aboveIdx] - o[r.hi]);
+    const limit = Math.min(below - (frozenBelow ? 1 : 0), above - (frozenAbove ? 1 : 0), 5);
+    const max = r.frozen || anchored ? 0 : Math.max(0, limit);
+    return {
+      members: Array.from({ length: r.hi - r.lo + 1 }, (_, i) => r.lo + i),
+      lo: r.lo,
+      hi: r.hi,
+      belowIdx,
+      aboveIdx,
+      below: anchored ? 0 : below,
+      above,
+      max,
+      anchored,
+      frozen: r.frozen,
+      blocked: !r.frozen && !anchored && max === 0,
+    };
+  });
 }
 
+/** Solo i gruppi che si possono muovere. */
+export const awakeGroups = (o: readonly number[], sleeper: number): AwakeGroup[] => allGroups(o, sleeper).filter((g) => !g.frozen);
+
 export function sleepGroupInfo(o: readonly number[], sleeper: number, pos: number): AwakeGroup | null {
-  return awakeGroups(o, sleeper).find((g) => g.members.includes(pos)) ?? null;
+  return allGroups(o, sleeper).find((g) => g.members.includes(pos)) ?? null;
 }
 
 const sleeperOf = (s: Pick<IState, 'sleep'>) => s.sleep?.sleeper ?? -1;
@@ -82,9 +92,9 @@ export function sleepMaxSteps(state: Pick<IState, 'o' | 'turn' | 'sleep'>, pos: 
   return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
 }
 
-/** Collari dorati da disegnare: solo tra blocchi svegli adiacenti (chi dorme non ha legami visibili). */
-export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
-  return o.map((v, i) => i !== sleeper && (i === 0 ? v === 0 : i - 1 !== sleeper && v === o[i - 1]));
+/** Collari dorati da disegnare: i legami veri (blocchi vicini uguali); chi dorme resta incollato ai suoi vicini uguali. */
+export function sleepLocked(o: readonly number[]): boolean[] {
+  return o.map((v, i) => (i === 0 ? v === 0 : v === o[i - 1]));
 }
 
 /** Può addormentare un animale adesso chi sta per muovere? */
@@ -147,12 +157,8 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const o = rotated(state.o, g.members, m.steps);
   const done = allZero(o);
   const nowOrient = o[g.lo];
-  // allineamento solo con il vicino fisicamente adiacente (l'animale che dorme è un muro)
-  const gluedBelow = g.belowIdx !== -2 && g.belowIdx === g.lo - 1 && nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
-  const gluedAbove = g.aboveIdx >= 0 && g.aboveIdx === g.hi + 1 && nowOrient === o[g.aboveIdx];
-  // il gruppo che ruota era incollato all'animale che dorme (adiacente e uguale): ruotando lo lascia indietro, il legame si spezza
-  const sI = sl.sleeper;
-  const broke = sI >= 0 && ((sI === g.lo - 1 && state.o[sI] === state.o[g.lo]) || (sI === g.hi + 1 && state.o[sI] === state.o[g.hi])) ? sI : undefined;
+  const gluedBelow = nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
+  const gluedAbove = g.aboveIdx >= 0 && nowOrient === o[g.aboveIdx];
   const left = sl.sleeper >= 0 ? sl.left - 1 : 0;
   const next: IState = {
     o,
@@ -161,7 +167,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     over: done,
     winner: done ? me : -1,
     sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used },
-    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove }],
   };
   return finish(next);
 }
@@ -176,10 +182,39 @@ interface St {
   uO: 0 | 1;
 }
 
-function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
-  for (const g of awakeGroups(st.o, st.sl)) {
-    for (let s = 1; s <= g.max; s++) cb({ o: rotated(st.o, g.members, s), sl: -1, uM: st.uO, uO: st.uM }, false, { pos: g.lo, steps: s });
+/** Gruppi che si muovono (lo..hi, scatti massimi), senza costruire oggetti: serve alla ricerca. Stesse regole di `allGroups`. */
+function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
+  const n = o.length;
+  let sLo = -1;
+  let sHi = -1;
+  if (sl >= 0) {
+    sLo = sl;
+    while (sLo > 0 && o[sLo - 1] === o[sl]) sLo--;
+    sHi = sl;
+    while (sHi < n - 1 && o[sHi + 1] === o[sl]) sHi++;
   }
+  for (let lo = 0; lo < n; ) {
+    const v = o[lo];
+    let hi = lo;
+    while (hi + 1 < n && o[hi + 1] === v) hi++;
+    if (lo !== sLo && !(lo === 0 && v === 0)) {
+      const below = mod6((lo === 0 ? 0 : o[lo - 1]) - v) - (sl >= 0 && lo - 1 === sHi ? 1 : 0);
+      const above = (hi < n - 1 ? mod6(o[hi + 1] - v) : 99) - (sl >= 0 && hi + 1 === sLo ? 1 : 0);
+      const max = Math.min(below, above, 5);
+      if (max > 0) cb(lo, hi, max);
+    }
+    lo = hi + 1;
+  }
+}
+
+function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
+  eachMovable(st.o, st.sl, (lo, hi, max) => {
+    for (let s = 1; s <= max; s++) {
+      const r = st.o.slice();
+      for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
+      cb({ o: r, sl: -1, uM: st.uO, uO: st.uM }, false, { pos: lo, steps: s });
+    }
+  });
   if (canSleepNow && !st.uM && st.sl < 0) for (let i = 0; i < st.o.length; i++) cb({ o: st.o, sl: i, uM: st.uO, uO: 1 }, true, { pos: i, steps: 0 });
 }
 /** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
@@ -191,15 +226,14 @@ const keyOf = (st: St): number => {
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
-/**
- * Ha mosse chi muove in `st`? Senza generarle: può addormentare (se non l'ha già fatto e nessuno dorme), oppure sopra l'animale che dorme
- * c'è un gruppo libero, oppure c'è un blocco sveglio non a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
- */
+/** Ha mosse chi muove in `st`? Può addormentare (se non l'ha già fatto e nessuno dorme) oppure c'è un gruppo che si muove. */
 function hasMoves(st: St): boolean {
   if (!st.uM && st.sl < 0) return true;
-  if (st.sl >= 0 && st.sl < st.o.length - 1) return true; // sopra chi dorme c'è un gruppo libero (senza Fuoco): ha sempre scatti
-  for (let i = 0; i < st.o.length; i++) if (i !== st.sl && st.o[i] !== 0) return true;
-  return false;
+  let any = false;
+  eachMovable(st.o, st.sl, () => {
+    any = true;
+  });
+  return any;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
 const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM });

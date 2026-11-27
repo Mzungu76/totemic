@@ -51,7 +51,7 @@ function groupRect(api: { blockRect: (pos: number) => { left: number; top: numbe
 }
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
 
-/** Il gruppo che contiene `pos`, con o senza Sonno (con il Sonno chi dorme è un muro: divide il totem in due parti). */
+/** Il gruppo che contiene `pos`, con o senza Sonno (con il Sonno chi dorme resta fermo con il suo gruppo e non si allinea con nessuno). */
 interface Grp {
   lo: number;
   hi: number;
@@ -60,11 +60,13 @@ interface Grp {
   above: number;
   max: number;
   anchored: boolean;
+  /** Perché non si muove (max 0): allineato al Fuoco, incollato a chi dorme, o bloccato da chi dorme. */
+  why?: 'fire' | 'frozen' | 'sleeper';
 }
 function grpOf(state: Pick<IState, 'o' | 'sleep'>, pos: number): Grp | null {
   if (state.sleep) {
     const g = sleepGroupInfo(state.o, state.sleep.sleeper, pos);
-    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored } : null;
+    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored, why: g.frozen ? 'frozen' : g.anchored ? 'fire' : g.blocked ? 'sleeper' : undefined } : null;
   }
   const g = groupInfo(state.o, pos);
   return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above, max: g.max, anchored: g.anchored };
@@ -472,9 +474,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
-        const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[ev.broke]])} che dorme si spezza.` : '';
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]])} si risveglia.` : '';
-        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -550,7 +551,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
-  const locked = game.sleep ? sleepLocked(game.o, sleeper) : locksFromOrientations(game.o);
+  const locked = game.sleep ? sleepLocked(game.o) : locksFromOrientations(game.o);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps === 0;
@@ -571,7 +572,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !sleepAvailable) {
-      setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
+      setNotice(g.why === 'frozen' ? "Questo gruppo è incollato all'animale che dorme: resta fermo con lui." : g.why === 'sleeper' ? "Questo gruppo è bloccato dall'animale che dorme: non può raggiungere il suo orientamento." : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -711,7 +712,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && !game.over && sleeper >= 0 && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
+            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira, non si allinea.
           </div>
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (

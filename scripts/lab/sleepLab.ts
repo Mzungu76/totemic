@@ -19,27 +19,39 @@ const VARS: V[] = [
 ];
 interface St { o: number[]; sl: number; r: number; uM: number; uO: number }
 
-const WALL = !!process.env.WALL; // WALL=1: chi dorme è un MURO (non si scavalca, sopra di lui nessun limite dal basso), come nell'app
+const WALL = !!process.env.WALL; // WALL=1: regola dell'app (chi dorme resta fermo con il suo gruppo incollato e non si allinea: i vicini si fermano un passo prima)
 function rotations(o: number[], sl: number, cb: (o2: number[], s: number) => void) {
-  const lower: number[] = [];
-  const upper: number[] = [];
-  for (let i = 0; i < N; i++) if (i !== sl) (WALL && sl >= 0 && i > sl ? upper : lower).push(i);
-  for (const up of WALL ? [lower, upper] : [lower]) {
-    if (!up.length) continue;
-    const fromBase = up[0] === 0;
+  if (!WALL) {
+    const up: number[] = [];
+    for (let i = 0; i < N; i++) if (i !== sl) up.push(i);
     let a = 0;
     while (a < up.length) {
       let b = a;
       while (b + 1 < up.length && o[up[b + 1]] === o[up[b]]) b++;
       const first = up[a], last = up[b];
-      if (!(fromBase && a === 0 && o[first] === 0)) {
-        const below = a === 0 && !fromBase ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[first]);
+      if (!(a === 0 && o[first] === 0)) {
+        const prev = a === 0 ? 0 : o[up[a - 1]];
+        const below = mod6(prev - o[first]);
         const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[last]) : 99;
-        for (let s = 1; s <= Math.min(below, above, 5); s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
+        for (let s = 1; s <= Math.min(below, above); s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
       }
       a = b + 1;
     }
+    return;
   }
+  const runs: { lo: number; hi: number; frozen: boolean }[] = [];
+  for (let lo = 0; lo < N; ) {
+    let hi = lo;
+    while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+    runs.push({ lo, hi, frozen: sl >= lo && sl <= hi });
+    lo = hi + 1;
+  }
+  runs.forEach((r, k) => {
+    if (r.frozen || (r.lo === 0 && o[0] === 0)) return;
+    const below = mod6((r.lo === 0 ? 0 : o[r.lo - 1]) - o[r.lo]) - (k > 0 && runs[k - 1].frozen ? 1 : 0);
+    const above = (r.hi < N - 1 ? mod6(o[r.hi + 1] - o[r.hi]) : 99) - (k < runs.length - 1 && runs[k + 1].frozen ? 1 : 0);
+    for (let s = 1; s <= Math.min(below, above, 5); s++) { const x = o.slice(); for (let j = r.lo; j <= r.hi; j++) x[j] = mod6(x[j] + s); cb(x, s); }
+  });
 }
 /** Successori dopo UNA mossa del giocatore di turno; ruolo di chi muove e chi no scambiati. */
 function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {

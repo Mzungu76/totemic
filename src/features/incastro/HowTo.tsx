@@ -244,8 +244,8 @@ export function HowTo({ n, onClose, onTutorial, sleep }: { n: number; onClose: (
             <ul>
               <li>Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato): tocca la sua testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare).</li>
               <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
-              <li>Chi dorme è congelato ed è un muro: non gira, non si allinea con nessuno e nessuno lo scavalca. Il gruppo sopra di lui non ha limiti dal basso mentre dorme. Quando si sveglia i legami si ricalcolano: un legame con lui può essersi rotto.</li>
-              <li>Il totem è finito quando tutte le teste sono allineate, anche se una dorme. Se l'animale che dorme non è allineato, nessuno può finire: puoi usarlo per impedire all'avversario di vincere.</li>
+              <li>Chi dorme è congelato e non si allinea con nessuno: resta fermo con tutto il gruppo incollato a lui, i vicini non possono raggiungere il suo orientamento (si fermano un passo prima) e nulla si allinea attraverso di lui, nemmeno al Fuoco.</li>
+              <li>Finché un animale dorme nessuno può chiudere il totem (chi dorme non si allinea con nessuno): puoi addormentare un animale per impedire all'avversario di vincere subito.</li>
               <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia). La prima mossa della partita non può essere un sonno. Variante in prova: non dà punti.</li>
             </ul>
           </details>
