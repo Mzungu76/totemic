@@ -195,6 +195,48 @@ function ovunqueMoves(o: number[]): Mv[] {
   }
   return out;
 }
+/**
+ * Pedana + Sonno (+ Fuoco per ultimo): la faccia della base davanti al Fuoco indica la testa h che si allinea al Fuoco (le altre non vedono il Fuoco; la base non è speciale).
+ * Una volta per partita (per tutti), al posto della mossa, si gira la base di K passi (1–5): il totem ruota in modo rigido (tutte le teste +K) e la testa del Fuoco diventa h − K.
+ * Sonno come nell'app (il dormiente non esiste, un animale una sola volta, un sonno a testa). Fuoco per ultimo: il gruppo della testa del Fuoco non può fermarsi sul Fuoco, né
+ * la nuova testa del Fuoco può trovarcisi, tranne con la mossa che completa il totem (se non c'è altro si può). Chi non ha mosse perde (nell'app salta il turno: caso raro).
+ * x = (dormiente+1) + 7·(io ho usato il sonno + 2·l'altro) + 28·(animali già addormentati) + 2048·(testa del Fuoco + 6·(base già girata)).
+ */
+function pedanaSleepVariant(name: string, desc: string, h0: number, act: boolean, fl: boolean): Variant {
+  return {
+    name, desc, x0: 2048 * h0, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o, x) => {
+      const xs = x % 2048, hh = Math.floor(x / 2048), h = hh % 6, used = Math.floor(hh / 6);
+      const sl = (xs % 7) - 1, uM = Math.floor(xs / 7) % 2, uO = Math.floor(xs / 14) % 2, mask = Math.floor(xs / 28);
+      const out: Mv[] = [], held: Mv[] = [];
+      const lower: number[] = [], upper: number[] = [];
+      for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
+      for (const up of [lower, upper]) {
+        let a = 0;
+        while (a < up.length) {
+          let b = a; while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
+          const hasH = h !== sl && up.slice(a, b + 1).includes(h);
+          if (!(hasH && o[h] === 0)) {
+            const below = a === 0 ? 99 : mod6(o[up[a - 1]] - o[up[a]]);
+            const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : 99;
+            const z = hasH ? mod6(0 - o[h]) : 99;
+            for (let st = 1; st <= Math.min(below, above, z, 5); st++) {
+              const o2 = o.slice(); for (let j = a; j <= b; j++) o2[up[j]] = mod6(o2[up[j]] + st);
+              (fl && hasH && o2[h] === 0 && !allZero(o2) ? held : out).push({ o: o2, x: 7 * (uO + 2 * uM) + 28 * mask + 2048 * hh, s: st });
+            }
+          }
+          a = b + 1;
+        }
+      }
+      if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2) + 28 * (mask | (1 << i)) + 2048 * hh, s: 0 });
+      if (act && !used) for (let k = 1; k <= 5; k++) {
+        const o2 = o.map((v) => mod6(v + k)), h2 = mod6(h - k);
+        (fl && o2[h2] === 0 && !allZero(o2) ? held : out).push({ o: o2, x: 7 * (uO + 2 * uM) + 28 * mask + 2048 * (h2 + 6), s: k });
+      }
+      return out.length ? out : held;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -634,6 +676,7 @@ const VARIANTS: Variant[] = [
     end: (o, x) => (allZero(o) ? (x - 21 > 0 ? 'W' : 'L') : null),
   },
   sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
+  ...[0, 1, 2, 3, 4, 5].flatMap((h0) => [pedanaSleepVariant(`sonno+pedana${h0}+fuoco`, `Sonno, pedana (testa del Fuoco ${h0}, la base si gira una volta) e il Fuoco per ultimo`, h0, true, true), pedanaSleepVariant(`sonno+pedana${h0}`, `Sonno e pedana (testa del Fuoco ${h0}, la base si gira una volta), senza il Fuoco per ultimo`, h0, true, false), pedanaSleepVariant(`sonno+pedanaSola${h0}+fuoco`, `Sonno, testa del Fuoco ${h0} fissa (senza girare la base) e il Fuoco per ultimo`, h0, false, true)]),
   ringSleepVariant('anelloS+fuoco', 'controllo: anello + il Fuoco per ultimo, senza Sonno (deve coincidere con anello+fuoco)', true, false),
   ringSleepVariant('sonno+anello', 'Sonno e anello: l’Aquila (la testa più alta sveglia) ha come vicina la testa più bassa sveglia', false, true),
   ringSleepVariant('sonno+anello+fuoco', 'Sonno, anello e il Fuoco per ultimo', true, true),
@@ -777,6 +820,7 @@ function play(v: Variant, S: Solved, o0: number[], pols: [Policy, Policy]): Game
 // ───────────── Misure ─────────────
 const starts: number[][] = [];
 { const rec = (a: number[]) => { if (a.length === N) { if (isValidStart(a)) starts.push(a); return; } for (let x = 0; x < 6; x++) rec([...a, x]); }; rec([]); }
+if (process.env.ROOTS) { const keep = starts.filter((_, i) => i % Math.max(1, Math.floor(starts.length / Number(process.env.ROOTS))) === 0); starts.length = 0; starts.push(...keep); } // ROOTS=n: solo n partenze (per i giochi con molti stati)
 const SAMPLE = Number(process.env.SAMPLE ?? 300);
 const sample = starts.filter((_, i) => i % Math.floor(starts.length / SAMPLE) === 0);
 const pct = (a: number, b: number) => `${((100 * a) / Math.max(b, 1)).toFixed(0)}%`;
