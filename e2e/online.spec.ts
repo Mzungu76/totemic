@@ -25,6 +25,11 @@ async function playIfMyTurn(p: Page): Promise<boolean> {
     if (!(await p.getByTestId(`hit-${pos}`).count())) break;
     await p.getByTestId(`hit-${pos}`).click({ force: true, timeout: 1500 }).catch(() => undefined);
     if (await p.getByTestId('ring').count()) {
+      // gruppo fermo (allineato al Fuoco): con il Sonno il cerchio mostra solo la pietra «Zz», niente scatti da girare
+      if ((await p.getByTestId('ring').getAttribute('data-steps')) === '') {
+        await p.getByTestId('stone-0').click({ force: true });
+        continue;
+      }
       await p.getByTestId('stone-1').click({ force: true });
       return true;
     }
@@ -44,6 +49,7 @@ async function playToEnd(a: Page, b: Page) {
 
 test.describe('Makoka online', () => {
   test('stanza privata: crea, entra con il codice, si gioca fino a Makoka e si chiede la rivincita', async ({ browser }) => {
+    test.setTimeout(120_000); // una mossa alla volta di un solo scatto: con il Sonno le partite sono un po' più lunghe e sotto carico serve più tempo
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);
     await a.getByTestId('home-online').click();

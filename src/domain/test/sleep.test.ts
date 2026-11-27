@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createGame, createGameFrom, isFinished, type IState } from '../interlock/model';
-import { applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
+import { applyMove, balancedStart, createGame, createGameFrom, isFinished, isValidStart, startFavorsFirst, startingPlayerWins, type IState } from '../interlock/model';
+import { quickPliesSleep } from '../interlock/startClassesSleep';
+import { sleepStartResult, sleepStartingPlayerWins, applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current)), turn });
@@ -287,3 +288,58 @@ describe('Sonno: coerenza tra regole e solutore', () => {
     expect(withSleeper).toBeGreaterThan(5);
   });
 });
+
+describe('Sonno: regola della torta', () => {
+  it('chi inizia vince con il Sonno è un\'altra domanda rispetto al Classico (esiti diversi su parte dei totem)', () => {
+    let different = 0;
+    let total = 0;
+    const rec = (a: number[]) => {
+      if (a.length === 4) {
+        if (!isValidStart(a)) return;
+        total++;
+        if (sleepStartingPlayerWins(a) !== startingPlayerWins(a)) different++;
+        return;
+      }
+      for (let x = 0; x < 6; x++) rec([...a, x]);
+    };
+    rec([]);
+    expect(total).toBe(1000);
+    expect(different).toBeGreaterThan(100); // circa la metà degli esiti cambia
+    expect(different).toBeLessThan(900);
+  });
+});
+
+describe('Sonno: partenze equilibrate (tabelle generate)', () => {
+  const decode = (code: number, n: number) => Array.from({ length: n }, (_, i) => Math.floor(code / 6 ** i) % 6);
+
+  it('le tabelle coincidono con il solutore (se fallisce: npx tsx scripts/genStartsSleep.ts)', () => {
+    for (const n of [3, 4, 5, 6]) {
+      const stride = n === 6 ? 997 : n === 5 ? 37 : 1;
+      let checked = 0;
+      for (let code = 0; code < 6 ** n; code += stride) {
+        const o = decode(code, n);
+        if (!isValidStart(o)) continue;
+        const r = sleepStartResult(o);
+        expect(startFavorsFirst(o, true), `${n} blocchi, ${o.join(',')}`).toBe(r.win);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(20);
+    }
+    expect(quickPliesSleep(6)).toBe(9);
+  });
+
+  it('con il Sonno le partenze equilibrate danno ragione a chi inizia circa una volta su due, a ogni altezza', () => {
+    for (const n of [3, 4, 5, 6]) {
+      let wins = 0;
+      const total = 300;
+      for (let seed = 1; seed <= total; seed++) {
+        const o = balancedStart(seed * 7919, n, true);
+        expect(isValidStart(o)).toBe(true);
+        if (startFavorsFirst(o, true)) wins++;
+      }
+      expect(wins / total).toBeGreaterThan(0.42);
+      expect(wins / total).toBeLessThan(0.58);
+    }
+  });
+});
+

@@ -61,6 +61,11 @@ async function turnSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('ring').count()) {
+      // gruppo fermo (allineato al Fuoco): con il Sonno il cerchio mostra solo la pietra «Zz», niente scatti da girare
+      if ((await page.getByTestId('ring').getAttribute('data-steps')) === '') {
+        await page.getByTestId('stone-0').click({ force: true });
+        continue;
+      }
       await hold(page);
       return true;
     }

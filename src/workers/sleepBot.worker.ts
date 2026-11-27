@@ -1,0 +1,27 @@
+/// <reference lib="webworker" />
+/**
+ * Web Worker del bot di Makoka con il Sonno: la ricerca (soprattutto il Maestro, con il solutore esatto) non blocca l'interfaccia.
+ * La memoria del solutore resta nel worker per tutta la partita, quindi dopo la prima mossa le risposte sono quasi istantanee.
+ */
+import type { IMove, IState } from '../domain/interlock/model';
+import { botSleepMove } from '../domain/interlock/sleep';
+import { createRng } from '../domain/model/rng';
+
+export interface SleepBotRequest {
+  id: number;
+  state: IState;
+  level: number;
+  seed: number;
+}
+export type SleepBotResponse = { id: number; move: IMove } | { id: number; error: string };
+
+const ctx = self as unknown as DedicatedWorkerGlobalScope;
+ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
+  const { id, state, level, seed } = ev.data;
+  try {
+    const rng = createRng(seed >>> 0);
+    ctx.postMessage({ id, move: botSleepMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
+  } catch (e) {
+    ctx.postMessage({ id, error: e instanceof Error ? e.message : String(e) } satisfies SleepBotResponse);
+  }
+};

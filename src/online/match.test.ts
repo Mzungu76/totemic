@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { legalMoves, movesFor } from '../domain/interlock/model';
+import { sleepMoves } from '../domain/interlock/sleep';
 import { derive } from './derive';
 import { MatchCore, replay } from './match';
 import { FORFEIT_MS } from './protocol';
@@ -217,3 +218,53 @@ describe('regola della torta', () => {
     expect(m.view()).toMatchObject({ phase: 'over', forfeit: true, seriesWinner: 1 - prep, pending: null });
   });
 });
+
+describe('Sonno online', () => {
+  it('le nuove partite hanno il Sonno; le stanze salvate prima restano classiche', () => {
+    const { m } = twoPlayers('single', 5);
+    expect(m.view().game!.sleep).toBe(true);
+    // una stanza salvata da una versione precedente non aveva il campo: si rigioca con le regole classiche
+    const snap = JSON.parse(JSON.stringify(m.snapshot()));
+    delete snap.game.sleep;
+    const old = MatchCore.restore(snap);
+    expect(old.view().game!.sleep).toBe(false);
+    expect(replay(old.data.game!).sleep).toBeUndefined();
+  });
+
+  it('si addormenta con una mossa a zero scatti: non alla prima mossa, uno a testa, mai lo stesso animale; i due client vedono la stessa partita', () => {
+    const { m } = twoPlayers('single', 5);
+    let s = replay(m.data.game!);
+    const first = s.current;
+    const second = (1 - first) as 0 | 1;
+    // alla prima mossa il sonno non è permesso
+    expect(m.move(first, 0, 2, 0)).toMatchObject({ ok: false, code: 'illegal' });
+    const mv = movesFor(s)[0];
+    expect(m.move(first, 0, mv.pos, mv.steps).ok).toBe(true);
+    // il secondo giocatore addormenta il blocco 2
+    expect(m.move(second, 1, 2, 0).ok).toBe(true);
+    s = replay(m.data.game!);
+    expect(s.sleep).toMatchObject({ sleeper: 2, slept: [2] });
+    expect(s.current).toBe(first);
+    // chi non ha addormentato non può addormentare mentre qualcuno dorme; nemmeno chi ha già usato il suo
+    expect(m.move(first, 2, 3, 0)).toMatchObject({ ok: false, code: 'illegal' });
+    // il primo giocatore muove (rotazione) e l'animale si risveglia
+    const rot = sleepRotation(s);
+    expect(m.move(first, 2, rot.pos, rot.steps).ok).toBe(true);
+    s = replay(m.data.game!);
+    expect(s.sleep!.sleeper).toBe(-1);
+    // il secondo ha già usato il suo; il primo non può riaddormentare il blocco 2
+    expect(m.move(second, 3, 3, 0)).toMatchObject({ ok: false, code: 'illegal' });
+    // i due punti di vista (io = 0) concordano su chi dorme e su chi ha ancora il sonno
+    const va = derive(m.view(), 0)!.state;
+    const vb = derive(m.view(), 1)!.state;
+    expect(va.sleep!.slept).toEqual(vb.sleep!.slept);
+    expect(va.sleep!.used[0]).toBe(vb.sleep!.used[1]);
+    expect(va.sleep!.used[1]).toBe(vb.sleep!.used[0]);
+  });
+});
+
+function sleepRotation(s: ReturnType<typeof replay>) {
+  const mv = sleepMoves(s).find((x) => x.steps > 0)!;
+  return mv;
+}
+
