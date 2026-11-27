@@ -9,7 +9,7 @@ Sintesi per chi riprende il lavoro in una nuova sessione. Per i dettagli vedere 
 - Le **PR le crea l'assistente come bozza** e **le mergia l'utente**; se una PR è già mergiata e restano commit nuovi se ne apre una nuova. Niente segreti nel repository.
 - Il **Classico è congelato** (`docs/versioni.md`): nessuna nuova azione di gioco nel Classico. Una regola nuova si propone solo se aumenta molto le variabili mantenendo la stessa semplicità.
 - Prima di ogni push: `npx tsc -b` (include `scripts/`: niente parametri nel costruttore, niente variabili inutilizzate), `npx eslint .`, `npx vitest run`, `npx playwright test --trace off`. Cancellare ogni file temporaneo in `e2e/` (la build lo controlla).
-- PR aperta al momento di questa nota: **#17** (Sonno, regola finale), da mergiare. Le #1–#16 sono già in `main`.
+- Le PR #1–#17 sono già in `main` (la #17 contiene la regola finale del Sonno). Questa nota arriva con una PR a parte.
 
 ## Cosa c'è
 - **Gioco**: Nim a incastro (blocchi con 6 orientamenti, si gira un gruppo fino al primo allineamento, vince chi allinea tutto). Partenze equilibrate da tabelle pre-calcolate (`scripts/genStarts.ts`), solver esatto, 4 bot (Facile, Medio, Difficile, Maestro), regola della torta, meglio di tre.
