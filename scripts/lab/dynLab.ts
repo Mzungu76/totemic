@@ -367,6 +367,84 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
     },
   };
 }
+/**
+ * Azioni speciali con la «Paura che toglie»: F = Paura: al posto della mossa si impaurisce un animale; tutto resta invariato durante la mossa dell'avversario; all'inizio del turno successivo
+ * di chi l'ha giocata l'animale viene TOLTO dal totem per sempre (le teste sopra scendono, i vicini diventano adiacenti). Se togliendolo il totem è tutto allineato vince chi ha giocato la Paura.
+ * S = Sonno e A = Rabbia come in `specialVariant`. Una volta per tipo e per giocatore; una sola condizione attiva (sonno, rabbia o paura in attesa) alla volta.
+ * Le teste tolte restano nell'array con direzione 0 e un bit in `rem`. x = condizione + (1+2N)·(flag + 64·(paura in attesa + (N+1)·rem)) (+ W se chi muove ha già vinto).
+ */
+function fearVariant(name: string, desc: string, types: ('S' | 'A' | 'F')[]): Variant {
+  const R3 = 1 + 2 * N, FL = 64, PM = N + 1, RM = 1 << N;
+  const Wf = R3 * FL * PM * RM;
+  const T = { S: 0, A: 1, F: 2 } as const;
+  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 3; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g; };
+  return {
+    name, desc, x0: 0, end: (o, x) => (allZero(o) ? (x >= Wf ? 'W' : 'L') : null),
+    moves: (o, x) => {
+      let r = x;
+      const st = r % R3; r = Math.floor(r / R3);
+      const f = r % FL; r = Math.floor(r / FL);
+      const pend = r % PM; r = Math.floor(r / PM);
+      const rem = r;
+      const type = st === 0 ? -1 : Math.floor((st - 1) / N), an = st === 0 ? -1 : (st - 1) % N;
+      const idx: number[] = []; for (let i = 0; i < N; i++) if (!((rem >> i) & 1)) idx.push(i);
+      const lowest = idx[0];
+      const sl = type === 0 ? an : -1;
+      const segs = [idx.filter((i) => sl < 0 || i < sl), sl >= 0 ? idx.filter((i) => i > sl) : []];
+      const out: Mv[] = [];
+      const nf = swapF(f);
+      const push = (o2: number[], stNew: number, fNew: number, pendNew: number, s: number) => {
+        if (allZero(o2)) { out.push({ o: o2, x: stNew + R3 * (fNew + FL * (pendNew + PM * rem)), s }); return; }
+        if (pend > 0) {
+          const rem2 = rem | (1 << (pend - 1));
+          const o3 = o2.slice(); o3[pend - 1] = 0;
+          out.push({ o: o3, x: stNew + R3 * (fNew + FL * (pendNew + PM * rem2)) + (allZero(o3) ? Wf : 0), s });
+          return;
+        }
+        out.push({ o: o2, x: stNew + R3 * (fNew + FL * (pendNew + PM * rem)), s });
+      };
+      // rotazioni (il dormiente divide il totem in due parti; la parte che comprende la testa più bassa esistente vede il Fuoco)
+      const rots: { o2: number[]; s: number }[] = [];
+      for (const seg of segs) {
+        if (!seg.length) continue;
+        const fromBase = seg[0] === lowest;
+        let a = 0;
+        while (a < seg.length) {
+          let b = a; while (b + 1 < seg.length && o[seg[b + 1]] === o[seg[a]]) b++;
+          if (!(fromBase && a === 0 && o[seg[0]] === 0)) {
+            const below = a === 0 ? (fromBase ? mod6(0 - o[seg[0]]) : 99) : mod6(o[seg[a - 1]] - o[seg[a]]);
+            const above = b < seg.length - 1 ? mod6(o[seg[b + 1]] - o[seg[b]]) : 99;
+            for (let sc = 1; sc <= Math.min(below, above, 5); sc++) { const o2 = o.slice(); for (let j = a; j <= b; j++) o2[seg[j]] = mod6(o2[seg[j]] + sc); rots.push({ o2, s: sc }); }
+          }
+          a = b + 1;
+        }
+      }
+      let ok = rots;
+      if (type === 1) {
+        const k = idx.indexOf(an), prev = k > 0 ? idx[k - 1] : -1, next = k < idx.length - 1 ? idx[k + 1] : -1;
+        const newly = (o2: number[]) => (prev >= 0 ? o[prev] !== o[an] && o2[prev] === o2[an] : o[an] !== 0 && o2[an] === 0) || (next >= 0 && o[next] !== o[an] && o2[next] === o2[an]);
+        ok = rots.filter(({ o2 }) => !newly(o2));
+        if (!ok.length) ok = rots;
+      }
+      for (const rr of ok) push(rr.o2, 0, nf, 0, rr.s);
+      if (st === 0 && pend === 0) for (const tp of types) {
+        const t = T[tp];
+        if ((f >> (2 * t)) & 1) continue;
+        const f2 = swapF(f | (1 << (2 * t)));
+        for (const a of idx) {
+          if (tp === 'S') out.push({ o, x: 1 + a + R3 * (f2 + FL * (0 + PM * rem)), s: 0 });
+          else if (tp === 'A') {
+            const k = idx.indexOf(a);
+            const glued = (k > 0 && o[idx[k - 1]] === o[a]) || (k < idx.length - 1 && o[idx[k + 1]] === o[a]);
+            let o2 = o; if (glued) { o2 = o.slice(); o2[a] = mod6(o2[a] + 1); }
+            out.push({ o: o2, x: 1 + N + a + R3 * (f2 + FL * (0 + PM * rem)), s: 0 });
+          } else out.push({ o, x: 0 + R3 * (f2 + FL * ((a + 1) + PM * rem)), s: 0 });
+        }
+      }
+      return out;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -816,6 +894,7 @@ const VARIANTS: Variant[] = [
   animalCapVariant('velMax', 'velocità (2, 2, 3, 3, 4, 5): un gruppo gira al massimo quanto il più veloce', [2, 2, 3, 3, 4, 5], 'max'),
   ...(['inf', 'gioco', 'giocatore'] as const).flatMap((m) => [false, true].map((l3) => detachSleepVariant(`sonno+${l3 ? 'lento3+' : ''}stacca${m === 'inf' ? 'Inf' : m === 'gioco' ? 'Gioco' : 'Giocatore'}`, `Sonno${l3 ? ', i gruppi da 3 o più teste girano di 1 scatto' : ''} e si può staccare una testa da un allineamento (${m === 'inf' ? 'illimitato' : m === 'gioco' ? 'una volta per partita' : 'una volta a testa'})`, m, l3))),
   ...(['S', 'SA', 'SAR', 'SR', 'A', 'SAP', 'SAX', 'SP', 'SX'] as const).map((k) => specialVariant(`special-${k}`, `azioni speciali: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', R: 'Radice', P: 'Paura (l’animale ruota subito di 3 scatti)', X: 'Scambio (due animali vicini scambiano la direzione)' })[c]).join(' + ')} (una volta per tipo e per giocatore)`, k.split('') as ('S' | 'A' | 'R' | 'P' | 'X')[])),
+  ...(['S', 'SF', 'SAF', 'F'] as const).map((k) => fearVariant(`fear-${k}`, `azioni speciali con la Paura che toglie l'animale: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', F: 'Paura che toglie' })[c]).join(' + ')}`, k.split('') as ('S' | 'A' | 'F')[])),
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
