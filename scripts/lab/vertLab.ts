@@ -128,7 +128,85 @@ const oneShared = (noBreak: boolean): Variant => ({
   },
 });
 
+/**
+ * L'Aquila (all'inizio il blocco in cima) si sposta dove vuole nel totem tenendo il proprio orientamento: gli altri blocchi scorrono e i legami
+ * che c'erano possono spezzarsi. Solo se l'Aquila non è allineata (né col blocco sotto o sopra, né col Fuoco se è alla base).
+ * `once`: una volta sola in tutta la partita, condivisa (chi la usa la toglie all'avversario). aux = posizione dell'Aquila (+ 8 se già usata).
+ */
+const eagleFly = (once: boolean, requireFree = true): Variant => ({
+  aux: 16,
+  init: (n) => n - 1,
+  moves: (o, aux, n) => {
+    const e = aux % 8;
+    const used = aux >= 8;
+    const out = rotations(o, (a) => a, aux);
+    if ((!requireFree || !glued(o, e)) && !(once && used)) {
+      for (let t = 0; t < n; t++) {
+        if (t === e) continue;
+        const o2 = o.filter((_, i) => i !== e);
+        o2.splice(t, 0, o[e]);
+        out.push({ o: o2, aux: t + (once ? 8 : 0) });
+      }
+    }
+    return out;
+  },
+});
+
+/**
+ * L'Aquila si sposta (finché non è allineata) ma deve «incastrarsi»: atterra solo dove resta allineata con un vicino (`dock`), oppure solo se i legami
+ * chiusi del totem aumentano (`gain`). Così ogni spostamento fa crescere gli allineamenti e la partita resta finita.
+ */
+const eagleDock = (mode: 'dock' | 'gain'): Variant => ({
+  aux: 8,
+  init: (n) => n - 1,
+  moves: (o, e, n) => {
+    const out = rotations(o, (a) => a, e);
+    if (!glued(o, e)) {
+      const before = links(o).filter(Boolean).length;
+      for (let t = 0; t < n; t++) {
+        if (t === e) continue;
+        const o2 = o.filter((_, i) => i !== e);
+        o2.splice(t, 0, o[e]);
+        const ok = mode === 'dock' ? glued(o2, t) : links(o2).filter(Boolean).length > before;
+        if (ok) out.push({ o: o2, aux: t });
+      }
+    }
+    return out;
+  },
+});
+
+/** Aquila ovunque (non allineata): al più K spostamenti in tutta la partita, condivisi (`shared`), oppure 1 a testa (`each`). */
+const eagleBudget = (mode: 'shared' | 'each', K: number): Variant => ({
+  aux: 8 * (mode === 'shared' ? K + 1 : 4),
+  init: (n) => n - 1 + 8 * (mode === 'shared' ? 0 : 3),
+  moves: (o, aux, n) => {
+    const e = aux % 8;
+    const b = Math.floor(aux / 8);
+    const flipTok = (t: number) => ((t & 1) << 1) | (t >> 1); // scambia «miei» e «suoi»
+    const out: Next[] = rotations(o, (a) => (mode === 'shared' ? a : (a % 8) + 8 * flipTok(Math.floor(a / 8))), aux);
+    const canUse = mode === 'shared' ? b < K : (b & 2) !== 0;
+    if (canUse && !glued(o, e)) {
+      for (let t = 0; t < n; t++) {
+        if (t === e) continue;
+        const o2 = o.filter((_, i) => i !== e);
+        o2.splice(t, 0, o[e]);
+        const nb = mode === 'shared' ? b + 1 : flipTok(b & 1);
+        out.push({ o: o2, aux: t + 8 * nb });
+      }
+    }
+    return out;
+  },
+});
+
 const VARIANTS: Record<string, Variant> = {
+  'Aquila ovunque, una volta (anche se allineata)': eagleFly(true, false),
+  'Aquila ovunque, al più 2 volte (condivise)': eagleBudget('shared', 2),
+  'Aquila ovunque, al più 3 volte (condivise)': eagleBudget('shared', 3),
+  'Aquila ovunque, una volta a testa': eagleBudget('each', 1),
+  'Aquila sempre, ma deve incastrarsi (atterra allineata)': eagleDock('dock'),
+  'Aquila sempre, ma gli allineamenti devono aumentare': eagleDock('gain'),
+  'Aquila ovunque, una volta (solo se non allineata)': eagleFly(true),
+  'Aquila ovunque, sempre (finché non allineata)': eagleFly(false),
   'uno scambio in tutta la partita': oneShared(false),
   'uno scambio in tutta la partita, senza spezzare': oneShared(true),
   'Aquila giù al più 1 posto': eagleDown(false, 1),

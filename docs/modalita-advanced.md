@@ -32,3 +32,25 @@ A 5 blocchi i valori sono simili (Aquila 1 posto: 24,5% di esiti cambiati, 27,3 
 - La profondità aggiunta viene dal **quando**: usare lo spostamento è una mossa di tempo, non una nuova strada fissa.
 - Il costo è la lunghezza: più posti o più spostamenti allungano molto la partita (da 32 a 105 mezzi turni). Con un solo spostamento l'aumento è circa il 15%.
 - La versione più semplice da spiegare e da leggere è **l'Aquila che scende di un posto, una volta per partita** (23% di esiti cambiati, +15% di durata, una mossa in più per turno).
+
+## L'Aquila che si sposta dove vuole (proposta dell'utente)
+L'Aquila (all'inizio la testa in cima) può inserirsi in qualsiasi posizione del totem tenendo il proprio orientamento; gli altri blocchi scorrono e i legami possono
+spezzarsi. Solo se l'Aquila non è allineata. Misure (altezza 6; a 4 e 5 blocchi i valori sono simili):
+
+| Regola | Esiti cambiati | Mezzi turni (Classico 32,5) | Mosse per turno (12,3) | Patte |
+|---|---|---|---|---|
+| **Una volta in tutta la partita** (condivisa), ovunque, solo se non allineata | 16,5% | 40,2 (+24%) | 16,6 | 0 |
+| Come sopra, ma anche se allineata | 22,1% | 46,0 (+42%) | 17,4 | 0 |
+| **Sempre, finché non è allineata** | – | – | – | **64%**: la partita può non finire |
+| Sempre, ma deve incastrarsi (atterra allineata) | 0% | 32,5 | 13,6 | 0 |
+| Sempre, ma gli allineamenti devono aumentare | 0% | 32,5 | 13,6 | 0 |
+| Al più 2 volte in tutto (condivise) | 0% | 33,9 | 16,6 | 0 |
+| Al più 3 volte in tutto (condivise) | 16,5% | 41,5 | 16,6 | 0 |
+| Una volta a testa (2 in tutto) | 0% | 33,9 | 16,6 | 0 |
+
+Lettura:
+- **Parità**: con un numero *pari* di usi totali l'effetto sparisce (il secondo giocatore risponde con l'ultimo uso); con un numero *dispari* resta quello di una volta sola.
+  Per questo «una volta, condivisa» funziona e «una volta a testa» no. Chi usa l'Aquila toglie davvero la possibilità all'avversario.
+- Gli spostamenti che *guadagnano allineamento* non cambiano nessun esito: il valore sta negli spostamenti «di tempo», quelli che non allineano nulla.
+- **Sempre** non è utilizzabile così com'è: i giocatori possono spostare l'Aquila avanti e indietro all'infinito. Le versioni che restano finite perdono tutto l'effetto.
+- La condizione «solo se non allineata» abbassa gli esiti cambiati (22% → 16,5%) ma crea un gioco nel gioco: allineare l'Aquila diventa una difesa, perché la blocca.
