@@ -641,6 +641,23 @@ A 6 blocchi il Classico dà 91 / 74 / 57 (stessi orizzonti): il settimo blocco p
 **Lettura.** Con un solo uso a testa la profondità resta quella del Sonno (70–73 contro 69) anche se si scelgono più tipi: le scelte salgono (fino a 15,3) ma il finale resta una tabellina piccola. Servono **due usi a testa**: Sonno + Rabbia dà 87;
 due rabbie dal solo concetto dà 82 con il finale più spezzato (34%) e la partita più lunga (13,1); un terzo uso aggiunge solo 3 punti (84–90) e quadruplica gli stati. Sei usi sono troppi (la profondità non cresce in proporzione e la regola diventa confusa).
 
+### Una sola azione per animale, da chiunque (27/11) — `animale-S`, `animale-A`, `animale-SA`, `animale-SAP`
+Ogni animale può essere bersaglio di una sola azione speciale per partita, di qualunque tipo e da qualunque giocatore; nessun limite per giocatore. 5 blocchi, modello semplificato:
+
+| azioni | chi inizia vince (chi inizia non può usare azioni al primo turno) | chi inizia vince se può usarle anche alla prima mossa | orizzonte 12 / 20 / 30 | mezzi turni giocati |
+|---|---|---|---|---|
+| Sonno | **36%** | 84% | 100 / 100 / 100 | 20,9 |
+| Rabbia | **19%** | 93% | 100 / 100 / 100 | 26,1 |
+| Sonno o Rabbia | **8%** | 99% | 99 / 99 / 99 | 23,2 |
+| Sonno, Rabbia o Paura | **0%** | 99% | 99 / 99 / 98 | 21,8 |
+
+6 blocchi (150 radici, 80 simulate × 2): animale-Sonno 11,9 mln di stati, 33% a chi inizia; animale-Rabbia 9,9 mln, 7%; animale-Sonno o Rabbia non calcolabile per memoria.
+
+**Causa dello squilibrio** (verificata): **chi può usare per primo la riserva condivisa vince.** Una prova pulita (azione che consuma un animale e non fa nulla, con 2, 3, 4 o 5 usi) dà 51–54% a chi inizia, come il Classico: la parità delle mosse di tempo non c'entra.
+Con gli effetti veri il vantaggio è dell'altro: chi inizia deve fare una rotazione di un solo scatto, quindi il secondo ha la prima occasione di scegliere l'animale e l'effetto; se è il primo a poterlo fare, vince l'84–99%.
+Il Sonno dell'app (uno a testa) non ha il problema perché ogni giocatore ha il proprio uso. Per tenere «ogni animale una volta» serve un limite per giocatore (per esempio al massimo 2 usi a testa), oppure nessuna azione speciale finché entrambi non hanno mosso lo stesso numero di volte,
+oppure animali assegnati ai giocatori. Profondità e partite lunghe (21–26 mezzi turni) sono la parte buona della regola; l'equilibrio va ricostruito.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
