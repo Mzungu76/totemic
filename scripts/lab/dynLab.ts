@@ -237,6 +237,46 @@ function pedanaSleepVariant(name: string, desc: string, h0: number, act: boolean
     },
   };
 }
+/**
+ * Due azioni per turno (una azione = girare un gruppo oppure, con il Sonno, addormentare un animale). Una mossa è la coppia di azioni dello stesso giocatore; se la prima
+ * completa il totem vince subito. Sonno come nell'app (un sonno a testa, ogni animale una volta, il dormiente non esiste), ma il dormiente dorme per tutto il turno
+ * dell'avversario (due azioni) e si sveglia quando finisce; se lo si addormenta con la prima azione dorme già durante la propria seconda azione. Mai il sonno al primo turno.
+ * `firstSingle`: il primo turno della partita ha una sola azione (di un solo scatto), poi due; altrimenti anche il primo turno ha due azioni di un solo scatto.
+ * x = (dormiente+1) + 7·(io ho usato il sonno + 2·l'altro) + 28·(animali già addormentati) + 2048·(primo turno).
+ */
+function twoActionVariant(name: string, desc: string, withSleep: boolean, firstSingle: boolean): Variant {
+  interface St { o: number[]; sl: number; u: number; m: number }
+  return {
+    name, desc, x0: 2048, end: (o) => (allZero(o) ? 'L' : null),
+    moves: (o, x) => {
+      const f = Math.floor(x / 2048), xs = x % 2048;
+      const sl0 = (xs % 7) - 1, uM = Math.floor(xs / 7) % 2, uO = Math.floor(xs / 14) % 2, mask = Math.floor(xs / 28);
+      const seen = new Set<number>();
+      const out: Mv[] = [];
+      const acts = (st: St): { st: St; s: number }[] => {
+        const r: { st: St; s: number }[] = [];
+        sleepRot(st.o, st.sl, noCap, (o2, sc) => r.push({ st: { o: o2, sl: st.sl, u: st.u, m: st.m }, s: sc }));
+        if (f === 0 && withSleep && !st.u && st.sl < 0) for (let i = 0; i < N; i++) if (!(st.m & (1 << i))) r.push({ st: { o: st.o, sl: i, u: 1, m: st.m | (1 << i) }, s: 0 });
+        return r;
+      };
+      const push = (st: St, sc: number) => {
+        const slEnd = sl0 >= 0 ? -1 : st.sl; // il dormiente dell'avversario si sveglia a fine del mio turno
+        const xn = slEnd + 1 + 7 * (uO + 2 * st.u) + 28 * st.m;
+        const key = enc(st.o) + P * xn;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ o: st.o, x: xn, s: sc });
+      };
+      for (const a1 of acts({ o, sl: sl0, u: uM, m: mask })) {
+        if (allZero(a1.st.o) || (f && firstSingle)) { push(a1.st, a1.s); continue; }
+        const a2s = acts(a1.st);
+        if (!a2s.length) { push(a1.st, a1.s); continue; }
+        for (const a2 of a2s) push(a2.st, Math.max(a1.s, a2.s));
+      }
+      return out;
+    },
+  };
+}
 const closes = (L: number) => (o: number[], o2: number[]) => !linkEq(o, L) && linkEq(o2, L) && !allZero(o2);
 const leaves = (k: number) => (_o: number[], o2: number[]) => openLinks(o2) === k;
 /** Scatti e blocchi mossi da o a o2, e se la mossa ha chiuso almeno un collegamento. */
@@ -677,6 +717,10 @@ const VARIANTS: Variant[] = [
   },
   sleepVariant('sonno', 'gioco base di oggi: Classico + Sonno (regola dell’app)'),
   ...[0, 1, 2, 3, 4, 5].flatMap((h0) => [pedanaSleepVariant(`sonno+pedana${h0}+fuoco`, `Sonno, pedana (testa del Fuoco ${h0}, la base si gira una volta) e il Fuoco per ultimo`, h0, true, true), pedanaSleepVariant(`sonno+pedana${h0}`, `Sonno e pedana (testa del Fuoco ${h0}, la base si gira una volta), senza il Fuoco per ultimo`, h0, true, false), pedanaSleepVariant(`sonno+pedanaSola${h0}+fuoco`, `Sonno, testa del Fuoco ${h0} fissa (senza girare la base) e il Fuoco per ultimo`, h0, false, true)]),
+  twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
+  twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
+  twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),
+  twoActionVariant('sonno+unoDue', 'Sonno, due azioni per turno (il primo turno una sola)', true, true),
   ringSleepVariant('anelloS+fuoco', 'controllo: anello + il Fuoco per ultimo, senza Sonno (deve coincidere con anello+fuoco)', true, false),
   ringSleepVariant('sonno+anello', 'Sonno e anello: l’Aquila (la testa più alta sveglia) ha come vicina la testa più bassa sveglia', false, true),
   ringSleepVariant('sonno+anello+fuoco', 'Sonno, anello e il Fuoco per ultimo', true, true),

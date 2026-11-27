@@ -451,6 +451,28 @@ unica di girare la base il gioco guadagna scelte (+21%: 8,5 contro 7,0), profond
 l'inizio** (decisa a 51%, ≥4 aperti 49%: come il Classico). Da definire: ordine delle facce sulla base (cambia quanto ruota il totem per ogni testa), partenze equilibrate nuove (con la testa del Fuoco
 già a 0 la partenza è già ancorata in un caso su sei), non misurata con il Sonno.
 
+### Pedana + Fuoco per ultimo + Sonno (simulazione del 27/11) — `sonno+pedana<h>+fuoco`
+Regola: la faccia della base davanti al Fuoco indica la testa che si allinea al Fuoco (all'inizio a caso, 6 facce di partenza); una volta per partita, da un solo giocatore, si gira la base (il totem
+ruota in modo rigido e la testa del Fuoco diventa quella della nuova faccia); Fuoco per ultimo (il gruppo della testa del Fuoco non può fermarsi sul Fuoco, né la nuova testa del Fuoco trovarcisi,
+tranne con la mossa che completa il totem); Sonno come nell'app. Il solutore ha circa 15 milioni di stati (6 volte il Sonno da solo), 2,5 minuti per faccia. 6 blocchi, 400 partenze come
+radici, 200 simulate × 2 posti; rumore sulle percentuali di partita circa ±3–4 punti. Medie sulle 6 facce:
+
+| variante | chi inizia vince | mosse per turno | turni con ≤2 aperti | ≥4 aperti | decisa a | mezzi turni giocati | orizzonte 4 / 8 / 12 | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|---|
+| Sonno | 57% | 10,2 | 39% | 63% | 39% | 11,6 | 100 / 100 / 100 | – |
+| Sonno + Fuoco per ultimo | 53% | 9,6 | 37% | 74% | 36% | 11,0 | 100 / 100 / 99 | 0% |
+| Sonno + testa del Fuoco fissa + Fuoco per ultimo (senza girare la base) | 51,5% | 9,9 | 36% | 76% | 35% | 10,9 | 100 / 99–100 / 96–99 | 0% |
+| **Sonno + pedana + Fuoco per ultimo** | **50,3%** (46–52) | **11,1** | 36% | 72% | 36,5% | 12,2 | **100 / 100 / 100** | 0% |
+
+**Lettura.** La pedana con il Fuoco per ultimo e il Sonno tiene l'equilibrio (50%), **aumenta le scelte** (+16% rispetto a Sonno + Fuoco per ultimo, +9% rispetto al Sonno) e la profondità
+(100 a ogni orizzonte), allunga un po' la partita (+11%), rende inutili le conoscenze di oggi e conserva lo spostamento delle decisioni verso l'inizio del Fuoco per ultimo (72% con ≥4 aperti
+contro il 63% del Sonno). Come nel Classico, non sposta le decisioni più indietro di così (decisa a 36%). Il costo sono i 15 milioni di stati (6 volte), la grafica della pedana e il segno delle facce già usate.
+La faccia 5 (Aquila) è la più sbilanciata (46%); la 0 e la 1 le più equilibrate.
+
+### Il Fuoco per ultimo aumenta variabili e scelte?
+No: le riduce un poco. Posizioni: Sonno 2,98 → 2,48 milioni (−17%); scelte per turno: Sonno 10,2 → 9,6 (−6%), Classico 7,4 → 6,6 (−11%). Quello che fa è cambiare quali conoscenze servono e spostare
+gli errori decisivi verso l'inizio. Le variabili le aggiungono altre regole (pedana: ×6 stati, +9% scelte rispetto al Sonno).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
