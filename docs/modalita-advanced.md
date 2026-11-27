@@ -190,3 +190,15 @@ Esito esatto (altezze 3–6): **dal totem vuoto chi inizia PERDE sempre**, con g
 Ramificazione media: 12,3 (montaggio in cima) / 15,6 (ovunque) contro 11,7 del Classico; stati totali 55.986 (stesso spazio di orientamenti del Classico); mosse vincenti per turno vinto 1,83 su 9,2.
 Con j pezzi già montati (senza allineamenti) chi inizia vince: j=1 100%, j=2 80%, j=3 84%, j=4 84,6%, j=5 86,1%, quindi molto sbilanciato (serve pie rule).
 Conclusione: il montaggio è una risorsa di tempo (parità) condivisa e irreversibile; non amplia lo spazio degli stati né la lunghezza: non soddisfa il criterio.
+
+## Altre dinamiche provate (`tiltLab.ts`, `ownLab.ts`; altezza 6 salvo dove indicato)
+| Idea | Chi inizia vince | Esiti cambiati | Mezzi turni (Classico 39) | Ramificazione (Classico 11,8) |
+|---|---|---|---|---|
+| Blocco sdraiato + rialzabile, una volta (alt. 5) | 48% | **0%** | 37 (Classico 27) | 10,2 (10,0) |
+| Blocco sdraiato permanente (alt. 5) | 36% | 56% | 27 | 8,3 |
+| Trascinamento (il gruppo sopra segue di 1) | 51% | 47% | **20** | 11,7 |
+| Trascinamento di metà scatti | 52% | 52% | 20 | 11,7 |
+| Massimo 4 / 3 / 2 / 1 scatti | 57 / 64 / 63 / 75% | 51 / 47 / 51 / 44% | 38 / 33 / 30 / 38 | 11,4 / 10,4 / 8,3 / 5,0 |
+| Blocchi propri (asimmetrico), 10 schemi | 5–99% | 46–59% | 7–19 | 5,9–6,8 |
+
+Lezioni: lo sdraiare/rialzare è una coppia di tempi che l'avversario annulla (esiti identici al Classico); trascinamento, limiti di scatti e blocchi propri cambiano il gioco ma lo accorciano e riducono le scelte; lo spazio degli stati resta 6^N.
