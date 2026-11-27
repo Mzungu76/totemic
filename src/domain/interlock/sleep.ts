@@ -15,7 +15,7 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false], slept: [] } });
+export const withSleep = (g: IState, fireLast = false): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}) } });
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 
 /** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
@@ -75,11 +75,46 @@ export function sleepGroupInfo(o: readonly number[], sleeper: number, pos: numbe
 
 const sleeperOf = (s: Pick<IState, 'sleep'>) => s.sleep?.sleeper ?? -1;
 
+/**
+ * «Il Fuoco per ultimo»: massimo di scatti del gruppo `g` senza portare la base sul Fuoco (a meno che quella mossa faccia Makoka).
+ * Solo il gruppo che parte dalla base (con il Fuoco sotto) ne è toccato: lo scatto vietato è quello che lo allinea al Fuoco.
+ */
+function fireCap(o: readonly number[], g: AwakeGroup): number {
+  if (g.anchored || g.belowIdx !== -1 || g.max < g.below) return g.max;
+  return allZero(rotated(o, g.members, g.below)) ? g.max : g.max - 1;
+}
+type MoveCtx = Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>;
+function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
+  const out: IMove[] = [];
+  for (const g of awakeGroups(state.o, sleeperOf(state))) {
+    let max = restrict ? fireCap(state.o, g) : g.max;
+    if (state.turn === 0) max = Math.min(max, firstMoveSteps(state.o.length));
+    for (let s = 1; s <= max; s++) out.push({ pos: g.lo, steps: s });
+  }
+  return out;
+}
+function sleepActions(state: MoveCtx): IMove[] {
+  const out: IMove[] = [];
+  if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
+  return out;
+}
+/** Il divieto del Fuoco per ultimo vale adesso? (Vale se lascia almeno un'altra mossa: altrimenti tutte tornano permesse.) */
+function fireRuleBinds(state: MoveCtx): boolean {
+  return !!state.sleep?.fireLast && rotationMoves(state, true).length + sleepActions(state).length > 0;
+}
+
 /** Massimo di scatti del gruppo che contiene `pos` in questo momento (prima mossa: un solo scatto). */
-export function sleepMaxSteps(state: Pick<IState, 'o' | 'turn' | 'sleep'>, pos: number): number {
+export function sleepMaxSteps(state: MoveCtx, pos: number): number {
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (!g) return 0;
-  return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
+  const max = fireRuleBinds(state) ? fireCap(state.o, g) : g.max;
+  return state.turn === 0 ? Math.min(max, firstMoveSteps(state.o.length)) : max;
+}
+
+/** Con il Fuoco per ultimo: il gruppo che contiene `pos` si fermerebbe sul Fuoco ma non può (gli manca solo quello scatto)? */
+export function fireBlocked(state: MoveCtx, pos: number): boolean {
+  const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
+  return !!g && fireRuleBinds(state) && fireCap(state.o, g) < g.max;
 }
 
 /** Collari dorati da disegnare: solo tra blocchi svegli adiacenti (chi dorme non ha legami visibili). */
@@ -98,14 +133,8 @@ export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' |
   return canSleep(state) && !state.sleep!.slept.includes(pos);
 }
 
-export function sleepMoves(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>): IMove[] {
-  const out: IMove[] = [];
-  for (const g of awakeGroups(state.o, sleeperOf(state))) {
-    const max = state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
-    for (let s = 1; s <= max; s++) out.push({ pos: g.lo, steps: s });
-  }
-  if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
-  return out;
+export function sleepMoves(state: MoveCtx): IMove[] {
+  return [...rotationMoves(state, fireRuleBinds(state)), ...sleepActions(state)];
 }
 
 function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
@@ -130,7 +159,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { sleeper: -1, left: 0, used: next.sleep!.used, slept: next.sleep!.slept },
+      sleep: { ...next.sleep!, sleeper: -1, left: 0 },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
@@ -143,7 +172,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...state,
       current: other,
       turn: state.turn + 1,
-      sleep: { sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos] },
+      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos] },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
     });
   }
@@ -165,7 +194,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     turn: state.turn + 1,
     over: done,
     winner: done ? me : -1,
-    sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used, slept: sl.slept },
+    sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left) },
     log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
   };
   return finish(next);
@@ -181,6 +210,8 @@ interface St {
   uO: 0 | 1;
   /** Animali già addormentati (maschera di posizioni). */
   sm: number;
+  /** 1 = «Il Fuoco per ultimo». */
+  fl: 0 | 1;
 }
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
@@ -205,14 +236,21 @@ function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: numb
 }
 
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
+  const canSleepHere = canSleepNow && !st.uM && st.sl < 0;
+  // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
+  const held: { n: St; mv: IMove }[] = [];
+  let any = false;
   eachMovable(st.o, st.sl, (lo, hi, max) => {
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm }, false, { pos: lo, steps: s });
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl };
+      if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
+      else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepNow && !st.uM && st.sl < 0) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i) }, true, { pos: i, steps: 0 });
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl }, true, { pos: i, steps: 0 }); }
+  if (!any) for (const h of held) cb(h.n, false, h.mv);
 }
 /** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
 
@@ -235,7 +273,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 function after(n: St): { win: boolean; plies: number } {
@@ -249,7 +287,7 @@ function after(n: St): { win: boolean; plies: number } {
 
 function solveSt(st: St): number {
   if (allZero(st.o)) return 0; // finito: perde chi deve muovere
-  const k = keyOf(st) * 8 + st.o.length;
+  const k = (keyOf(st) * 8 + st.o.length) * 2 + st.fl;
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
   let bestWin = Infinity;
@@ -266,7 +304,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0 };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
@@ -365,8 +403,8 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
  * Esito esatto dal totem di partenza con il Sonno (prima mossa di un solo scatto): chi inizia vince? e tra quanti mezzi turni finisce
  * (chi vince cerca di finire presto, chi perde di resistere il più possibile). Serve alla regola della torta e alle tabelle delle partenze.
  */
-export function sleepStartResult(o: readonly number[]): { win: boolean; plies: number } {
-  const g = withSleep(createGameFrom(o, 0));
+export function sleepStartResult(o: readonly number[], fireLast = false): { win: boolean; plies: number } {
+  const g = withSleep(createGameFrom(o, 0), fireLast);
   let bestWin = Infinity;
   let worstLoss = 0;
   for (const m of sleepMoves(g)) {
@@ -393,7 +431,7 @@ export function sleepStartResult(o: readonly number[]): { win: boolean; plies: n
 }
 
 /** Con il Sonno, chi inizia vince con gioco perfetto da questo totem (prima mossa di un solo scatto)? */
-export const sleepStartingPlayerWins = (o: readonly number[]): boolean => sleepStartResult(o).win;
+export const sleepStartingPlayerWins = (o: readonly number[], fireLast = false): boolean => sleepStartResult(o, fireLast).win;
 
 /** Svuota la memoria del solutore (serve solo agli script che risolvono migliaia di partenze). */
 export const clearSleepMemo = (): void => memo.clear();

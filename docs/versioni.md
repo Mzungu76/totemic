@@ -10,6 +10,15 @@ Il resto del gioco è il **Classico**, che resta bello perché **immediato** e v
 - Ogni proposta che aggiunge altre azioni, poteri o varianti va nella versione **Advanced**, e si adotta solo se aumenta molto le variabili mantenendo la stessa semplicità.
 - **Punteggi**: le partite contro i bot con il Sonno danno punti e bravura come tutte le altre.
 
+## Variante di prova: «Il Fuoco per ultimo»
+Opzione nella schermata «Gioca» (Regole → Il Fuoco per ultimo), contro i bot e in due sullo stesso telefono; non cambia il gioco base.
+La base non può fermarsi sul Fuoco finché le altre teste non sono tutte allineate: l'unica mossa che la porta sul Fuoco è quella che fa
+Makoka (se non c'è nessun'altra mossa, è permessa). Il resto è il gioco base con il Sonno. Codice: `fireLast` in `SleepState`
+(`src/domain/interlock/sleep.ts`: mosse, massimo di scatti, solutore e bot); test in `src/domain/test/fireLast.test.ts` e `e2e/firelast.spec.ts`.
+Limiti voluti finché è una prova: **non dà punti**, niente regola della torta (le tabelle sono quelle del gioco base), non c'è online né nel
+Makoka del giorno. Le partenze sono quelle equilibrate del gioco base: con questa regola chi inizia vince circa il 52% (misura in
+`docs/laboratorio-dinamiche.md`).
+
 ## La versione Advanced è separata
 La ricerca di profondità (poteri delle teste, spostamenti verticali, ecc.) vive in una modalità **a parte**: motore, regole, schermata di scelta e documentazione
 sono distinti da quelli del Classico, e il Classico non ne dipende. I materiali di ricerca sono in `docs/modalita-sciamano.md` (poteri una tantum) e
