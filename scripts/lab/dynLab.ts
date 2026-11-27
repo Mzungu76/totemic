@@ -499,6 +499,33 @@ const VARIANTS: Variant[] = [
     },
     end: (o) => (allZero(o) ? 'L' : null),
   })),
+  // La testa del Fuoco: le facce della base rappresentano le teste; la faccia davanti al Fuoco indica la sola testa che si allinea al Fuoco (all'inizio a caso).
+  // Una sola volta per partita (per tutti) si può girare la base di K passi (1–5): il totem ruota in modo rigido (tutte le teste scalano di K rispetto al Fuoco)
+  // e la nuova testa del Fuoco è quella la cui faccia arriva davanti al Fuoco (indice h − K). x = testa del Fuoco + 6·(azione già usata).
+  ...([0, 1, 2, 3, 4, 5]).flatMap((h0) => [false, true].map((act): Variant => ({
+    name: `faccia${act ? '' : 'Sola'}${h0}`,
+    desc: `la testa del Fuoco è la numero ${h0} (0 = Orso … 5 = Aquila): è la sola che si allinea al Fuoco${act ? '; una volta per partita si può girare la base e cambiare testa (il totem ruota in modo rigido)' : ''}`,
+    x0: h0,
+    moves: (o, x) => {
+      const h = x % 6, used = Math.floor(x / 6);
+      const out: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo; while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        const hasH = lo <= h && h <= hi;
+        if (!(hasH && o[h] === 0)) {
+          const below = lo === 0 ? 99 : mod6(o[lo - 1] - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+          const z = hasH ? mod6(0 - o[h]) : 99;
+          for (let st = 1; st <= Math.min(below, above, z, 5); st++) out.push({ o: rot(o, lo, hi, st), x, s: st });
+        }
+        lo = hi + 1;
+      }
+      if (act && !used) for (let k = 1; k <= 5; k++) out.push({ o: o.map((v) => mod6(v + k)), x: mod6(h - k) + 6, s: k });
+      return out;
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  }))),
   // Chiralità: chi inizia gira solo in senso orario, l'altro solo in senso antiorario.
   {
     name: 'chiralita',

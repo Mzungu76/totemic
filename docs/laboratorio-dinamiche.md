@@ -430,6 +430,27 @@ conoscenze di oggi (2%). `baseRot1` (senza il Fuoco ovunque) aggiunge scelte ma 
 diventa un punto fermo in mezzo alla pila (come in Fuoco ovunque) e serve segnare quali facce della base sono già state usate. Non misurata con il Sonno (stati × 64: da valutare se sostituisce
 il Sonno o si somma).
 
+### La testa del Fuoco (lettura corretta della proposta «la base che sceglie», 27/11) — `facciaSola<h>`, `faccia<h>`
+Le sei facce verticali della base rappresentano le teste. La faccia davanti al Fuoco indica **la sola testa che si allinea al Fuoco** (all'inizio a caso): il Fuoco non è più legato alla base ma a
+quella testa, qualunque sia la sua posizione nella pila. Una sola volta per partita, da un solo giocatore e a spese di entrambi, si può girare la base di 1–5 passi per portare un'altra faccia davanti al
+Fuoco; il totem ruota con la base in modo rigido (tutte le teste scalano dello stesso numero di passi rispetto al Fuoco). Vince chi allinea tutto il totem al Fuoco. Nel modello: le facce sono
+disposte attorno alla base nell'ordine del totem (Orso … Aquila) e girare la base di K passi porta davanti al Fuoco la testa di indice h − K; un gruppo con la testa del Fuoco si ferma davanti al Fuoco e,
+a 0, resta fermo; gli altri gruppi non vedono il Fuoco. Controllo: `facciaSola0` (testa del Fuoco = la base, senza azione) coincide con il Classico (53%, 7,0 scelte, 12,5 mezzi turni).
+
+Medie sulle sei facce di partenza (6 blocchi, 150 partenze simulate per faccia; singole facce simili, tra 51% e 53%):
+
+| variante | chi inizia vince | esiti cambiati | esperto di oggi vince | orizzonte 4 / 8 / 12 | mosse per turno | turni con ≤2 aperti | ≥4 aperti | decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | – | – | 100 / 100 / 98 | 7,0 | 38% | 44% | 48% | 12,3 |
+| Solo la testa del Fuoco a caso (`facciaSola`) | 52% | 38% | 13% | 100 / 98 / 95 | 7,2 | 29% | 57% | 48% | 11,7 |
+| **Con l'azione «ruota la base» una volta (`faccia`)** | 52% | 49% | 3% | **100 / 100 / 100** | **8,5** | 30% | 49% | 51% | 13,0 |
+
+**Lettura.** Solo spostare il Fuoco su una testa a caso cambia il 38% degli esiti e accorcia un po' la partita (11,7), ma rende il gioco un po' meno profondo (95 a orizzonte 12). Con l'azione
+unica di girare la base il gioco guadagna scelte (+21%: 8,5 contro 7,0), profondità (100 a ogni orizzonte, più del Classico), tiene l'equilibrio (52%) e la durata (13,0), riduce la fase finale
+(30% dei turni con ≤2 aperti contro 38%) e rende inutili le conoscenze di oggi (3%): il Fuoco che può cambiare testa obbliga a pensare a due strutture insieme. **Non sposta le decisioni verso
+l'inizio** (decisa a 51%, ≥4 aperti 49%: come il Classico). Da definire: ordine delle facce sulla base (cambia quanto ruota il totem per ogni testa), partenze equilibrate nuove (con la testa del Fuoco
+già a 0 la partenza è già ancorata in un caso su sei), non misurata con il Sonno.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
