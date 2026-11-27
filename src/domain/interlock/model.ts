@@ -43,6 +43,11 @@ export interface SleepState {
   used: [boolean, boolean];
   /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
   slept: number[];
+  /**
+   * Variante di prova «Il Fuoco per ultimo» (solo contro i bot e in due sullo stesso telefono): la base non si può allineare al Fuoco
+   * finché le altre teste non sono tutte allineate; l'unica mossa che la porta sul Fuoco è quella che fa Makoka (se non c'è altro, si può).
+   */
+  fireLast?: boolean;
 }
 
 export interface IState {

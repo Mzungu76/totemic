@@ -67,7 +67,6 @@ function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number)
 const noCut = () => false;
 const noCap = () => 99;
 const plain = (o: number[], cap: (g: number) => number = noCap): Mv[] => { const out: Mv[] = []; rotations(o, noCut, cap, (o2, s) => out.push({ o: o2, x: 0, s })); return out; };
-const makokaLoses = (o: number[]) => (allZero(o) ? 'L' : null);
 
 // ───────────── Motori: Classico e Sonno (regola dell'app) ─────────────
 interface Rules {

@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, canSleep, canSleepAnimal, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { applySleepMove, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -84,6 +84,8 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
 const PIE_KEY = 'totem.incastro.pie.v1';
+/** Variante di prova «Il Fuoco per ultimo» (non dà punti, niente regola della torta). */
+const FIRE_LAST_KEY = 'totem.incastro.fireLast.v1';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -125,7 +127,12 @@ export function IncastroScreen() {
   });
   const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
   const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
-  const [pie, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
+  const [pieChoice, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
+  const [fireLast, setFireLast] = useState<boolean>(() => !boot && readJSON<boolean>(FIRE_LAST_KEY, false) === true);
+  /** La regola della torta usa le tabelle del gioco base: con la variante di prova si tira a sorte. */
+  const pie = pieChoice && !fireLast;
+  /** Variante della serie in corso (fissata quando si preme «Gioca»). */
+  const seriesFire = useRef(false);
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -135,8 +142,8 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
-  /** Il Sonno fa parte del gioco base. */
-  const mk = (g: IState): IState => withSleep(g);
+  /** Il Sonno fa parte del gioco base; «Il Fuoco per ultimo» è una variante di prova. */
+  const mk = (g: IState): IState => withSleep(g, seriesFire.current);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
@@ -171,12 +178,14 @@ export function IncastroScreen() {
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES(fmt);
     seriesStamp.current = Date.now();
+    seriesFire.current = fireLast;
     setSeries(sr);
     setOpp(nextOpp);
     writeJSON(OPP_KEY, nextOpp);
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
-    writeJSON(PIE_KEY, pie);
+    writeJSON(PIE_KEY, pieChoice);
+    writeJSON(FIRE_LAST_KEY, fireLast);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -186,7 +195,7 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot) return;
+    if (!series.done || opp >= 4 || boot || seriesFire.current) return; // la variante di prova non dà punti
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -270,15 +279,32 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
-            <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
-              {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
-                <button key={name} type="button" role="radio" aria-checked={pie === v} className={`mtoken wide ${pie === v ? 'on' : ''}`} onClick={() => setPie(v)} data-testid={v ? 'pie-on' : 'pie-off'}>
+            <div className="mlbl" style={{ margin: 0 }}>Regole</div>
+            <div className="mtokens" role="radiogroup" aria-label="Regole">
+              {([[false, 'Normali'], [true, 'Il Fuoco per ultimo']] as const).map(([v, name]) => (
+                <button key={name} type="button" role="radio" aria-checked={fireLast === v} className={`mtoken wide ${fireLast === v ? 'on' : ''}`} onClick={() => setFireLast(v)} data-testid={v ? 'firelast-on' : 'firelast-off'}>
                   {name}
                 </button>
               ))}
             </div>
-            {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
+            {fireLast && (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="firelast-hint">
+                Variante di prova: la base non può fermarsi sul Fuoco finché le altre teste non sono tutte allineate. L'ultima mossa gira tutto il totem verso il Fuoco. Non dà punti.
+              </p>
+            )}
+            {!fireLast && (
+              <>
+                <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
+                <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
+                  {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
+                    <button key={name} type="button" role="radio" aria-checked={pie === v} className={`mtoken wide ${pie === v ? 'on' : ''}`} onClick={() => setPie(v)} data-testid={v ? 'pie-on' : 'pie-off'}>
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
+              </>
+            )}
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
               Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse.
             </p>
@@ -572,7 +598,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !(sleepAvailable && canSleepAnimal(game, pos))) {
-      setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
+      setNotice(!g.anchored && fireBlocked(game, pos) ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.' : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -711,6 +737,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
+        {!intro && !game.over && game.sleep?.fireLast && sel !== null && myTurn && fireBlocked(game, sel) && (
+          <div className="minfo__msg" data-testid="firelast-note" role="status">
+            Il Fuoco per ultimo: la base non può fermarsi sul Fuoco finché le altre teste non sono allineate.
+          </div>
+        )}
         {!intro && !game.over && sleeper >= 0 && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
             <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
