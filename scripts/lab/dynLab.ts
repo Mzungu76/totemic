@@ -330,10 +330,11 @@ function detachSleepVariant(name: string, desc: string, mode: 'inf' | 'gioco' | 
  *  R = Radice (l'animale è inchiodato: il suo gruppo non può ruotare, ma gli altri possono allinearsi con lui). Modello semplificato: niente vincolo «ogni animale una volta».
  * x = condizione (0, oppure 1 + tipo·N + animale) + (1 + 3N)·flag (per tipo: bit 2t = l'ho usato io, bit 2t+1 = l'ha usato l'altro).
  */
-function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P' | 'X')[]): Variant {
+function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P' | 'X' | 'B' | 'C')[], mode: 'tipi' | 'una' | 'fisso' = 'tipi'): Variant {
   const R3 = 1 + 3 * N;
-  const T = { S: 0, A: 1, R: 2, P: 3, X: 4 } as const;
-  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 5; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g; };
+  const T = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 5, C: 6 } as const; // B = secondo Sonno, C = seconda Rabbia (stesso effetto, flag separato)
+  const STT = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 0, C: 1 } as const;
+  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 7; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g; };
   return {
     name, desc, x0: 0, end: (o) => (allZero(o) ? 'L' : null),
     moves: (o, x) => {
@@ -354,13 +355,14 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
       for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
       if (st === 0) for (const tp of types) {
         const t = T[tp];
-        if ((f >> (2 * t)) & 1) continue;
+        if (mode === 'tipi' ? (f >> (2 * t)) & 1 : f & 0b0101010101) continue; // «una»/«fisso»: una sola azione speciale in tutto per giocatore
         for (let a = 0; a < N; a++) {
+          if (mode === 'fisso' && types[a % types.length] !== tp) continue; // potere fisso: l'animale a ha il potere types[a mod numero di tipi]
           let o2 = o;
-          if (tp === 'A' && ((a > 0 && o[a - 1] === o[a]) || (a < N - 1 && o[a + 1] === o[a]))) { o2 = o.slice(); o2[a] = mod6(o2[a] + 1); }
+          if ((tp === 'A' || tp === 'C') && ((a > 0 && o[a - 1] === o[a]) || (a < N - 1 && o[a + 1] === o[a]))) { o2 = o.slice(); o2[a] = mod6(o2[a] + 1); }
           if (tp === 'P') { o2 = o.slice(); o2[a] = mod6(o2[a] + 3); }
           if (tp === 'X') { if (a >= N - 1 || o[a] === o[a + 1]) continue; o2 = o.slice(); o2[a] = o[a + 1]; o2[a + 1] = o[a]; }
-          out.push({ o: o2, x: (tp === 'P' || tp === 'X' ? 0 : 1 + t * N + a) + R3 * swapF(f | (1 << (2 * t))), s: 0 });
+          out.push({ o: o2, x: (tp === 'P' || tp === 'X' ? 0 : 1 + STT[tp] * N + a) + R3 * swapF(mode === 'tipi' ? f | (1 << (2 * t)) : f | 0b0101010101), s: 0 });
         }
       }
       return out;
@@ -895,6 +897,12 @@ const VARIANTS: Variant[] = [
   ...(['inf', 'gioco', 'giocatore'] as const).flatMap((m) => [false, true].map((l3) => detachSleepVariant(`sonno+${l3 ? 'lento3+' : ''}stacca${m === 'inf' ? 'Inf' : m === 'gioco' ? 'Gioco' : 'Giocatore'}`, `Sonno${l3 ? ', i gruppi da 3 o più teste girano di 1 scatto' : ''} e si può staccare una testa da un allineamento (${m === 'inf' ? 'illimitato' : m === 'gioco' ? 'una volta per partita' : 'una volta a testa'})`, m, l3))),
   ...(['S', 'SA', 'SAR', 'SR', 'A', 'SAP', 'SAX', 'SP', 'SX'] as const).map((k) => specialVariant(`special-${k}`, `azioni speciali: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', R: 'Radice', P: 'Paura (l’animale ruota subito di 3 scatti)', X: 'Scambio (due animali vicini scambiano la direzione)' })[c]).join(' + ')} (una volta per tipo e per giocatore)`, k.split('') as ('S' | 'A' | 'R' | 'P' | 'X')[])),
   ...(['S', 'SF', 'SAF', 'F'] as const).map((k) => fearVariant(`fear-${k}`, `azioni speciali con la Paura che toglie l'animale: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', F: 'Paura che toglie' })[c]).join(' + ')}`, k.split('') as ('S' | 'A' | 'F')[])),
+  specialVariant('special-SB', 'due sonni a testa (animali diversi, stesso effetto)', ['S', 'B']),
+  specialVariant('special-AC', 'due rabbie a testa', ['A', 'C']),
+  specialVariant('special-SBA', 'due sonni e una rabbia a testa', ['S', 'B', 'A']),
+  specialVariant('special1-SA', 'una sola azione speciale a testa, a scelta tra Sonno e Rabbia', ['S', 'A'], 'una'),
+  specialVariant('special1-SAP', 'una sola azione speciale a testa, a scelta tra Sonno, Rabbia e Paura (ruota di 3)', ['S', 'A', 'P'], 'una'),
+  specialVariant('specialF-SAP', 'una sola azione speciale a testa, potere fisso per animale (Orso e Gufo Sonno, Bisonte e Aquila Rabbia, Lupo Paura)', ['S', 'A', 'P'], 'fisso'),
   twoActionVariant('due', 'Classico, due azioni per turno (anche il primo turno)', false, false),
   twoActionVariant('unoDue', 'Classico, due azioni per turno (il primo turno una sola)', false, true),
   twoActionVariant('sonno+due', 'Sonno, due azioni per turno (anche il primo turno)', true, false),

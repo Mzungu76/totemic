@@ -613,6 +613,34 @@ alla volta. Controllo: `fear-S` coincide con `special-S` (108.836 stati, 56%, 97
 dice che la Paura che toglie spezza di più il finale (23% contro 32%) ma è meno profonda (84 contro 97 a k = 30). **Sonno + Rabbia + Paura che toglie a 6 blocchi non è calcolabile con il solutore del laboratorio**: supera i 16,7 milioni di stati (limite della mappa), cioè oltre
 quello che un Maestro esatto potrebbe tenere in memoria nel browser; servirebbe una ricerca limitata (Maestro non perfetto).
 
+### 7 blocchi con le azioni speciali (27/11) — Classico, `special-S`, `special-A`, `fear-F`
+Orizzonte 20 / 30 / 50, 120 radici, 80 simulate × 2. `special-SA` a 7 blocchi **non si è chiuso in 25 minuti** (decine di milioni di stati): non calcolato.
+
+| gioco, 7 blocchi | stati | chi inizia vince | scelte per turno | orizzonte 20 / 30 / 50 | turni con ≤2 aperti | decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|
+| Classico | 277 mila | 55% | 8,2 | 99 / 93 / 69 | 32% | 55% | 14,4 |
+| Sonno (semplificato) | 5,0 mln | 55% | 12,0 | 100 / 97 / **77** | 32% | 42% | 13,0 |
+| Rabbia da sola | 4,1 mln | 65% | 12,5 | 100 / 97 / 73 | 30% | 38% | 12,5 |
+| Paura che toglie, da sola | 5,0 mln | 54% | 13,2 | 98 / 91 / 71 | **22%** | 42% | 12,1 |
+
+A 6 blocchi il Classico dà 91 / 74 / 57 (stessi orizzonti): il settimo blocco porta il Classico a 69 a k = 50 e il Sonno a 77.
+
+### Quanti usi e quanti tipi: la profondità viene dagli usi, non dai tipi (5 blocchi, modello semplificato)
+| azioni per giocatore | usi totali | stati | chi inizia vince | scelte | orizzonte 12 / 20 / 30 | turni con ≤2 aperti | forme del finale |
+|---|---|---|---|---|---|---|---|
+| Sonno (1 uso) | 2 | 109 mila | 56% | 9,2 | 97 / 91 / 69 | 49% | 350 |
+| Una sola azione a scelta tra Sonno e Rabbia | 2 | 170 mila | 49% | 12,1 | 96 / 89 / 71 | 44% | 600 |
+| Una sola azione a scelta tra Sonno, Rabbia e Paura | 2 | 170 mila | 49% | **15,3** | 97 / 89 / 70 | 43% | 600 |
+| Potere fisso per animale (una azione a testa) | 2 | 87 mila | 46% | 9,6 | 97 / 90 / 73 | 43% | 300 |
+| Due sonni a testa | 4 | 591 mila | 51% | 11,5 | 99 / 94 / 76 | 43% | 1.900 |
+| **Due rabbie a testa** | 4 | 490 mila | 49% | 11,6 | 99 / 96 / 82 | **34%** | 1.900 |
+| Sonno + Rabbia | 4 | 679 mila | 50% | 11,5 | 99 / 97 / **87** | 40% | 2.400 |
+| Due sonni + una rabbia a testa | 6 | 3,3 mln | 47% | 13,2 | 99 / 99 / 84 | 35% | 11.600 |
+| Sonno + Rabbia + Paura | 6 | 2,7 mln | 50% | 14,0 | 99 / 99 / 90 | 33% | 9.600 |
+
+**Lettura.** Con un solo uso a testa la profondità resta quella del Sonno (70–73 contro 69) anche se si scelgono più tipi: le scelte salgono (fino a 15,3) ma il finale resta una tabellina piccola. Servono **due usi a testa**: Sonno + Rabbia dà 87;
+due rabbie dal solo concetto dà 82 con il finale più spezzato (34%) e la partita più lunga (13,1); un terzo uso aggiunge solo 3 punti (84–90) e quadruplica gli stati. Sei usi sono troppi (la profondità non cresce in proporzione e la regola diventa confusa).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
