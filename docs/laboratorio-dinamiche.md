@@ -591,6 +591,23 @@ per contenere gli stati): il riferimento è il Sonno nello stesso modello, non q
 scelte e stati ma non la profondità. Come terza azione, quelle che **cambiano la struttura dei collegamenti** (Paura, Scambio) alzano la profondità a 90 a k = 30 con meno stati della Radice (2,7 contro 4,0 milioni); con tre azioni il finale con due aperti passa da
 350 a 9.600–13.600 posizioni (non memorizzabile). La Paura dà qualche scelta in più dello Scambio (14,0 contro 13,0). Da fare: la versione con il vincolo «ogni animale una volta» e il controllo a 6 blocchi con tre azioni (stati stimati: decine di milioni).
 
+### Paura che toglie l'animale (27/11) — `fear-<S|A|F>` (`fearVariant`)
+**F Paura**: al posto della mossa si impaurisce un animale; tutto resta invariato durante la mossa dell'avversario; all'inizio del turno successivo di chi l'ha giocata l'animale viene **tolto dal totem per sempre**: le teste
+sopra scendono, i vicini diventano adiacenti (e si incollano se uguali), la base può cambiare. Se togliendolo il totem è tutto allineato vince chi ha giocato la Paura. Una volta per giocatore; una sola condizione attiva
+alla volta. Controllo: `fear-S` coincide con `special-S` (108.836 stati, 56%, 97 / 91 / 69). 5 blocchi, modello semplificato (senza «ogni animale una volta»):
+
+| azioni | stati | chi inizia vince | scelte per turno | orizzonte 12 / 20 / 30 | turni con ≤2 aperti | mezzi turni giocati | forme del finale (2 aperti) |
+|---|---|---|---|---|---|---|---|
+| Sonno | 109 mila | 56% | 9,2 | 97 / 91 / 69 | 49% | 9,3 | 350 |
+| Sonno + Rabbia + Paura (ruota di 3) | 2,7 mln | 50% | 14,0 | 99 / 99 / **90** | 33% | 15,1 | 9.600 |
+| Paura che toglie, da sola | 88 mila | 50% | 10,3 | 94 / 78 / 65 | 27% | 12,2 | 770 |
+| Sonno + Paura che toglie | 545 mila | 46% | 12,0 | 96 / 90 / 71 | 29% | 11,3 | 5.350 |
+| **Sonno + Rabbia + Paura che toglie** | 2,8 mln | 47% | 13,3 | 98 / 96 / 83 | **21%** | 12,7 | **29.904** |
+
+**Lettura.** La Paura che toglie è la regola più forte contro il finale meccanico: con Sonno + Rabbia solo il 21% dei turni ha ≤2 aperti (49% con il solo Sonno) e le posizioni distinte del finale con due aperti salgono a quasi 30 mila
+(contro 350). Non è però la più profonda in termini di ricerca: togliere un animale accorcia il totem, quindi la profondità (83 a k = 30) resta sotto quella della Paura che ruota di 3 (90). Sbilancia un po' a favore di chi muove per secondo
+(46–47%), da compensare con le partenze. Il totem in partita ha lunghezze diverse (5, 4 o 3 teste), e il Maestro esatto cresce (2,8 mln a 5 blocchi; a 6 blocchi decine di milioni).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
