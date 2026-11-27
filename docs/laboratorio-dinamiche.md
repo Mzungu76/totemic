@@ -541,6 +541,27 @@ Nel Classico un gruppo si muove come un'unità, quindi dei blocchi conta solo la
 cambiano il finale (le distanze restano 25). Il Sonno moltiplica le variabili ma le risorse una tantum si esauriscono. Per allargare il finale servono dimensioni che restano vive fino alla fine: identità delle teste (×15 con le
 velocità), risorse (Sonno ×64, pedana ×12), informazione nascosta (nessuna tabella). Profondità di ricerca con le velocità: Sonno + velocità 99 / 91 / 65 contro Sonno 100 / 91 / 63 (k = 20 / 30 / 50): nessun guadagno, −12% di scelte, 56% a chi inizia.
 
+### Gruppi lenti e staccare una testa, con il Sonno (27/11) — `sonno+lento3`, `sonno+stacca…` (`detachSleepVariant`)
+Regole: **lento3**: un gruppo di tre o più teste allineate gira al massimo di 1 scatto. **Stacca**: al posto della mossa si può staccare una testa da un allineamento tra teste (ruota di 1 scatto in senso orario, da sola;
+se così si allinea con l'altro vicino passa all'altro gruppo); non vale per l'allineamento della base con il Fuoco. Versioni: illimitato, una volta per partita (per tutti), una volta a testa. 6 blocchi, 120 partenze simulate × 2
+posti, 300 come radici. Orizzonte 12 / 20 / 30:
+
+| variante | stati | chi inizia vince | patte | mosse per turno | turni con ≤2 aperti | ≥4 aperti | decisa a | mezzi turni giocati | orizzonte 12 / 20 / 30 |
+|---|---|---|---|---|---|---|---|---|---|
+| Sonno (oggi) | 3,0 mln | 52% | 0% | 10,1 | 39% | 62% | 40% | 11,7 | 100 / 99 / 90 |
+| Sonno + lento3 | 3,0 mln | 55% | 0% | 8,7 | **44%** | 65% | 34% | 12,5 | 99 / 96 / 86 |
+| Sonno + stacca illimitato | 3,0 mln | – | **100%** | – | – | – | – | – | – |
+| Sonno + stacca una volta per partita | 6,0 mln | 62% | 0% | 11,3 | 33% | 66% | 41% | 13,8 | 100 / 100 / 100 |
+| **Sonno + stacca una volta a testa** | 11,9 mln | **49%** | 0% | **12,5** | 33% | 71% | 40% | 13,3 | 100 / 98 / 90 |
+| Sonno + lento3 + stacca una volta per partita | 6,0 mln | 64% | 0% | 10,3 | 38% | 77% | 34% | 13,4 | 100 / 99 / 98 |
+| Sonno + lento3 + stacca una volta a testa | 11,9 mln | 56% | 0% | 11,5 | 37% | **81%** | 32% | 14,2 | 100 / 95 / 87 |
+
+**Lettura.** Lo stacco illimitato è inservibile: ogni partita finisce in patta (si stacca, si richiude, si stacca di nuovo). Con un limite funziona. *Una volta a testa* tiene l'equilibrio (49%), dà il +24% di scelte (12,5), mantiene
+la profondità del Sonno (100 / 98 / 90), riduce la fase finale (33% invece di 39%) e sposta gli errori verso l'inizio (71%); la partita si allunga del 14%. *Una volta per partita* è più profondo (100 a k = 30) ma sbilancia (62%).
+**lento3** da solo peggiora: toglie il 14% di scelte, accorcia la profondità (86 a k = 30) e *allunga* il finale (44% dei turni con ≤2 aperti): i gruppi grandi lenti rendono la chiusura una lunga rincorsa. Unito allo stacco sposta le
+decisioni più all'inizio (77–81% con ≥4 aperti) ma sbilancia (56–64%). Il finale con ≤2 aperti resta il 33–38% dei turni: lo stacco è una risorsa che si tiene per ultima. Costo: 6–12 milioni di stati (2–4 volte), cioè un Maestro esatto più pesante
+nel Web Worker.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
