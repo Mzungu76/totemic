@@ -608,6 +608,11 @@ alla volta. Controllo: `fear-S` coincide con `special-S` (108.836 stati, 56%, 97
 (contro 350). Non è però la più profonda in termini di ricerca: togliere un animale accorcia il totem, quindi la profondità (83 a k = 30) resta sotto quella della Paura che ruota di 3 (90). Sbilancia un po' a favore di chi muove per secondo
 (46–47%), da compensare con le partenze. Il totem in partita ha lunghezze diverse (5, 4 o 3 teste), e il Maestro esatto cresce (2,8 mln a 5 blocchi; a 6 blocchi decine di milioni).
 
+**A 6 blocchi** (`fear-SF`, 4,3 milioni di stati; 150 radici, 100 simulate × 2; riferimento: Sonno semplificato a 6 blocchi, 0,74 mln, 49%, 10,7 scelte, 99 / 97 / 83, 40% di turni con ≤2 aperti, 10,6 mezzi turni):
+**Sonno + Paura che toglie**: 51% a chi inizia, 13,5 scelte (+26%), 100 / 98 / 84, **23% di turni con ≤2 aperti**, 11,6 mezzi turni, 8.620 forme del finale con due aperti, esperto di oggi 0%. Il confronto con Sonno + Rabbia a 6 blocchi (4,7 mln, 56%, 13,1 scelte, 100 / 100 / 97, 32%, 13,6)
+dice che la Paura che toglie spezza di più il finale (23% contro 32%) ma è meno profonda (84 contro 97 a k = 30). **Sonno + Rabbia + Paura che toglie a 6 blocchi non è calcolabile con il solutore del laboratorio**: supera i 16,7 milioni di stati (limite della mappa), cioè oltre
+quello che un Maestro esatto potrebbe tenere in memoria nel browser; servirebbe una ricerca limitata (Maestro non perfetto).
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
