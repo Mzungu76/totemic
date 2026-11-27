@@ -1,9 +1,10 @@
 /**
  * Variante «Sonno» (opzionale alla creazione della partita). Una volta per giocatore e per partita, al posto della rotazione, si
  * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato (non ruota)
- * e non partecipa agli allineamenti (i vicini lo scavalcano); si risveglia a inizio turno di chi l'ha addormentato. Finché un
+ * ed è un MURO: non si allinea con nessuno e non si può scavalcare (chi sta sopra non ha limiti dal basso e non può allinearsi
+ * al Fuoco attraverso di lui); si risveglia a inizio turno di chi l'ha addormentato. Finché un
  * animale dorme nessuno può addormentarne un altro. Il totem è finito quando TUTTI i blocchi sono allineati (anche se uno dorme).
- * Un legame creato scavalcando un animale che dorme può rompersi al risveglio. Chi non ha mosse legali SALTA IL TURNO (l'animale che
+ * Al risveglio i legami si ricalcolano per uguaglianza (un legame con lui può essersi rotto). Chi non ha mosse legali SALTA IL TURNO (l'animale che
  * dorme si sveglia e muove ancora chi ha appena mosso). Come nel Classico la
  * prima mossa della partita è una rotazione di un solo scatto (niente sonno al primo turno).
  * Misure e motivazioni: docs/modalita-advanced.md, scripts/lab/sleepLab.ts.
@@ -22,9 +23,9 @@ export interface AwakeGroup {
   members: number[];
   lo: number;
   hi: number;
-  /** Posizione del blocco sveglio sotto il gruppo (−1 = il Fuoco). */
+  /** Posizione del blocco sveglio sotto il gruppo (−1 = il Fuoco, −2 = nessuno: sotto c'è l'animale che dorme, un muro). */
   belowIdx: number;
-  /** Posizione del blocco sveglio sopra il gruppo (−1 = nessuno). */
+  /** Posizione del blocco sveglio sopra il gruppo (−1 = nessuno: in cima o sotto l'animale che dorme). */
   aboveIdx: number;
   /** Scatti per allinearsi al blocco sotto e a quello sopra (Infinity se non c'è). */
   below: number;
@@ -33,23 +34,37 @@ export interface AwakeGroup {
   anchored: boolean;
 }
 
+/**
+ * Gruppi di blocchi svegli incollati. L'animale che dorme divide il totem in due parti che non si toccano: sotto di lui (con il Fuoco)
+ * e sopra di lui (senza Fuoco e senza blocco sotto: nessun limite dal basso). Senza animale che dorme è il Classico.
+ */
 export function awakeGroups(o: readonly number[], sleeper: number): AwakeGroup[] {
-  const up: number[] = [];
-  for (let i = 0; i < o.length; i++) if (i !== sleeper) up.push(i);
+  const segments: number[][] = [];
+  const lower: number[] = [];
+  const upper: number[] = [];
+  for (let i = 0; i < o.length; i++) {
+    if (i === sleeper) continue;
+    (sleeper >= 0 && i > sleeper ? upper : lower).push(i);
+  }
+  if (lower.length) segments.push(lower);
+  if (upper.length) segments.push(upper);
   const out: AwakeGroup[] = [];
-  let a = 0;
-  while (a < up.length) {
-    let b = a;
-    while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
-    const first = up[a];
-    const last = up[b];
-    const anchored = a === 0 && o[first] === 0;
-    const belowIdx = a === 0 ? -1 : up[a - 1];
-    const aboveIdx = b < up.length - 1 ? up[b + 1] : -1;
-    const below = mod6((belowIdx < 0 ? 0 : o[belowIdx]) - o[first]);
-    const above = aboveIdx < 0 ? Infinity : mod6(o[aboveIdx] - o[last]);
-    out.push({ members: up.slice(a, b + 1), lo: first, hi: last, belowIdx, aboveIdx, below: anchored ? 0 : below, above, max: anchored ? 0 : Math.min(below, above), anchored });
-    a = b + 1;
+  for (const up of segments) {
+    const fromBase = up[0] === 0; // solo la parte che parte dal blocco 0 tocca il Fuoco
+    let a = 0;
+    while (a < up.length) {
+      let b = a;
+      while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
+      const first = up[a];
+      const last = up[b];
+      const anchored = fromBase && a === 0 && o[first] === 0;
+      const belowIdx = a > 0 ? up[a - 1] : fromBase ? -1 : -2;
+      const aboveIdx = b < up.length - 1 ? up[b + 1] : -1;
+      const below = belowIdx === -2 ? Infinity : mod6((belowIdx < 0 ? 0 : o[belowIdx]) - o[first]);
+      const above = aboveIdx < 0 ? Infinity : mod6(o[aboveIdx] - o[last]);
+      out.push({ members: up.slice(a, b + 1), lo: first, hi: last, belowIdx, aboveIdx, below: anchored ? 0 : below, above, max: anchored ? 0 : Math.min(below, above, 5), anchored });
+      a = b + 1;
+    }
   }
   return out;
 }
@@ -132,12 +147,9 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const o = rotated(state.o, g.members, m.steps);
   const done = allZero(o);
   const nowOrient = o[g.lo];
-  // allineamento «vero» solo con il vicino fisicamente adiacente; scavalcando chi dorme è virtuale (al risveglio può rompersi) e non produce effetti
-  const matchBelow = nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
-  const matchAbove = g.aboveIdx >= 0 && nowOrient === o[g.aboveIdx];
-  const gluedBelow = matchBelow && g.belowIdx === g.lo - 1;
-  const gluedAbove = matchAbove && g.aboveIdx === g.hi + 1;
-  const across = (matchBelow && !gluedBelow) || (matchAbove && !gluedAbove) ? sl.sleeper : undefined;
+  // allineamento solo con il vicino fisicamente adiacente (l'animale che dorme è un muro)
+  const gluedBelow = g.belowIdx !== -2 && g.belowIdx === g.lo - 1 && nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
+  const gluedAbove = g.aboveIdx >= 0 && g.aboveIdx === g.hi + 1 && nowOrient === o[g.aboveIdx];
   // il gruppo che ruota era incollato all'animale che dorme (adiacente e uguale): ruotando lo lascia indietro, il legame si spezza
   const sI = sl.sleeper;
   const broke = sI >= 0 && ((sI === g.lo - 1 && state.o[sI] === state.o[g.lo]) || (sI === g.hi + 1 && state.o[sI] === state.o[g.hi])) ? sI : undefined;
@@ -149,7 +161,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     over: done,
     winner: done ? me : -1,
     sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used },
-    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(across !== undefined ? { across } : {}), ...(broke !== undefined ? { broke } : {}) }],
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
   };
   return finish(next);
 }
@@ -180,11 +192,12 @@ const keyOf = (st: St): number => {
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
 /**
- * Ha mosse chi muove in `st`? Senza generarle: può addormentare (se non l'ha già fatto e nessuno dorme) oppure c'è un blocco sveglio non
- * a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
+ * Ha mosse chi muove in `st`? Senza generarle: può addormentare (se non l'ha già fatto e nessuno dorme), oppure sopra l'animale che dorme
+ * c'è un gruppo libero, oppure c'è un blocco sveglio non a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
  */
 function hasMoves(st: St): boolean {
   if (!st.uM && st.sl < 0) return true;
+  if (st.sl >= 0 && st.sl < st.o.length - 1) return true; // sopra chi dorme c'è un gruppo libero (senza Fuoco): ha sempre scatti
   for (let i = 0; i < st.o.length; i++) if (i !== st.sl && st.o[i] !== 0) return true;
   return false;
 }

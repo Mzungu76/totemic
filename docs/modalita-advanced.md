@@ -282,3 +282,16 @@ Vittoria: un animale addormentato conta con la sua orientazione reale; il totem 
 
 ### Nota (app): chi non ha mosse salta il turno
 Nelle misure di laboratorio (`sleepLab.ts` e successivi) chi non aveva mosse perdeva. Nell'app, per scelta, **salta il turno**: l'animale che dorme si sveglia e muove ancora chi ha appena mosso. Il caso è raro (si verifica solo se si addormenta l'ultimo animale non allineato quando tutti gli altri sono già allineati) e non cambia le conclusioni delle misure.
+
+### Sonno come «muro» (regola dell'app)
+Nelle prime misure (`sleepLab.ts` senza `WALL`) l'animale che dorme era trasparente: i vicini lo scavalcavano e potevano allinearsi attraverso di lui (anche al Fuoco), con effetti ingannevoli. Nell'app (`src/domain/interlock/sleep.ts`) è un **muro**: divide il totem in due parti che non si toccano; sotto di lui c'è il Fuoco, sopra di lui nessun limite dal basso e nessun allineamento «attraverso». Misura con `WALL=1 npx tsx scripts/lab/sleepLab.ts 6 150` (altezza 6, 150 partenze):
+
+| Variante | Chi inizia vince | Esiti cambiati | Mezzi turni | Ramificazione | Mosse vincenti per turno vinto |
+|---|---|---|---|---|---|
+| Classico | 55,3% | – | 38,6 | 11,8 | 1,23 su 8,3 |
+| Sonno trasparente, risveglio a inizio | 52,7% | 46,7% | 41,6 | 11,2 | 1,64 su 13,4 |
+| **Sonno muro, risveglio a inizio (app)** | 48,7% | **22,7%** | 44,2 | 12,4 | 1,58 su 13,8 |
+| Sonno muro, risveglio a fine | 55,3% | 0,0% | 49,7 | 12,1 | 2,08 su 13,3 |
+
+Con il muro il sonno è più chiaro (niente allineamenti che appaiono e poi si rompono) ma cambia meno gli esiti (circa 23% invece di 47%): resta un'azione tattica reale, meno incisiva. Il risveglio a fine turno non cambia gli esiti (0%) e non si usa.
+

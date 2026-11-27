@@ -19,21 +19,26 @@ const VARS: V[] = [
 ];
 interface St { o: number[]; sl: number; r: number; uM: number; uO: number }
 
+const WALL = !!process.env.WALL; // WALL=1: chi dorme è un MURO (non si scavalca, sopra di lui nessun limite dal basso), come nell'app
 function rotations(o: number[], sl: number, cb: (o2: number[], s: number) => void) {
-  const up: number[] = [];
-  for (let i = 0; i < N; i++) if (i !== sl) up.push(i);
-  let a = 0;
-  while (a < up.length) {
-    let b = a;
-    while (b + 1 < up.length && o[up[b + 1]] === o[up[b]]) b++;
-    const first = up[a], last = up[b];
-    if (!(a === 0 && o[first] === 0)) {
-      const prev = a === 0 ? 0 : o[up[a - 1]];
-      const below = mod6(prev - o[first]);
-      const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[last]) : 99;
-      for (let s = 1; s <= Math.min(below, above); s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
+  const lower: number[] = [];
+  const upper: number[] = [];
+  for (let i = 0; i < N; i++) if (i !== sl) (WALL && sl >= 0 && i > sl ? upper : lower).push(i);
+  for (const up of WALL ? [lower, upper] : [lower]) {
+    if (!up.length) continue;
+    const fromBase = up[0] === 0;
+    let a = 0;
+    while (a < up.length) {
+      let b = a;
+      while (b + 1 < up.length && o[up[b + 1]] === o[up[b]]) b++;
+      const first = up[a], last = up[b];
+      if (!(fromBase && a === 0 && o[first] === 0)) {
+        const below = a === 0 && !fromBase ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[first]);
+        const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[last]) : 99;
+        for (let s = 1; s <= Math.min(below, above, 5); s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
+      }
+      a = b + 1;
     }
-    a = b + 1;
   }
 }
 /** Successori dopo UNA mossa del giocatore di turno; ruolo di chi muove e chi no scambiati. */

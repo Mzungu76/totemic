@@ -51,7 +51,7 @@ function groupRect(api: { blockRect: (pos: number) => { left: number; top: numbe
 }
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
 
-/** Il gruppo che contiene `pos`, con o senza Sonno (con il Sonno chi dorme è scavalcato e può stare in mezzo al gruppo). */
+/** Il gruppo che contiene `pos`, con o senza Sonno (con il Sonno chi dorme è un muro: divide il totem in due parti). */
 interface Grp {
   lo: number;
   hi: number;
@@ -291,7 +291,7 @@ export function IncastroScreen() {
             </div>
             {sleepOn && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-                Una volta a testa puoi addormentare un animale al posto di girare: per la mossa dell'avversario non ruota e non conta per gli allineamenti. In prova: niente punti.
+                Una volta a testa puoi addormentare un animale al posto di girare: per la mossa dell'avversario non ruota e non si allinea. In prova: niente punti.
               </p>
             )}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
@@ -455,7 +455,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[ev.sleep!]])}: non gira e non conta per gli allineamenti.${skip}`, key: next.turn });
+        setCaption({ text: `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[ev.sleep!]])}: non gira e non si allinea.${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -472,10 +472,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
-        const acrossTxt = ev.across !== undefined ? ` L'allineamento scavalca ${withArticle(ANIMAL_NAMES_IT[order[ev.across]])} che dorme: non è definitivo, al risveglio può rompersi.` : '';
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[ev.broke]])} che dorme si spezza.` : '';
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]])} si risveglia.` : '';
-        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${acrossTxt}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -712,7 +711,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && !game.over && sleeper >= 0 && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira, non conta.
+            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (

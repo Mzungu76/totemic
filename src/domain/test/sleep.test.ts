@@ -32,14 +32,35 @@ describe('Sonno: regole', () => {
     expect(canSleep(g)).toBe(false);
   });
 
-  it('chi dorme non ruota e non fa da confine: i vicini lo scavalcano', () => {
-    // blocchi 1 e 2 incollati (orientamento 1): se il blocco 2 dorme, il blocco 1 è un gruppo da solo
+  it('chi dorme è un muro: divide il totem, non si scavalca e sopra di lui non ci sono limiti dal basso', () => {
+    // blocchi 1 e 2 incollati (orientamento 1): se il blocco 2 dorme, il blocco 1 è un gruppo da solo (sotto il muro) e il 3 un altro (sopra)
     const sleeping = awakeGroups([0, 1, 1, 3], 2);
     expect(sleeping.map((g) => g.members)).toEqual([[0], [1], [3]]);
     const g1 = sleeping[1];
     expect(g1.below).toBe(5);
-    expect(g1.above).toBe(2); // si allinea al blocco 3 scavalcando il blocco che dorme
-    expect(g1.aboveIdx).toBe(3);
+    expect(g1.above).toBe(Infinity); // niente blocco sopra con cui allinearsi: sopra c'è il muro
+    expect(g1.max).toBe(5);
+    const g3 = sleeping[2];
+    expect(g3.belowIdx).toBe(-2); // sotto: il muro, non il Fuoco e nemmeno il blocco 1
+    expect(g3.below).toBe(Infinity);
+    expect(g3.anchored).toBe(false);
+    expect(g3.max).toBe(5);
+  });
+
+  it('il caso segnalato: il gruppo sopra l’animale che dorme alla base non si ferma a 2 e non può allinearsi al Fuoco', () => {
+    // il blocco 0 è a 1 scatto dal Fuoco (5) e dorme; sopra, tre blocchi incollati a lui (5)
+    const gs = awakeGroups([5, 5, 5, 5], 0);
+    expect(gs).toHaveLength(1);
+    expect(gs[0].members).toEqual([1, 2, 3]);
+    expect(gs[0].below).toBe(Infinity); // nessun allineamento «in basso»
+    expect(gs[0].max).toBe(5); // tutti gli scatti, non solo quelli che arriverebbero al Fuoco
+    let g = game([5, 5, 5, 5], 0, 1);
+    g = applySleepMove(g, { pos: 0, steps: 0 });
+    expect(sleepMaxSteps(g, 1)).toBe(5);
+    const after = applySleepMove(g, { pos: 1, steps: 1 }); // il gruppo arriverebbe a 0 (il Fuoco), ma il blocco che dorme è in mezzo
+    expect(after.o).toEqual([5, 0, 0, 0]);
+    expect(after.log.at(-1)!.gluedBelow).toBe(false);
+    expect(after.log.at(-1)!.broke).toBe(0); // il legame col blocco che dorme si spezza
   });
 
   it('un legame incollato si può rompere: il vicino ruota mentre dorme', () => {
@@ -98,22 +119,18 @@ describe('Sonno: regole', () => {
   });
 });
 
-describe('Sonno: allineamento scavalcando chi dorme', () => {
-  it('un allineamento con il Fuoco scavalcando l’animale alla base che dorme è virtuale: niente effetti, e al risveglio si rompe', () => {
-    // il blocco 0 è a 1 scatto dal Fuoco (orientamento 5) e il blocco 1 è già incollato a lui; il blocco 0 dorme
+describe('Sonno: allineamenti vicino a chi dorme', () => {
+  it('niente allineamento attraverso l’animale che dorme: effetti e legami solo con il vicino adiacente', () => {
+    // il bisonte (blocco 0) dorme; il blocco 1 (incollato a lui, a 5) ruota di 1 e arriva a 0 senza toccare il Fuoco
     let g = game([5, 5, 2, 3], 0, 1);
     g = applySleepMove(g, { pos: 0, steps: 0 });
-    // l'altro giocatore ruota di 1 il blocco 1: per le regole si allinea al Fuoco (il blocco 0 non conta), ma non è adiacente al Fuoco
-    const moves = sleepMoves(g).filter((m) => m.pos === 1 && m.steps === 1);
-    expect(moves.length).toBe(1);
+    expect(sleepMaxSteps(g, 1)).toBe(3); // si ferma solo all'allineamento col blocco 2 (sopra)
     g = applySleepMove(g, { pos: 1, steps: 1 });
     expect(g.o).toEqual([5, 0, 2, 3]);
     const ev = g.log.at(-1)!;
     expect(ev.gluedBelow).toBe(false); // niente effetto «si allinea al Fuoco»
-    expect(ev.across).toBe(0);
-    expect(ev.broke).toBe(0); // il legame col Bisonte che dorme si spezza
-    expect(g.sleep!.sleeper).toBe(-1); // si è risvegliato
-    // al risveglio il blocco 1 NON è allineato al Fuoco: il blocco 0 è ancora a 5
+    expect(ev.broke).toBe(0); // il legame col blocco che dorme si spezza
+    expect(g.sleep!.sleeper).toBe(-1);
     expect(sleepLocked(g.o, -1)).toEqual([false, false, false, false]);
   });
 
@@ -124,7 +141,6 @@ describe('Sonno: allineamento scavalcando chi dorme', () => {
     expect(m).toBeTruthy();
     g = applySleepMove(g, m); // il blocco 1 (1+2=3) si allinea col blocco 0 (3), adiacente
     expect(g.log.at(-1)!.gluedBelow).toBe(true);
-    expect(g.log.at(-1)!.across).toBeUndefined();
   });
 });
 
