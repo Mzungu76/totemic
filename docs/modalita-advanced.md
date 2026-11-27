@@ -178,3 +178,8 @@ Grafo aciclico (niente patte). Altezza 6, ordine standard, campione di 200 parte
 ### Misura di profondità (onceLab con SKILL=1, altezza 6, 100 partenze)
 Il giocatore perfetto contro uno che vede k mezzi turni e per il resto gioca a caso (media sui due lati): Classico 100% fino a k=8, 99% a k=12, 93% a k=20; tutte le azioni 100% fino a k=8, 99% a k=12 e k=20.
 Mosse vincenti per turno vinto: Classico 1,36 su 6,7; tutte le azioni 1,60 su 10,3 (20% → 16% di mosse buone). Entrambi i giochi richiedono calcolo profondo e nessuna scorciatoia euristica semplice.
+
+## Decisione (2026-11-27)
+Nessuna modalità Advanced per ora. Criterio fissato dal proprietario: **si cambia il gioco solo se si aumentano esponenzialmente le variabili mantenendo la stessa semplicità del Classico**.
+Tutte le varianti provate (azioni monouso, blocco a scelta, movimenti permanenti, influenza, spostamenti verticali) aumentano le scelte ma anche le regole da imparare, e la profondità reale cresce poco (vedi misure sopra).
+Il Classico resta invariato. I laboratori in `scripts/lab/` restano come archivio di ricerca; qualunque nuova idea va confrontata con questo criterio e con le stesse metriche (esiti cambiati, patte, scelte, mosse buone, profondità).
