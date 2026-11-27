@@ -101,6 +101,22 @@ spareggio leggero.
 Con *Il Fuoco per ultimo* l'ultima mossa gira sempre tutto il totem insieme: per arrivarci bisogna aver costruito un unico gruppo, quindi
 conta l'ordine in cui si sono chiusi i collegamenti fin dall'inizio. *Pesante* aggiunto non porta niente in più (9,1 scelte, 70%). *Vieta 3* aggiunto porta quasi tutte le decisioni all'inizio (99%), ma costa un terzo delle scelte.
 
+### La base che attraversa il Fuoco (proposta del 27/11)
+Idea: con il Fuoco per ultimo, finché le altre teste non sono allineate il Fuoco non ferma la base: la si gira fino a 5 scatti (o fino al
+blocco sopra) e può passare oltre il Fuoco, ma non fermarcisi. Si ferma sul Fuoco solo con la mossa che fa Makoka. Sul Classico:
+
+| variante | chi inizia vince | patte | mezzi turni (perfetto) | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|---|
+| Il Fuoco per ultimo | 52% | 0% | 33,4 | 6,6 | 27% | 0 / 25 / 75% |
+| + attraversa senza limiti | – | **100%** | – | 5,6 | – | – |
+| + attraversa una volta a testa | 53% | 0% | 44,4 | 7,0 | 52% | **49** / 31 / 20% |
+| + attraversa una volta in tutta la partita | 51% | 0% | 56,4 | 6,9 | 44% | 34 / 42 / 24% |
+
+Senza limiti la base gira in tondo e la posizione si ripete: chi perde rimanda per sempre, tutte le partite sono patte (anche con il Sonno).
+Con un limite la partita torna finita ed equilibrata, ma l'attraversamento diventa una **riserva di tempo da spendere nel finale**: la fase
+con ≤2 aperti torna a crescere (44–52%) e la partita si decide di nuovo alla fine (solo 20–24% con ≥4 aperti, contro 75%). È l'opposto di
+quello che si cerca, come le altre risorse «una volta per partita» che si spendono per ultime. Scartata; resta Il Fuoco per ultimo com'è.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 

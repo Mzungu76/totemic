@@ -42,14 +42,14 @@ interface Variant {
  * Rotazioni con regole classiche, generalizzate: `cut(i)` = il legame i non incolla (anche se uguale); `cap(g)` = massimo di scatti
  * per un gruppo di g blocchi. Restituisce anche quali legami la mossa ha chiuso.
  */
-function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number) => number, cb: (o2: number[], s: number, closed: number[]) => void) {
+function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number) => number, cb: (o2: number[], s: number, closed: number[]) => void, passFire = false) {
   let lo = 0;
   while (lo < N) {
     let hi = lo;
     while (hi + 1 < N && o[hi + 1] === o[lo] && !cut(hi + 1)) hi++;
     const anchored = lo === 0 && o[0] === 0 && !cut(0);
     if (!anchored) {
-      const below = mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]) || 6;
+      const below = passFire && lo === 0 ? 99 : mod6((lo === 0 ? 0 : o[lo - 1]) - o[lo]) || 6;
       const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) || 6 : 99;
       const max = Math.min(below, above, 5, cap(hi - lo + 1));
       for (let s = 1; s <= max; s++) {
@@ -66,7 +66,7 @@ function rotations(o: number[], cut: (i: number) => boolean, cap: (size: number)
 }
 const noCut = () => false;
 const noCap = () => 99;
-const plain = (o: number[], cap: (g: number) => number = noCap): Mv[] => { const out: Mv[] = []; rotations(o, noCut, cap, (o2, s) => out.push({ o: o2, x: 0, s })); return out; };
+const plain = (o: number[], cap: (g: number) => number = noCap, passFire = false): Mv[] => { const out: Mv[] = []; rotations(o, noCut, cap, (o2, s) => out.push({ o: o2, x: 0, s }), passFire); return out; };
 
 // ───────────── Motori: Classico e Sonno (regola dell'app) ─────────────
 interface Rules {
@@ -75,6 +75,8 @@ interface Rules {
   /** mossa vietata (se ce ne sono altre): da o a o2 */
   forbid?: (o: number[], o2: number[]) => boolean;
   misere?: boolean;
+  /** il Fuoco non ferma la base (la si può girare oltre): serve con il divieto di fermarsi sul Fuoco */
+  passFire?: boolean;
 }
 const applyForbid = (o: number[], all: Mv[], r: Rules) => {
   if (!r.forbid) return all;
@@ -84,7 +86,7 @@ const applyForbid = (o: number[], all: Mv[], r: Rules) => {
 const endOf = (r: Rules) => (o: number[]) => (allZero(o) ? (r.misere ? 'W' : 'L') : null);
 
 function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
-  return { name, desc, x0: 0, moves: (o) => applyForbid(o, plain(o, r.cap ?? noCap), r), end: endOf(r) };
+  return { name, desc, x0: 0, moves: (o) => applyForbid(o, plain(o, r.cap ?? noCap, !!r.passFire), r), end: endOf(r) };
 }
 
 /**
@@ -93,7 +95,7 @@ function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
  * limite dal basso e niente Fuoco; massimo 5 scatti), poi si sveglia. Chi non ha mosse perde (nell'app salta il turno: caso raro).
  * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro lo ha usato) + 28·(maschera degli animali già addormentati).
  */
-function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void) {
+function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false) {
   const lower: number[] = [], upper: number[] = [];
   for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
   for (const up of [lower, upper]) {
@@ -104,7 +106,7 @@ function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: 
       let b = a;
       while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
       if (!(fromBase && a === 0 && o[up[0]] === 0)) {
-        const below = a === 0 && !fromBase ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
+        const below = a === 0 && (!fromBase || passFire) ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
         const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : 99;
         const max = Math.min(below, above, 5, cap(b - a + 1));
         for (let s = 1; s <= max; s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
@@ -119,7 +121,7 @@ function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
     moves: (o, x) => {
       const sl = (x % 7) - 1, uM = Math.floor(x / 7) % 2, uO = Math.floor(x / 14) % 2, mask = Math.floor(x / 28);
       const out: Mv[] = [];
-      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }));
+      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }), !!r.passFire);
       if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2 * 1) + 28 * (mask | (1 << i)), s: 0 });
       return applyForbid(o, out, r);
     },
@@ -140,6 +142,7 @@ const RULES: [string, string, Rules][] = [
   ['max3', 'al massimo 3 scatti per mossa', { cap: () => 3 }],
   ['pesante', 'un gruppo di g blocchi gira al massimo di 6−g scatti (il totem intero sempre almeno 1)', { cap: (g) => Math.max(1, 6 - g) }],
   ['sigillo0', 'il Fuoco si accende per ultimo: la base si allinea al Fuoco solo con l’ultima mossa', { forbid: closes(0) }],
+  ['attraversa', 'il Fuoco per ultimo, ma la base può passare oltre il Fuoco (non fermarcisi) finché le altre teste non sono allineate', { forbid: closes(0), passFire: true }],
   ['sigillo3', `il legame ${ANIMALI[3]}–${ANIMALI[4]} si chiude solo per ultimo`, { forbid: closes(3) }],
   ['sigillo5', `il legame ${ANIMALI[5]}–${ANIMALI[6]} si chiude solo per ultimo`, { forbid: closes(5) }],
   ['vieta3', 'vietato lasciare esattamente 3 collegamenti aperti (se non c’è altro, si può)', { forbid: leaves(3) }],
@@ -153,6 +156,27 @@ const RULES: [string, string, Rules][] = [
 const VARIANTS: Variant[] = [
   classicVariant('classico', 'regole di oggi senza Sonno'),
   ...RULES.map(([n, d, r]) => classicVariant(n, d, r)),
+  // la base può passare oltre il Fuoco un numero limitato di volte (x = attraversamenti usati: io + 2·l'altro, oppure 1 = quello comune)
+  ...([
+    ['attraversa1', 'il Fuoco per ultimo; ognuno può far passare la base oltre il Fuoco una volta per partita', false],
+    ['attraversaComune', 'il Fuoco per ultimo; la base può passare oltre il Fuoco una sola volta in tutta la partita (chi lo fa per primo)', true],
+  ] as const).map(([name, desc, shared]): Variant => ({
+    name, desc, x0: 0,
+    moves: (o, x) => {
+      const uM = shared ? x : x % 2, uO = shared ? x : Math.floor(x / 2);
+      const can = !uM;
+      const out: Mv[] = [];
+      rotations(o, noCut, noCap, (o2, st) => {
+        const crossed = o[0] !== 0 && o2[0] !== o[0] && st > mod6(-o[0]);
+        if (crossed && !can) return;
+        if (closes(0)(o, o2)) return; // fermarsi sul Fuoco: solo con Makoka
+        const nM = uM || (crossed ? 1 : 0);
+        out.push({ o: o2, x: shared ? nM : uO + 2 * nM, s: st });
+      }, can);
+      return out.length ? out : plain(o).map((m) => ({ ...m, x }));
+    },
+    end: (o) => (allZero(o) ? 'L' : null),
+  })),
   {
     name: 'strappo',
     desc: 'un legame appena chiuso incolla solo dopo il turno dell’avversario; ognuno può staccarne uno fresco una volta per partita',
