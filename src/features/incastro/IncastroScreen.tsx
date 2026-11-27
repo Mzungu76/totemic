@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, botSleepMove, canSleep, canSleepAnimal, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { applySleepMove, botSleepMove, canSleep, canSleepAnimal, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -83,8 +83,6 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
 const PIE_KEY = 'totem.incastro.pie.v1';
-/** Variante «Sonno»: scelta alla creazione della partita. */
-const SLEEP_KEY = 'totem.incastro.sleep.v1';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -127,7 +125,6 @@ export function IncastroScreen() {
   const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
   const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
   const [pie, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
-  const [sleepOn, setSleepOn] = useState<boolean>(() => !boot && readJSON<boolean>(SLEEP_KEY, false) === true);
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -137,13 +134,14 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
-  const mk = (g: IState): IState => (sleepOn ? withSleep(g) : g);
+  /** Il Sonno fa parte del gioco base; la partita guidata iniziale resta senza, per imparare prima le regole di fondo. */
+  const mk = (g: IState): IState => (boot ? g : withSleep(g));
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
     if (!pre || pre.stage !== 'choose' || opp >= 4 || pre.preparer !== 0) return;
     const rng = createRng((seed ^ 0x9e3779b1) >>> 0);
-    const good = startingPlayerWins(pre.o);
+    const good = boot ? startingPlayerWins(pre.o) : sleepStartingPlayerWins(pre.o); // con il Sonno gli esiti sono diversi dal Classico
     const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
     const o = pre.o;
     const t = setTimeout(() => {
@@ -178,7 +176,6 @@ export function IncastroScreen() {
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
     writeJSON(PIE_KEY, pie);
-    writeJSON(SLEEP_KEY, sleepOn);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -188,7 +185,7 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot || sleepOn) return; // la variante Sonno è in prova: niente punti né classifica
+    if (!series.done || opp >= 4 || boot) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,17 +278,9 @@ export function IncastroScreen() {
               ))}
             </div>
             {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
-            <div className="mlbl" style={{ margin: 0 }}>Variante</div>
-            <div className="mtokens" role="radiogroup" aria-label="Variante">
-              {([[false, 'Classica'], [true, 'Sonno']] as const).map(([v, name]) => (
-                <button key={name} type="button" role="radio" aria-checked={sleepOn === v} className={`mtoken wide ${sleepOn === v ? 'on' : ''}`} onClick={() => setSleepOn(v)} data-testid={v ? 'sleep-on' : 'sleep-off'}>
-                  {name}
-                </button>
-              ))}
-            </div>
-            {sleepOn && (
+            {!boot && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-                Una volta a testa puoi addormentare un animale al posto di girare: per la mossa dell'avversario non ruota e non si allinea. In prova: niente punti.
+                Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse.
               </p>
             )}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
@@ -299,7 +288,7 @@ export function IncastroScreen() {
             </MButton>
           </div>
         </div>
-        {help && <HelpModal n={height} onClose={() => setHelp(false)} sleep={sleepOn} />}
+        {help && <HelpModal n={height} onClose={() => setHelp(false)} />}
       </main>
     );
   }
@@ -758,7 +747,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <MButton tone="pri" onClick={() => setNotice(null)}>Ok</MButton>
         </Modal>
       )}
-      {help && <HelpModal n={n} onClose={() => setHelp(false)} sleep={!!game.sleep} />}
+      {help && <HelpModal n={n} onClose={() => setHelp(false)} />}
       {menu && (
         <Modal title="Partita" onClose={() => setMenu(false)}>
           <div style={{ display: 'grid', gap: 10 }}>
@@ -857,6 +846,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   );
 }
 
-export function HelpModal({ n, onClose, onTutorial, sleep }: { n: number; onClose: () => void; onTutorial?: () => void; sleep?: boolean }) {
-  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} sleep={sleep} />;
+export function HelpModal({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
+  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} />;
 }

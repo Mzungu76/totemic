@@ -11,13 +11,12 @@ async function prepare(page: Page, seed = 4) {
   );
 }
 
-async function begin(page: Page, opp: number, sleepOn: boolean, height = 4) {
+async function begin(page: Page, opp: number, height = 4) {
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${height}`).click();
-  await page.getByTestId(sleepOn ? 'sleep-on' : 'sleep-off').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
@@ -58,25 +57,21 @@ async function turnSomething(page: Page): Promise<boolean> {
 }
 
 test.describe('Variante Sonno', () => {
-  test('creazione: la variante si sceglie, ha una spiegazione e si ricorda', async ({ page }) => {
+  test('il Sonno fa parte del gioco base: nessuna opzione, una spiegazione alla creazione, badge in partita', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
-    await expect(page.getByTestId('sleep-off')).toHaveAttribute('aria-checked', 'true'); // Classica di default
-    await expect(page.getByTestId('sleep-hint')).toHaveCount(0);
-    await page.getByTestId('sleep-on').click();
+    await expect(page.getByTestId('sleep-on')).toHaveCount(0); // niente più variante da scegliere
     await expect(page.getByTestId('sleep-hint')).toContainText('addormentare');
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('incastro')).toBeVisible();
-    // la scelta resta alla prossima apertura
-    await page.goto('/');
-    await page.getByTestId('play').click();
-    await expect(page.getByTestId('sleep-on')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
+    await expect(page.getByTestId('zz-ready-1')).toBeVisible();
   });
 
   test('si addormenta un animale: stato, badge, risveglio; uno a testa e mai alla prima mossa', async ({ page }) => {
     await prepare(page, 4); // seme pari: inizia il giocatore 0
-    await begin(page, 4, true);
+    await begin(page, 4);
     // alla prima mossa della partita il sonno non c'è
     await expect(page.getByTestId('stone-zz')).toHaveCount(0);
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
@@ -123,7 +118,7 @@ test.describe('Variante Sonno', () => {
 
   test('annullare l\'addormentamento non cambia nulla; la pietra Zz non compare alla prima mossa né dopo averla usata', async ({ page }) => {
     await prepare(page, 4);
-    await begin(page, 4, true);
+    await begin(page, 4);
     // prima mossa: nessuna pietra Zz
     await page.getByTestId('hit-3').click();
     if (await page.getByTestId('ring').count()) {
@@ -149,7 +144,7 @@ test.describe('Variante Sonno', () => {
 
   test('un animale si addormenta una sola volta per partita: l\'altro giocatore non può sceglierlo di nuovo', async ({ page }) => {
     await prepare(page, 4);
-    await begin(page, 4, true);
+    await begin(page, 4);
     expect(await turnSomething(page)).toBe(true); // giocatore 0
     // giocatore 1 addormenta il blocco 2
     await page.getByTestId('hit-2').click();
@@ -171,25 +166,17 @@ test.describe('Variante Sonno', () => {
     await page.getByTestId('stone-0').click({ force: true });
   });
 
-  test('senza la variante non compare nulla del sonno', async ({ page }) => {
+  test('le regole in «Come si gioca» spiegano il Sonno', async ({ page }) => {
     await prepare(page, 4);
-    await begin(page, 4, false);
-    expect(await turnSomething(page)).toBe(true);
-    await expect(page.getByTestId('stone-zz')).toHaveCount(0);
-    await expect(page.locator('[data-testid^="zz-"]')).toHaveCount(0);
-  });
-
-  test('le regole in «Come si gioca» spiegano il sonno solo se la variante è attiva', async ({ page }) => {
-    await prepare(page, 4);
-    await begin(page, 4, true);
+    await begin(page, 4);
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-sleep-rules')).toContainText('addormentare');
     await page.getByTestId('incastro-help-close').click();
   });
 
-  test('partita completa contro il bot con il sonno: finisce, senza punti in classifica', async ({ page }) => {
+  test('partita completa contro il bot con il sonno: finisce e dà i punti come ogni partita', async ({ page }) => {
     await prepare(page, 5);
-    await begin(page, 2, true, 4);
+    await begin(page, 2, 4);
     for (let i = 0; i < 80; i++) {
       await expect.poll(async () => (await page.getByTestId('incastro-end').count()) > 0 || (await turnText(page)).includes('tocca a te'), { timeout: 30_000 }).toBe(true);
       if (await page.getByTestId('incastro-end').count()) break;
@@ -208,7 +195,7 @@ test.describe('Variante Sonno', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
     const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('makoka.progress.v1') ?? 'null'));
-    expect(progress?.rating?.games ?? 0).toBe(0); // variante in prova: nessun punto
+    expect(progress?.rating?.games).toBe(1); // il Sonno è gioco base: la bravura si aggiorna come sempre
     // si può rivedere la partita, sonno compreso
     await page.getByTestId('replay-open').click();
     await expect(page.getByTestId('replay')).toBeVisible();

@@ -7,4 +7,4 @@
 - **Aquila**: rigenerare le 12 viste con la stessa inquadratura degli altri animali (prompt già pronto). Per ora lasciata com'è.
 - **Cronologia delle partite** («Le tue partite») e **suono**: rimandati dopo la sistemazione delle pagine.
 - **Variante inversa** (chi allinea per ultimo perde): i calcoli dicono che non cambia l'equilibrio, solo il finale. Priorità bassa.
-- **Variante Sonno** (opzionale, in prova): fatta; gli **occhi chiusi** dei sei animali sono fatti; restano l'eventuale **online** (server) e i **punti** (oggi nessuno), da decidere dopo la prova sul campo. Vedi `docs/versioni.md`.
+- **Sonno nel gioco base** (fatto): restano **online** (il server non lo conosce: serve il motore del Sonno nel Durable Object), **Makoka del giorno** (puzzle con regole classiche) e **partita guidata** (classica, per imparare), le **tabelle delle partenze equilibrate** (calcolate per il Classico; con il Sonno l'equilibrio medio è 50 e 50 ma non per singolo totem) e il Maestro in un Worker se pesa sul telefono. Vedi `docs/versioni.md`.

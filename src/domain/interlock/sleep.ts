@@ -12,7 +12,7 @@
  * Una mossa è un IMove: `steps` ≥ 1 = rotazione del gruppo che contiene `pos`; `steps` 0 = addormenta il blocco `pos`.
  */
 import { mod6 } from '../model/orientation';
-import { firstMoveSteps, type IMove, type IState, type SleepState } from './model';
+import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
 export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false], slept: [] } });
@@ -359,4 +359,14 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   const dist = next.map((x) => lossDistance(x.n, depth - 1));
   const far = Math.max(...dist);
   return pick(next.filter((_, i) => dist[i] === far)).m;
+}
+
+/** Con il Sonno, chi inizia vince con gioco perfetto da questo totem (prima mossa di un solo scatto)? Serve alla regola della torta. */
+export function sleepStartingPlayerWins(o: readonly number[]): boolean {
+  const g = withSleep(createGameFrom(o, 0));
+  return sleepMoves(g).some((m) => {
+    const n = applySleepMove(g, m);
+    if (n.over) return n.winner === 0;
+    return n.current === 0 ? sleepMustWin(n) : !sleepMustWin(n);
+  });
 }

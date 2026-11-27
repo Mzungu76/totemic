@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createGame, createGameFrom, isFinished, type IState } from '../interlock/model';
-import { applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
+import { applyMove, createGame, createGameFrom, isFinished, isValidStart, startingPlayerWins, type IState } from '../interlock/model';
+import { sleepStartingPlayerWins, applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current)), turn });
@@ -287,3 +287,24 @@ describe('Sonno: coerenza tra regole e solutore', () => {
     expect(withSleeper).toBeGreaterThan(5);
   });
 });
+
+describe('Sonno: regola della torta', () => {
+  it('chi inizia vince con il Sonno è un\'altra domanda rispetto al Classico (esiti diversi su parte dei totem)', () => {
+    let different = 0;
+    let total = 0;
+    const rec = (a: number[]) => {
+      if (a.length === 4) {
+        if (!isValidStart(a)) return;
+        total++;
+        if (sleepStartingPlayerWins(a) !== startingPlayerWins(a)) different++;
+        return;
+      }
+      for (let x = 0; x < 6; x++) rec([...a, x]);
+    };
+    rec([]);
+    expect(total).toBe(1000);
+    expect(different).toBeGreaterThan(100); // circa la metà degli esiti cambia
+    expect(different).toBeLessThan(900);
+  });
+});
+

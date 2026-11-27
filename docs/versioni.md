@@ -1,13 +1,13 @@
 # Versioni del gioco: Classica e Advanced
 
-## La versione Classica è congelata
-**Makoka Classico** (home → «Gioca») è bello perché è **immediato**: una sola azione (girare un gruppo di teste), regole spiegabili in un minuto,
-nessun potere, nessuna mossa speciale. Si mantiene **esattamente così com'è**.
+## Il gioco base: Classico più Sonno
+**Dal 27/11/2026 il Sonno fa parte del gioco base** (home → «Gioca», contro i bot e in due sullo stesso telefono): oltre a girare un gruppo di teste si può, una volta a testa, addormentare un animale (regole sotto). Non è più un'opzione.
+Il resto del gioco è il **Classico**, che resta bello perché **immediato** e va protetto: una sola azione di base (girare un gruppo), regole spiegabili in un minuto.
 
-- Non si cambiano le regole del gioco Classico: né le mosse, né i limiti di rotazione, né la regola della prima mossa di un solo scatto, né la torta.
-- Sono permessi solo: correzioni di errori, miglioramenti di interfaccia e di accessibilità, bilanciamento *dei totem di partenza* (già fatto: partenze equilibrate),
-  punteggi e classifica, bot e contenuti. Nessuna di queste cose può aggiungere una nuova azione di gioco.
-- Ogni proposta che aggiunge azioni, poteri o varianti va nella versione **Advanced**.
+- Il **Classico puro** (solo rotazioni) resta, per ora, in tre posti: le **partite online** (il server non conosce il Sonno), il **Makoka del giorno** (il puzzle è risolto con le regole classiche) e la **partita guidata** iniziale (per imparare prima le regole di fondo). Adattarli al Sonno è lavoro futuro (`docs/backlog.md`).
+- Non si cambiano le regole di base (le rotazioni, i limiti di scatti, la prima mossa di un solo scatto, la torta). Sono permessi correzioni, interfaccia e accessibilità, bilanciamento dei totem di partenza, punteggi e classifica, bot e contenuti.
+- Ogni proposta che aggiunge altre azioni, poteri o varianti va nella versione **Advanced**, e si adotta solo se aumenta molto le variabili mantenendo la stessa semplicità.
+- **Punteggi**: le partite contro i bot con il Sonno danno punti e bravura come tutte le altre.
 
 ## La versione Advanced è separata
 La ricerca di profondità (poteri delle teste, spostamenti verticali, ecc.) vive in una modalità **a parte**: motore, regole, schermata di scelta e documentazione
@@ -17,8 +17,8 @@ sono distinti da quelli del Classico, e il Classico non ne dipende. I materiali 
 Principio per ogni regola Advanced: deve **aggiungere scelte vere** (esiti cambiati, più strade) senza rompere la finitezza della partita (niente cicli infiniti),
 la verificabilità con il solutore e l'equilibrio tra i due giocatori.
 
-## Variante «Sonno» (in prova sul campo)
-Opzionale alla creazione della partita («Variante: Classica / Sonno», spenta di default): non tocca il Classico (stesso motore, stessa interfaccia, stessi punti) e vive in codice separato (`src/domain/interlock/sleep.ts`).
+## Il Sonno (regole)
+Fa parte del gioco base (non c'è più l'opzione alla creazione della partita); il codice è separato dal motore classico (`src/domain/interlock/sleep.ts`), che resta per online, puzzle del giorno e partita guidata.
 **Una volta a testa** (e **ogni animale si addormenta una sola volta per partita**, da chiunque), al posto di girare, si addormenta un animale a scelta, anche allineato (si tocca la sua testa e nel **cerchio degli spiriti** compare la pietra «Zz»; si conferma toccandola di nuovo o tenendo premuto sulla testa). Il dormiente è **come se non esistesse** per la mossa dell'avversario: non ruota, non conta; le teste si allineano con quella sotto di loro e la testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco): ruota liberamente, ma non fa un giro intero (massimo 5 scatti). Al risveglio i legami si ricalcolano (un legame con lui può essersi rotto). Finché uno dorme nessuno può addormentarne un altro; il totem è finito quando **tutte** le teste sono allineate (anche se una dorme: se non lo è, nessuno può finire); chi non ha mosse **salta il turno** (l'animale che dorme si sveglia e muove ancora chi ha appena mosso); mai alla prima mossa.
-Disponibile contro i bot (Maestro con solutore esatto; Medio e Difficile lo usano quando serve) e con due persone sullo stesso telefono; **non online** per ora. Le partite con il Sonno **non assegnano punti** né toccano la bravura finché è in prova. Immagini: animale con gli occhi chiusi (tutti e sei) e colori un po' spenti, più «Zz»; procedura in `docs/prompt-occhi-chiusi.md`.
+Disponibile contro i bot (Maestro con solutore esatto; Medio e Difficile lo usano quando serve) e con due persone sullo stesso telefono; **non online** per ora. Con la regola della torta il bot sceglie chi inizia con il solutore del Sonno. Immagini: animale con gli occhi chiusi (tutti e sei) e colori un po' spenti, più «Zz»; procedura in `docs/prompt-occhi-chiusi.md`.
 Misure e motivazioni: `docs/modalita-advanced.md` (sezione Sonno), `scripts/lab/sleepLab.ts`, `scripts/lab/sleep2Lab.ts`.
