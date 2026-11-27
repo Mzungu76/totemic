@@ -187,8 +187,9 @@ Come finisce una partita tra giocatori bravi (tutto al Fuoco / tutto alla Luna /
 
 Matrice di trasferimento (esperto perfetto di una Luna contro il perfetto di un'altra): 0–1% ovunque. Chi sa giocare con una Luna non sa giocare con un'altra.
 
-**Lettura.** È la prima regola provata che fa tutte queste cose insieme: tiene l'equilibrio (54%), **non toglie scelte** (7,2–7,3, con il Sonno 10,1) e
-rende il gioco molto meno calcolabile (chi vede 20 mezzi turni avanti perde un terzo delle partite contro il perfetto: 64–69% invece di 95–99%).
+**Lettura.** Tiene l'equilibrio (54%) e **non toglie scelte** (7,2–7,3, con il Sonno 10,1). *(Correzione: una versione precedente diceva che rendeva il gioco meno
+calcolabile; è il contrario, vedi «Correzione sulla colonna dell'orizzonte».)* Chi vede 20 mezzi turni avanti perde il 64–69% delle partite contro il perfetto invece del 95–99%:
+il gioco è più corto e più leggibile.
 Il finale non è più una corsa a un solo traguardo ma una scelta: ogni testa va al Fuoco o alla Luna, e dove sta il confine si decide giocando,
 dalla prima mossa. Con la Luna opposta al Fuoco (3) l'87–92% delle partite finisce diviso; con M vicino al Fuoco (1) o a ridosso (5) un'àncora
 prevale sull'altra (28% tutto al Fuoco con M = 1, 39% tutto alla Luna con M = 5).
@@ -214,7 +215,7 @@ ha fatto l'ultima mossa. Classico, 6 blocchi (`puntiUltimo_W_K` in `dynLab.ts`);
 **Lettura.** Con l'ultimo collegamento che vale teste − 1 i punti degli altri collegamenti non possono mai superarlo (con 3–6 blocchi sono al più
 teste − 1, e a parità vince chi ha chiuso per ultimo): **non cambia nessun esito, il gioco è identico al Classico**. Bisogna che l'ultimo valga poco
 rispetto agli altri (da 1 a 3 volte un collegamento normale). Allora i punti pesano davvero e le prime scelte contano (con 1 / 1 l'85% degli errori
-decisivi cade con ≥4 aperti, la partita si decide a metà strada, chi vede 20 mezzi turni avanti vince solo il 50%): ma si paga cara.
+decisivi cade con ≥4 aperti, la partita si decide a metà strada, chi vede 20 mezzi turni avanti gioca già come il perfetto, 50%: il gioco è breve e leggibile): ma si paga cara.
 La partita crolla a 10–15 mezzi turni (chi è in vantaggio chiude subito il totem) e sbilancia il primo giocatore (62–69%; riequilibrabile con partenze
 scelte, ma la durata no). Il risultato è un gioco di «raccolta»: ogni mossa vale, ma la partita diventa troppo breve e l'ultimo collegamento perde
 senso (il 26% delle volte chi lo chiude perde, con 1 / 1). Non misurato con il Sonno.
@@ -244,8 +245,8 @@ Classico), mezzi turni giocati 13,9, chi fa l'ultima mossa perde il 74%. Diventa
 complessità. Scartata.
 
 **Lettura.** La regola proposta fa quello che si voleva: chiudere il Fuoco non basta (chi fa l'ultima mossa perde il 22% delle volte con gioco perfetto,
-il 31% tra giocatori bravi), le prime scelte pesano (l'87% degli errori decisivi cade con ≥4 aperti, la partita si decide al 34%), il gioco è molto meno
-calcolabile (chi vede 20 mezzi turni avanti vince il 53% contro il perfetto, invece del 95%), non toglie scelte (7,8 contro 7,4) ed è equilibrata con
+il 31% tra giocatori bravi), le prime scelte pesano (l'87% degli errori decisivi cade con ≥4 aperti, la partita si decide al 34%), il gioco è più corto e più leggibile
+(chi vede 20 mezzi turni avanti perde il 53% contro il perfetto, invece del 95%), non toglie scelte (7,8 contro 7,4) ed è equilibrata con
 F = N − 2 (49%) o N − 3 (53%). Il costo è la durata: 7,4 mezzi turni giocati contro 12,8 (4,6 contro 9,4 a 4 blocchi), perché ogni punto si prende chiudendo
 un collegamento e nessuno ha motivo di rimandare. Non misurata con il Sonno.
 
@@ -323,12 +324,56 @@ Con il Sonno (riferimento: Sonno + Il Fuoco per ultimo; 150 partenze simulate; c
 | **Sonno + Anello + Fuoco per ultimo** | 54% | 8,9 | **94 / 73%** | **83%** | 33% | 9,9 | 0% |
 
 **Lettura.** *Chiralità* è da scartare: chi gira avanti e chi gira indietro si annullano e ogni partita è patta. *Il Fuoco danza* sposta gli esiti ma non cambia nulla
-di ciò che conta (il gioco resta calcolabile, 96%, e si decide più tardi). *Due Fuochi* dà un piccolo guadagno. *Due sigilli* costa un quarto delle scelte.
-L'**Anello** è l'unica che fa abbassare in modo netto la calcolabilità (chi vede 20 mezzi turni avanti vince il 69–73% contro il perfetto, invece del 90–95%) mantenendo
+di ciò che conta (il gioco resta profondo come oggi, 96%, e si decide più tardi). *Due Fuochi* dà un piccolo guadagno. *Due sigilli* costa un quarto delle scelte.
+L'**Anello** è l'unica che sposta in modo netto le decisioni verso l'inizio mantenendo la profondità quasi intatta con il Sonno (chi vede 12 mezzi turni avanti perde il 92% contro il perfetto, invece del 99%) e mantenendo
 equilibrio (54–55%) e durata, e sposta gli errori decisivi verso l'inizio (83–91% con ≥4 aperti), a costo di circa il 6–12% di scelte in meno rispetto al Fuoco per ultimo.
 Costo di semplicità: la regola è breve («l'Aquila ha per vicina l'Orso») ma l'incollaggio tra teste non adiacenti rompe l'immagine della pila (sul tavolo servirebbe un
 segno, per esempio un nastro tra Aquila e Orso) e l'Aquila si muove quando si muove l'Orso se sono incollati. Non misurata la variante in cui l'anello ferma soltanto
 (senza incollare). Le partenze equilibrate andrebbero rigenerate (54–55% con quelle attuali).
+
+### Correzione sulla colonna «perfetto contro orizzonte»
+La colonna è la **percentuale di partite vinte dal giocatore perfetto** contro uno che vede solo k mezzi turni avanti (il resto a caso). **Alta = profondo** (chi vede k
+mezzi turni sbaglia spesso); **bassa = corto e leggibile** (chi vede k mezzi turni gioca già come il perfetto; 50% = uguale). In alcuni paragrafi precedenti
+l'avevo letta al contrario («meno calcolabile»): era sbagliato. Con orizzonti vicini ai bot (6 blocchi, Classico):
+
+| variante | 2 | 4 | 6 | 8 | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|
+| Classico | 100 | 100 | 100 | 99 | 50% | 12,7 |
+| Il Fuoco per ultimo | 100 | 100 | 99 | 99 | 45% | 12,4 |
+| Vieta 3 | 100 | 100 | 99 | 99 | 57% | 17,9 |
+| Anello | 100 | 100 | 99 | 98 | – | 10,4 |
+| Anello + Fuoco per ultimo | 100 | 99 | 98 | 96 | 38% | 10,3 |
+| Luna 3 | 100 | 99 | 95 | 91 | 38% | 8,5 |
+| Fuoco ovunque | 100 | 98 | 92 | 84 | 27% | 7,3 |
+| Zona vietata | 96 | 93 | 83 | 69 | 20% | 7,1 |
+
+Con il Sonno (orizzonte 4 / 8 / 12; 150 partenze): Sonno 100 / 100 / 100 (decisa a 38%, 11,4 mezzi turni), Sonno + Fuoco per ultimo 100 / 100 / 99 (36%, 11,1), Sonno + Anello + Fuoco per ultimo
+100 / 100 / 92 (32%, 10,1), **Sonno + Fuoco ovunque 99 / 96 / 78 (31%, 8,6)**, Sonno + Zona vietata 98 / 86 / 58 (22%, 8,4).
+Conclusione: nessuna delle regole provate rende il gioco più profondo del Classico per un giocatore che calcola; tutte lo accorciano e quelle più forti (Luna, Fuoco
+ovunque, Zona vietata) lo rendono più leggibile. Quello che cambiano è **quando** si decide (da metà partita al 20–38%) e **quali conoscenze servono** (quelle di oggi non
+si trasferiscono: 0–10%). Se il traguardo è l'abilità di calcolo, il Classico è il più difficile da padroneggiare; se è la sensazione che le prime mosse contino, le regole sotto sono migliori.
+
+### Fuoco ovunque e Zona vietata: «ad allinearsi con il Fuoco è l'ultima testa rimasta non allineata»
+Due letture di una proposta del 27/11 (`fuocoOvunque`, `zonaVietata`). **Fuoco ovunque**: il Fuoco non è legato alla base; qualunque gruppo che arriva a guardare il Fuoco,
+in qualsiasi punto della pila, si ferma e resta fermo; un gruppo che gira si ferma anche davanti al Fuoco. Il totem è finito quando tutte le teste guardano il Fuoco, e a farlo
+per ultima è l'ultima testa rimasta non allineata (non necessariamente la base). **Zona vietata**: la direzione del Fuoco è vietata a *tutti* i gruppi (non ci si ferma e non
+si supera) tranne alla mossa che completa il totem (Il Fuoco per ultimo esteso a tutte le teste). Con il Sonno, il dormiente resta «come se non esistesse».
+
+| variante | chi inizia vince | patte | esiti cambiati | mosse per turno | decisa a | mezzi turni giocati | orizzonte 4 / 8 / 12 | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 53% | 0% | – | 7,4 | 50% | 12,8 | 100 / 99 / 99 | – |
+| Il Fuoco per ultimo | 52% | 0% | 45% | 6,6 | 45% | 12,6 | 100 / 99 / 99 | 0% |
+| Fuoco ovunque | 50% | 0% | 47% | 5,2 | 27% | 7,6 | 98 / 84 / – | 6% |
+| Zona vietata | 48% | 0% | 49% | **3,3** | 20% | 7,2 | 93 / 69 / – | 7% |
+| Sonno | 53% | 0% | – | 10,2 | 38% | 11,4 | 100 / 100 / 100 | – |
+| Sonno + Il Fuoco per ultimo | 52% | 0% | 48% | 9,5 | 36% | 11,1 | 100 / 100 / 99 | 0% |
+| **Sonno + Fuoco ovunque** | 52% | 0% | 49% | **9,0** | 31% | 8,6 | 99 / 96 / 78 | 3% |
+| Sonno + Zona vietata | 49% | 0% | 49% | 6,5 | 22% | 8,4 | 98 / 86 / 58 | 4% |
+
+**Lettura.** Con il Sonno *Fuoco ovunque* toglie pochissime scelte (9,0 contro 9,5 del riferimento), tiene l'equilibrio (52%), sposta le decisioni all'inizio (la partita
+si decide al 31%, con ≥4 aperti nel 94% dei casi) e rende inutili le conoscenze di oggi. Costa il 23% di durata (8,6 mezzi turni contro 11,1) e rende il gioco più leggibile
+(chi vede 12 mezzi turni avanti perde il 78% invece del 99%). *Zona vietata* esagera: dimezza le scelte (3,3 nel Classico). Da giocare a mano: ogni testa che si ferma al
+Fuoco diventa un punto fermo in mezzo alla pila, quindi il totem si «cristallizza» da più punti e la partita diventa un montaggio di segmenti.
 
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):

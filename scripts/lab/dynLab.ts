@@ -82,6 +82,8 @@ interface Rules {
   moon?: number;
   /** il Fuoco non ferma la base (la si può girare oltre): serve con il divieto di fermarsi sul Fuoco */
   passFire?: boolean;
+  /** il Fuoco ferma qualunque gruppo (non solo la base): vedi «fuocoOvunque» */
+  fireAll?: boolean;
 }
 const applyForbid = (o: number[], all: Mv[], r: Rules) => {
   if (!r.forbid) return all;
@@ -100,7 +102,7 @@ function classicVariant(name: string, desc: string, r: Rules = {}): Variant {
  * limite dal basso e niente Fuoco; massimo 5 scatti), poi si sveglia. Chi non ha mosse perde (nell'app salta il turno: caso raro).
  * x = (dormiente + 1) + 7·(io ho usato il sonno + 2·l'altro lo ha usato) + 28·(maschera degli animali già addormentati).
  */
-function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false, moon = -1) {
+function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: number[], s: number) => void, passFire = false, moon = -1, fireAll = false) {
   const topAwake = sl === N - 1 ? N - 2 : N - 1; // la Luna guarda la testa più alta sveglia
   const lower: number[] = [], upper: number[] = [];
   for (let i = 0; i < N; i++) if (i !== sl) (sl >= 0 && i > sl ? upper : lower).push(i);
@@ -112,10 +114,11 @@ function sleepRot(o: number[], sl: number, cap: (g: number) => number, cb: (o2: 
       let b = a;
       while (b + 1 < up.length && o[up[b + 1]] === o[up[a]]) b++;
       const hasMoon = moon >= 0 && b === up.length - 1 && up[b] === topAwake;
-      if (!(fromBase && a === 0 && o[up[0]] === 0) && !(hasMoon && o[up[b]] === moon)) {
+      const frozen = fireAll ? o[up[a]] === 0 : fromBase && a === 0 && o[up[0]] === 0;
+      if (!frozen && !(hasMoon && o[up[b]] === moon)) {
         const below = a === 0 && (!fromBase || passFire) ? 99 : mod6((a === 0 ? 0 : o[up[a - 1]]) - o[up[a]]);
         const above = b < up.length - 1 ? mod6(o[up[b + 1]] - o[up[b]]) : hasMoon ? mod6(moon - o[up[b]]) : 99;
-        const max = Math.min(below, above, 5, cap(b - a + 1));
+        const max = Math.min(below, above, 5, cap(b - a + 1), fireAll ? mod6(0 - o[up[a]]) : 99);
         for (let s = 1; s <= max; s++) { const r = o.slice(); for (let j = a; j <= b; j++) r[up[j]] = mod6(r[up[j]] + s); cb(r, s); }
       }
       a = b + 1;
@@ -130,7 +133,7 @@ function sleepVariant(name: string, desc: string, r: Rules = {}): Variant {
     moves: (o, x) => {
       const sl = (x % 7) - 1, uM = Math.floor(x / 7) % 2, uO = Math.floor(x / 14) % 2, mask = Math.floor(x / 28);
       const out: Mv[] = [];
-      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }), !!r.passFire, r.moon ?? -1);
+      sleepRot(o, sl, r.cap ?? noCap, (o2, s) => out.push({ o: o2, x: 0 + 7 * (uO + 2 * uM) + 28 * mask, s }), !!r.passFire, r.moon ?? -1, !!r.fireAll);
       if (!uM && sl < 0) for (let i = 0; i < N; i++) if (!(mask & (1 << i))) out.push({ o, x: i + 1 + 7 * (uO + 2 * 1) + 28 * (mask | (1 << i)), s: 0 });
       return applyForbid(o, out, r);
     },
@@ -409,6 +412,33 @@ const VARIANTS: Variant[] = [
     },
     end: () => null,
   })),
+  // Fuoco ovunque: il Fuoco non è legato alla base. Ogni gruppo che arriva a guardare il Fuoco (direzione 0), ovunque sia nella pila, si ferma e resta fermo;
+  // un gruppo che gira si ferma anche davanti al Fuoco. Finisce quando tutte le teste guardano il Fuoco: l'ultima a farlo è l'ultima rimasta non allineata.
+  // «Zona vietata»: la direzione del Fuoco è vietata a tutti (non ci si ferma e non si supera) tranne alla mossa che completa il totem.
+  ...[false, true].map((zone): Variant => ({
+    name: zone ? 'zonaVietata' : 'fuocoOvunque',
+    desc: zone ? 'la direzione del Fuoco è vietata a tutti i gruppi (non ci si ferma e non si supera) tranne alla mossa che completa il totem' : 'qualunque gruppo che arriva a guardare il Fuoco si ferma lì e resta fermo, in qualsiasi punto della pila; vince chi allinea l’ultima testa',
+    x0: 0,
+    moves: (o) => {
+      const out: Mv[] = [], held: Mv[] = [];
+      let lo = 0;
+      while (lo < N) {
+        let hi = lo; while (hi + 1 < N && o[hi + 1] === o[lo]) hi++;
+        if (o[lo] !== 0) {
+          const below = lo === 0 ? mod6(0 - o[0]) : mod6(o[lo - 1] - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+          const z = mod6(0 - o[lo]);
+          for (let st = 1; st <= Math.min(below, above, z, 5); st++) {
+            const o2 = rot(o, lo, hi, st);
+            (zone && o2[lo] === 0 && !allZero(o2) ? held : out).push({ o: o2, x: 0, s: st });
+          }
+        }
+        lo = hi + 1;
+      }
+      return out.length ? out : held;
+    },
+    end: () => null,
+  })),
   // Chiralità: chi inizia gira solo in senso orario, l'altro solo in senso antiorario.
   {
     name: 'chiralita',
@@ -521,6 +551,8 @@ const VARIANTS: Variant[] = [
   ringSleepVariant('sonno+anello', 'Sonno e anello: l’Aquila (la testa più alta sveglia) ha come vicina la testa più bassa sveglia', false, true),
   ringSleepVariant('sonno+anello+fuoco', 'Sonno, anello e il Fuoco per ultimo', true, true),
   ...RULES.map(([n, d, r]) => sleepVariant(`sonno+${n}`, `Sonno e: ${d}`, r)),
+  sleepVariant('sonno+fuocoOvunque', 'Sonno e Fuoco ovunque: qualunque gruppo che guarda il Fuoco si ferma lì e resta fermo', { fireAll: true }),
+  sleepVariant('sonno+zonaVietata', 'Sonno e zona vietata: la direzione del Fuoco è vietata a tutti i gruppi tranne alla mossa che completa il totem', { fireAll: true, forbid: (o, o2) => !allZero(o2) && o.some((v, i) => v !== 0 && o2[i] === 0) }),
   ...[1, 3, 5].map((M) => sleepVariant(`sonno+luna${M}`, `Sonno e la Luna in direzione ${M}: la testa più alta sveglia che la guarda resta ferma; il totem è finito quando nessun gruppo può più ruotare`, { moon: M })),
 ];
 /** Riferimento per l'«esperto»: chi conosce alla perfezione il gioco senza la regola nuova. */
@@ -686,7 +718,7 @@ if (process.env.MATRIX) {
   }
 } else {
   console.log(`Altezza ${N}, ${starts.length} partenze; partite simulate su ${sample.length} partenze × 2 (si scambia chi inizia)\n`);
-  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte 12 / 20 | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a (quota) | mezzi turni giocati (orizzonte 10) |');
+  console.log('| variante | stati | chi inizia vince | patte | esiti cambiati (rif.) | mezzi turni (perfetto) | esperto del rif. vince | perfetto contro orizzonte (HZ) | mosse possibili per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a (quota) | mezzi turni giocati (orizzonte 10) |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const v of list) {
     const t = Date.now();
@@ -703,7 +735,7 @@ if (process.env.MATRIX) {
     const T = starts.length;
     const P0 = perfect(S);
     const exp = ref === v ? '–' : duel(v, S, expert(S, get(ref.name), ref.name === 'sonno'), P0);
-    const hz = [12, 20].map((k) => duel(v, S, P0, horizon(S, k))).join(' / ');
+    const hz = (process.env.HZ ?? '12,20').split(',').map(Number).map((k) => duel(v, S, P0, horizon(S, k))).join(' / ');
     // partite tra giocatori bravi ma non perfetti (orizzonte 10): dove si passa la partita e dove si decide
     let low = 0, all = 0, br = 0, brN = 0;
     const last = [0, 0, 0];
