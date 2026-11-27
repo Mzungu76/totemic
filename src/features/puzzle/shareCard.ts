@@ -89,29 +89,33 @@ export async function renderShareCard(d: ShareCardInput): Promise<Blob | null> {
   c.lineJoin = 'round';
   c.lineWidth = 22;
   c.strokeStyle = '#170f0a';
-  c.strokeText('MAKOKA', W / 2, 250);
+  c.strokeText('MAKOKA', W / 2, 215);
   c.fillStyle = '#ffe27a';
-  c.fillText('MAKOKA', W / 2, 250);
+  c.fillText('MAKOKA', W / 2, 215);
   c.font = `800 38px ${body}`;
   c.fillStyle = '#aebfe0';
-  c.fillText(`DEL GIORNO · N. ${d.id} · ${d.dateLabel.toUpperCase()}`, W / 2, 320);
+  c.fillText(`DEL GIORNO · N. ${d.id} · ${d.dateLabel.toUpperCase()}`, W / 2, 285);
 
-  // alone dietro il totem
-  const cy = 800;
-  const halo = c.createRadialGradient(W / 2, cy, 40, W / 2, cy, 520);
-  halo.addColorStop(0, 'rgba(255,226,122,.85)');
-  halo.addColorStop(1, 'rgba(255,226,122,0)');
-  c.fillStyle = halo;
-  c.fillRect(0, cy - 560, W, 1120);
-
-  // il totem: le teste vere degli animali, tutte di fronte (sono allineate), l'aquila in cima
+  // il totem sta in una fascia fissa tra il sottotitolo e le stelle; più blocchi ci sono, più stretto si disegna
   const order = [...totemFor(d.blocks)].reverse();
-  const tileW = 380;
+  const ZONE_TOP = 340;
+  const ZONE_BOTTOM = 1170;
+  const stack = (TILE_H / TILE_W) * 0.78 * (0.86 * (order.length - 1) + 1); // altezza totale per larghezza 1
+  const tileW = Math.min(420, (ZONE_BOTTOM - ZONE_TOP) / stack);
   const tileH = (tileW * TILE_H) / TILE_W;
   const visible = tileH * 0.78;
   const step = visible * 0.86;
   const total = step * (order.length - 1) + visible;
+  const cy = (ZONE_TOP + ZONE_BOTTOM) / 2;
   const y = cy - total / 2;
+
+  // alone dietro il totem
+  const halo = c.createRadialGradient(W / 2, cy, 40, W / 2, cy, 500);
+  halo.addColorStop(0, 'rgba(255,226,122,.85)');
+  halo.addColorStop(1, 'rgba(255,226,122,0)');
+  c.fillStyle = halo;
+  c.fillRect(0, cy - 540, W, 1080);
+
   const imgs = await Promise.all(order.map((a) => loadImage(BLOCK_SPRITES[a]?.href ?? '')));
   // si disegna dal basso verso l'alto così le teste più alte coprono il bordo di quelle sotto
   for (let i = order.length - 1; i >= 0; i--) {
@@ -127,53 +131,53 @@ export async function renderShareCard(d: ShareCardInput): Promise<Blob | null> {
   void ATLAS_COLS;
 
   // stelle e mosse
-  const sy = 1318;
-  for (let i = 0; i < 3; i++) star(c, W / 2 + (i - 1) * 150, sy, 64, i < d.stars);
-  c.font = `110px ${display}`;
+  const sy = 1245;
+  for (let i = 0; i < 3; i++) star(c, W / 2 + (i - 1) * 140, sy, 58, i < d.stars);
+  c.font = `100px ${display}`;
   c.lineWidth = 14;
   c.strokeStyle = '#170f0a';
-  c.strokeText(`${d.moves} mosse`, W / 2, sy + 175);
+  c.strokeText(`${d.moves} mosse`, W / 2, sy + 160);
   c.fillStyle = '#ffffff';
-  c.fillText(`${d.moves} mosse`, W / 2, sy + 175);
+  c.fillText(`${d.moves} mosse`, W / 2, sy + 160);
 
   // sette giorni
-  const bw = 112;
-  const gap = 18;
+  const bw = 104;
+  const gap = 14;
   const x0 = (W - (7 * bw + 6 * gap)) / 2;
   d.week.forEach((w, i) => {
     const x = x0 + i * (bw + gap);
     c.font = `800 30px ${body}`;
     c.fillStyle = '#aebfe0';
-    c.fillText(w.label.toUpperCase(), x + bw / 2, 1575);
+    c.fillText(w.label.toUpperCase(), x + bw / 2, 1472);
     c.fillStyle = w.state === 'ok' ? '#f3b53a' : w.state === 'grace' ? '#2f9fb8' : '#1d2c52';
-    roundRect(c, x, 1595, bw, bw, 24);
+    roundRect(c, x, 1488, bw, bw, 22);
     c.fill();
     c.lineWidth = 8;
     c.strokeStyle = '#170f0a';
     c.stroke();
     c.font = `58px ${display}`;
     c.fillStyle = w.state === 'none' ? '#5d6f9c' : '#170f0a';
-    c.fillText(w.state === 'ok' ? '★' : w.state === 'grace' ? '◇' : '', x + bw / 2, 1595 + 76);
+    c.fillText(w.state === 'ok' ? '★' : w.state === 'grace' ? '◇' : '', x + bw / 2, 1488 + 72);
   });
 
   // invito
   c.fillStyle = '#e85a42';
-  roundRect(c, 110, 1730, W - 220, 150, 36);
+  roundRect(c, 110, 1625, W - 220, 150, 36);
   c.fill();
   c.lineWidth = 8;
   c.strokeStyle = '#170f0a';
   c.stroke();
   c.fillStyle = '#ffffff';
   c.font = `70px ${display}`;
-  c.fillText('Batti il mio Makoka!', W / 2, 1812);
+  c.fillText('Batti il mio Makoka!', W / 2, 1707);
   if (d.streak > 0) {
     c.font = `800 34px ${body}`;
     c.fillStyle = '#ffe9d8';
-    c.fillText(`Serie di ${d.streak} ${d.streak === 1 ? 'giorno' : 'giorni'}`, W / 2, 1858);
+    c.fillText(`Serie di ${d.streak} ${d.streak === 1 ? 'giorno' : 'giorni'}`, W / 2, 1753);
   }
   c.font = `800 30px ${body}`;
   c.fillStyle = '#cdd9f1';
-  c.fillText(d.origin.replace(/^https?:\/\//, ''), W / 2, 1910);
+  c.fillText(d.origin.replace(/^https?:\/\//, ''), W / 2, 1830);
 
   return new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
 }

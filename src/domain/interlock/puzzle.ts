@@ -5,7 +5,7 @@
  * della settimana: lunedì facile, domenica la più lunga.
  */
 import { createRng } from '../model/rng';
-import { botMove, isFinished, legalMoves, solve, turnGroup, winningMoves, type IMove } from './model';
+import { botMove, groupInfo, isFinished, legalMoves, solve, turnGroup, winningMoves, type IMove } from './model';
 
 export interface Puzzle {
   /** Numero progressivo (1 = 25 novembre 2026). */
@@ -52,6 +52,17 @@ export function winningFirstMoves(o: readonly number[]): number {
   }).length;
 }
 
+/** Dal 28 novembre 2026 la mossa vincente non può essere quella «ovvia»: un solo scatto che allinea in un colpo il blocco sotto e quello sopra. */
+export const NO_OBVIOUS_FROM = '2026-11-28';
+
+/** La mossa vincente allinea la testa sia con il blocco sotto sia con quello sopra (nel cerchio è la gemma mezza ciano e mezza arancione). */
+export function winnerAlignsBoth(o: readonly number[]): boolean {
+  return winningMoves(o).some((m) => {
+    const g = groupInfo(o, m.pos);
+    return m.steps === g.below && m.steps === g.above;
+  });
+}
+
 export function puzzleFor(dateKey: string): Puzzle {
   const day = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
   const [blocks, moves] = PLAN[day];
@@ -62,6 +73,7 @@ export function puzzleFor(dateKey: string): Puzzle {
     const r = solve(o);
     if (!r.win || (r.plies + 1) / 2 !== moves) continue;
     if (winningFirstMoves(o) !== 1) continue;
+    if (dateKey >= NO_OBVIOUS_FROM && winnerAlignsBoth(o)) continue;
     return { id: puzzleNumber(dateKey), dateKey, o, blocks, moves, level: day === 0 ? 7 : day };
   }
   // non succede con i dati veri (ci sono centinaia di totem per ogni livello): un totem fisso che funziona sempre
