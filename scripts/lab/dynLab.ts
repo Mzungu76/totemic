@@ -376,13 +376,13 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
  * S = Sonno e A = Rabbia come in `specialVariant`. Una volta per tipo e per giocatore; una sola condizione attiva (sonno, rabbia o paura in attesa) alla volta.
  * Le teste tolte restano nell'array con direzione 0 e un bit in `rem`. x = condizione + (1+2N)·(flag + 64·(paura in attesa + (N+1)·rem)) (+ W se chi muove ha già vinto).
  */
-function fearVariant(name: string, desc: string, types: ('S' | 'A' | 'F')[], animalMask = false): Variant {
+function fearVariant(name: string, desc: string, types: ('S' | 'A' | 'F')[], animalMask = false, preFlags = 0): Variant {
   const R3 = 1 + 2 * N, PM = N + 1, RM = 1 << N, FL = animalMask ? 64 * RM : 64; // con animalMask i bit alti di f sono gli animali già bersaglio di un effetto
   const Wf = R3 * FL * PM * RM;
   const T = { S: 0, A: 1, F: 2 } as const;
   const swapF = (f: number) => { let g = 0; for (let t = 0; t < 3; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g | (f & ~63); };
   return {
-    name, desc, x0: 0, end: (o, x) => (allZero(o) ? (x >= Wf ? 'W' : 'L') : null),
+    name, desc, x0: R3 * preFlags, end: (o, x) => (allZero(o) ? (x >= Wf ? 'W' : 'L') : null),
     moves: (o, x) => {
       let r = x;
       const st = r % R3; r = Math.floor(r / R3);
@@ -902,6 +902,11 @@ const VARIANTS: Variant[] = [
   ...(['S', 'SF', 'SAF', 'F'] as const).map((k) => fearVariant(`fear-${k}`, `azioni speciali con la Paura che toglie l'animale: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', F: 'Paura che toglie' })[c]).join(' + ')}`, k.split('') as ('S' | 'A' | 'F')[])),
   specialVariant('mask-SA', 'Sonno e Rabbia monouso per giocatore + ogni animale riceve un solo effetto per partita', ['S', 'A'], 'tipiAnimale'),
   specialVariant('mask-SAP', 'Sonno, Rabbia e Paura (ruota di 3) monouso per giocatore + ogni animale un solo effetto', ['S', 'A', 'P'], 'tipiAnimale'),
+  ...(['S', 'A', 'F'] as const).flatMap((X, tx) => (['S', 'A', 'F'] as const).map((Y, ty) => {
+    let f0 = 0;
+    for (let t = 0; t < 3; t++) { if (t !== tx) f0 |= 1 << (2 * t); if (t !== ty) f0 |= 1 << (2 * t + 1); }
+    return fearVariant(`scelta-${X}${Y}`, `chi inizia ha scelto ${X}, l'altro ${Y} (un solo effetto a testa, monouso); S Sonno, A Rabbia, F Paura che toglie`, ['S', 'A', 'F'], false, f0);
+  })),
   fearVariant('fearmask-SAF', 'Sonno, Rabbia e Paura che toglie, monouso per giocatore, ogni animale un solo effetto per partita', ['S', 'A', 'F'], true),
   fearVariant('fearmask-SF', 'Sonno e Paura che toglie, monouso per giocatore, ogni animale un solo effetto', ['S', 'F'], true),
   specialVariant('animale-Z5', 'prova pulita: ogni animale è bersaglio di una azione che non fa nulla (un passaggio); 5 usi in tutto', ['Z'], 'animale'),
@@ -1166,6 +1171,24 @@ if (process.env.MATRIX) {
       const lost = (pol: Policy) => { let l = 0, g = 0; for (const o of sample) for (let r = 0; r < 2; r++) { const gm = play(v, S, o, [pol, pol]); g++; if (gm.winner === gm.plies % 2) l++; } return pct(l, g); };
       console.log(`| ${v.name} | ${lost(H)} | ${lost(P0)} |`);
     }
+  }
+  if (process.env.META) {
+    // Scelta dell'effetto dopo aver visto il totem: per ogni partenza la matrice 3×3 (chi inizia ha scelto la riga, l'altro la colonna) e il gioco della scelta
+    const L = ['S', 'A', 'F'];
+    const M3: number[][][] = [];
+    const vs = L.map((X) => L.map((Y) => VARIANTS.find((v) => v.name === `scelta-${X}${Y}`)!));
+    starts.forEach((o) => { M3.push(vs.map((row) => row.map((v) => { const r = rootValue(v, get(v.name), o).val; return r === 1 ? 1 : r === 0 ? 0.5 : 0; }))); });
+    const mean = (f: (m: number[][]) => number) => M3.reduce((a, m) => a + f(m), 0) / M3.length;
+    const pr = (x: number) => `${(100 * x).toFixed(0)}%`;
+    console.log('\nMETA|chi inizia vince per scelta (riga = scelta di chi inizia, colonna = dell\'altro; S Sonno, A Rabbia, F Paura che toglie)');
+    for (let a = 0; a < 3; a++) console.log(`META|${L[a]}|${[0, 1, 2].map((b) => pr(mean((m) => m[a][b]))).join(' | ')}`);
+    const mixed = (m: number[][]) => { let best = 0; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20 - i; j++) { const p = [i / 20, j / 20, (20 - i - j) / 20]; const v = Math.min(...[0, 1, 2].map((b) => p[0] * m[0][b] + p[1] * m[1][b] + p[2] * m[2][b])); if (v > best) best = v; } return best; };
+    console.log(`META|scelte segrete e contemporanee (valore del gioco per chi inizia)|${pr(mean(mixed))}`);
+    console.log(`META|sceglie prima chi inizia, l'altro risponde vedendo|${pr(mean((m) => Math.max(...m.map((r) => Math.min(...r)))))}`);
+    console.log(`META|sceglie prima l'altro, chi inizia risponde vedendo|${pr(mean((m) => Math.min(...[0, 1, 2].map((b) => Math.max(m[0][b], m[1][b], m[2][b])))))}`);
+    console.log(`META|partenze in cui la scelta cambia l'esito|${pr(mean((m) => (m.flat().some((x) => x !== m[0][0]) ? 1 : 0)))}`);
+    console.log(`META|partenze con un equilibrio in strategie pure|${pr(mean((m) => { const mm = Math.max(...m.map((r) => Math.min(...r))), nn = Math.min(...[0, 1, 2].map((b) => Math.max(m[0][b], m[1][b], m[2][b]))); return mm === nn ? 1 : 0; }))}`);
+    console.log(`META|partenze in cui nessuna scelta fa vincere sicuramente chi inizia (valore contemporaneo tra 25% e 75%)|${pr(mean((m) => { const v = mixed(m); return v > 0.25 && v < 0.75 ? 1 : 0; }))}`);
   }
   const moons = list.filter((v) => v.moon);
   if (moons.length) {
