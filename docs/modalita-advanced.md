@@ -86,3 +86,21 @@ può spezzare legami, tiene l'orientamento. La gerarchia segue gli animali, non 
 Come si sommano: l'Aquila cambia ancora il 12,6% degli esiti rispetto alla sola influenza, e l'influenza il 17,9% rispetto alla sola Aquila; non sono additivi (molti totem
 sono già cambiati da una delle due). L'influenza accorcia, l'Aquila allunga: insieme la durata resta quella del Classico. Albero di gioco (scelte^durata sul percorso perfetto):
 ≈10^33 Classico, ≈10^28 solo influenza, ≈10^43 solo Aquila, ≈10^38 insieme. Il vantaggio di chi muove sale a ≈92%: servono partenze ribilanciate.
+
+## Un'azione unica per animale (una volta, condivisa, solo se la testa non è allineata)
+`scripts/lab/animalLab.ts`. Azioni: Orso «Abbraccio» (trascina il gruppo sopra o sotto), Bisonte «Carica» (spinge sé e tutto ciò che sta sopra), Lupo «Branco» (dopo la propria rotazione
+ruota di 1 un altro gruppo), Puma «Balzo» (salta il primo allineamento), Gufo «Veglia» (passa il turno), Aquila «Volo» (come definito). Altezza 6:
+
+| Azione | Esiti cambiati | Chi muove vince (86,4%) | Mezzi turni (32,5) | Scelte alla partenza (12,3) |
+|---|---|---|---|---|
+| Orso · Abbraccio | 17,6% | 87,2% | 31,4 | 14,2 |
+| Bisonte · Carica | 14,0% | 87,6% | 31,2 | 14,5 |
+| Lupo · Branco | 9,6% | 95,9% | 21,8 | 45,0 |
+| Puma · Balzo | 13,1% | 86,8% | 38,6 | 13,5 |
+| Gufo · Veglia | 18,6% | 86,8% | 33,6 | 13,1 |
+| Aquila · Volo | 16,5% | 88,3% | 40,2 | 16,6 |
+| Tutte e sei insieme | 15,7% | 96,9% | 32,3 | 55,1 |
+
+Saturazione (altezza 5, tutte le combinazioni): 1 azione in gioco → esiti cambiati 15,6% in media; 2 → 17,5%; 3 → 18,0%; tutte → 16,5%. Chi muove vince: 88% → 91% → 93% → 96%.
+Le azioni a scatto condiviso agiscono quasi tutte da **tempo** (cambiano chi ha l'iniziativa) e sono in parte intercambiabili: più azioni = molte più scelte (fino a 55 alla partenza)
+ma lo stesso ordine di effetto. Il «Branco» del Lupo è il caso peggiore: 45 scelte, 9,6% di esiti cambiati.
