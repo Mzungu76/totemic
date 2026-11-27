@@ -17,7 +17,8 @@ const VARS: V[] = [
   { name: 'comb / risveglio a inizio turno', r0: 1, comb: true, sleep: true },
   { name: 'comb / risveglio a fine turno', r0: 2, comb: true, sleep: true },
 ];
-interface St { o: number[]; sl: number; r: number; uM: number; uO: number }
+interface St { o: number[]; sl: number; r: number; uM: number; uO: number; sm: number }
+const NOREPEAT = !!process.env.NOREPEAT; // NOREPEAT=1: ogni animale si addormenta una sola volta per partita (da chiunque)
 
 const MURO = process.env.WALL === 'muro'; // WALL=muro: chi dorme è come se non esistesse e sopra di lui non c'è nulla a cui allinearsi (nemmeno il Fuoco); tetto di 5 scatti
 const SHARED = !!process.env.SHARED; // SHARED=1: un solo sonno per partita (condiviso), invece di uno a testa
@@ -81,7 +82,7 @@ function rotations(o: number[], sl: number, cb: (o2: number[], s: number) => voi
 function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {
   const advance = (o2: number[], sl: number, r: number, uM: number): St => {
     // dopo la mossa: scende il timer del sonno (se già dormiva prima di questa mossa)
-    return { o: o2, sl, r, uM: SHARED && uM ? 1 : st.uO, uO: uM };
+    return { o: o2, sl, r, uM: SHARED && uM ? 1 : st.uO, uO: uM, sm: st.sm };
   };
   const wasSleeping = st.sl >= 0;
   const tick = (sl: number, r: number): [number, number] => (r - 1 <= 0 ? [-1, 0] : [sl, r - 1]);
@@ -90,8 +91,10 @@ function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {
   }
   if (v.sleep && !st.uM && !wasSleeping) {
     for (let i = 0; i < N; i++) {
-      if (!v.comb) cb(advance(st.o, i, v.r0, 1), 1, 0);
-      else rotations(st.o, i, (o2, s) => cb(advance(o2, i, v.r0 - 0, 1), 1, s));
+      if (NOREPEAT && st.sm & (1 << i)) continue; // già addormentato in questa partita
+      const mk = (n: St): St => (NOREPEAT ? { ...n, sm: st.sm | (1 << i) } : n);
+      if (!v.comb) cb(mk(advance(st.o, i, v.r0, 1)), 1, 0);
+      else rotations(st.o, i, (o2, s) => cb(mk(advance(o2, i, v.r0 - 0, 1)), 1, s));
     }
   }
   if (v.comb && v.sleep) {
@@ -99,7 +102,7 @@ function succ(v: V, st: St, cb: (n: St, kind: number, steps: number) => void) {
     rotations(st.o, st.sl, (o2, s) => { const [sl, r] = wasSleeping ? tick(st.sl, st.r) : [-1, 0]; cb(advance(o2, sl, r, st.uM), 0, s); });
   }
 }
-const key = (st: St) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + st.o[i]; return ((c * 7 + st.sl + 1) * 3 + st.r) * 4 + st.uM * 2 + st.uO; };
+const key = (st: St) => { let c = 0; for (let i = N - 1; i >= 0; i--) c = c * 6 + st.o[i]; return (((c * 7 + st.sl + 1) * 3 + st.r) * 4 + st.uM * 2 + st.uO) * 64 + st.sm; };
 class S {
   memo = new Map<number, number>(); edges = 0;
     v: V;
@@ -131,7 +134,7 @@ for (const v of VARS) {
   let w = 0, pl = 0, mv = 0, good = 0, tot = 0, dec = 0;
   const res: boolean[] = [];
   for (const o of starts) {
-    const st0: St = { o, sl: -1, r: 0, uM: 0, uO: 0 };
+    const st0: St = { o, sl: -1, r: 0, uM: 0, uO: 0, sm: 0 };
     let win = Infinity, lose = 0, m = 0;
     succ(v, st0, (n, kind, steps) => { m++; if (kind === 0 && steps === 1) { const x = s.solve(n); if (x & 1) lose = Math.max(lose, (x >> 1) + 1); else win = Math.min(win, (x >> 1) + 1); } });
     const wn = win < Infinity; if (wn) w++; res.push(wn); pl += wn ? win : lose; mv += m;

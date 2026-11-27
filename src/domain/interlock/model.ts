@@ -40,6 +40,8 @@ export interface SleepState {
   left: number;
   /** used[giocatore]: ha già usato il suo sonno (uno per giocatore, per partita). */
   used: [boolean, boolean];
+  /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
+  slept: number[];
 }
 
 export interface IState {

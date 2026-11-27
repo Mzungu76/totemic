@@ -74,7 +74,7 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('sleep-on')).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('si addormenta un animale: stato, badge, risveglio; un solo sonno per partita e mai alla prima mossa', async ({ page }) => {
+  test('si addormenta un animale: stato, badge, risveglio; uno a testa e mai alla prima mossa', async ({ page }) => {
     await prepare(page, 4); // seme pari: inizia il giocatore 0
     await begin(page, 4, true);
     // alla prima mossa della partita il sonno non c'è
@@ -95,8 +95,8 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('ring')).toHaveCount(0);
     await expect(page.getByTestId('sleep-status')).toContainText('dorme');
     await expect(page.getByTestId('zz-2')).toBeVisible(); // il «Zz» sull'animale
-    await expect(page.getByTestId('zz-used-1')).toBeVisible(); // un solo sonno per partita: consumato per tutti
-    await expect(page.getByTestId('zz-used-0')).toBeVisible();
+    await expect(page.getByTestId('zz-used-1')).toBeVisible();
+    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
     await expect(page.getByTestId('sleep-status')).toContainText('dorme: non gira');
     // finché dorme nessuno può addormentarne un altro, e l'animale non si può girare
     await page.getByTestId('hit-2').click();
@@ -111,9 +111,9 @@ test.describe('Variante Sonno', () => {
     expect(await turnSomething(page)).toBe(true);
     await expect(page.getByTestId('sleep-status')).toHaveCount(0);
     await expect(page.getByTestId('zz-2')).toHaveCount(0);
-    // il sonno era uno solo: non c'è più per nessuno
-    await expect(page.getByTestId('zz-used-0')).toBeVisible();
+    // il giocatore 1 ha usato il suo sonno (il giocatore 0 ha ancora il suo): nel cerchio del giocatore 1 non c'è più la pietra «Zz»
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
+    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
     await page.getByTestId('hit-3').click();
     if (await page.getByTestId('ring').count()) {
       await expect(page.getByTestId('stone-zz')).toHaveCount(0);
@@ -145,6 +145,30 @@ test.describe('Variante Sonno', () => {
     await page.getByTestId('stone-1').click({ force: true });
     await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'offered');
     await expect(page.getByTestId('ring')).toHaveAttribute('data-steps', '1');
+  });
+
+  test('un animale si addormenta una sola volta per partita: l\'altro giocatore non può sceglierlo di nuovo', async ({ page }) => {
+    await prepare(page, 4);
+    await begin(page, 4, true);
+    expect(await turnSomething(page)).toBe(true); // giocatore 0
+    // giocatore 1 addormenta il blocco 2
+    await page.getByTestId('hit-2').click();
+    await page.getByTestId('stone-zz').click({ force: true });
+    await page.getByTestId('stone-zz').click({ force: true });
+    await expect(page.getByTestId('sleep-status')).toBeVisible();
+    expect(await turnSomething(page)).toBe(true); // giocatore 0: l'animale si sveglia
+    await expect(page.getByTestId('sleep-status')).toHaveCount(0);
+    expect(await turnSomething(page)).toBe(true); // giocatore 1 (ha già usato il suo)
+    // giocatore 0 ha ancora il suo sonno, ma non può riaddormentare il blocco 2; gli altri sì
+    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
+    await page.getByTestId('hit-2').click();
+    if (await page.getByTestId('ring').count()) {
+      await expect(page.getByTestId('stone-zz')).toHaveCount(0);
+      await page.getByTestId('stone-0').click({ force: true });
+    } else await page.getByRole('button', { name: 'Ok' }).click();
+    await page.getByTestId('hit-1').click();
+    await expect(page.getByTestId('stone-zz')).toHaveCount(1);
+    await page.getByTestId('stone-0').click({ force: true });
   });
 
   test('senza la variante non compare nulla del sonno', async ({ page }) => {

@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, botSleepMove, canSleep, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { applySleepMove, botSleepMove, canSleep, canSleepAnimal, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -560,6 +560,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
+  /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
+  const sleepOffered = sleepAvailable && (ui.tap ?? sel) !== null && canSleepAnimal(game, (ui.tap ?? sel) as number);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
@@ -570,7 +572,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const g = grpOf(game, pos);
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
-    if (max === 0 && !sleepAvailable) {
+    if (max === 0 && !(sleepAvailable && canSleepAnimal(game, pos))) {
       setNotice('Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
@@ -638,7 +640,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           let body = null;
-          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && sleepAvailable))) {
+          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && sleepOffered))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
@@ -657,7 +659,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                sleep={sleepAvailable ? { chosen: ui.sleepPick !== null, name: withArticle(ANIMAL_NAMES_IT[order[ui.tap ?? sel]]), onPick: () => patch({ sleepPick: ui.tap ?? sel, steps: null }) } : undefined}
+                sleep={sleepOffered ? { chosen: ui.sleepPick !== null, name: withArticle(ANIMAL_NAMES_IT[order[ui.tap ?? sel]]), onPick: () => patch({ sleepPick: ui.tap ?? sel, steps: null }) } : undefined}
               />
             );
           }

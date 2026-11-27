@@ -1,5 +1,5 @@
 /**
- * Variante «Sonno» (opzionale alla creazione della partita). UNA SOLA VOLTA PER PARTITA (per tutti: chi lo usa per primo lo consuma), al posto della rotazione, si
+ * Variante «Sonno» (opzionale alla creazione della partita). una volta per giocatore e per partita, al posto della rotazione, si
  * addormenta un animale a scelta (anche allineato). L'animale dorme durante la sola mossa dell'avversario: è congelato (non ruota)
  * ed è un MURO: non si allinea con nessuno e non si può scavalcare (chi sta sopra non ha limiti dal basso e non può allinearsi
  * al Fuoco attraverso di lui); si risveglia a inizio turno di chi l'ha addormentato. Finché un
@@ -14,8 +14,8 @@
 import { mod6 } from '../model/orientation';
 import { firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
-export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false] };
-export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false] } });
+export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
+export const withSleep = (g: IState): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false], slept: [] } });
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 
 /** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
@@ -87,10 +87,15 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
   return o.map((v, i) => i !== sleeper && (i === 0 ? v === 0 : i - 1 !== sleeper && v === o[i - 1]));
 }
 
-/** Può addormentare un animale adesso chi sta per muovere? */
+/** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
   return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0;
+}
+
+/** Può addormentare proprio quell'animale? Ogni animale si addormenta una sola volta per partita, da chiunque. */
+export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
+  return canSleep(state) && !state.sleep!.slept.includes(pos);
 }
 
 export function sleepMoves(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>): IMove[] {
@@ -99,7 +104,7 @@ export function sleepMoves(state: Pick<IState, 'o' | 'turn' | 'current' | 'over'
     const max = state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
     for (let s = 1; s <= max; s++) out.push({ pos: g.lo, steps: s });
   }
-  if (canSleep(state)) for (let i = 0; i < state.o.length; i++) out.push({ pos: i, steps: 0 });
+  if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
   return out;
 }
 
@@ -125,20 +130,20 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { sleeper: -1, left: 0, used: next.sleep!.used },
+      sleep: { sleeper: -1, left: 0, used: next.sleep!.used, slept: next.sleep!.slept },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
     return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
   if (m.steps === 0) {
-    if (!canSleep(state) || m.pos < 0 || m.pos >= state.o.length) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
-    const used: [boolean, boolean] = [true, true]; // un solo sonno per partita, per tutti: chi lo usa per primo lo consuma
+    if (m.pos < 0 || m.pos >= state.o.length || !canSleepAnimal(state, m.pos)) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
+    const used: [boolean, boolean] = me === 0 ? [true, sl.used[1]] : [sl.used[0], true];
     return finish({
       ...state,
       current: other,
       turn: state.turn + 1,
-      sleep: { sleeper: m.pos, left: 1, used },
+      sleep: { sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos] },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
     });
   }
@@ -160,7 +165,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     turn: state.turn + 1,
     over: done,
     winner: done ? me : -1,
-    sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used },
+    sleep: { sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), used: sl.used, slept: sl.slept },
     log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
   };
   return finish(next);
@@ -174,20 +179,48 @@ interface St {
   sl: number;
   uM: 0 | 1;
   uO: 0 | 1;
+  /** Animali già addormentati (maschera di posizioni). */
+  sm: number;
+}
+
+/** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
+function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
+  const n = o.length;
+  const scan = (a: number, b: number, fromBase: boolean) => {
+    for (let lo = a; lo < b; ) {
+      const v = o[lo];
+      let hi = lo;
+      while (hi + 1 < b && o[hi + 1] === v) hi++;
+      if (!(fromBase && lo === 0 && v === 0)) {
+        const below = lo === a && !fromBase ? 99 : mod6((lo === 0 ? 0 : o[lo - 1]) - v);
+        const above = hi < b - 1 ? mod6(o[hi + 1] - v) : 99;
+        const max = Math.min(below, above, 5);
+        if (max > 0) cb(lo, hi, max);
+      }
+      lo = hi + 1;
+    }
+  };
+  scan(0, sl >= 0 ? sl : n, true);
+  if (sl >= 0 && sl < n - 1) scan(sl + 1, n, false);
 }
 
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
-  for (const g of awakeGroups(st.o, st.sl)) {
-    for (let s = 1; s <= g.max; s++) cb({ o: rotated(st.o, g.members, s), sl: -1, uM: st.uO, uO: st.uM }, false, { pos: g.lo, steps: s });
-  }
-  if (canSleepNow && !st.uM && st.sl < 0) for (let i = 0; i < st.o.length; i++) cb({ o: st.o, sl: i, uM: 1, uO: 1 }, true, { pos: i, steps: 0 });
+  eachMovable(st.o, st.sl, (lo, hi, max) => {
+    for (let s = 1; s <= max; s++) {
+      const r = st.o.slice();
+      for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
+      cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm }, false, { pos: lo, steps: s });
+    }
+  });
+  if (canSleepNow && !st.uM && st.sl < 0) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i) }, true, { pos: i, steps: 0 });
 }
 /** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
 
 const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
-  return (c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO;
+  // quando nessuno ha più il sonno, quali animali hanno dormito non conta più: stesse posizioni, stessa chiave
+  return ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (st.uM && st.uO ? 0 : st.sm);
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -202,7 +235,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 function after(n: St): { win: boolean; plies: number } {
@@ -233,7 +266,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0 };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0) };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */

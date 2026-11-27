@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, createGame, createGameFrom, isFinished, type IState } from '../interlock/model';
-import { applySleepMove, awakeGroups, botSleepMove, canSleep, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
+import { applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current)), turn });
@@ -13,25 +13,33 @@ describe('Sonno: regole', () => {
     expect(() => applySleepMove(g, { pos: 2, steps: 0 })).toThrow();
   });
 
-  it('addormentare sostituisce la rotazione, dura la sola mossa dell’avversario e si usa UNA SOLA VOLTA per partita', () => {
+  it('addormentare sostituisce la rotazione, dura la sola mossa dell’avversario; uno a testa e mai lo stesso animale due volte', () => {
     let g = game([3, 1, 4, 4, 2, 5]);
     expect(canSleep(g)).toBe(true);
     g = applySleepMove(g, { pos: 3, steps: 0 });
-    expect(g.sleep).toEqual({ sleeper: 3, left: 1, used: [true, true] }); // consumato per tutti
+    expect(g.sleep).toEqual({ sleeper: 3, left: 1, used: [true, false], slept: [3] });
     expect(g.o).toEqual([3, 1, 4, 4, 2, 5]); // nessuna rotazione
     expect(g.current).toBe(1);
     // finché dorme nessuno può addormentare un altro animale
     expect(canSleep(g)).toBe(false);
     expect(sleepMoves(g).some((m) => m.steps === 0)).toBe(false);
-    // l'avversario muove: l'animale si risveglia
+    // l'avversario muove: l'animale si risveglia; chi l'ha usato non ha più il suo sonno
     g = applySleepMove(g, sleepMoves(g)[0]);
     expect(g.sleep!.sleeper).toBe(-1);
-    // il sonno è uno solo per partita: non lo ha nessuno, né chi l'ha usato né l'altro
-    for (let k = 0; k < 6 && !g.over; k++) {
-      expect(canSleep(g)).toBe(false);
-      expect(sleepMoves(g).some((m) => m.steps === 0)).toBe(false);
-      g = applySleepMove(g, sleepMoves(g)[0]);
-    }
+    expect(g.current).toBe(0);
+    expect(canSleep(g)).toBe(false);
+    // ora il giocatore 0 muove e tocca al giocatore 1, che ha ancora il suo sonno: ma non può scegliere lo stesso animale
+    g = applySleepMove(g, sleepMoves(g).find((m) => m.steps > 0)!);
+    expect(g.current).toBe(1);
+    expect(canSleep(g)).toBe(true);
+    expect(canSleepAnimal(g, 3)).toBe(false);
+    expect(canSleepAnimal(g, 2)).toBe(true);
+    expect(sleepMoves(g).some((m) => m.steps === 0 && m.pos === 3)).toBe(false);
+    expect(sleepMoves(g).filter((m) => m.steps === 0)).toHaveLength(5);
+    expect(() => applySleepMove(g, { pos: 3, steps: 0 })).toThrow();
+    g = applySleepMove(g, { pos: 2, steps: 0 });
+    expect(g.sleep!.slept).toEqual([3, 2]);
+    expect(g.sleep!.used).toEqual([true, true]);
   });
 
   it('chi dorme è un muro: divide il totem, non si scavalca e sopra di lui non ci sono limiti dal basso', () => {
@@ -92,7 +100,7 @@ describe('Sonno: regole', () => {
     expect(g.current).toBe(0); // l'avversario ha saltato il turno: muove ancora il giocatore 0
     expect(g.log.at(-1)!.skipped).toBe(1);
     expect(g.sleep!.sleeper).toBe(-1); // l'animale si è svegliato
-    expect(g.sleep!.used).toEqual([true, true]);
+    expect(g.sleep!.used).toEqual([true, false]);
     // ora il giocatore 0 può allineare il blocco 3 e vincere
     g = applySleepMove(g, { pos: 3, steps: 4 });
     expect(g.over).toBe(true);
@@ -164,7 +172,8 @@ describe('Sonno: solutore e bot', () => {
       }
       expect(g.over).toBe(true);
       expect(g.winner).not.toBe(-1);
-      expect(g.sleep!.used.filter(Boolean).length).toBe(g.sleep!.used[0] ? 2 : 0); // consumato per tutti o mai usato
+      expect(g.sleep!.used.filter(Boolean).length).toBeLessThanOrEqual(2);
+      expect(new Set(g.sleep!.slept).size).toBe(g.sleep!.slept.length); // nessun animale due volte
     }
   });
 
