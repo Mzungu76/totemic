@@ -473,6 +473,29 @@ La faccia 5 (Aquila) è la più sbilanciata (46%); la 0 e la 1 le più equilibra
 No: le riduce un poco. Posizioni: Sonno 2,98 → 2,48 milioni (−17%); scelte per turno: Sonno 10,2 → 9,6 (−6%), Classico 7,4 → 6,6 (−11%). Quello che fa è cambiare quali conoscenze servono e spostare
 gli errori decisivi verso l'inizio. Le variabili le aggiungono altre regole (pedana: ×6 stati, +9% scelte rispetto al Sonno).
 
+### Due azioni per turno (27/11) — `due`, `unoDue`, `sonno+due`, `sonno+unoDue` (`twoActionVariant` in `dynLab.ts`)
+Una mossa è la coppia di azioni dello stesso giocatore (girare un gruppo o, con il Sonno, addormentare un animale); se la prima completa il totem si vince subito. Il dormiente dorme per tutto
+il turno dell'avversario (due azioni) e si sveglia alla fine; se lo si addormenta con la prima azione dorme già durante la propria seconda azione. Mai il sonno al primo turno. `due`: il primo
+turno ha due azioni di un solo scatto; `unoDue`: il primo turno ha una sola azione. 6 blocchi, 300 partenze come radici, 150 simulate × 2 posti. Orizzonte espresso in **turni** (2 turni = 4 azioni):
+
+| variante | chi inizia vince | scelte per turno (mosse composte) | turni con ≤2 aperti | ≥4 aperti | decisa a | turni giocati | orizzonte 2 / 4 / 6 turni | esperto di oggi vince |
+|---|---|---|---|---|---|---|---|---|
+| Classico | 49% | 7,1 | 37% | 47% | 50% | 12,1 | 100 / 100 / 99 | – |
+| Classico, due azioni | **45%** | 41,7 | 27% | 99% | 37% | 5,3 (≈10,6 azioni) | 100 / 99 / 93 | 0% |
+| Classico, 1 poi 2 | **13%** | 42,6 | 26% | 95% | 42% | 5,5 | 98 / 97 / 91 | 2% |
+| Sonno | 52% | 10,2 | 40% | 60% | 41% | 11,4 | 100 / 100 / 100 | – |
+| **Sonno, due azioni** | **47%** | **88,7** | **21%** | **99%** | 40% | 8,2 (≈16,4 azioni) | 100 / 97 / 97 | 1% |
+| Sonno, 1 poi 2 | **17%** | 91,5 | 20% | 99% | 44% | 8,3 | 98 / 96 / 96 | 2% |
+
+Le posizioni possibili non cambiano (Sonno: 2,97 milioni): crescono le scelte per turno (mosse composte, 8–9 volte), non le variabili. Il primo turno con una sola azione sbilancia fortissimo a favore del
+secondo (13–17%): da scartare. A **5 blocchi** invece il secondo giocatore è già favorito anche con due azioni (39% classico, 32% con il Sonno) e la profondità cala di più (83–88% a 6 turni):
+**l'effetto dipende dall'altezza**, e le conclusioni vanno tratte a 6 blocchi.
+
+**Lettura.** Con il Sonno a 6 blocchi, due azioni per turno: equilibrio quasi pari (47%), profondità quasi intatta (97 a 4–6 turni, contro 100), conoscenze di oggi inutili (1%), fase finale dimezzata
+(21% dei turni con ≤2 aperti contro 40%) e quasi tutti gli errori decisivi cadono con ≥4 aperti (99%): è il risultato più forte sulle prime scelte tra le regole provate che non tolgono scelte. La
+partita dura 8,2 turni (16 azioni, +45% rispetto a 11,4 mosse). Costo: il giocatore sceglie due azioni di seguito (≈10 × 10 possibilità, molte equivalenti) e il bot cerca in uno spazio molto più
+grande; con il secondo giocatore avvantaggiato a 5 blocchi, vanno rigenerate le partenze equilibrate.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
