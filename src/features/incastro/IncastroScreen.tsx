@@ -109,6 +109,17 @@ function testNumber(key: string): number | null {
   }
 }
 
+/** Solo per i test: posizione di partenza fissa delle varianti di prova (`totem.secretStart`, es. «0,0,0,4»). */
+function testStart(): number[] | null {
+  try {
+    const raw = window.localStorage.getItem('totem.secretStart');
+    const o = raw ? raw.split(',').map(Number) : [];
+    return o.length >= 3 && o.length <= 6 && o.every((v) => Number.isInteger(v) && v >= 0 && v < 6) && !o.every((v) => v === 0) ? o : null;
+  } catch {
+    return null;
+  }
+}
+
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 export function IncastroScreen() {
@@ -180,7 +191,8 @@ export function IncastroScreen() {
       setPre({ o: balancedStart(s, height, true), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
-      setGame(mk(createGame(s, sr.loser ?? undefined, height, true)));
+      const forced = seriesVariant.current !== 'normal' ? testStart() : null;
+      setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, true)));
     }
   };
   /** Nuova serie (o partita singola). */
@@ -412,9 +424,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const k = reduced ? 0.02 : Math.max(0.04, base / 1000);
 
   // preparazione del totem: i blocchi cadono uno dopo l'altro (girati a caso), poi si mettono nella posizione di partenza
+  /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
+  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number } | null>(null);
+  const [closing, setClosing] = useState(false);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
-  const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : game.o;
+  const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : closing ? game.o.map(() => 0) : game.o;
   const angles = useTweenedAngles(base0, shown, reduced ? 0 : stepMs);
   /** Suggerimento «trascina per girare»: solo finché non si è mai girato il totem. */
   const [dragHint, setDragHint] = useState(() => {
@@ -478,7 +493,31 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
   const announce = useCallback(
     (state: IState | null, next: IState) => {
-      if (state && next.log.at(-1)?.rage !== undefined) {
+      if (state && next.over && next.log.at(-1)?.stuck !== undefined) {
+        // Rabbia: l'avversario non ha nessuna mossa legale e perde: lo si dice, poi il totem si chiude da solo e parte il Makoka
+        const ev = next.log.at(-1)!;
+        const loser = ev.stuck!;
+        const animal = ev.rage!;
+        setCaption({ text: `${names[ev.player]} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[animal]])}: ${names[loser]} non ha nessuna mossa legale e perde.`, key: next.turn });
+        setOppGlow(null);
+        setStuck({ loser, animal });
+        setFx([{ id: `${next.turn}-rage`, pos: animal, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        const hold = Math.max(300, 3400 * k); // il tempo di leggere perché la partita finisce
+        const maxSteps = Math.max(...next.o.map((v) => (6 - v) % 6));
+        const closeMs = stepMs === 0 ? 0 : Math.min(3000, maxSteps * stepMs) + 80;
+        timers.current.push(setTimeout(() => setClosing(true), hold));
+        timers.current.push(
+          setTimeout(() => {
+            setFx([{ id: `${next.turn}-end`, pos: 0, kind: 'fire' }]);
+            vibrate('end', vibRef.current);
+            onGameOver(next.winner as 0 | 1);
+            setCelebrate(true);
+          }, hold + closeMs),
+        );
+        timers.current.push(setTimeout(() => setShowEnd(true), hold + closeMs + Math.max(150, 3000 * k)));
+        timers.current.push(setTimeout(() => setFx([]), hold + closeMs + 4200));
+      } else if (state && next.log.at(-1)?.rage !== undefined) {
         // Rabbia: un animale si arrabbia (sostituisce la rotazione)
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
@@ -600,7 +639,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
-  const locked = game.sleep ? sleepLocked(game.o, sleeper) : locksFromOrientations(game.o);
+  const lockO = closing ? game.o.map(() => 0) : game.o;
+  const locked = game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
@@ -751,13 +791,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
                 zz: game.sleep ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
-                sub: game.over ? (game.winner === 1 ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
+                sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
             ]}
           />
@@ -771,6 +811,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && game.sleep?.fireLast && sel !== null && myTurn && fireBlocked(game, sel) && (
           <div className="minfo__msg" data-testid="firelast-note" role="status">
             Il Fuoco per ultimo: la base non può fermarsi sul Fuoco finché le altre teste non sono allineate.
+          </div>
+        )}
+        {stuck && !showEnd && (
+          <div className="stuckcard" data-testid="stuck-banner" role="status" aria-live="assertive">
+            <b>Senza mosse!</b>
+            <span>
+              {names[stuck.loser]} non può muovere: ogni rotazione allineerebbe {withArticle(ANIMAL_NAMES_IT[order[stuck.animal]])} arrabbiato.
+            </span>
+            <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
           </div>
         )}
         {!intro && !game.over && angryIdx >= 0 && (

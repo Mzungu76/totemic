@@ -116,7 +116,7 @@ function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
       if (an < 0 || !closesAngryLink(state.o, rotated(state.o, g.members, s), an)) out.push(m);
     }
   }
-  return out.length ? out : all; // se la Rabbia non lascia nessuna mossa, tutte tornano permesse (la partita deve finire)
+  return out; // con la Rabbia può non restare nessuna mossa: chi deve muovere perde (vedi `finish` in applySleepMove)
 }
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
@@ -166,8 +166,15 @@ export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep
   return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
-export function canRageAnimal(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
-  return canRage(state) && !state.sleep!.slept.includes(pos);
+/** Se l'animale è allineato a un vicino la Rabbia lo stacca di uno scatto: se quello scatto lo allineerebbe all'altro vicino (o al Fuoco) la Rabbia non si può usare su di lui. */
+export function detachAligns(o: readonly number[], i: number): boolean {
+  const glued = (i > 0 && o[i - 1] === o[i]) || (i < o.length - 1 && o[i + 1] === o[i]);
+  if (!glued) return false;
+  const v = mod6(o[i] + 1);
+  return (i > 0 && o[i - 1] === v) || (i < o.length - 1 && o[i + 1] === v) || (i === 0 && v === 0);
+}
+export function canRageAnimal(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
+  return canRage(state) && !state.sleep!.slept.includes(pos) && !detachAligns(state.o, pos);
 }
 
 /** Può addormentare proprio quell'animale? Ogni animale si addormenta una sola volta per partita, da chiunque. */
@@ -194,6 +201,12 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const other: 0 | 1 = me === 0 ? 1 : 0;
   const finish = (next: IState): IState => {
     if (next.over || sleepMoves(next).length > 0) return next;
+    if ((next.sleep!.angry ?? -1) >= 0) {
+      // Rabbia: ogni rotazione dell'avversario allineerebbe l'animale arrabbiato, quindi non ha mosse legali e perde
+      const stuck = next.current;
+      const last = next.log[next.log.length - 1];
+      return { ...next, over: true, winner: me, current: me, log: [...next.log.slice(0, -1), { ...last, stuck }] };
+    }
     // chi dovrebbe muovere non ha mosse: salta il turno (l'animale che dorme si sveglia) e muove ancora chi ha appena mosso
     const skipper = next.current;
     const last = next.log[next.log.length - 1];
@@ -303,8 +316,6 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
   const canRageHere = canSleepNow && st.rg === 1 && !st.rM && st.sl < 0 && st.an < 0;
   // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
   const held: { n: St; mv: IMove }[] = [];
-  // Rabbia: le rotazioni che chiudono un collegamento dell'animale arrabbiato si tengono da parte (permesse solo se non c'è altro)
-  const angryHeld: { n: St; mv: IMove }[] = [];
   let any = false;
   eachMovable(st.o, st.sl, (lo, hi, max) => {
     for (let s = 1; s <= max; s++) {
@@ -312,19 +323,19 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
       const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM };
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
-      else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) angryHeld.push({ n, mv: { pos: lo, steps: s } });
+      else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
   if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM }, true, { pos: i, steps: 0 }); }
-  if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) {
+  if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
     any = true;
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
     cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1 }, true, { pos: i, steps: -1 });
   }
-  if (!any) for (const h of angryHeld.length ? angryHeld : held) cb(h.n, false, h.mv);
+  if (!any) for (const h of held) cb(h.n, false, h.mv);
 }
 /** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
 
@@ -343,6 +354,12 @@ const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
  * c'è un gruppo libero, oppure c'è un blocco sveglio non a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
  */
 function hasMoves(st: St): boolean {
+  if (st.an >= 0) {
+    // Rabbia in corso: possono mancare le mosse (ogni rotazione allineerebbe l'arrabbiato)
+    let any = false;
+    succ(st, true, () => { any = true; });
+    return any;
+  }
   if (st.sl < 0 && st.an < 0) {
     const free = st.sm !== (1 << st.o.length) - 1; // c'è ancora un animale che non ha ricevuto nessun effetto
     if (free && (!st.uM || (st.rg === 1 && !st.rM))) return true;
@@ -355,7 +372,10 @@ function hasMoves(st: St): boolean {
 const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
+/** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
+const stuck = (n: St): boolean => n.an >= 0 && !allZero(n.o) && !hasMoves(n);
 function after(n: St): { win: boolean; plies: number } {
+  if (stuck(n)) return { win: true, plies: 1 };
   if (hasMoves(n) || allZero(n.o)) {
     const v = solveSt(n);
     return { win: (v & 1) === 0, plies: (v >> 1) + 1 };
@@ -416,7 +436,7 @@ function forced(st: St, depth: number): boolean {
 }
 /** Dopo una mossa che lascia `n`: chi ha mosso forza la vittoria entro `depth` mezzi turni (la sua mossa compresa)? */
 function settles(n: St, depth: number): boolean {
-  if (allZero(n.o)) return true;
+  if (allZero(n.o) || stuck(n)) return true;
   if (hasMoves(n)) return forcedLoss(n, depth - 1);
   return forced(passed(n), depth - 2); // l'altro salta il turno: muove ancora lui
 }
@@ -439,7 +459,7 @@ function forcedLoss(st: St, depth: number): boolean {
 }
 /** La mossa che lascia `n` perde (per chi l'ha fatta) entro `depth` mezzi turni? */
 function leaves(n: St, depth: number): boolean {
-  if (allZero(n.o)) return false;
+  if (allZero(n.o) || stuck(n)) return false;
   if (hasMoves(n)) return forced(n, depth - 1);
   return forcedLoss(passed(n), depth - 2);
 }

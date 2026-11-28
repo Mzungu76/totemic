@@ -59,14 +59,53 @@ describe('Rabbia (variante di prova)', () => {
     expect(sleepMaxSteps(g, 4)).toBe(sleepMaxSteps(game(FIX), 4));
   });
 
-  it('se la Rabbia non lascia nessuna mossa, tutte tornano permesse', () => {
-    // due teste: Orso a 3, Bisonte a 3 (allineati, un solo gruppo, 3 scatti dal Fuoco); arrabbiato l'Orso: l'unica mossa chiuderebbe il Fuoco solo a 3 scatti, ma ne restano 1 e 2
+  it('l’arrabbiato non si allinea mai: nessuna eccezione, e chi non ha mosse perde', () => {
     const g: IState = { ...game([3, 3, 3, 3]), sleep: { ...game([3, 3, 3, 3]).sleep!, angry: 0 } };
-    expect(sleepMoves(g).filter((m) => m.steps > 0).map((m) => m.steps)).toEqual([1, 2]);
+    expect(sleepMoves(g).filter((m) => m.steps > 0).map((m) => m.steps)).toEqual([1, 2]); // 3 scatti chiuderebbero il Fuoco
     const h: IState = { ...game([5, 5, 5, 5]), sleep: { ...game([5, 5, 5, 5]).sleep!, angry: 0 } };
-    expect(sleepMoves(h).filter((m) => m.steps > 0).map((m) => m.steps)).toEqual([1]); // 5 → 0 chiude il Fuoco: vietato, resta 1
-    const k: IState = { ...game([1, 1, 1, 1]), sleep: { ...game([1, 1, 1, 1]).sleep!, angry: 0 } };
-    expect(sleepMoves(k).filter((m) => m.steps > 0).length).toBeGreaterThan(0);
+    expect(sleepMoves(h)).toEqual([]); // l'unica rotazione (1 scatto) chiuderebbe il Fuoco: nessuna mossa legale
+    // [0,0,0,5]: si fa arrabbiare la testa 3; l'unica rotazione la allineerebbe con la 2, tutto il resto è fermo al Fuoco
+    const start = game([0, 0, 0, 5], 0, 1);
+    const end = applySleepMove(start, { pos: 3, steps: -1 });
+    expect(end.over).toBe(true);
+    expect(end.winner).toBe(0);
+    expect(end.log.at(-1)!.stuck).toBe(1);
+  });
+
+  it('la Rabbia non si usa su un animale allineato se lo stacco lo allineerebbe all’altro vicino o al Fuoco', () => {
+    const g = game([5, 5, 0, 3]);
+    expect(canRageAnimal(g, 0)).toBe(false); // 5 → 0: si allineerebbe al Fuoco
+    expect(canRageAnimal(g, 1)).toBe(false); // 5 → 0: si allineerebbe con la testa 2
+    expect(canRageAnimal(g, 3)).toBe(true);
+    expect(sleepMoves(g).some((m) => m.steps === -1 && (m.pos === 0 || m.pos === 1))).toBe(false);
+    // senza rischio di allineamento lo stacco avviene come prima
+    const h = game([2, 2, 4, 1]);
+    expect(canRageAnimal(h, 0)).toBe(true);
+    expect(applySleepMove(h, { pos: 0, steps: -1 }).o).toEqual([3, 2, 4, 1]);
+  });
+
+  it('in 3000 partite casuali l’arrabbiato non chiude mai un collegamento e la Rabbia non crea allineamenti', () => {
+    const rng = createRng(99);
+    const closed = (o: readonly number[], l: number) => (l === 0 ? o[0] === 0 : o[l] === o[l - 1]);
+    let stuck = 0;
+    for (let i = 0; i < 3000; i++) {
+      const n = 4 + (i % 3);
+      const o = Array.from({ length: n }, () => Math.floor(rng.next() * 6));
+      if (o.every((v) => v === 0)) continue;
+      let g: IState = { ...game(o, (i % 2) as 0 | 1, 0) };
+      for (let k = 0; k < 80 && !g.over; k++) {
+        const ms = sleepMoves(g);
+        expect(ms.length).toBeGreaterThan(0);
+        const m = ms[Math.floor(rng.next() * ms.length)];
+        const an = g.sleep!.angry ?? -1;
+        const next = applySleepMove(g, m);
+        if (an >= 0 && m.steps > 0) for (const l of [an, an + 1]) if (l < n && !closed(g.o, l)) expect(closed(next.o, l)).toBe(false);
+        if (m.steps === -1) for (const l of [m.pos, m.pos + 1]) if (l < n && !closed(g.o, l)) expect(closed(next.o, l)).toBe(false);
+        if (next.log.at(-1)?.stuck !== undefined) stuck++;
+        g = next;
+      }
+    }
+    expect(stuck).toBeGreaterThan(0);
   });
 
   it('i bot di ogni livello giocano mosse legali e le partite finiscono', () => {
