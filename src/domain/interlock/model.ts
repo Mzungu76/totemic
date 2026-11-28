@@ -30,8 +30,10 @@ export const MIN_BLOCKS = 3;
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
   pos: number;
-  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia). */
+  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia). Con `chaser` è l'Inseguimento: `pos` gira di `steps` scatti. */
   steps: number;
+  /** Variante Inseguimento: posizione del blocco più basso del gruppo che insegue (gira in avanti fino ad avere la stessa direzione del primo animale, saltando gli allineamenti). */
+  chaser?: number;
 }
 
 /** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
@@ -45,7 +47,7 @@ export interface SleepState {
   /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
   slept: number[];
   /** Effetto ricevuto da ciascun animale di `slept`, nello stesso ordine: 'z' sonno, 'r' rabbia (assente = tutti sonno). */
-  fx?: ('z' | 'r')[];
+  fx?: ('z' | 'r' | 'c')[];
   /**
    * Variante di prova «Il Fuoco per ultimo» (solo contro i bot e in due sullo stesso telefono): la base non si può allineare al Fuoco
    * finché le altre teste non sono tutte allineate; l'unica mossa che la porta sul Fuoco è quella che fa Makoka (se non c'è altro, si può).
@@ -59,6 +61,13 @@ export interface SleepState {
   rage?: boolean;
   /** Animale arrabbiato (posizione), −1 o assente = nessuno. */
   angry?: number;
+  /**
+   * Variante «Inseguimento» (insieme alla Rabbia): una volta per giocatore, al posto della mossa, un animale gira di almeno 1 scatto con le regole normali e poi un altro gruppo
+   * lo insegue: gira in avanti fino ad avere la stessa direzione, saltando gli allineamenti. Il primo animale riceve un effetto (un solo effetto per animale).
+   */
+  chase?: boolean;
+  /** chaseUsed[giocatore]: ha già usato il suo inseguimento. */
+  chaseUsed?: [boolean, boolean];
   /** rageUsed[giocatore]: ha già usato la sua rabbia. */
   rageUsed?: [boolean, boolean];
 }
@@ -70,7 +79,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; broke?: number; skipped?: 0 | 1 }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; chase?: { first: number; chaser: number; steps: number }; broke?: number; skipped?: 0 | 1 }[];
   sleep?: SleepState;
 }
 
