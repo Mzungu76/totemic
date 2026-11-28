@@ -24,6 +24,7 @@ Provati e misurati con solutori esatti: spostamenti verticali, azioni monouso, b
 - **Codice**: `src/domain/interlock/sleep.ts` (regole, solutore esatto, bot); `model.ts` (`SleepState`, campi del registro); interfaccia in `IncastroScreen.tsx`, `SpiritRing.tsx`, `Seats.tsx`, `HowTo.tsx`, `Replay.tsx`. Il bot calcola in un Web Worker (`src/workers/sleepBot.worker.ts`, `src/services/sleepBotClient.ts`). Online: `src/online/match.ts` e `derive.ts` rigiocano le mosse con il motore del Sonno (`game.sleep`); protocollo 4. Partenze equilibrate: `startClassesSleep.ts` (`npx tsx scripts/genStartsSleep.ts`).
 - **Test**: `src/domain/test/sleep.test.ts` (compreso un test di coerenza tra regole e solutore), `e2e/sleep.spec.ts`.
 - **Immagini**: animali addormentati con atlanti a occhi chiusi `src/assets/art/*-sleep-atlas.webp`, colori un po' spenti (`sleepyImage`) e «Zz» che fluttua. Procedura: `docs/prompt-occhi-chiusi.md`, `scripts/art/importSleepSheet.py`, `scripts/art/buildSleepAtlas.py`.
+- **Facce arrabbiate**: con la Rabbia l'animale cambia faccia (atlanti `src/assets/art/*-rage-atlas.webp`, leggera tinta rossa). Procedura in `docs/facce-arrabbiate.md`.
 
 ## Contesto tecnico per le animazioni sulle facce (prossimo obiettivo)
 - Il totem è disegnato su **un solo canvas** (`src/rendering/scene/CampScene.tsx`, `campCanvas.ts`). Ogni animale ha un atlante 4×3 con tessere da 352×240 px (`src/assets/art/<animale>-atlas.webp`, 12 viste da 30°, `src/rendering/sprites/blockSprites.ts`). Le zone di tocco sono elementi HTML sopra il canvas.

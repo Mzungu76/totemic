@@ -4,7 +4,7 @@
  * Per gli oggetti che si vedono molto piccoli si usa una versione ridotta (a metà, un quarto…) fatta con una riduzione
  * progressiva: da lontano non sfarfallano.
  */
-import { BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
+import { BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
 import { allSceneryUrls } from '../sprites/scenery';
 
 const cache = new Map<string, HTMLImageElement>();
@@ -27,7 +27,7 @@ export const isDrawable = (im: HTMLImageElement | null): im is HTMLImageElement 
 export const sceneImagesReady: Promise<void> =
   typeof Image === 'undefined'
     ? Promise.resolve()
-    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
+    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), ...Object.values(BLOCK_RAGE_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
 
 let allLoaded = false;
 void sceneImagesReady.then(() => {
@@ -90,6 +90,41 @@ export function sleepyImage(im: HTMLImageElement, k = 0.8): CanvasImageSource {
         px[i] = (px[i] * (1 - k) + g * k) * dark;
         px[i + 1] = (px[i + 1] * (1 - k) + g * k) * (dark + 0.02);
         px[i + 2] = Math.min(255, (px[i + 2] * (1 - k) + g * k) * (dark + 0.08) + 8 * (k / 0.8));
+      }
+      cx.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    byK.set(k, c);
+  }
+  return c;
+}
+
+const raged = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
+
+/**
+ * Versione «arrabbiata» di un atlante: una leggera tinta rossa (più rossi, meno verdi e blu), da 0 (nessuna) a 1 (marcata).
+ * Come `sleepyImage`, si calcola una volta sola per immagine; l'alfa non cambia.
+ */
+export function ragedImage(im: HTMLImageElement, k = 0.5): CanvasImageSource {
+  if (typeof document === 'undefined' || k <= 0) return im;
+  let byK = raged.get(im);
+  if (!byK) raged.set(im, (byK = new Map()));
+  let c = byK.get(k);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const cx = c.getContext('2d');
+    if (!cx) return im;
+    cx.drawImage(im, 0, 0);
+    try {
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        px[i] = Math.min(255, px[i] * (1 + 0.16 * k) + 10 * k);
+        px[i + 1] *= 1 - 0.16 * k;
+        px[i + 2] *= 1 - 0.22 * k;
       }
       cx.putImageData(d, 0, 0);
     } catch {
