@@ -185,6 +185,15 @@ test('Rabbia: il volto resta arrabbiato durante la mossa dell’avversario e poi
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 }); // il bot ha fatto la prima mossa
+  // osserva il DOM: quando compare «si calma» quanti volti arrabbiati ci sono in quello stesso istante?
+  await page.evaluate(() => {
+    const w = window as unknown as { __calm: number | null };
+    w.__calm = null;
+    new MutationObserver(() => {
+      const cap = document.querySelector('[data-testid="caption"]');
+      if (w.__calm === null && cap?.textContent?.includes('si calma')) w.__calm = document.querySelectorAll('[data-testid^="grr-"]').length;
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
   const ids = await page.locator('[data-testid^="hit-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
   let raged = false;
   for (const id of ids) {
@@ -200,7 +209,7 @@ test('Rabbia: il volto resta arrabbiato durante la mossa dell’avversario e poi
   expect(raged).toBe(true);
   await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(1);
   // il bot muove (l'arrabbiato non si allinea): subito dopo la sua mossa il volto è ancora arrabbiato, poi si calma
-  await expect(page.getByTestId('caption')).toContainText('si calma', { timeout: 10_000 });
-  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(1);
-  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(0, { timeout: 5000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __calm: number | null }).__calm), { timeout: 15_000 }).not.toBeNull();
+  expect(await page.evaluate(() => (window as unknown as { __calm: number | null }).__calm)).toBe(1); // la didascalia «si calma» compare con il volto ancora arrabbiato
+  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(0, { timeout: 5000 }); // poi si calma
 });
