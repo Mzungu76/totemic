@@ -69,6 +69,36 @@ const sleepy = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
  * Versione «addormentata» di un atlante: colori quasi spenti, un po' più scuri e freddi. Si calcola una volta sola per immagine
  * (pixel per pixel, senza dipendere dal filtro del canvas che non tutti i browser hanno).
  */
+const greyCache = new WeakMap<HTMLImageElement, CanvasImageSource>();
+/** Lo sprite in grigio (pixel per pixel): le teste «spente» mentre si sceglie su quale agire (Paura). */
+export function greyImage(im: HTMLImageElement): CanvasImageSource {
+  if (typeof document === 'undefined') return im;
+  let c = greyCache.get(im) as HTMLCanvasElement | undefined;
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const cx = c.getContext('2d');
+    if (!cx) return im;
+    cx.drawImage(im, 0, 0);
+    try {
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const g = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) * 0.78 + 14;
+        px[i] = g;
+        px[i + 1] = g;
+        px[i + 2] = g;
+      }
+      cx.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    greyCache.set(im, c);
+  }
+  return c;
+}
+
 export function sleepyImage(im: HTMLImageElement, k = 0.8): CanvasImageSource {
   if (typeof document === 'undefined') return im;
   let byK = sleepy.get(im);

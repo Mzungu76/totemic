@@ -4,7 +4,7 @@
  * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
-import { EFFECT_BG, EffectGlyph } from '../../components/EffectIcon';
+import { EFFECT_SRC } from '../../components/EffectIcon';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 
 export interface RingRect {
@@ -44,10 +44,12 @@ interface Props {
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
-  fear?: { chosen: boolean; ready: boolean; name: string; onPick: () => void };
+  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void };
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
+  /** Paura in corso: niente anello né pietre degli scatti, solo la colonna in basso con «Conferma» e «annulla»; non c'è un gruppo su cui tenere premuto. */
+  dockOnly?: boolean;
 }
 
 const N = 6;
@@ -75,7 +77,7 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200 }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
   const armed = fear?.chosen ? fear.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
@@ -100,7 +102,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const ringBottom = cy + vr * 0.34 + 24;
   const ringLeft = cx - vr - 24;
   const dockBottomY0 = (stageHeight ?? 0) - 92 - dockH;
-  const dockOnTop = !!stageHeight && ringLeft < 70 && ringBottom > dockBottomY0 && ringTop < (stageHeight ?? 0) - 92;
+  const dockOnTop = !dockOnly && !!stageHeight && ringLeft < 70 && ringBottom > dockBottomY0 && ringTop < (stageHeight ?? 0) - 92;
   const hexPoints = (scale: number) => Array.from({ length: 6 }, (_, j) => edgePt(2 * j + 1, scale)).map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ');
 
   // anello d'oro che si chiude tenendo premuto sulla testa
@@ -147,6 +149,71 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const hrx = head.width * 0.62;
   const hry = head.height * 0.3;
   const svgBox: CSSProperties = { position: 'absolute', left: 0, top: 0, width: stageWidth, height: Math.max(cy + ry + 60, 10), overflow: 'visible', pointerEvents: 'none' };
+
+  const dockBlock = (
+    <>
+      {/* le pietre degli effetti stanno in basso a sinistra, fuori dal totem: sempre visibili, mai sotto i testi o i badge */}
+      {!watch && (
+        <div className={`ring__dock${dockOnTop ? ' ring__dock--top' : ''}`} data-testid="ring-dock" data-pos={dockOnTop ? 'top' : 'bottom'} style={dockOnTop ? { top: dockTop } : undefined}>
+      {!watch && sleep && (
+        <button
+          type="button"
+          className={`ring__zz${sleep.chosen ? ' is-chosen' : ''}`}
+          data-testid="stone-zz"
+          aria-label={sleep.chosen ? `Conferma: addormenta ${sleep.name}` : `Addormenta ${sleep.name}`}
+          aria-pressed={sleep.chosen}
+          onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
+        >
+          <img className="ring__eff" src={EFFECT_SRC.sleep} alt="" draggable={false} />
+          <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
+        </button>
+      )}
+
+      {!watch && rage && (
+        <button
+          type="button"
+          className={`ring__zz ring__rg${rage.chosen ? ' is-chosen' : ''}`}
+          data-testid="stone-rage"
+          aria-label={rage.chosen ? `Conferma: fai arrabbiare ${rage.name}` : `Fai arrabbiare ${rage.name}`}
+          aria-pressed={rage.chosen}
+          onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
+        >
+          <img className="ring__eff" src={EFFECT_SRC.rage} alt="" draggable={false} />
+          <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
+        </button>
+      )}
+
+      {!watch && fear && (
+        <button
+          type="button"
+          className={`ring__zz ring__fe${fear.chosen ? ' is-chosen' : ''}`}
+          data-testid="stone-fear"
+          aria-label={fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
+          aria-pressed={fear.chosen}
+          onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
+        >
+          <img className="ring__eff" src={EFFECT_SRC.fear} alt="" draggable={false} />
+          <small>{fear.label ?? (fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : 'Paura')}</small>
+        </button>
+      )}
+          <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        </div>
+      )}
+
+    </>
+  );
+
+  if (dockOnly) {
+    return (
+      <div className="ring" data-testid="ring" data-dock-only="true" data-fear={fear ? (fear.ready ? 'armed' : 'choosing') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        {dockBlock}
+      </div>
+    );
+  }
 
   return (
     <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
@@ -253,76 +320,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         );
       })}
 
-      {/* le pietre degli effetti stanno in basso a sinistra, fuori dal totem: sempre visibili, mai sotto i testi o i badge */}
-      {!watch && (
-        <div className={`ring__dock${dockOnTop ? ' ring__dock--top' : ''}`} data-testid="ring-dock" data-pos={dockOnTop ? 'top' : 'bottom'} style={dockOnTop ? { top: dockTop } : undefined}>
-      {!watch && sleep && (
-        <button
-          type="button"
-          className={`ring__zz${sleep.chosen ? ' is-chosen' : ''}`}
-          data-testid="stone-zz"
-          aria-label={sleep.chosen ? `Conferma: addormenta ${sleep.name}` : `Addormenta ${sleep.name}`}
-          aria-pressed={sleep.chosen}
-          onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
-        >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.sleep} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="sleep" />
-            </g>
-          </svg>
-          <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
-        </button>
-      )}
-
-      {!watch && rage && (
-        <button
-          type="button"
-          className={`ring__zz ring__rg${rage.chosen ? ' is-chosen' : ''}`}
-          data-testid="stone-rage"
-          aria-label={rage.chosen ? `Conferma: fai arrabbiare ${rage.name}` : `Fai arrabbiare ${rage.name}`}
-          aria-pressed={rage.chosen}
-          onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
-        >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.rage} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="rage" />
-            </g>
-          </svg>
-          <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
-        </button>
-      )}
-
-      {!watch && fear && (
-        <button
-          type="button"
-          className={`ring__zz ring__fe${fear.chosen ? ' is-chosen' : ''}`}
-          data-testid="stone-fear"
-          aria-label={fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
-          aria-pressed={fear.chosen}
-          onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
-        >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.fear} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="fear" />
-            </g>
-          </svg>
-          <small>{fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : 'Paura'}</small>
-        </button>
-      )}
-          <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()}>
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-        </div>
-      )}
-
+      {dockBlock}
     </div>
   );
 }

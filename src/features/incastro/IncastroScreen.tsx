@@ -315,7 +315,7 @@ export function IncastroScreen() {
             )}
             {variant === 'fear' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="fear-hint">
-                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi far scappare una testa al posto di girare: la sposti in verticale dove vuoi, mantenendo la sua faccia; le altre scivolano di conseguenza. Può rompere gli allineamenti ma non crearne di nuovi. Ogni animale riceve un solo effetto per partita. Non dà punti.
+                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi far scappare una testa al posto di girare: la sposti in verticale dove vuoi, mantenendo la sua faccia; le altre scivolano di conseguenza. Può rompere e creare allineamenti. Ogni animale riceve un solo effetto per partita. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -448,10 +448,25 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, []);
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
+  // interfaccia legata al turno: cambiando turno si azzera
+  /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
+  const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
+  const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
+  /** Paura: durante la scelta si vede subito l'anteprima del totem con la testa nel posto scelto (le altre scivolano); a conferma lo stato è già questo. */
+  const view: IState = useMemo(() => {
+    if (!ui.fearing || ui.fearHead == null || ui.fearTo == null) return game;
+    try {
+      return applySleepMove(game, { pos: ui.fearHead, steps: -2, to: ui.fearTo });
+    } catch {
+      return game;
+    }
+  }, [game, ui.fearing, ui.fearHead, ui.fearTo]);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
-  const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : closing ? game.o.map(() => 0) : game.o;
-  const permNow = game.sleep?.perm ?? base0;
+  const shown = phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : view.o;
+  const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
   const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs);
@@ -474,12 +489,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const botTurn = !remote && !game.over && !human2 && game.current === 1 ? true : false;
   const myTurn = !game.over && !botTurn && !intro && (!remote || game.current === 0);
 
-  // interfaccia legata al turno: cambiando turno si azzera
-  /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage'; fearing?: boolean; fearTo?: number | null };
-  const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
-  const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
-  const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   // il gruppo che sta girando l'avversario (online o bot): si illumina d'azzurro per tutta la rotazione
@@ -700,7 +709,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
-  const lockO = closing ? game.o.map(() => 0) : game.o;
+  const lockO = closing ? game.o.map(() => 0) : view.o;
   const locked = game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
@@ -709,13 +718,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
-  const fearDests = ui.fearing && tapPos !== null ? fearMoves(game, tapPos).map((m) => m.to as number) : [];
-  const fearLit = ui.fearing && tapPos !== null ? [tapPos, ...(ui.fearTo != null ? [ui.fearTo] : fearDests)] : null;
+  const fearLit = ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null;
   const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
   const angryIdx = game.sleep?.angry ?? -1;
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
-  const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing && tapPos !== null ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(game, order, angles, posF, linger?.pos ?? -1), [angles, posF, order, game, linger]);
+  const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null), [angles, posF, order, view, linger, ui.fearing, ui.fearHead, ui.fearTo]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
@@ -729,10 +737,21 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
-    if (ui.fearing && tapPos !== null) {
-      // scelta del posto dove spostare l'animale: uno dei posti evidenziati
-      if (fearDests.includes(pos)) patch({ fearTo: pos });
-      else if (pos !== tapPos) setNotice('Tocca uno dei posti evidenziati: lì non si possono creare nuovi allineamenti.');
+    if (ui.fearing) {
+      // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
+      if (ui.fearHead == null) {
+        if (canFearAnimal(game, pos)) patch({ fearHead: pos, fearTo: null });
+        else setNotice(`${nameAt(game, pos)} non si può spostare: ha già ricevuto un effetto o non cambierebbe nulla.`);
+        return;
+      }
+      const shownHead = ui.fearTo ?? ui.fearHead;
+      if (pos === shownHead) {
+        if (ui.fearTo == null) patch({ fearHead: null }); // toccando di nuovo la testa scelta si torna alla scelta della testa
+        return;
+      }
+      if (pos === ui.fearHead) patch({ fearTo: null }); // torna al posto di partenza
+      else if (fearMoves(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
+      else setNotice('Da lì il totem resta uguale: scegli un altro posto.');
       return;
     }
     if (pos === sleeper) {
@@ -751,16 +770,20 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearTo: null });
-  const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearTo: null });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
+  const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
   const confirmFear = () => {
-    if (!ui.fearing || tapPos === null) return;
-    if (ui.fearTo == null) {
-      setNotice('Tocca il posto dove vuoi spostare la testa (i posti evidenziati).');
+    if (!ui.fearing) return;
+    if (ui.fearHead == null) {
+      setNotice('Tocca la testa che deve scappare (sono tutte in grigio).');
       return;
     }
-    const m: IMove = { pos: tapPos, steps: -2, to: ui.fearTo };
-    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearTo: null });
+    if (ui.fearTo == null) {
+      setNotice('Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
+      return;
+    }
+    const m: IMove = { pos: ui.fearHead, steps: -2, to: ui.fearTo };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
     commit(game, m);
   };
   const confirmSleep = () => {
@@ -819,10 +842,31 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         effects={fx}
         intro={phase === 'drop' ? k : 0}
         victory={game.over && celebrate}
-        halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
+        halo={ui.fearing ? null : info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           let body = null;
-          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
+          if (ui.fearing && myTurn) {
+            // Paura: niente anello; in basso la pietra «Paura» (scegli la testa → scegli il posto → conferma) e «annulla»
+            const phaseLabel = ui.fearHead == null ? 'Testa?' : ui.fearTo == null ? 'Dove?' : 'Conferma';
+            body = (
+              <SpiritRing
+                dockOnly
+                head={api.blockRect(0)}
+                group={api.blockRect(0)}
+                stageWidth={api.width}
+                max={0}
+                facing={0}
+                steps={null}
+                below={0}
+                above={0}
+                holdMs={0}
+                onPick={pick}
+                onCancel={cancel}
+                onConfirm={confirm}
+                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
+              />
+            );
+          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
@@ -925,9 +969,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             )}
           </div>
         )}
-        {statusKind === 'fear' && tapPos !== null && (
-          <div className="sleepstat festat" data-testid="fear-status" role="status">
-            <b>Paura</b> {ui.fearTo != null ? 'Tieni premuto sulla testa (o tocca «Conferma») per spostarla.' : `Tocca il posto dove spostare ${withArticle(nameAt(game, tapPos))}: i posti evidenziati.`}
+        {statusKind === 'fear' && (
+          <div className="sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
+            <b>Paura</b>{' '}
+            {ui.fearHead == null
+              ? 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
+              : ui.fearTo == null
+                ? `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
+                : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
           </div>
         )}
         {statusKind === 'rage' && (

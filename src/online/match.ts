@@ -36,7 +36,7 @@ const fail = (code: ErrorCode, message: string): { ok: false; code: ErrorCode; m
 
 export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
   const nick = (typeof p?.nick === 'string' ? p.nick.replace(/\s+/g, ' ').trim().slice(0, NICK_MAX) : '') || 'Giocatore';
-  const face = Number.isInteger(p?.face) && (p?.face as number) >= 0 && (p?.face as number) < 20 ? (p?.face as number) : 0;
+  const face = Number.isInteger(p?.face) && (p?.face as number) >= 0 && (p?.face as number) < 40 ? (p?.face as number) : 0;
   const rating = typeof p?.rating === 'number' && Number.isFinite(p.rating) ? Math.max(400, Math.min(3000, Math.round(p.rating))) : undefined;
   return rating === undefined ? { nick, face } : { nick, face, rating };
 }

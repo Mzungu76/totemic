@@ -731,3 +731,8 @@
 .ring__dock .ring__zz { position: relative; width: 46px; height: 46px; }
 .ring__dock .ring__cancel { position: relative; width: 36px; height: 36px; margin-top: -6px; }
 .ring__dock .ring__cancel svg { width: 17px; height: 17px; }
+
+/* Effetti: le illustrazioni circolari al posto delle pietre disegnate */
+.ring__zz img.ring__eff { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ring__dock .ring__zz { width: 54px; height: 54px; }
+.ring__dock { gap: 20px; }

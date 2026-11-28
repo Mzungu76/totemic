@@ -41,15 +41,26 @@ test('variante di prova «Sonno, Rabbia e Paura»: pietra «Paura», scelta del 
     if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
   }
   expect(started).toBe(true);
-  await expect(page.getByTestId('fear-status')).toContainText('Tocca il posto');
-  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fear-choose.png' });
-  // tocca i posti finché uno è valido
+  // prima si sceglie la testa (tutte in grigio)…
+  await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'head');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fear-head.png' });
   const ids2 = await page.locator('[data-testid^="hit-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
   for (const id of ids2) {
     await page.getByTestId(id).click({ force: true });
-    if ((await page.getByTestId('ring').getAttribute('data-fear')) === 'armed') break;
+    if ((await page.getByTestId('fear-status').getAttribute('data-phase')) === 'dest') break;
     if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
   }
+  await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'dest');
+  await expect(page.getByTestId('stone-fear')).toContainText('Dove?');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fear-dest.png' });
+  // …poi il posto: l'anteprima mostra subito il totem con la testa spostata
+  for (const id of ids2) {
+    await page.getByTestId(id).click({ force: true });
+    if ((await page.getByTestId('fear-status').getAttribute('data-phase')) === 'ready') break;
+    if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+  }
+  await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'ready');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fear-ready.png' });
   await expect(page.getByTestId('ring')).toHaveAttribute('data-fear', 'armed');
   await expect(page.getByTestId('stone-fear')).toContainText('Conferma');
   await page.getByTestId('stone-fear').click({ force: true });

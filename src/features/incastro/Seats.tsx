@@ -20,7 +20,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
   ],
   fear: [
     "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
-    "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere un allineamento ma non crearne di nuovi.",
+    "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere e creare allineamenti.",
     "L'effetto finisce subito: resta solo lo spostamento. Ogni animale può ricevere un solo effetto per partita.",
   ],
 };

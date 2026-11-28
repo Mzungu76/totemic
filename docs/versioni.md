@@ -27,7 +27,7 @@ Codice: `rage`, `angry`, `rageUsed` in `SleepState` (`src/domain/interlock/model
 Limiti voluti finché è una prova: **non dà punti**, niente regola della torta, non c'è online, né nel Makoka del giorno, né nella partita guidata; l'animale arrabbiato è segnalato con un «Grr!» e una fascia, non con un'immagine dedicata (da produrre).
 
 ## Icone degli effetti e segni sugli animali
-Le azioni speciali hanno un'icona propria, nello stile delle pietre del cerchio degli spiriti (contorno scuro spesso, colori pieni, fondo profondo): **luna crescente con una stellina** su fondo indaco per il Sonno, **tre graffi d'artiglio** su fondo brace per la Rabbia, **due frecce che si rincorrono** su fondo verde acqua per l'Inseguimento (pronta, non ancora usata). Codice: `src/components/EffectIcon.tsx` (`EffectGlyph` per il solo disegno, `EffectMedal` per il medaglione tondo).
+Le azioni speciali hanno un'**illustrazione circolare** propria (28/11/2026): **lupo che dorme** con luna e «zzz» per il Sonno, **puma che ringhia** con i fulmini per la Rabbia, **gufo spaventato** per la Paura. File in `src/assets/effects/{sleep,rage,fear}.webp` (ritagliati dall'immagine fornita, sfondo trasparente). Codice: `src/components/EffectIcon.tsx` (`EffectMedal` per sedie, popup, pietre del cerchio degli spiriti e segno vicino al muso; `EFFECT_SRC`).
 Le icone sostituiscono il testo «Zz» e «Grr» nelle pietre del cerchio e sulle sedie (medaglione luminoso se l'effetto è ancora disponibile, grigio e barrato se è già usato). Il testo «Zz» e «Grr!» resta come **indicazione dell'effetto in corso** accanto all'animale e nella fascia di stato.
 Ogni animale che ha ricevuto un effetto (sonno o rabbia, il tetto è un effetto per animale) porta un **piccolo medaglione vicino al muso**, che resta per tutta la partita anche dopo che l'effetto è passato (`effectOfAnimal` in `src/domain/interlock/sleep.ts`, `fx` in `SleepState`; `data-testid="fx-<n>"`). Visibile anche nella replay.
 
@@ -73,3 +73,13 @@ Misure con le regole dell'app, 4 teste, dopo la prima mossa: Sonno + Rabbia 84,2
 - Le pietre degli effetti (Zz, Grr, Paura) e «annulla» stanno in una colonna in basso a sinistra, fuori dal totem, sempre visibili; passano in alto a sinistra (sotto i messaggi) se l'anello, con le teste basse, le coprirebbe.
 - Un solo messaggio di stato alla volta (istruzione della Paura, rabbia o sonno): se c'è, la didascalia dell'ultima mossa non si mostra. Lo spazio riservato ai messaggi sopra il totem cresce se servono più righe (e non si restringe più nella stessa partita), così il totem non finisce sotto i testi.
 - Icona della Paura: un volto spaventato (occhi sgranati, sopracciglia alzate, bocca aperta, goccia di sudore).
+
+### Paura: ora anche crea allineamenti (28/11/2026)
+Scelta la variante «rompe e crea»: la Paura può **rompere e creare** allineamenti (restano esclusi gli spostamenti che non cambiano il totem). A 4 teste il modello a due varianti dava: partita perfetta 42,7 mezzi turni (+19% sul Sonno + Rabbia), scelte per turno 10,6 (+31%), equilibrio 84,3%; chi vede 32 mezzi turni perde il 91,7% (82,1% senza Paura). È la più libera e la meno profonda delle versioni con Paura, ma la più ricca di scelte.
+
+### Paura: scelta della testa e anteprima (28/11/2026)
+Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le teste diventano grigie** e compare in basso a sinistra la sola colonna «Paura» + «annulla», senza anello:
+1. **Testa?** — si tocca la testa che deve scappare: si illumina normalmente (le altre restano grigie); toccandola di nuovo si torna a scegliere.
+2. **Dove?** — si tocca il posto dove metterla: il totem mostra **subito l'anteprima** (la testa scivola nel posto scelto, le altre cadono o salgono, i legami si ricalcolano); si può toccare un altro posto per cambiare, o il posto di partenza per annullare l'anteprima.
+3. **Conferma** — la pietra in basso (o «annulla»). Lo stato mostrato è già quello finale: nessun salto.
+Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.

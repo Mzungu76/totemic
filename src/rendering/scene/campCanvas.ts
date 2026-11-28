@@ -9,7 +9,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
-import { getImage, isDrawable, mipFor, ragedImage, sleepyImage } from './campImages';
+import { getImage, greyImage, isDrawable, mipFor, ragedImage, sleepyImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
 
 export interface BlockDraw {
@@ -21,6 +21,8 @@ export interface BlockDraw {
   asleep?: boolean;
   /** Animale arrabbiato: faccia feroce (atlante `-rage-atlas`) con una leggera tinta rossa; il «Grr» è un elemento a parte. */
   angry?: boolean;
+  /** Testa «spenta» (grigia): non è quella su cui si sta agendo. */
+  dim?: boolean;
 }
 
 export interface DrawParams {
@@ -538,7 +540,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           // arrabbiato: faccia feroce (se l'animale ce l'ha) con una leggera tinta rossa
           const rageAtlas = b.angry && !b.asleep ? BLOCK_RAGE_SPRITES[b.animal] : undefined;
           const imRage = rageAtlas ? getImage(rageAtlas.href) : null;
-          const im: CanvasImageSource = b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? ragedImage(imRage, RAGE_TINT) : im0;
+          const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? ragedImage(imRage, RAGE_TINT) : im0;
           const i = b.stackIndex;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;

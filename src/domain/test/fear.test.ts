@@ -6,7 +6,7 @@ import { createRng } from '../model/rng';
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current), false, false, true), turn });
 const dests = (g: IState, pos: number) => fearMoves(g, pos).map((m) => m.to);
 
-describe('Paura (variante di prova, «solo rompe»)', () => {
+describe('Paura (variante di prova, «rompe e crea»)', () => {
   it('non alla prima mossa e solo con la variante; include Sonno e Rabbia', () => {
     expect(canFear(game([1, 2, 3, 4], 0, 0))).toBe(false);
     expect(sleepMoves(game([1, 2, 3, 4], 0, 0)).every((m) => m.steps > 0)).toBe(true);
@@ -35,14 +35,17 @@ describe('Paura (variante di prova, «solo rompe»)', () => {
     expect(m.o).toEqual([4, 1, 2, 3]);
   });
 
-  it('può rompere un allineamento ma non crearne di nuovi; niente mosse a vuoto', () => {
+  it('può rompere e creare allineamenti; niente mosse a vuoto', () => {
     const broke = game([2, 2, 4, 5]);
     expect(dests(broke, 0)).toContain(3); // [2,4,5,2]: rompe 2-2
     expect(dests(broke, 0)).not.toContain(1); // stesso totem: mossa a vuoto
+    // la testa 3 in cima si sposta accanto all'altra 3: si crea un allineamento nuovo
     const creates = game([1, 3, 5, 3]);
-    expect(dests(creates, 2)).not.toContain(3); // [1,3,3,5] creerebbe 3-3
-    expect(dests(creates, 2)).toEqual([]); // ogni posto crea un allineamento 3-3
-    expect(dests(creates, 0)).toContain(1); // [3,1,5,3] non crea nulla
+    expect(dests(creates, 3)).toContain(1); // [1,3,3,5]
+    expect(applySleepMove(creates, { pos: 3, steps: -2, to: 1 }).o).toEqual([1, 3, 3, 5]);
+    // e una testa a 0 portata alla base si allinea al Fuoco
+    const fire = game([2, 3, 0, 5]);
+    expect(applySleepMove(fire, { pos: 2, steps: -2, to: 0 }).o).toEqual([0, 2, 3, 5]);
   });
 
   it('il segno di effetto segue la testa quando le altre scivolano', () => {
@@ -69,7 +72,7 @@ describe('Paura (variante di prova, «solo rompe»)', () => {
     expect(canFear(applySleepMove(game([1, 2, 3, 4]), { pos: 3, steps: -1 }))).toBe(false); // rabbia in corso
   });
 
-  it('in 3000 partite casuali: orientamenti conservati, nessun allineamento nuovo, permutazione valida', () => {
+  it('in 3000 partite casuali: orientamenti conservati, permutazione valida', () => {
     const rng = createRng(123);
     let fears = 0;
     for (let i = 0; i < 3000; i++) {

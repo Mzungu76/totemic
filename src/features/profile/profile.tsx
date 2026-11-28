@@ -1,6 +1,6 @@
 /**
  * Profilo del giocatore (volto e soprannome) e personaggi avversari. Il profilo vive in localStorage; i volti sono immagini
- * WebP in `src/assets/faces`: venti per i giocatori, quattro per i bot.
+ * WebP in `src/assets/faces`: quaranta per i giocatori, quattro per i bot.
  */
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Modal } from '../../components/Modal';
@@ -10,7 +10,7 @@ import { MButton } from '../incastro/ui';
 const faceUrls = import.meta.glob('../../assets/faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (name: string) => faceUrls[`../../assets/faces/${name}.webp`] ?? '';
 
-export const PLAYER_FACES: readonly { id: number; src: string }[] = Array.from({ length: 20 }, (_, i) => ({ id: i, src: urlOf(`p${String(i + 1).padStart(2, '0')}`) }));
+export const PLAYER_FACES: readonly { id: number; src: string }[] = Array.from({ length: 40 }, (_, i) => ({ id: i, src: urlOf(`p${String(i + 1).padStart(2, '0')}`) }));
 
 export interface BotChar {
   name: string;
@@ -78,7 +78,7 @@ export function Face({ src, size = 40, alt = '', style }: { src: string; size?: 
   return <img className="face" src={src} alt={alt} width={size} height={size} draggable={false} style={{ width: size, height: size, ...style }} />;
 }
 
-/** Scelta del volto (20) e del soprannome. */
+/** Scelta del volto (40) e del soprannome. */
 export function ProfileModal({ onClose }: { onClose: () => void }) {
   const cur = useProfile();
   const [nick, setNick] = useState(cur.nick);

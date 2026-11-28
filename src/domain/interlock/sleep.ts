@@ -132,13 +132,6 @@ function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
 }
 // ───────────────────────────── Paura ─────────────────────────────
 
-/** Coppie (id, id) di teste adiacenti con lo stesso orientamento; id −1 = il Fuoco. */
-function alignedPairs(o: readonly number[], ids: readonly number[]): Set<string> {
-  const out = new Set<string>();
-  if (o[0] === 0) out.add(`-1,${ids[0]}`);
-  for (let k = 1; k < o.length; k++) if (o[k] === o[k - 1]) out.add(`${ids[k - 1]},${ids[k]}`);
-  return out;
-}
 /** Si può usare la Paura adesso? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia in corso.) */
 export function canFear(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
@@ -151,21 +144,18 @@ function fearShift(o: readonly number[], from: number, to: number): { o: number[
   ids.splice(to, 0, from);
   return { o: ids.map((k) => o[k]), ids };
 }
-/** Le mosse di Paura (tutte, o solo quelle della testa `pos`): la testa si sposta altrove senza creare allineamenti nuovi e cambiando davvero il totem. */
+/** Le mosse di Paura (tutte, o solo quelle della testa `pos`): la testa si sposta altrove cambiando davvero il totem; può rompere allineamenti e crearne di nuovi. */
 export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
   const out: IMove[] = [];
   if (!canFear(state)) return out;
   const o = state.o;
-  const before = alignedPairs(o, o.map((_, k) => k));
   for (let i = 0; i < o.length; i++) {
     if ((pos !== undefined && i !== pos) || state.sleep!.slept.includes(i)) continue;
     for (let j = 0; j < o.length; j++) {
       if (j === i) continue;
-      const { o: o2, ids } = fearShift(o, i, j);
+      const { o: o2 } = fearShift(o, i, j);
       if (o2.every((v, k) => v === o[k])) continue; // niente mosse a vuoto
-      let creates = false;
-      for (const q of alignedPairs(o2, ids)) if (!before.has(q)) { creates = true; break; }
-      if (!creates) out.push({ pos: i, steps: -2, to: j });
+      out.push({ pos: i, steps: -2, to: j });
     }
   }
   return out;
@@ -419,18 +409,14 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: -1 });
   }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
-    // Paura: una testa si sposta in verticale senza creare allineamenti (e senza mosse a vuoto); porta con sé il suo segno di effetto
+    // Paura: una testa si sposta in verticale (senza mosse a vuoto), può rompere e creare allineamenti; porta con sé il suo segno di effetto
     const n = st.o.length;
-    const before = alignedPairs(st.o, st.o.map((_, k) => k));
     for (let i = 0; i < n; i++) {
       if (st.sm & (1 << i)) continue;
       for (let j = 0; j < n; j++) {
         if (j === i) continue;
         const { o: o2, ids } = fearShift(st.o, i, j);
         if (o2.every((v, k) => v === st.o[k])) continue;
-        let creates = false;
-        for (const q of alignedPairs(o2, ids)) if (!before.has(q)) { creates = true; break; }
-        if (creates) continue;
         let sm2 = 1 << j;
         for (let p = 0; p < n; p++) if (st.sm & (1 << p)) sm2 |= 1 << ids.indexOf(p);
         any = true;
