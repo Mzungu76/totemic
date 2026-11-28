@@ -736,7 +736,3 @@
 .ring__zz img.ring__eff { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .ring__dock .ring__zz { width: 54px; height: 54px; }
 .ring__dock { gap: 20px; }
-
-/* Regole: cinque opzioni, su più righe (due per riga) */
-.mtokens--wrap { flex-wrap: wrap; justify-content: stretch; }
-.mtokens--wrap .mtoken.wide { flex: 1 1 calc(50% - 6px); min-height: 44px; padding: 6px 10px; line-height: 1.1; }
