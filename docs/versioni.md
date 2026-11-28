@@ -102,3 +102,8 @@ Regole → «Due azioni per turno» (Gioca → Regole); in due sullo stesso tele
 - **Misure** (4, 5 e 6 teste, 40-60 partite per prova): Medio batte Facile il 98-100%; Medio contro Medio 40-60% (equilibrato); durata Medio contro Medio 21-37 azioni, con 2,7-4,6 effetti a partita; tempo per azione 1-6 ms in media, 130 ms al peggio (a 6 teste).
 - Difficile e Maestro in questa variante giocano come il Medio finché non c'è una ricerca sulle mosse composte.
 - Test: `src/domain/test/two.test.ts` (bot), `e2e/two-actions.spec.ts` (contro Facile e Medio).
+
+### Medio per le due azioni, versione 2 (28/11/2026)
+Dopo la prova a 4 teste («sottovaluta le due azioni»): il Medio ora vede **tutte** le chiusure dell'avversario nel suo turno, anche quelle che passano da un effetto (Sonno, Rabbia o Paura come prima azione) seguito da una rotazione. `turnCanWin(state)` in `src/domain/interlock/sleep.ts` è la versione veloce (senza registro né elenco delle mosse dello stato successivo), verificata contro la ricerca esaustiva su 1.500 posizioni (`two.test.ts`).
+- Alla seconda azione, tra le mosse sicure preferisce quelle che gli lasciano una **minaccia di chiusura per il turno dopo**; alla prima azione cerca la chiusura in due azioni, poi guarda un campione di 8 mosse con le loro seconde azioni.
+- Misure (4-6 teste): contro un avversario che vede ogni minaccia del turno ma non attacca, il Medio vince l'83-93%; contro il Facile 98-100%; contro se stesso 45-58%. Tempo per azione: 1-6 ms in media, 51 ms al peggio.
