@@ -8,7 +8,7 @@ export type EffectKind = 'sleep' | 'rage' | 'chase';
 const INK = '#1d130d';
 
 /** Colore del fondo per ogni effetto (la pietra o il medaglione). */
-export const EFFECT_BG: Record<EffectKind, string> = { sleep: '#4b57a8', rage: '#8a2d12', chase: '#1f6f78' };
+export const EFFECT_BG: Record<EffectKind, string> = { sleep: '#4b57a8', rage: '#c92a1d', chase: '#1f6f78' };
 export const EFFECT_LABEL: Record<EffectKind, string> = { sleep: 'Sonno', rage: 'Rabbia', chase: 'Inseguimento' };
 
 /** Solo il disegno, centrato in un riquadro 48×48. */
@@ -24,15 +24,22 @@ export function EffectGlyph({ kind }: { kind: EffectKind }) {
     );
   }
   if (kind === 'rage') {
-    // tre graffi d'artiglio
-    const claw = (x: number, y: number, k: number) => (
-      <path key={k} d={`M${x} ${y} q9 2 9.5 12 q-1 12 -6.5 23 q-6 -10 -6.5 -22 q0 -9 3.5 -13 Z`} fill="#ffa63d" stroke={INK} strokeWidth="2.6" />
-    );
+    // tre graffi d'artiglio in diagonale: striature affusolate (larghe in alto, a punta in basso), giallo caldo con riflesso, su fondo rosso
+    const slash = (x: number, y: number, len: number, k: number) => {
+      const w = 7.5;
+      const d = `M${x - 2} ${y} C${x + w} ${y + len * 0.2} ${x + w * 0.9} ${y + len * 0.65} ${x + 1} ${y + len} C${x - 2.5} ${y + len * 0.62} ${x - w * 0.95} ${y + len * 0.22} ${x - 2} ${y} Z`;
+      return (
+        <g key={k}>
+          <path d={d} fill="#ffd84a" stroke={INK} strokeWidth="3" />
+          <path d={`M${x - 1.2} ${y + len * 0.12} C${x + 3.4} ${y + len * 0.28} ${x + 3.4} ${y + len * 0.55} ${x + 0.4} ${y + len * 0.8}`} fill="none" stroke="#fff6c9" strokeWidth="2" />
+        </g>
+      );
+    };
     return (
-      <g strokeLinejoin="round" strokeLinecap="round" transform="rotate(-14 24 24)">
-        {claw(5, 6, 0)}
-        {claw(17.5, 4, 1)}
-        {claw(30, 6, 2)}
+      <g strokeLinejoin="round" strokeLinecap="round" transform="rotate(32 24 24)">
+        {slash(10, 3, 40, 0)}
+        {slash(24, 1, 46, 1)}
+        {slash(38, 3, 40, 2)}
       </g>
     );
   }
