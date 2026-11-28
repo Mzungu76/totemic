@@ -73,3 +73,13 @@ Misure con le regole dell'app, 4 teste, dopo la prima mossa: Sonno + Rabbia 84,2
 - Le pietre degli effetti (Zz, Grr, Paura) e «annulla» stanno in una colonna in basso a sinistra, fuori dal totem, sempre visibili; passano in alto a sinistra (sotto i messaggi) se l'anello, con le teste basse, le coprirebbe.
 - Un solo messaggio di stato alla volta (istruzione della Paura, rabbia o sonno): se c'è, la didascalia dell'ultima mossa non si mostra. Lo spazio riservato ai messaggi sopra il totem cresce se servono più righe (e non si restringe più nella stessa partita), così il totem non finisce sotto i testi.
 - Icona della Paura: un volto spaventato (occhi sgranati, sopracciglia alzate, bocca aperta, goccia di sudore).
+
+### Paura: ora anche crea allineamenti (28/11/2026)
+Scelta la variante «rompe e crea»: la Paura può **rompere e creare** allineamenti (restano esclusi gli spostamenti che non cambiano il totem). A 4 teste il modello a due varianti dava: partita perfetta 42,7 mezzi turni (+19% sul Sonno + Rabbia), scelte per turno 10,6 (+31%), equilibrio 84,3%; chi vede 32 mezzi turni perde il 91,7% (82,1% senza Paura). È la più libera e la meno profonda delle versioni con Paura, ma la più ricca di scelte.
+
+### Paura: scelta della testa e anteprima (28/11/2026)
+Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le teste diventano grigie** e compare in basso a sinistra la sola colonna «Paura» + «annulla», senza anello:
+1. **Testa?** — si tocca la testa che deve scappare: si illumina normalmente (le altre restano grigie); toccandola di nuovo si torna a scegliere.
+2. **Dove?** — si tocca il posto dove metterla: il totem mostra **subito l'anteprima** (la testa scivola nel posto scelto, le altre cadono o salgono, i legami si ricalcolano); si può toccare un altro posto per cambiare, o il posto di partenza per annullare l'anteprima.
+3. **Conferma** — la pietra in basso (o «annulla»). Lo stato mostrato è già quello finale: nessun salto.
+Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.

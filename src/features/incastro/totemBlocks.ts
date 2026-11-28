@@ -6,13 +6,13 @@ import type { IState } from '../../domain/interlock/model';
 import type { totemFor } from '../../domain/model/constants';
 
 /** `angles` e `posF` sono per animale (indice di partenza): gli orientamenti e le posizioni (anche frazionarie, durante lo scivolamento). */
-export function totemBlocks(state: Pick<IState, 'sleep'>, order: ReturnType<typeof totemFor>, angles: number[], posF: number[], angryOverride = -1): RenderBlock[] {
+export function totemBlocks(state: Pick<IState, 'sleep'>, order: ReturnType<typeof totemFor>, angles: number[], posF: number[], angryOverride = -1, bright: readonly number[] | null = null): RenderBlock[] {
   const perm = state.sleep?.perm;
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   // la Rabbia dura finché l'avversario non ha finito la sua mossa: `angryOverride` tiene il volto arrabbiato anche dopo che lo stato l'ha già calmato
   const angry = (state.sleep?.angry ?? -1) >= 0 ? (state.sleep?.angry ?? -1) : angryOverride;
   return order.map((id, a) => {
     const pos = perm ? perm.indexOf(a) : a;
-    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: posF[a] ?? pos, asleep: pos === sleeper, angry: pos === angry, effect: effectOfAnimal(state, pos) };
+    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: posF[a] ?? pos, asleep: pos === sleeper, angry: pos === angry, effect: effectOfAnimal(state, pos), ...(bright ? { dim: !bright.includes(pos) } : {}) };
   });
 }

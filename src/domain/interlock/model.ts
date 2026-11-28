@@ -63,7 +63,7 @@ export interface SleepState {
   angry?: number;
   /**
    * Variante «Paura» (insieme a Sonno e Rabbia): una volta per giocatore, al posto della mossa, una testa si sposta in verticale dove vuole mantenendo l'orientamento;
-   * le altre scivolano. Può rompere allineamenti ma non crearne di nuovi. Un animale riceve un solo effetto per partita.
+   * le altre scivolano. Può rompere allineamenti e crearne di nuovi. Un animale riceve un solo effetto per partita.
    */
   fear?: boolean;
   /** fearUsed[giocatore]: ha già usato la sua Paura. */
