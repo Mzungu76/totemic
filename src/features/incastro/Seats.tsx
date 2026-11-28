@@ -1,5 +1,23 @@
-import { EffectMedal } from '../../components/EffectIcon';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { EffectMedal, EFFECT_LABEL } from '../../components/EffectIcon';
+import { Modal } from '../../components/Modal';
 import { Face } from '../profile/profile';
+import { MButton } from './ui';
+
+/** Spiegazione breve di ogni effetto, mostrata toccando l'icona accanto al giocatore. */
+const EFFECT_HELP: Record<'sleep' | 'rage', string[]> = {
+  sleep: [
+    'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
+    "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
+    'Ogni animale può ricevere un solo effetto per partita.',
+  ],
+  rage: [
+    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato con un vicino, si stacca subito di uno scatto.',
+    "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
+    'Ogni animale può ricevere un solo effetto per partita.',
+  ],
+};
 
 export interface SeatInfo {
   name: string;
@@ -14,21 +32,25 @@ export interface SeatInfo {
 
 /** Le due sedie: volto, nome e di chi è il turno. */
 export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string }) {
+  const [info, setInfo] = useState<{ kind: 'sleep' | 'rage'; seat: number } | null>(null);
+  const open = (kind: 'sleep' | 'rage', seat: number) => () => setInfo({ kind, seat });
+  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : seats[info.seat].rg) : undefined;
   return (
+    <>
     <div className="mseats" data-testid={testId}>
       {seats.map((s, i) => (
         <div key={i} className={`mseat${i === 1 ? ' r' : ''}${active === i ? ' on' : ''}`} data-seat={i} data-active={active === i ? 'true' : 'false'}>
           <Face src={s.src} size={40} />
           {(() => {
             const zz = s.zz && (
-              <i className={`mseat__fx ${s.zz}`} data-testid={`zz-${s.zz}-${i}`} title={s.zz === 'ready' ? 'Ha ancora il sonno' : 'Sonno già usato'}>
+              <button type="button" className={`mseat__fx ${s.zz}`} data-testid={`zz-${s.zz}-${i}`} title={s.zz === 'ready' ? 'Ha ancora il sonno' : 'Sonno già usato'} aria-label={`Sonno: come funziona (${s.zz === 'ready' ? 'ancora disponibile' : 'già usato'})`} onClick={open('sleep', i)}>
                 <EffectMedal kind="sleep" size={24} used={s.zz === 'used'} title={s.zz === 'ready' ? 'Ha ancora il sonno' : 'Sonno già usato'} />
-              </i>
+              </button>
             );
             const rg = s.rg && (
-              <i className={`mseat__fx ${s.rg}`} data-testid={`rg-${s.rg}-${i}`} title={s.rg === 'ready' ? 'Ha ancora la rabbia' : 'Rabbia già usata'}>
+              <button type="button" className={`mseat__fx ${s.rg}`} data-testid={`rg-${s.rg}-${i}`} title={s.rg === 'ready' ? 'Ha ancora la rabbia' : 'Rabbia già usata'} aria-label={`Rabbia: come funziona (${s.rg === 'ready' ? 'ancora disponibile' : 'già usata'})`} onClick={open('rage', i)}>
                 <EffectMedal kind="rage" size={24} used={s.rg === 'used'} title={s.rg === 'ready' ? 'Ha ancora la rabbia' : 'Rabbia già usata'} />
-              </i>
+              </button>
             );
             // con un solo contrassegno resta accanto al volto; con due vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
             return (
@@ -50,5 +72,29 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
         </div>
       ))}
     </div>
+    {info &&
+      createPortal(
+        <Modal title={EFFECT_LABEL[info.kind]} onClose={() => setInfo(null)}>
+          <div data-testid="effect-help" data-effect={info.kind} style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <EffectMedal kind={info.kind} size={44} />
+              <b style={{ font: '400 1.3rem/1.1 var(--font-display)' }}>{EFFECT_LABEL[info.kind]}</b>
+              <small style={{ fontWeight: 800 }}>
+                {seats[info.seat].name}: {infoState === 'used' ? (info.kind === 'sleep' ? 'sonno già usato' : 'rabbia già usata') : info.kind === 'sleep' ? 'ha ancora il sonno' : 'ha ancora la rabbia'}
+              </small>
+            </div>
+            {EFFECT_HELP[info.kind].map((t) => (
+              <p key={t} style={{ margin: 0 }}>
+                {t}
+              </p>
+            ))}
+            <MButton tone="pri" onClick={() => setInfo(null)} data-testid="effect-help-close">
+              Ok
+            </MButton>
+          </div>
+        </Modal>,
+        document.body,
+      )}
+    </>
   );
 }

@@ -151,3 +151,19 @@ test('partita completa contro il bot con la Rabbia: il bot gioca, finisce, non d
   for (let k = 1; k <= total; k++) await page.getByTestId(`rtick-${k}`).click();
   await expect(page.getByTestId('replay-caption')).toBeVisible();
 });
+
+test('toccando le icone degli effetti accanto al giocatore compare un popup che li spiega', async ({ page }) => {
+  await prepare(page, 4);
+  await begin(page, 4);
+  await page.getByTestId('rg-ready-0').click();
+  await expect(page.getByTestId('effect-help')).toHaveAttribute('data-effect', 'rage');
+  await expect(page.getByTestId('effect-help')).toContainText('far arrabbiare');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/effect-help.png' });
+  await page.getByTestId('effect-help-close').click();
+  await expect(page.getByTestId('effect-help')).toHaveCount(0);
+  await page.getByTestId('zz-ready-1').click();
+  await expect(page.getByTestId('effect-help')).toHaveAttribute('data-effect', 'sleep');
+  await expect(page.getByTestId('effect-help')).toContainText('addormentare');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('effect-help')).toHaveCount(0);
+});
