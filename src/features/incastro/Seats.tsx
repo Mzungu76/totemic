@@ -7,6 +7,8 @@ export interface SeatInfo {
   sub?: string;
   /** Variante Sonno: 'ready' = ha ancora il suo sonno, 'used' = già usato. */
   zz?: 'ready' | 'used';
+  /** Variante Rabbia: ha ancora la rabbia / l'ha già usata. */
+  rg?: 'ready' | 'used';
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
@@ -19,6 +21,11 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
           {s.zz && (
             <i className={`mseat__zz ${s.zz}`} data-testid={`zz-${s.zz}-${i}`} title={s.zz === 'ready' ? 'Ha ancora il sonno' : 'Sonno già usato'}>
               Zz
+            </i>
+          )}
+          {s.rg && (
+            <i className={`mseat__zz rg ${s.rg}`} data-testid={`rg-${s.rg}-${i}`} title={s.rg === 'ready' ? 'Ha ancora la rabbia' : 'Rabbia già usata'}>
+              Grr
             </i>
           )}
           <div>

@@ -15,8 +15,12 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState, fireLast = false): IState => ({ ...g, sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}) } });
+export const withSleep = (g: IState, fireLast = false, rage = false): IState => ({
+  ...g,
+  sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}), ...(rage ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}) },
+});
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
+export const isRageMove = (m: IMove): boolean => m.steps === -1;
 
 /** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
 export interface AwakeGroup {
@@ -84,18 +88,33 @@ function fireCap(o: readonly number[], g: AwakeGroup): number {
   return allZero(rotated(o, g.members, g.below)) ? g.max : g.max - 1;
 }
 type MoveCtx = Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>;
+const angryOf = (s: Pick<IState, 'sleep'>) => s.sleep?.angry ?? -1;
+/** Il legame `l` (tra il blocco l−1 e il blocco l; il legame 0 è quello con il Fuoco) è chiuso? */
+const linkClosed = (o: readonly number[], l: number) => (l === 0 ? o[0] === 0 : o[l] === o[l - 1]);
+/** La mossa da `o` a `o2` chiude un collegamento che riguarda l'animale arrabbiato `an` (con un vicino o, se è la base, con il Fuoco)? */
+function closesAngryLink(o: readonly number[], o2: readonly number[], an: number): boolean {
+  return [an, an + 1].some((l) => l < o.length && !linkClosed(o, l) && linkClosed(o2, l));
+}
 function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
   const out: IMove[] = [];
+  const all: IMove[] = [];
+  const an = angryOf(state);
   for (const g of awakeGroups(state.o, sleeperOf(state))) {
     let max = restrict ? fireCap(state.o, g) : g.max;
     if (state.turn === 0) max = Math.min(max, firstMoveSteps(state.o.length));
-    for (let s = 1; s <= max; s++) out.push({ pos: g.lo, steps: s });
+    for (let s = 1; s <= max; s++) {
+      const m = { pos: g.lo, steps: s };
+      all.push(m);
+      // Rabbia: durante la mossa dell'avversario l'animale arrabbiato non può chiudere nessun collegamento
+      if (an < 0 || !closesAngryLink(state.o, rotated(state.o, g.members, s), an)) out.push(m);
+    }
   }
-  return out;
+  return out.length ? out : all; // se la Rabbia non lascia nessuna mossa, tutte tornano permesse (la partita deve finire)
 }
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
   if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
+  if (canRage(state)) for (let i = 0; i < state.o.length; i++) if (canRageAnimal(state, i)) out.push({ pos: i, steps: -1 });
   return out;
 }
 /** Il divieto del Fuoco per ultimo vale adesso? (Vale se lascia almeno un'altra mossa: altrimenti tutte tornano permesse.) */
@@ -107,6 +126,12 @@ function fireRuleBinds(state: MoveCtx): boolean {
 export function sleepMaxSteps(state: MoveCtx, pos: number): number {
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (!g) return 0;
+  if (state.sleep?.rage) {
+    // con la Rabbia l'elenco delle rotazioni legali è ristretto: il massimo è quello delle mosse legali di quel gruppo
+    let best = 0;
+    for (const m of rotationMoves(state, fireRuleBinds(state))) if (m.pos === g.lo && m.steps > best) best = m.steps;
+    return best;
+  }
   const max = fireRuleBinds(state) ? fireCap(state.o, g) : g.max;
   return state.turn === 0 ? Math.min(max, firstMoveSteps(state.o.length)) : max;
 }
@@ -125,7 +150,17 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0;
+  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
+}
+
+/** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
+export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
+  const s = state.sleep;
+  return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
+}
+/** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
+export function canRageAnimal(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
+  return canRage(state) && !state.sleep!.slept.includes(pos);
 }
 
 /** Può addormentare proprio quell'animale? Ogni animale si addormenta una sola volta per partita, da chiunque. */
@@ -159,12 +194,28 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { ...next.sleep!, sleeper: -1, left: 0 },
+      sleep: { ...next.sleep!, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}) },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
     return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
+  if (m.steps === -1) {
+    if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
+    const n = state.o.length;
+    // se è allineato con un vicino si stacca subito di uno scatto
+    const glued = (m.pos > 0 && state.o[m.pos - 1] === state.o[m.pos]) || (m.pos < n - 1 && state.o[m.pos + 1] === state.o[m.pos]);
+    const o = glued ? state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)) : [...state.o];
+    const rageUsed: [boolean, boolean] = me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
+    return finish({
+      ...state,
+      o,
+      current: other,
+      turn: state.turn + 1,
+      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos] },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -1 }, gluedBelow: false, gluedAbove: false, rage: m.pos, detached: glued }],
+    });
+  }
   if (m.steps === 0) {
     if (m.pos < 0 || m.pos >= state.o.length || !canSleepAnimal(state, m.pos)) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
     const used: [boolean, boolean] = me === 0 ? [true, sl.used[1]] : [sl.used[0], true];
@@ -194,7 +245,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
     turn: state.turn + 1,
     over: done,
     winner: done ? me : -1,
-    sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left) },
+    sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}) },
     log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
   };
   return finish(next);
@@ -208,10 +259,15 @@ interface St {
   sl: number;
   uM: 0 | 1;
   uO: 0 | 1;
-  /** Animali già addormentati (maschera di posizioni). */
+  /** Animali già addormentati o arrabbiati (maschera di posizioni): ognuno riceve un solo effetto. */
   sm: number;
   /** 1 = «Il Fuoco per ultimo». */
   fl: 0 | 1;
+  /** Variante Rabbia: 1 = attiva; animale arrabbiato (−1 nessuno); chi muove / chi non muove ha già usato la rabbia. */
+  rg: 0 | 1;
+  an: number;
+  rM: 0 | 1;
+  rO: 0 | 1;
 }
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
@@ -236,29 +292,42 @@ function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: numb
 }
 
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
-  const canSleepHere = canSleepNow && !st.uM && st.sl < 0;
+  const canSleepHere = canSleepNow && !st.uM && st.sl < 0 && st.an < 0;
+  const canRageHere = canSleepNow && st.rg === 1 && !st.rM && st.sl < 0 && st.an < 0;
   // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
   const held: { n: St; mv: IMove }[] = [];
+  // Rabbia: le rotazioni che chiudono un collegamento dell'animale arrabbiato si tengono da parte (permesse solo se non c'è altro)
+  const angryHeld: { n: St; mv: IMove }[] = [];
   let any = false;
   eachMovable(st.o, st.sl, (lo, hi, max) => {
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM };
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
+      else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) angryHeld.push({ n, mv: { pos: lo, steps: s } });
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl }, true, { pos: i, steps: 0 }); }
-  if (!any) for (const h of held) cb(h.n, false, h.mv);
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM }, true, { pos: i, steps: 0 }); }
+  if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) {
+    any = true;
+    const n = st.o.length;
+    const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]);
+    const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1 }, true, { pos: i, steps: -1 });
+  }
+  if (!any) for (const h of angryHeld.length ? angryHeld : held) cb(h.n, false, h.mv);
 }
 /** Dopo una mossa l'animale che dormiva si è già svegliato (dura una sola mossa), quindi sl = −1 tranne dopo un'attivazione. */
 
 const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
-  // quando nessuno ha più il sonno, quali animali hanno dormito non conta più: stesse posizioni, stessa chiave
-  return ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (st.uM && st.uO ? 0 : st.sm);
+  // quando nessuno ha più il sonno (né la rabbia), quali animali hanno ricevuto un effetto non conta più: stesse posizioni, stessa chiave
+  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO));
+  const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
+  return st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -267,13 +336,16 @@ const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
  * c'è un gruppo libero, oppure c'è un blocco sveglio non a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
  */
 function hasMoves(st: St): boolean {
-  if (!st.uM && st.sl < 0) return true;
+  if (st.sl < 0 && st.an < 0) {
+    const free = st.sm !== (1 << st.o.length) - 1; // c'è ancora un animale che non ha ricevuto nessun effetto
+    if (free && (!st.uM || (st.rg === 1 && !st.rM))) return true;
+  }
   if (st.sl >= 0 && st.sl < st.o.length - 1) return true; // sopra chi dorme c'è un gruppo libero (senza Fuoco): ha sempre scatti
   for (let i = 0; i < st.o.length; i++) if (i !== st.sl && st.o[i] !== 0) return true;
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 function after(n: St): { win: boolean; plies: number } {
@@ -304,7 +376,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0 };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
@@ -351,14 +423,17 @@ function lossDistance(n: St, cap: number): number {
 }
 
 const BOT_DEPTH = [1, 3, 5, 99] as const;
+/** Con la Rabbia gli stati sono troppi per il solutore esatto nel browser: il Maestro cerca fino a questa profondità (mezzi turni). */
+export const RAGE_MAESTRO_DEPTH = 9;
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno tra le mosse possibili. */
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
   const all = sleepMoves(state);
   const rots = all.filter((m) => m.steps > 0);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
-  const depth = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
   const st = stOf(state);
+  let depth: number = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
+  if (depth >= 99 && st.rg) depth = RAGE_MAESTRO_DEPTH;
   const evalNext = (m: IMove) => {
     let res: St | null = null;
     succ(st, true, (n, _s, mv) => {
@@ -378,7 +453,7 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   }
   if (depth <= 1) {
     // a livello facile il sonno si usa di rado e a caso
-    const sleepy = all.filter((m) => m.steps === 0);
+    const sleepy = all.filter((m) => m.steps <= 0);
     if (sleepy.length && rots.length && rand() < 0.08) return pick(sleepy);
     return pick(rots.length ? rots : all);
   }
@@ -389,7 +464,7 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
     // il sonno è una risorsa unica: a questi livelli lo si usa quando serve (vittoria forzata, o l'unica via per non perdere),
     // non a caso; ogni tanto, per varietà, anche senza un motivo preciso (Medio e Difficile molto di rado)
     const safeRots = safe.filter((x) => x.m.steps > 0);
-    const sleepy = safe.filter((x) => x.m.steps === 0);
+    const sleepy = safe.filter((x) => x.m.steps <= 0);
     if (safeRots.length && sleepy.length && rand() < 0.03) return pick(sleepy).m;
     return pick(safeRots.length ? safeRots : safe).m;
   }

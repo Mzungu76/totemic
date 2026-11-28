@@ -39,6 +39,8 @@ export interface RenderBlock {
   stackIndex: number;
   /** Variante Sonno: l'animale dorme (colori spenti, «Zz»). */
   asleep?: boolean;
+  /** Variante Rabbia: l'animale è arrabbiato («Grr»). */
+  angry?: boolean;
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */

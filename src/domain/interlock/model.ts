@@ -30,6 +30,7 @@ export const MIN_BLOCKS = 3;
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
   pos: number;
+  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia). */
   steps: number;
 }
 
@@ -48,6 +49,16 @@ export interface SleepState {
    * finché le altre teste non sono tutte allineate; l'unica mossa che la porta sul Fuoco è quella che fa Makoka (se non c'è altro, si può).
    */
   fireLast?: boolean;
+  /**
+   * Variante di prova «Rabbia» (solo contro i bot e in due sullo stesso telefono): oltre al Sonno, una volta per giocatore, al posto della mossa, si fa arrabbiare un animale
+   * (mossa con `steps` −1). Se è allineato con un vicino si stacca subito di uno scatto. Durante la mossa dell'avversario non si può chiudere nessun collegamento che lo riguarda.
+   * Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque: `slept` elenca gli animali che ne hanno già ricevuto uno.
+   */
+  rage?: boolean;
+  /** Animale arrabbiato (posizione), −1 o assente = nessuno. */
+  angry?: number;
+  /** rageUsed[giocatore]: ha già usato la sua rabbia. */
+  rageUsed?: [boolean, boolean];
 }
 
 export interface IState {
@@ -57,7 +68,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; broke?: number; skipped?: 0 | 1 }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; broke?: number; skipped?: 0 | 1 }[];
   sleep?: SleepState;
 }
 

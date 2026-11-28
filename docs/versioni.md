@@ -19,6 +19,13 @@ Limiti voluti finché è una prova: **non dà punti**, niente regola della torta
 Makoka del giorno. Le partenze sono quelle equilibrate del gioco base: con questa regola chi inizia vince circa il 52% (misura in
 `docs/laboratorio-dinamiche.md`).
 
+## Variante di prova: «la Rabbia»
+Seconda opzione nella schermata «Gioca» (Regole → Con la Rabbia), contro i bot e in due sullo stesso telefono; non cambia il gioco base. Motivazione e misure: `docs/sintesi-profondita.md` (Sonno + Rabbia: finale 34 volte più grande, profondità 69% → 93%, equilibrio invariato).
+Oltre al Sonno, **una volta per giocatore, al posto della mossa**, si fa arrabbiare un animale (dal cerchio degli spiriti: tocchi la testa, tocchi la pietra «Grr», confermi toccandola di nuovo o tenendo premuto). Se l'animale è allineato con un vicino si **stacca subito di uno scatto**. Durante la mossa dell'avversario
+l'animale arrabbiato **non può chiudere nessun collegamento** che lo riguarda (con un vicino o, se è la base, con il Fuoco); se questo non lascia nessuna mossa, tutte tornano permesse. Poi passa. **Ogni animale riceve un solo effetto (sonno o rabbia) per partita**, da chiunque, e finché un animale dorme o è arrabbiato nessuno può usare un'altra azione speciale; mai alla prima mossa.
+Codice: `rage`, `angry`, `rageUsed` in `SleepState` (`src/domain/interlock/model.ts`), mosse con `steps` −1 (`src/domain/interlock/sleep.ts`: `canRage`, `canRageAnimal`, `rotationMoves` con il divieto, `applySleepMove`); bot: lo stato di ricerca conosce la rabbia e il **Maestro non usa il solutore esatto** (non sta in memoria nel browser) ma cerca fino a `RAGE_MAESTRO_DEPTH` = 9 mezzi turni (in media 0,3 s, al massimo circa 2 s nei test); test in `src/domain/test/rage.test.ts` e `e2e/rage.spec.ts`.
+Limiti voluti finché è una prova: **non dà punti**, niente regola della torta, non c'è online, né nel Makoka del giorno, né nella partita guidata; la replay non giudica le mosse (nessun solutore); l'animale arrabbiato è segnalato con un «Grr!» e una fascia, non con un'immagine dedicata (da produrre).
+
 ## La versione Advanced è separata
 La ricerca di profondità (poteri delle teste, spostamenti verticali, ecc.) vive in una modalità **a parte**: motore, regole, schermata di scelta e documentazione
 sono distinti da quelli del Classico, e il Classico non ne dipende. I materiali di ricerca sono in `docs/modalita-sciamano.md` (poteri una tantum) e
