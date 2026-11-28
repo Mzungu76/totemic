@@ -83,3 +83,14 @@ Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le te
 2. **Dove?** — si tocca il posto dove metterla: il totem mostra **subito l'anteprima** (la testa scivola nel posto scelto, le altre cadono o salgono, i legami si ricalcolano); si può toccare un altro posto per cambiare, o il posto di partenza per annullare l'anteprima.
 3. **Conferma** — la pietra in basso (o «annulla»). Lo stato mostrato è già quello finale: nessun salto.
 Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.
+
+## Due azioni per turno (variante di prova, tappa 1: due persone sullo stesso telefono, 28/11/2026)
+Regole → «Due azioni per turno» (Gioca → Regole); solo in due sullo stesso telefono (i bot non si possono scegliere), niente punti, niente online. Include Sonno, Rabbia e Paura.
+- **Turno**: due azioni dello stesso giocatore, ognuna una rotazione di un gruppo o un effetto, **al massimo un effetto per turno**. Il banner mostra «azione 1 di 2» / «azione 2 di 2». Se dopo la prima azione non ce n'è una legale per la seconda, il turno finisce.
+- **Primo turno della partita**: due rotazioni di un solo scatto ciascuna, niente effetti (con una sola azione sbilancerebbe a favore del secondo).
+- **Effetti**: durano per tutto il turno dell'avversario, cioè per entrambe le sue azioni; se si usa un effetto come prima azione vale anche per la propria seconda azione. Gli effetti dell'avversario finiscono alla fine del proprio turno. Resta valido che finché un effetto è attivo nessuno ne usa un altro: chi subisce un effetto non può usarne nel proprio turno.
+- **Fine**: se la prima azione completa il totem si vince subito. Se il totem si completa mentre un animale dorme, vince chi lo ha addormentato (anche se è chi muove). Rabbia e Sonno: se all'inizio del turno non ci sono mosse, perde chi ha l'avversario arrabbiato in mezzo / salta il turno (come prima).
+- **Dominio**: `SleepState.two/act/effUsed/sleepOwner/angryOwner`; `applyTwo` in `src/domain/interlock/sleep.ts` applica ogni azione come mossa singola senza passare il turno, poi decide se continua chi ha mosso. Replay: nessun giudizio sulle mosse (il solutore è per una azione).
+- **Misure** (4 teste, solutore esatto; 5 teste campione; 5-6 teste con bot semplici): errori decisivi con ≥4 aperti 15% → 29-30% (4 teste) e 38% → 48% (5 teste); turni con ≤2 aperti 29-35% → 7-9% con i bot; scelte per turno da ~11-13 a ~120-200; durata in turni -20/-45%, in azioni quasi uguale.
+- **Prossime tappe**: bot (Facile e Medio, poi Difficile e Maestro con ricerca sulle mosse composte), partenze equilibrate per la variante, eventuale annullamento della prima azione.
+- Test: `src/domain/test/two.test.ts`, `e2e/two-actions.spec.ts`.

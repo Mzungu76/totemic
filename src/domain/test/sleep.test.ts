@@ -18,7 +18,7 @@ describe('Sonno: regole', () => {
     let g = game([3, 1, 4, 4, 2, 5]);
     expect(canSleep(g)).toBe(true);
     g = applySleepMove(g, { pos: 3, steps: 0 });
-    expect(g.sleep).toEqual({ sleeper: 3, left: 1, used: [true, false], slept: [3] });
+    expect(g.sleep).toMatchObject({ sleeper: 3, left: 1, used: [true, false], slept: [3], sleepOwner: 0 });
     expect(g.o).toEqual([3, 1, 4, 4, 2, 5]); // nessuna rotazione
     expect(g.current).toBe(1);
     // finché dorme nessuno può addormentare un altro animale
