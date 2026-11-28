@@ -83,3 +83,6 @@ Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le te
 2. **Dove?** — si tocca il posto dove metterla: il totem mostra **subito l'anteprima** (la testa scivola nel posto scelto, le altre cadono o salgono, i legami si ricalcolano); si può toccare un altro posto per cambiare, o il posto di partenza per annullare l'anteprima.
 3. **Conferma** — la pietra in basso (o «annulla»). Lo stato mostrato è già quello finale: nessun salto.
 Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.
+
+## Ipotesi scartata: due azioni per turno (28/11/2026)
+Provata in app (due persone e bot Facile/Medio) e **scartata**: non è piaciuta giocandola. Rimossa dal codice con tre revert (PR #31-#33 annullate). Restano le misure di laboratorio come riferimento: a 6 teste, con il Sonno, portava il 99% degli errori decisivi con ≥4 collegamenti aperti (contro il 60%) e dimezzava il finale meccanico (21% dei turni con ≤2 aperti contro 40%), ma con circa 14 volte le scelte per turno (da ~11 a ~120-200) e partenze da riequilibrare (`docs/laboratorio-dinamiche.md`, sezione «Due azioni per turno»; misure del 28/11 a 4-6 teste nella conversazione di lavoro). Non riproporre senza un modo di ridurre le scelte per turno.
