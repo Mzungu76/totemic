@@ -66,7 +66,7 @@ describe('Paura (variante di prova, «solo rompe»)', () => {
     expect(canFear(g)).toBe(false); // chi l'ha già usata
     const slept = applySleepMove(game([1, 2, 3, 4]), { pos: 1, steps: 0 });
     expect(canFear(slept)).toBe(false); // sonno in corso
-    expect(canFear(applySleepMove(game([1, 2, 3, 4]), { pos: 1, steps: -1 }))).toBe(false); // rabbia in corso
+    expect(canFear(applySleepMove(game([1, 2, 3, 4]), { pos: 3, steps: -1 }))).toBe(false); // rabbia in corso
   });
 
   it('in 3000 partite casuali: orientamenti conservati, nessun allineamento nuovo, permutazione valida', () => {

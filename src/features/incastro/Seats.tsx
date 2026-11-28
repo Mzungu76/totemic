@@ -14,7 +14,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
     'Ogni animale può ricevere un solo effetto per partita.',
   ],
   rage: [
-    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato con un vicino, si stacca subito di uno scatto; non si può usare su un animale già allineato al Fuoco, né se lo scatto lo allineerebbe a un’altra testa.',
+    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato con un vicino, si stacca subito di uno scatto; non si può usare su un animale che, ruotando di uno scatto, si allineerebbe con un’altra testa o con il Fuoco.',
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
     'Ogni animale può ricevere un solo effetto per partita.',
   ],

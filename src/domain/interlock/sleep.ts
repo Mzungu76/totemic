@@ -223,13 +223,12 @@ export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
 /**
- * Un animale allineato si stacca di uno scatto quando è fatto arrabbiare. La Rabbia non si può usare su di lui se: è la base già allineata al Fuoco (un allineamento al Fuoco
- * non si rompe), oppure lo scatto lo allineerebbe all'altro vicino o al Fuoco.
+ * La Rabbia non si può usare su un animale se, ruotando di uno scatto, finirebbe allineato in qualsiasi modo: con il vicino sotto o sopra, oppure con il Fuoco
+ * (la base già allineata al Fuoco, per esempio, non può staccarsene: un allineamento al Fuoco non si rompe). Vale per tutte le teste, allineate o no.
+ * Se l'animale è allineato a un vicino, quando riceve la Rabbia si stacca davvero di uno scatto.
  */
 export function detachAligns(o: readonly number[], i: number): boolean {
   if (i === 0 && o[0] === 0) return true;
-  const glued = (i > 0 && o[i - 1] === o[i]) || (i < o.length - 1 && o[i + 1] === o[i]);
-  if (!glued) return false;
   const v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] === v) || (i < o.length - 1 && o[i + 1] === v) || (i === 0 && v === 0);
 }

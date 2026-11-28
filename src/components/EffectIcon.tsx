@@ -43,23 +43,17 @@ export function EffectGlyph({ kind }: { kind: EffectKind }) {
       </g>
     );
   }
-  // paura: la testa scappa in verticale, una freccia che sale e una che scende
-  const arrow = (x: number, up: boolean, k: string) => {
-    const y0 = up ? 40 : 8;
-    const y1 = up ? 8 : 40;
-    const h = up ? 13 : -13;
-    const d = `M${x} ${y0} L${x} ${y1 + h * 0.4} M${x - 9} ${y1 + h} L${x} ${y1} L${x + 9} ${y1 + h}`;
-    return (
-      <g key={k}>
-        <path d={d} stroke={INK} strokeWidth="9" />
-        <path d={d} stroke={up ? '#f1e3ff' : '#d9c0ff'} strokeWidth="4.4" />
-      </g>
-    );
-  };
+  // paura: un volto spaventato (occhi sgranati, sopracciglia alzate, bocca aperta) con una goccia di sudore freddo
   return (
-    <g strokeLinejoin="round" strokeLinecap="round" fill="none">
-      {arrow(14, true, 'u')}
-      {arrow(34, false, 'd')}
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="23" cy="26" r="18" fill="#ffe8c4" stroke={INK} strokeWidth="3.2" />
+      <path d="M8.6 17.4 L18.6 12.6 M37.4 17.4 L27.4 12.6" fill="none" stroke={INK} strokeWidth="3.4" />
+      <ellipse cx="16.4" cy="23" rx="5.6" ry="6.6" fill="#fff" stroke={INK} strokeWidth="2.4" />
+      <ellipse cx="29.6" cy="23" rx="5.6" ry="6.6" fill="#fff" stroke={INK} strokeWidth="2.4" />
+      <circle cx="16.8" cy="24.4" r="1.9" fill={INK} />
+      <circle cx="29.2" cy="24.4" r="1.9" fill={INK} />
+      <ellipse cx="23" cy="36.4" rx="4.6" ry="4" fill="#6b1f3a" stroke={INK} strokeWidth="2.4" />
+      <path d="M40 6 C44 12 44.6 15.6 41.8 18 C39 15.6 38.6 12 40 6 Z" fill="#8fd8ff" stroke={INK} strokeWidth="2" />
     </g>
   );
 }

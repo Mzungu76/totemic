@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-// Partenza fissa [0,0,0,4]: la prima mossa (obbligata) porta l'ultima testa a 5. Facendola arrabbiare, l'unica rotazione possibile la allineerebbe: chi deve muovere non ha mosse e perde.
+// Partenza fissa [0,3,3,3]: la prima mossa (obbligata) porta il gruppo a [0,4,4,4]. Facendo arrabbiare la testa 2 si stacca a 5: la sua rotazione la allineerebbe alla base e il gruppo 4-4 si allineerebbe a lei, quindi chi deve muovere non ha mosse e perde.
 test('Rabbia: senza mosse legali si perde, prima lo si spiega, poi il totem si chiude e parte il Makoka', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretSeed', '4');
     localStorage.setItem('totem.secretBotDelay', '400');
-    localStorage.setItem('totem.secretStart', '0,0,0,4');
+    localStorage.setItem('totem.secretStart', '0,3,3,3');
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
   });
   await page.goto('/');
@@ -17,7 +17,7 @@ test('Rabbia: senza mosse legali si perde, prima lo si spiega, poi il totem si c
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 }); // il bot ha fatto la mossa obbligata
-  await page.getByTestId('hit-4').click();
+  await page.getByTestId('hit-2').click();
   await expect(page.getByTestId('stone-rage')).toBeVisible();
   await page.getByTestId('stone-rage').click({ force: true });
   await page.getByTestId('stone-rage').click({ force: true }); // conferma

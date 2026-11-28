@@ -320,7 +320,7 @@ export function IncastroScreen() {
             )}
             {variant === 'rage' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rage-hint">
-                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato si stacca di uno scatto (non si può farlo arrabbiare se è già allineato al Fuoco, o se lo scatto lo allineerebbe a un'altra testa); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
+                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato si stacca di uno scatto (non si può farlo arrabbiare se, ruotando di uno scatto, si allineerebbe con una testa o con il Fuoco); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
               </p>
             )}
             {variant === 'normal' && (
@@ -434,6 +434,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
   const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  /** Il totem parte sempre sotto la fascia dei messaggi: lo spazio riservato cresce se i messaggi sono più alti (e non si restringe più, per non far ballare il totem). */
+  const infoRef = useRef<HTMLDivElement>(null);
+  const [infoInset, setInfoInset] = useState(182);
+  useEffect(() => {
+    const el = infoRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setInfoInset((prev) => Math.max(prev, Math.min(Math.ceil(el.offsetTop + el.offsetHeight) + 10, Math.round(window.innerHeight * 0.42))));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
@@ -681,6 +693,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const fearLit = ui.fearing && tapPos !== null ? [tapPos, ...(ui.fearTo != null ? [ui.fearTo] : fearDests)] : null;
   const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
   const angryIdx = game.sleep?.angry ?? -1;
+  /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
+  const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing && tapPos !== null ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(game, order, angles, posF, linger?.pos ?? -1), [angles, posF, order, game, linger]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
@@ -780,7 +794,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         onSelect={onBlock}
         selected={lit}
         locked={locked}
-        insetTop={182}
+        insetTop={infoInset}
         insetBottom={0}
         effects={fx}
         intro={phase === 'drop' ? k : 0}
@@ -798,6 +812,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 group={groupRect(api, info.lo, info.hi)}
                 stageWidth={api.width}
                 max={ui.fearing ? 0 : max}
+                stageHeight={api.height}
+                dockTop={infoInset + 8}
                 facing={game.o[info.lo] * 60 - api.yaw}
                 steps={ui.steps}
                 below={info.below}
@@ -840,7 +856,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       </div>
 
       {/* tutti i messaggi in una fascia sotto la barra, sopra il totem: non coprono mai le teste */}
-      <div className="minfo">
+      <div className="minfo" ref={infoRef}>
         <div data-testid="turn-label">
           <Seats
             active={intro ? null : game.current}
@@ -877,17 +893,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
           </div>
         )}
-        {!intro && !game.over && myTurn && ui.fearing && tapPos !== null && (
+        {statusKind === 'fear' && tapPos !== null && (
           <div className="sleepstat festat" data-testid="fear-status" role="status">
             <b>Paura</b> {ui.fearTo != null ? 'Tieni premuto sulla testa (o tocca «Conferma») per spostarla.' : `Tocca il posto dove spostare ${withArticle(nameAt(game, tapPos))}: i posti evidenziati.`}
           </div>
         )}
-        {!intro && !game.over && angryIdx >= 0 && (
+        {statusKind === 'rage' && (
           <div className="sleepstat rgstat" data-testid="rage-status" role="status">
             <b>Grr</b> {withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
           </div>
         )}
-        {!intro && !game.over && sleeper >= 0 && (
+        {statusKind === 'sleep' && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
             <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
@@ -897,7 +913,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             Prima mossa della partita: {firstMoveText(n)}.
           </div>
         )}
-        {!intro && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && (
+        {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && (
           <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
             {caption.text}
           </div>
