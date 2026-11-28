@@ -432,7 +432,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // preparazione del totem: i blocchi cadono uno dopo l'altro (girati a caso), poi si mettono nella posizione di partenza
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
-  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number } | null>(null);
+  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' } | null>(null);
   const [closing, setClosing] = useState(false);
   /** Il totem parte sempre sotto la fascia dei messaggi: lo spazio riservato cresce se i messaggi sono più alti (e non si restringe più, per non far ballare il totem). */
   const infoRef = useRef<HTMLDivElement>(null);
@@ -529,6 +529,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setFx([{ id: `${next.turn}-fear`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1600);
+      } else if (state && next.over && next.log.at(-1)?.wakeWin) {
+        // Sonno: tutto si allinea mentre un animale dorme, quindi il totem è completo solo al suo risveglio, all'inizio del turno di chi l'ha addormentato: vince lui
+        const ev = next.log.at(-1)!;
+        const winner = next.winner as 0 | 1;
+        const sleepPos = state.sleep!.sleeper;
+        setCaption({ text: `${names[ev.player]} allinea tutto, ma ${withArticle(nameAt(state, sleepPos))} dorme: al risveglio il totem è completo e vince ${names[winner]}.`, key: next.turn });
+        setOppGlow(null);
+        setStuck({ loser: ev.player, animal: animalAt(state, sleepPos), kind: 'wake' });
+        const animMs = stepMs === 0 ? 0 : Math.min(3000, ev.move.steps * stepMs) + 80;
+        const hold = Math.max(300, 3400 * k);
+        timers.current.push(
+          setTimeout(() => {
+            setFx([{ id: `${next.turn}-end`, pos: 0, kind: 'fire' }]);
+            vibrate('end', vibRef.current);
+            onGameOver(winner);
+            setCelebrate(true);
+          }, animMs + hold),
+        );
+        timers.current.push(setTimeout(() => setShowEnd(true), animMs + hold + Math.max(150, 3000 * k)));
+        timers.current.push(setTimeout(() => setFx([]), animMs + hold + 4200));
       } else if (state && next.over && next.log.at(-1)?.stuck !== undefined) {
         // Rabbia: l'avversario non ha nessuna mossa legale e perde: lo si dice, poi il totem si chiude da solo e parte il Makoka
         const ev = next.log.at(-1)!;
@@ -886,11 +906,23 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {stuck && !showEnd && (
           <div className="stuckcard" data-testid="stuck-banner" role="status" aria-live="assertive">
-            <b>Senza mosse!</b>
-            <span>
-              {names[stuck.loser]} non può muovere: ogni rotazione allineerebbe {withArticle(ANIMAL_NAMES_IT[order[stuck.animal]])} arrabbiato.
-            </span>
-            <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
+            {stuck.kind === 'wake' ? (
+              <>
+                <b>Il totem è completo!</b>
+                <span>
+                  {names[stuck.loser]} ha allineato tutto, ma {withArticle(ANIMAL_NAMES_IT[order[stuck.animal]])} dormiva: si sveglia all’inizio del turno di {names[stuck.loser === 0 ? 1 : 0]} e il totem risulta completo.
+                </span>
+                <small>Vince chi ha addormentato l’animale.</small>
+              </>
+            ) : (
+              <>
+                <b>Senza mosse!</b>
+                <span>
+                  {names[stuck.loser]} non può muovere: ogni rotazione allineerebbe {withArticle(ANIMAL_NAMES_IT[order[stuck.animal]])} arrabbiato.
+                </span>
+                <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
+              </>
+            )}
           </div>
         )}
         {statusKind === 'fear' && tapPos !== null && (

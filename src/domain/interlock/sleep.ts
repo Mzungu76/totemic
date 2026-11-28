@@ -325,6 +325,8 @@ export function applySleepMove(state: IState, m: IMove): IState {
   if (!g || g.anchored || m.steps < 1 || m.steps > sleepMaxSteps(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
   const o = rotated(state.o, g.members, m.steps);
   const done = allZero(o);
+  // se alla mossa un animale dormiva e tutto si allinea, il totem si completa al suo risveglio: vince chi l'ha addormentato (l'avversario di chi muove)
+  const wakeWin = done && sl.sleeper >= 0;
   const nowOrient = o[g.lo];
   // allineamento solo con il vicino fisicamente adiacente (l'animale che dorme è un muro)
   const gluedBelow = g.belowIdx !== -2 && g.belowIdx === g.lo - 1 && nowOrient === (g.belowIdx < 0 ? 0 : o[g.belowIdx]);
@@ -335,12 +337,12 @@ export function applySleepMove(state: IState, m: IMove): IState {
   const left = sl.sleeper >= 0 ? sl.left - 1 : 0;
   const next: IState = {
     o,
-    current: done ? me : other,
+    current: done && !wakeWin ? me : other,
     turn: state.turn + 1,
     over: done,
-    winner: done ? me : -1,
+    winner: done ? (wakeWin ? other : me) : -1,
     sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}) },
-    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}) }],
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}), ...(wakeWin ? { wakeWin: true } : {}) }],
   };
   return finish(next);
 }
@@ -366,6 +368,8 @@ interface St {
   fe: 0 | 1;
   fM: 0 | 1;
   fO: 0 | 1;
+  /** Mossa che allinea tutto mentre un animale dorme: il totem si completa al suo risveglio, quindi vince chi l'ha addormentato (chi ha mosso perde). */
+  lw?: 0 | 1;
 }
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
@@ -400,6 +404,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
       const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM };
+      if (st.sl >= 0 && allZero(r)) n.lw = 1;
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
@@ -474,6 +479,7 @@ const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, f
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
 const stuck = (n: St): boolean => n.an >= 0 && !allZero(n.o) && !hasMoves(n);
 function after(n: St): { win: boolean; plies: number } {
+  if (n.lw) return { win: false, plies: 1 };
   if (stuck(n)) return { win: true, plies: 1 };
   if (hasMoves(n) || allZero(n.o)) {
     const v = solveSt(n);
@@ -541,6 +547,7 @@ function forced(st: St, depth: number): boolean {
 }
 /** Dopo una mossa che lascia `n`: chi ha mosso forza la vittoria entro `depth` mezzi turni (la sua mossa compresa)? */
 function settles(n: St, depth: number): boolean {
+  if (n.lw) return false;
   if (allZero(n.o) || stuck(n)) return true;
   if (hasMoves(n)) return forcedLoss(n, depth - 1);
   return forced(passed(n), depth - 2); // l'altro salta il turno: muove ancora lui
@@ -564,6 +571,7 @@ function forcedLoss(st: St, depth: number): boolean {
 }
 /** La mossa che lascia `n` perde (per chi l'ha fatta) entro `depth` mezzi turni? */
 function leaves(n: St, depth: number): boolean {
+  if (n.lw) return true;
   if (allZero(n.o) || stuck(n)) return false;
   if (hasMoves(n)) return forced(n, depth - 1);
   return forcedLoss(passed(n), depth - 2);
@@ -595,7 +603,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
     return res as unknown as St;
   };
   const next = all.map((m) => ({ m, n: evalNext(m) }));
-  const finishing = next.filter((x) => allZero(x.n.o));
+  const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (depth >= 99) {
     const res = next.map((x) => after(x.n));
@@ -650,7 +658,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
   const next = all.map((m) => ({ m, n: nextOf(st, m) }));
-  const finishing = next.filter((x) => allZero(x.n.o));
+  const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (fMemo.size + lMemo.size > 4_000_000) {
     fMemo.clear();
@@ -716,7 +724,7 @@ export function horizonVerdict(state: IState, played: IMove, depth: number): 'wi
   const all = sleepMoves(state);
   const info = all.map((m) => ({ m, n: nextOf(st, m) }));
   deadline = Infinity;
-  const winning = info.filter((x) => allZero(x.n.o) || settles(x.n, depth));
+  const winning = info.filter((x) => (allZero(x.n.o) && !x.n.lw) || settles(x.n, depth));
   const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps && a.to === b.to;
   if (winning.length) return winning.some((x) => same(x.m, played)) ? 'win' : 'err';
   const pn = info.find((x) => same(x.m, played));

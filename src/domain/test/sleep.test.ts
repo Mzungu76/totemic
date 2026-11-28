@@ -83,14 +83,19 @@ describe('Sonno: regole', () => {
     expect(sleepLocked(g.o, -1)).toEqual([true, false, false, false]);
   });
 
-  it('un animale addormentato allineato conta per la vittoria; se non lo è impedisce di finire', () => {
-    // con l'animale che dorme già allineato basta allineare gli altri
+  it('se alla mossa dell\'avversario tutto si allinea mentre un animale dorme, il totem si completa al risveglio: vince chi l\'ha addormentato', () => {
+    // l'animale che dorme è già allineato: l'avversario allinea gli altri, ma il totem è completo solo quando l'animale si sveglia, all'inizio del turno di chi l'ha addormentato
     let h = game([0, 0, 2, 0], 0, 1);
-    h = applySleepMove(h, { pos: 3, steps: 0 }); // addormenta il blocco 3 (già a 0)
+    h = applySleepMove(h, { pos: 3, steps: 0 }); // il giocatore 0 addormenta il blocco 3 (già a 0)
     h = applySleepMove(h, { pos: 2, steps: 4 }); // il giocatore 1 allinea l'altro blocco: tutti a 0
     expect(h.o).toEqual([0, 0, 0, 0]);
     expect(h.over).toBe(true);
-    expect(h.winner).toBe(1);
+    expect(h.winner).toBe(0);
+    expect(h.log.at(-1)!.wakeWin).toBe(true);
+    // senza animale che dorme chi allinea tutto vince, come sempre
+    const k = applySleepMove(game([0, 0, 0, 2], 0, 1), { pos: 3, steps: 4 });
+    expect(k.winner).toBe(0);
+    expect(k.log.at(-1)!.wakeWin).toBeUndefined();
   });
 
   it('chi non ha mosse salta il turno: l\'animale che dorme si sveglia e muove ancora chi ha appena mosso', () => {
