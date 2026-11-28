@@ -723,3 +723,11 @@
 .stuckcard small { font: 700 .78rem/1.3 var(--font-body); opacity: .8; }
 @keyframes stuck-in { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .stuckcard { animation: none; } }
+
+/* Spiriti: anello esagonale e pietre degli effetti in un punto sempre visibile (in basso, ai lati, fuori dal totem) */
+.ring svg polygon.ring__orbit { fill: none; }
+.ring__dock { position: absolute; z-index: 5; left: calc(var(--safe-left, 0px) + 8px); bottom: calc(var(--safe-bottom, 0px) + 92px); display: flex; flex-direction: column; align-items: center; gap: 22px; pointer-events: none; }
+.ring__dock--top { bottom: auto; }
+.ring__dock .ring__zz { position: relative; width: 46px; height: 46px; }
+.ring__dock .ring__cancel { position: relative; width: 36px; height: 36px; margin-top: -6px; }
+.ring__dock .ring__cancel svg { width: 17px; height: 17px; }

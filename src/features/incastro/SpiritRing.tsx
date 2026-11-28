@@ -45,6 +45,9 @@ interface Props {
   rage?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
   fear?: { chosen: boolean; ready: boolean; name: string; onPick: () => void };
+  /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
+  stageHeight?: number;
+  dockTop?: number;
 }
 
 const N = 6;
@@ -72,22 +75,33 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200 }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
   const armed = fear?.chosen ? fear.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
-  const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
+  // l'anello è un esagono: le sei pietre stanno al centro dei lati (a distanza `rx`, l'apotema), i vertici sono a rx / cos 30°
+  const COS30 = 0.8660254;
+  const rx = Math.max(46, Math.min(head.width * 1.28, (stageWidth / 2 - 22) * COS30));
   const ry = rx * 0.34;
-  // le pietre degli effetti stanno in colonna a sinistra: «Zz», «Grr», «Paura» (verso il basso, o verso l'alto se non c'è posto sopra)
-  const effTop0 = Math.max(4, cy - ry - 36);
-  const nEff = (sleep ? 1 : 0) + (rage ? 1 : 0) + (fear ? 1 : 0);
-  const effDir = effTop0 - 58 * (nEff - 1) >= 4 ? -1 : 1;
-  const effTop = (slot: number) => (effDir === -1 ? effTop0 - 58 * slot : effTop0 + 58 * slot);
-  const slotRage = sleep ? 1 : 0;
-  const slotFear = slotRage + (rage ? 1 : 0);
+  const vr = rx / COS30;
   const angleOf = (k: number) => Math.PI / 2 + ((facing + k * 60) * Math.PI) / 180;
   const at = (k: number) => ({ x: cx + Math.cos(angleOf(k)) * rx, y: cy + Math.sin(angleOf(k)) * ry, back: Math.sin(angleOf(k)) < -0.2 });
+  /** Punto dell'anello a metà tra le pietre: i pari sono le pietre (centri dei lati), i dispari i vertici (30° più in là). */
+  const edgePt = (i: number, scale = 1) => {
+    const a = angleOf(0) + (i * 30 * Math.PI) / 180;
+    const r = (i % 2 === 0 ? rx : vr) * scale;
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * (ry / rx) };
+  };
+  // le pietre degli effetti e «annulla» stanno in una colonna a sinistra: in basso, o in alto se l'anello (con la testa bassa) la coprirebbe
+  const nEff = (sleep ? 1 : 0) + (rage ? 1 : 0) + (fear ? 1 : 0);
+  const dockH = nEff * 68 + 44;
+  const ringTop = cy - vr * 0.34 - 24;
+  const ringBottom = cy + vr * 0.34 + 24;
+  const ringLeft = cx - vr - 24;
+  const dockBottomY0 = (stageHeight ?? 0) - 92 - dockH;
+  const dockOnTop = !!stageHeight && ringLeft < 70 && ringBottom > dockBottomY0 && ringTop < (stageHeight ?? 0) - 92;
+  const hexPoints = (scale: number) => Array.from({ length: 6 }, (_, j) => edgePt(2 * j + 1, scale)).map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ');
 
   // anello d'oro che si chiude tenendo premuto sulla testa
   const [holding, setHolding] = useState(false);
@@ -124,9 +138,8 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   // cometa lungo l'anello, dalla pietra 0 a quella scelta
   let comet: string | null = null;
   if (steps !== null && steps > 0) {
-    const a1 = angleOf(steps);
-    const a0 = angleOf(0);
-    comet = `M ${cx + Math.cos(a0) * rx} ${cy + Math.sin(a0) * ry} A ${rx} ${ry} 0 ${steps > 3 ? 1 : 0} 1 ${cx + Math.cos(a1) * rx} ${cy + Math.sin(a1) * ry}`;
+    const pts = Array.from({ length: 2 * steps + 1 }, (_, i) => edgePt(i));
+    comet = pts.map((q, i) => `${i === 0 ? 'M' : 'L'} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' ');
   }
 
   const hx = head.left + head.width / 2;
@@ -138,8 +151,8 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   return (
     <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
-        <ellipse className="ring__orbit" cx={cx} cy={cy} rx={rx} ry={ry} />
-        <ellipse className="ring__orbit ring__orbit--out" cx={cx} cy={cy} rx={rx + 14} ry={ry + 6} />
+        <polygon className="ring__orbit" points={hexPoints(1)} strokeLinejoin="round" />
+        <polygon className="ring__orbit ring__orbit--out" points={hexPoints(1.1)} strokeLinejoin="round" />
         {comet && <path key={`${steps}`} className="ring__comet" d={comet} pathLength={1} />}
         {armed && !watch && <ellipse className="ring__press" cx={hx} cy={hy} rx={hrx} ry={hry} />}
         {holding && <ellipse key="charge" className="ring__charge" cx={hx} cy={hy} rx={hrx} ry={hry} pathLength={1} style={{ animationDuration: `${holdMs}ms` }} />}
@@ -240,6 +253,9 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         );
       })}
 
+      {/* le pietre degli effetti stanno in basso a sinistra, fuori dal totem: sempre visibili, mai sotto i testi o i badge */}
+      {!watch && (
+        <div className={`ring__dock${dockOnTop ? ' ring__dock--top' : ''}`} data-testid="ring-dock" data-pos={dockOnTop ? 'top' : 'bottom'} style={dockOnTop ? { top: dockTop } : undefined}>
       {!watch && sleep && (
         <button
           type="button"
@@ -248,7 +264,6 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-label={sleep.chosen ? `Conferma: addormenta ${sleep.name}` : `Addormenta ${sleep.name}`}
           aria-pressed={sleep.chosen}
           onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(0) }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
             <polygon points={OUTER} fill={EFFECT_BG.sleep} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
@@ -269,7 +284,6 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-label={rage.chosen ? `Conferma: fai arrabbiare ${rage.name}` : `Fai arrabbiare ${rage.name}`}
           aria-pressed={rage.chosen}
           onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(slotRage) }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
             <polygon points={OUTER} fill={EFFECT_BG.rage} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
@@ -290,7 +304,6 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-label={fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
           aria-pressed={fear.chosen}
           onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(slotFear) }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
             <polygon points={OUTER} fill={EFFECT_BG.fear} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
@@ -302,14 +315,14 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           <small>{fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : 'Paura'}</small>
         </button>
       )}
-
-      {!watch && (
-        <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()} style={{ left: Math.min(stageWidth - 30, cx + rx + 4), top: Math.max(4, cy - ry - 34) }}>
+          <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()}>
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
+        </div>
       )}
+
     </div>
   );
 }

@@ -63,3 +63,13 @@ Terzo effetto, solo contro i bot o in due sullo stesso telefono (niente punti, n
 
 ### Correzione (28/11/2026): niente Rabbia sulla base già allineata al Fuoco
 La Rabbia stacca di uno scatto l'animale allineato; un allineamento al Fuoco non si rompe, quindi **non si può far arrabbiare la base già allineata al Fuoco** (prima era ammessa senza staccarsi: una mossa «passo» che proteggeva senza costo). Misure con le regole dell'app, 4 teste, dopo la prima mossa: Sonno + Rabbia 84,2% (prima 84,6%), partita perfetta 32,1 mezzi turni (prima 35,9); con la Paura «solo rompe» 83,9% e 43,3 (prima 84,2% e 45,2). Equilibrio invariato; la Paura aggiunge il 35% di profondità invece del 26%.
+
+### Rabbia: regola definitiva sull'applicabilità (28/11/2026)
+La Rabbia **non si può usare su un animale che, ruotando di uno scatto, finirebbe allineato in qualsiasi modo** (con la testa sotto, con quella sopra o con il Fuoco; la base già al Fuoco non può staccarsene). Il controllo vale per tutte le teste, allineate o no; l'animale allineato a un vicino si stacca davvero di uno scatto. Lo stallo («senza mosse», sconfitta con la chiusura scenica) resta possibile: per esempio `[0,4,4,4]` con la testa 1 arrabbiata, che si stacca a 5 (e la sua rotazione successiva la allineerebbe alla base).
+Misure con le regole dell'app, 4 teste, dopo la prima mossa: Sonno + Rabbia 84,2%, partita perfetta 36,2 mezzi turni; con la Paura «solo rompe» 84,2% e 41,7 (+15%).
+
+### Interfaccia degli spiriti (28/11/2026)
+- L'anello è un **esagono**: le pietre dei sei scatti stanno al centro dei lati.
+- Le pietre degli effetti (Zz, Grr, Paura) e «annulla» stanno in una colonna in basso a sinistra, fuori dal totem, sempre visibili; passano in alto a sinistra (sotto i messaggi) se l'anello, con le teste basse, le coprirebbe.
+- Un solo messaggio di stato alla volta (istruzione della Paura, rabbia o sonno): se c'è, la didascalia dell'ultima mossa non si mostra. Lo spazio riservato ai messaggi sopra il totem cresce se servono più righe (e non si restringe più nella stessa partita), così il totem non finisce sotto i testi.
+- Icona della Paura: un volto spaventato (occhi sgranati, sopracciglia alzate, bocca aperta, goccia di sudore).
