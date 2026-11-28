@@ -47,11 +47,8 @@ test('variante «Due azioni per turno»: solo in due, ogni turno ha due azioni d
   await page.getByTestId('play').click();
   await page.getByTestId('two-on').click();
   await expect(page.getByTestId('two-hint')).toBeVisible();
-  // per ora Difficile e Maestro non sono selezionabili: restano Facile, Medio e l'Ospite sullo stesso telefono
-  await expect(page.getByTestId('opp-2')).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByTestId('opp-3')).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByTestId('opp-0')).not.toHaveAttribute('aria-disabled', 'true');
-  await page.getByTestId('opp-4').click();
+  // i bot non sono selezionabili: solo l'Ospite sullo stesso telefono
+  await expect(page.getByTestId('opp-0')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByTestId('opp-4')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();
@@ -70,40 +67,3 @@ test('variante «Due azioni per turno»: solo in due, ogni turno ha due azioni d
   await expect(page.getByTestId('action-count')).toContainText('azione 1 di 2');
   await expect(banner).not.toHaveAttribute('data-who', who0!);
 });
-
-for (const [opp, name] of [[0, 'Facile'], [1, 'Medio']] as const) {
-  test(`variante «Due azioni per turno» contro il ${name}: il bot fa le sue due azioni e poi tocca a te`, async ({ page }) => {
-    await prepare(page);
-    await page.goto('/');
-    await page.getByTestId('play').click();
-    await page.getByTestId('two-on').click();
-    await page.getByTestId(`opp-${opp}`).click();
-    await page.getByTestId('fmt-single').click();
-    await page.getByTestId('height-4').click();
-    await page.getByTestId('incastro-start').click();
-    await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
-    const banner = page.getByTestId('turn-banner');
-    const count = page.getByTestId('action-count');
-    // se comincia il bot, aspetta che finisca le sue due azioni
-    await expect(banner).toHaveAttribute('data-who', 'me', { timeout: 30_000 });
-    await expect(count).toContainText('azione 1 di 2');
-    expect(await turnSomething(page)).toBe(true);
-    await expect(count).toContainText('azione 2 di 2');
-    expect(await turnSomething(page)).toBe(true);
-    // ora gioca il bot (due azioni) e poi torna il turno a te, alla prima azione
-    await expect(banner).toHaveAttribute('data-who', 'opp');
-    // (il bot può anche chiudere il totem con le sue due azioni: allora la partita finisce)
-    await expect
-      .poll(
-        async () => {
-          if (await page.getByTestId('incastro-end').count()) return 'fine';
-          if ((await banner.count()) && (await banner.getAttribute('data-who')) === 'me') return 'me';
-          return 'attesa';
-        },
-        { timeout: 30_000 },
-      )
-      .not.toBe('attesa');
-    if (await page.getByTestId('incastro-end').count()) return;
-    await expect(count).toContainText('azione 1 di 2');
-  });
-}

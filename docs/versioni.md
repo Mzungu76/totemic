@@ -85,7 +85,7 @@ Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le te
 Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.
 
 ## Due azioni per turno (variante di prova, tappa 1: due persone sullo stesso telefono, 28/11/2026)
-Regole → «Due azioni per turno» (Gioca → Regole); in due sullo stesso telefono o contro **Facile e Medio** (Difficile e Maestro per ora non si possono scegliere), niente punti, niente online. Include Sonno, Rabbia e Paura.
+Regole → «Due azioni per turno» (Gioca → Regole); solo in due sullo stesso telefono (i bot non si possono scegliere), niente punti, niente online. Include Sonno, Rabbia e Paura.
 - **Turno**: due azioni dello stesso giocatore, ognuna una rotazione di un gruppo o un effetto, **al massimo un effetto per turno**. Il banner mostra «azione 1 di 2» / «azione 2 di 2». Se dopo la prima azione non ce n'è una legale per la seconda, il turno finisce.
 - **Primo turno della partita**: due rotazioni di un solo scatto ciascuna, niente effetti (con una sola azione sbilancerebbe a favore del secondo).
 - **Effetti**: durano per tutto il turno dell'avversario, cioè per entrambe le sue azioni; se si usa un effetto come prima azione vale anche per la propria seconda azione. Gli effetti dell'avversario finiscono alla fine del proprio turno. Resta valido che finché un effetto è attivo nessuno ne usa un altro: chi subisce un effetto non può usarne nel proprio turno.
@@ -94,11 +94,3 @@ Regole → «Due azioni per turno» (Gioca → Regole); in due sullo stesso tele
 - **Misure** (4 teste, solutore esatto; 5 teste campione; 5-6 teste con bot semplici): errori decisivi con ≥4 aperti 15% → 29-30% (4 teste) e 38% → 48% (5 teste); turni con ≤2 aperti 29-35% → 7-9% con i bot; scelte per turno da ~11-13 a ~120-200; durata in turni -20/-45%, in azioni quasi uguale.
 - **Prossime tappe**: bot (Facile e Medio, poi Difficile e Maestro con ricerca sulle mosse composte), partenze equilibrate per la variante, eventuale annullamento della prima azione.
 - Test: `src/domain/test/two.test.ts`, `e2e/two-actions.spec.ts`.
-
-### Bot per le due azioni per turno: Facile e Medio (28/11/2026)
-`botTwoMove` in `src/domain/interlock/sleep.ts` (chiamata da `botSleepMove` quando la partita è a due azioni): sceglie **una azione alla volta**, cioè due volte per turno.
-- **Facile**: chiude il totem se può; altrimenti gira a caso (ogni tanto, l'8%, un effetto).
-- **Medio**: chiude il totem anche in due azioni; poi tra le azioni sceglie quelle che non lasciano all'avversario una chiusura **in due rotazioni** (se non ce ne sono, almeno una chiusura immediata); alla prima azione guarda anche la seconda su un campione di 8 mosse. Gli effetti li usa di rado (4%) o quando sono l'unica via sicura.
-- **Misure** (4, 5 e 6 teste, 40-60 partite per prova): Medio batte Facile il 98-100%; Medio contro Medio 40-60% (equilibrato); durata Medio contro Medio 21-37 azioni, con 2,7-4,6 effetti a partita; tempo per azione 1-6 ms in media, 130 ms al peggio (a 6 teste).
-- Difficile e Maestro in questa variante giocano come il Medio finché non c'è una ricerca sulle mosse composte.
-- Test: `src/domain/test/two.test.ts` (bot), `e2e/two-actions.spec.ts` (contro Facile e Medio).

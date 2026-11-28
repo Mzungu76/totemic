@@ -197,7 +197,7 @@ export function IncastroScreen() {
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp0 = opp) => {
-    const nextOpp = variant === 'two' && nextOpp0 >= 2 && nextOpp0 < 4 ? 1 : nextOpp0; // le due azioni per turno: per ora i bot Facile e Medio, o in due sullo stesso telefono
+    const nextOpp = variant === 'two' ? 4 : nextOpp0; // le due azioni per turno, per ora, solo in due sullo stesso telefono
     const sr = NEW_SERIES(fmt);
     seriesStamp.current = Date.now();
     seriesVariant.current = variant;
@@ -273,7 +273,7 @@ export function IncastroScreen() {
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
               {OPPONENTS.map((o, k) => (
-                <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => (variant === 'two' && k >= 2 && k < 4 ? undefined : setOpp(k))} aria-disabled={variant === 'two' && k >= 2 && k < 4 ? true : undefined} data-testid={`opp-${k}`} style={{ borderRadius: 16, ...(variant === 'two' && k >= 2 && k < 4 ? { opacity: 0.4 } : {}) }}>
+                <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => (variant === 'two' && k < 4 ? undefined : setOpp(k))} aria-disabled={variant === 'two' && k < 4 ? true : undefined} data-testid={`opp-${k}`} style={{ borderRadius: 16, ...(variant === 'two' && k < 4 ? { opacity: 0.4 } : {}) }}>
                   <span className="mopp">
                     <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
                     <span>
@@ -304,7 +304,7 @@ export function IncastroScreen() {
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens mtokens--wrap" role="radiogroup" aria-label="Regole">
               {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on'], ['two', 'Due azioni per turno', 'two-on']] as const).map(([v, name, tid]) => (
-                <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => { setVariant(v); if (v === 'two' && opp >= 2 && opp < 4) setOpp(1); }} data-testid={tid}>
+                <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => { setVariant(v); if (v === 'two') setOpp(4); }} data-testid={tid}>
                   {name}
                 </button>
               ))}
@@ -316,7 +316,7 @@ export function IncastroScreen() {
             )}
             {variant === 'two' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="two-hint">
-                Variante di prova, contro Facile e Medio o in due sullo stesso telefono (Difficile e Maestro in arrivo): a ogni turno fai due azioni (girare un gruppo, o usare un effetto, ma al massimo uno per turno), con Sonno, Rabbia e Paura. L'effetto dura per tutto il turno dell'avversario. Primo turno: due mosse da uno scatto. Non dà punti.
+                Variante di prova, solo in due sullo stesso telefono: a ogni turno fai due azioni (girare un gruppo, o usare un effetto, ma al massimo uno per turno), con Sonno, Rabbia e Paura. L'effetto dura per tutto il turno dell'avversario. Primo turno: due mosse da uno scatto. Non dà punti.
               </p>
             )}
             {variant === 'fear' && (

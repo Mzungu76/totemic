@@ -754,75 +754,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 }
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
-/**
- * Bot per le due azioni per turno (livelli 0 = Facile e 1 = Medio; i livelli più alti per ora giocano come il Medio). Sceglie una azione alla volta (la funzione si chiama
- * due volte per turno). Facile: chiude il totem se può, altrimenti gira a caso (ogni tanto un effetto). Medio: chiude il totem anche in due azioni, e tra le azioni sceglie
- * quelle che non lasciano all'avversario una chiusura immediata (se ce ne sono); gli effetti li usa di rado, o quando sono l'unica via sicura.
- */
-export function botTwoMove(state: IState, level: number, rand: () => number): IMove {
-  const me = state.current;
-  const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
-  const moves = sleepMoves(state);
-  const applied = moves.map((m) => ({ m, n: applySleepMove(state, m) }));
-  const wins = (n: IState) => n.over && n.winner === me;
-  const finishing = applied.filter((x) => wins(x.n));
-  if (finishing.length) return pick(finishing).m;
-  const rots = moves.filter((m) => m.steps > 0);
-  const effects = moves.filter((m) => m.steps <= 0);
-  if (level <= 0) {
-    if (effects.length && rots.length && rand() < 0.08) return pick(effects);
-    return pick(rots.length ? rots : moves);
-  }
-  // l'avversario, che ora muove in `n`, può chiudere il totem con una rotazione (subito) o con due rotazioni di fila (nel suo turno)?
-  const oppFinishes = (n: IState, two: boolean): boolean => {
-    const opp = n.current;
-    for (const a1 of sleepMoves(n)) {
-      if (a1.steps <= 0) continue;
-      const r1 = applySleepMove(n, a1);
-      if (r1.over) {
-        if (r1.winner === opp) return true;
-        continue;
-      }
-      if (!two || r1.current !== opp) continue;
-      for (const a2 of sleepMoves(r1)) {
-        if (a2.steps <= 0) continue;
-        const r2 = applySleepMove(r1, a2);
-        if (r2.over && r2.winner === opp) return true;
-      }
-    }
-    return false;
-  };
-  const safeEnd = (n: IState, two: boolean): boolean => (n.over ? n.winner === me : n.current === me ? true : !oppFinishes(n, two));
-  const act = state.sleep?.act ?? 0;
-  const tiers = (list: typeof applied): typeof applied => {
-    // prima le azioni sicure anche contro le chiusure in due rotazioni, poi quelle sicure contro la chiusura immediata
-    for (const two of [true, false]) {
-      const ok = list.filter((x) => (act === 0 && !x.n.over && x.n.current === me ? sleepMoves(x.n).slice(0, 24).some((s) => safeEnd(applySleepMove(x.n, s), two)) : safeEnd(x.n, two)));
-      if (ok.length) return ok;
-    }
-    return [];
-  };
-  let cands: typeof applied;
-  if (act === 0) {
-    // prima azione: si guarda anche la seconda. Basta un campione di mosse (la ricerca completa sarebbe lenta)
-    for (const x of applied) {
-      if (x.n.over || x.n.current !== me) continue;
-      if (sleepMoves(x.n).some((s) => wins(applySleepMove(x.n, s)))) return x.m; // chiude il totem con la seconda azione
-    }
-    const sample = [...applied].sort(() => rand() - 0.5).slice(0, 8);
-    cands = tiers(sample);
-  } else {
-    cands = tiers(applied);
-  }
-  if (!cands.length) return pick(rots.length ? rots : moves); // nessuna mossa sicura: a caso
-  const safeRots = cands.filter((x) => x.m.steps > 0);
-  const safeEff = cands.filter((x) => x.m.steps <= 0);
-  if (safeRots.length && safeEff.length && rand() < 0.04) return pick(safeEff).m;
-  return pick(safeRots.length ? safeRots : cands).m;
-}
-
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
-  if (state.sleep?.two) return botTwoMove(state, level, rand);
   if (state.sleep?.rage && level >= 3) return botRageMove(state, level, rand); // solo il Maestro: il Difficile resta com'è, così la scala dei livelli non si appiattisce
   return botSleepMoveBase(state, level, rand);
 }
