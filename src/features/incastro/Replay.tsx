@@ -115,9 +115,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angles = useTweenedAngles(permNow, oShown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
   const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs);
+  // la mossa dell'avversario si fa con l'animale ancora arrabbiato: lo si vede finché la mossa è mostrata
+  const angryDuring = before && entry && entry.rage === undefined && (before.sleep?.angry ?? -1) >= 0 ? before.sleep!.angry! : -1;
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF), [angles, posF, order, state]);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring), [angles, posF, order, state, angryDuring]);
   const locked = state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {

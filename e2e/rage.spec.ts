@@ -167,3 +167,40 @@ test('toccando le icone degli effetti accanto al giocatore compare un popup che 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('effect-help')).toHaveCount(0);
 });
+
+// Il volto arrabbiato resta finché l'avversario ha finito la sua mossa, poi si calma.
+test('Rabbia: il volto resta arrabbiato durante la mossa dell’avversario e poi si calma', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretBotDelay', '300');
+    localStorage.setItem('totem.secretStart', '1,2,3,4');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('rage-on').click();
+  await page.getByTestId('opp-0').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 }); // il bot ha fatto la prima mossa
+  const ids = await page.locator('[data-testid^="hit-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
+  let raged = false;
+  for (const id of ids) {
+    await page.getByTestId(id).click();
+    if (await page.getByTestId('stone-rage').count()) {
+      await page.getByTestId('stone-rage').click({ force: true });
+      await page.getByTestId('stone-rage').click({ force: true });
+      raged = true;
+      break;
+    }
+    if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+  }
+  expect(raged).toBe(true);
+  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(1);
+  // il bot muove (l'arrabbiato non si allinea): subito dopo la sua mossa il volto è ancora arrabbiato, poi si calma
+  await expect(page.getByTestId('caption')).toContainText('si calma', { timeout: 10_000 });
+  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid^="grr-"]')).toHaveCount(0, { timeout: 5000 });
+});

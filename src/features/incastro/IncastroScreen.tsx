@@ -434,6 +434,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
   const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
+  const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
   const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : closing ? game.o.map(() => 0) : game.o;
@@ -582,6 +584,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        const wasAngry = state.sleep?.angry ?? -1;
+        if (wasAngry >= 0) {
+          setLinger({ pos: wasAngry, key: next.turn });
+          timers.current.push(setTimeout(() => setLinger((p) => (p?.key === next.turn ? null : p)), animMs + Math.max(450, 900 * k)));
+        } else setLinger(null);
         if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
         if (ev.player === 1) {
           setOppGlow({ lo: g.lo, hi: g.hi });
@@ -674,7 +681,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const fearLit = ui.fearing && tapPos !== null ? [tapPos, ...(ui.fearTo != null ? [ui.fearTo] : fearDests)] : null;
   const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
   const angryIdx = game.sleep?.angry ?? -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(game, order, angles, posF), [angles, posF, order, game]);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(game, order, angles, posF, linger?.pos ?? -1), [angles, posF, order, game, linger]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
