@@ -43,8 +43,6 @@ interface Props {
   sleep?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
-  /** Variante Inseguimento: pietra «Insegui». Scelta (con gli scatti già scelti) si tocca l'animale che insegue; pronta quando l'inseguitore è scelto. */
-  chase?: { chosen: boolean; ready: boolean; name: string; onPick: () => void };
 }
 
 const N = 6;
@@ -72,20 +70,12 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, chase }: Props) {
-  // c'è qualcosa da confermare (scatti, sonno, rabbia; con l'inseguimento solo dopo aver scelto chi insegue)
-  const armed = chase?.chosen ? chase.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage }: Props) {
+  const armed = steps !== null || !!sleep?.chosen || !!rage?.chosen; // c'è qualcosa da confermare (scatti o sonno)
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
   const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
   const ry = rx * 0.34;
-  // le pietre degli effetti stanno in colonna a sinistra: «Zz», «Grr», «Insegui» (verso il basso, o verso l'alto se non c'è posto sopra)
-  const effTop0 = Math.max(4, cy - ry - 36);
-  const nEff = (sleep ? 1 : 0) + (rage ? 1 : 0) + (chase ? 1 : 0);
-  const effDir = effTop0 - 58 * (nEff - 1) >= 4 ? -1 : 1;
-  const effTop = (slot: number) => (effDir === -1 ? effTop0 - 58 * slot : effTop0 + 58 * slot);
-  const slotRage = sleep ? 1 : 0;
-  const slotChase = slotRage + (rage ? 1 : 0);
   const angleOf = (k: number) => Math.PI / 2 + ((facing + k * 60) * Math.PI) / 180;
   const at = (k: number) => ({ x: cx + Math.cos(angleOf(k)) * rx, y: cy + Math.sin(angleOf(k)) * ry, back: Math.sin(angleOf(k)) < -0.2 });
 
@@ -136,7 +126,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const svgBox: CSSProperties = { position: 'absolute', left: 0, top: 0, width: stageWidth, height: Math.max(cy + ry + 60, 10), overflow: 'visible', pointerEvents: 'none' };
 
   return (
-    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-chase={chase ? (chase.ready ? 'armed' : chase.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
         <ellipse className="ring__orbit" cx={cx} cy={cy} rx={rx} ry={ry} />
         <ellipse className="ring__orbit ring__orbit--out" cx={cx} cy={cy} rx={rx + 14} ry={ry + 6} />
@@ -152,7 +142,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-holding={holding ? 'true' : 'false'}
           role="button"
           tabIndex={0}
-          aria-label={chase?.chosen ? `Tieni premuto per far inseguire da ${chase.name}` : sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
+          aria-label={sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={stop}
@@ -248,7 +238,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-label={sleep.chosen ? `Conferma: addormenta ${sleep.name}` : `Addormenta ${sleep.name}`}
           aria-pressed={sleep.chosen}
           onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(0) }}
+          style={{ left: Math.max(18, cx - rx - 36), top: Math.max(4, cy - ry - 36) }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
             <polygon points={OUTER} fill={EFFECT_BG.sleep} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
@@ -269,7 +259,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-label={rage.chosen ? `Conferma: fai arrabbiare ${rage.name}` : `Fai arrabbiare ${rage.name}`}
           aria-pressed={rage.chosen}
           onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(slotRage) }}
+          style={{ left: Math.max(18, cx - rx - 36), top: (() => { const zzTop = Math.max(4, cy - ry - 36); return sleep ? (zzTop >= 60 ? zzTop - 58 : zzTop + 58) : zzTop; })() }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
             <polygon points={OUTER} fill={EFFECT_BG.rage} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
@@ -279,27 +269,6 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
             </g>
           </svg>
           <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
-        </button>
-      )}
-
-      {!watch && chase && (
-        <button
-          type="button"
-          className={`ring__zz ring__ch${chase.chosen ? ' is-chosen' : ''}`}
-          data-testid="stone-chase"
-          aria-label={chase.ready ? 'Conferma l’inseguimento' : chase.chosen ? 'Tocca l’animale che insegue' : `Insegui: ${chase.name} gira e un altro animale lo insegue`}
-          aria-pressed={chase.chosen}
-          onClick={() => (chase.ready ? onConfirm?.() : chase.chosen ? undefined : chase.onPick())}
-          style={{ left: Math.max(18, cx - rx - 36), top: effTop(slotChase) }}
-        >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.chase} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="chase" />
-            </g>
-          </svg>
-          <small>{chase.ready ? 'Conferma' : chase.chosen ? 'Chi?' : 'Insegui'}</small>
         </button>
       )}
 

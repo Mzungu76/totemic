@@ -15,28 +15,17 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState, fireLast = false, rage = false, chase = false): IState => ({
+export const withSleep = (g: IState, fireLast = false, rage = false): IState => ({
   ...g,
-  sleep: {
-    sleeper: -1,
-    left: 0,
-    used: [false, false],
-    slept: [],
-    ...(fireLast ? { fireLast: true } : {}),
-    ...(rage || chase ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}),
-    ...(chase ? { chase: true, chaseUsed: [false, false] as [boolean, boolean] } : {}),
-  },
+  sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}), ...(rage ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}) },
 });
-const isRot = (m: IMove): boolean => m.steps > 0 && m.chaser === undefined;
-export const isChaseMove = (m: IMove): boolean => m.chaser !== undefined;
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 /** Quale effetto ha ricevuto l'animale `pos` in questa partita (null = nessuno). */
-export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'chase' | null {
+export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | null {
   const s = state.sleep;
   const k = s ? s.slept.indexOf(pos) : -1;
   if (!s || k < 0) return null;
-  const f = s.fx?.[k] ?? 'z';
-  return f === 'r' ? 'rage' : f === 'c' ? 'chase' : 'sleep';
+  return (s.fx?.[k] ?? 'z') === 'r' ? 'rage' : 'sleep';
 }
 export const isRageMove = (m: IMove): boolean => m.steps === -1;
 
@@ -133,73 +122,6 @@ function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
   if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
   if (canRage(state)) for (let i = 0; i < state.o.length; i++) if (canRageAnimal(state, i)) out.push({ pos: i, steps: -1 });
-  out.push(...chaseMoves(state));
-  return out;
-}
-
-// ───────────────────────────── Inseguimento ─────────────────────────────
-
-/** Gruppi di blocchi adiacenti con la stessa direzione (senza animali che dormono: l'Inseguimento non si usa mentre c'è un effetto). */
-function runsOf(o: readonly number[]): { lo: number; hi: number }[] {
-  const out: { lo: number; hi: number }[] = [];
-  for (let lo = 0; lo < o.length; ) {
-    let hi = lo;
-    while (hi + 1 < o.length && o[hi + 1] === o[lo]) hi++;
-    out.push({ lo, hi });
-    lo = hi + 1;
-  }
-  return out;
-}
-/** Dopo che il primo animale `first` ha girato (orientamenti `o1`): i possibili inseguitori, cioè il blocco più basso di ogni altro gruppo che non sia fermo al Fuoco e che non abbia già la stessa direzione. */
-export function chaseFollowers(o1: readonly number[], first: number): number[] {
-  const out: number[] = [];
-  for (const { lo, hi } of runsOf(o1)) {
-    if (first >= lo && first <= hi) continue;
-    if (lo === 0 && o1[0] === 0) continue;
-    if (o1[lo] === o1[first]) continue;
-    out.push(lo);
-  }
-  return out;
-}
-/** I gruppi che possono inseguire (blocco più basso `lo` e più alto `hi`) se il gruppo di `pos` gira di `steps`: serve all'interfaccia per evidenziarli. */
-export function chaseTargets(state: MoveCtx, pos: number, steps: number): { lo: number; hi: number }[] {
-  const los = new Set(chaseMoves(state, pos, steps).map((m) => m.chaser));
-  const g = awakeGroups(state.o, -1).find((x) => x.members.includes(pos));
-  if (!g || los.size === 0) return [];
-  return runsOf(rotated(state.o, g.members, steps)).filter((r) => los.has(r.lo));
-}
-/** Orientamenti dopo un Inseguimento: il gruppo di `m.pos` gira di `m.steps`, poi il gruppo di `m.chaser` gira in avanti fino alla direzione del primo. */
-export function chaseResult(o: readonly number[], m: IMove): number[] {
-  const g = awakeGroups(o, -1).find((x) => x.members.includes(m.pos));
-  const o1 = g ? rotated(o, g.members, m.steps) : [...o];
-  const run = runsOf(o1).find((r) => m.chaser! >= r.lo && m.chaser! <= r.hi)!;
-  const members: number[] = [];
-  for (let i = run.lo; i <= run.hi; i++) members.push(i);
-  return rotated(o1, members, mod6(o1[m.pos] - o1[run.lo]));
-}
-/** Può usare l'Inseguimento adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
-export function canChase(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
-  const s = state.sleep;
-  return !!s?.chase && !state.over && state.turn > 0 && !s.chaseUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
-}
-/** Può iniziare l'Inseguimento proprio con quell'animale? Ogni animale riceve un solo effetto per partita. */
-export function canChaseAnimal(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
-  return canChase(state) && !state.sleep!.slept.includes(pos);
-}
-/** Le mosse di Inseguimento (tutte, oppure solo quelle che iniziano con `pos` e, se dato, con `steps` scatti). */
-export function chaseMoves(state: MoveCtx, pos?: number, steps?: number): IMove[] {
-  const out: IMove[] = [];
-  if (!canChase(state)) return out;
-  for (const g of awakeGroups(state.o, -1)) {
-    if (g.anchored || g.max < 1) continue;
-    for (const a of g.members) {
-      if ((pos !== undefined && a !== pos) || !canChaseAnimal(state, a)) continue;
-      for (let s = 1; s <= g.max; s++) {
-        if (steps !== undefined && s !== steps) continue;
-        for (const c of chaseFollowers(rotated(state.o, g.members, s), a)) out.push({ pos: a, steps: s, chaser: c });
-      }
-    }
-  }
   return out;
 }
 /** Il divieto del Fuoco per ultimo vale adesso? (Vale se lascia almeno un'altra mossa: altrimenti tutte tornano permesse.) */
@@ -285,22 +207,6 @@ export function applySleepMove(state: IState, m: IMove): IState {
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
     return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
-  if (m.chaser !== undefined) {
-    if (!chaseMoves(state, m.pos, m.steps).some((x) => x.chaser === m.chaser)) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
-    const o = chaseResult(state.o, m);
-    const done = allZero(o);
-    const chaseUsed: [boolean, boolean] = me === 0 ? [true, sl.chaseUsed![1]] : [sl.chaseUsed![0], true];
-    return finish({
-      ...state,
-      o,
-      current: done ? me : other,
-      turn: state.turn + 1,
-      over: done,
-      winner: done ? me : -1,
-      sleep: { ...sl, chaseUsed, slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'c'] },
-      log: [...state.log, { player: me, move: { pos: m.pos, steps: m.steps, chaser: m.chaser }, gluedBelow: false, gluedAbove: false, chase: { first: m.pos, chaser: m.chaser, steps: m.steps } }],
-    });
-  }
   if (m.steps === -1) {
     if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
     const n = state.o.length;
@@ -369,10 +275,6 @@ interface St {
   an: number;
   rM: 0 | 1;
   rO: 0 | 1;
-  /** Variante Inseguimento: 1 = attiva; chi muove / chi non muove lo ha già usato. */
-  cg: 0 | 1;
-  cM: 0 | 1;
-  cO: 0 | 1;
 }
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
@@ -408,38 +310,19 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, cg: st.cg, cM: st.cO, cO: st.cM };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM };
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) angryHeld.push({ n, mv: { pos: lo, steps: s } });
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, cg: st.cg, cM: st.cO, cO: st.cM }, true, { pos: i, steps: 0 }); }
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM }, true, { pos: i, steps: 0 }); }
   if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) {
     any = true;
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, cg: st.cg, cM: st.cO, cO: st.cM }, true, { pos: i, steps: -1 });
-  }
-  if (st.cg === 1 && !st.cM && st.sl < 0 && st.an < 0) {
-    // Inseguimento: un animale `a` gira di s scatti (regole normali), poi il gruppo `c` gira in avanti fino alla sua direzione
-    eachMovable(st.o, -1, (lo, hi, max) => {
-      for (let a = lo; a <= hi; a++) {
-        if (st.sm & (1 << a)) continue;
-        for (let sct = 1; sct <= max; sct++) {
-          const o1 = st.o.slice();
-          for (let j = lo; j <= hi; j++) o1[j] = mod6(o1[j] + sct);
-          for (const c of chaseFollowers(o1, a)) {
-            const o2 = o1.slice();
-            const d = mod6(o1[a] - o1[c]);
-            for (let j = c; j < o2.length && o1[j] === o1[c]; j++) o2[j] = mod6(o2[j] + d);
-            any = true;
-            cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << a), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, cg: 1, cM: st.cO, cO: 1 }, true, { pos: a, steps: sct, chaser: c });
-          }
-        }
-      }
-    });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1 }, true, { pos: i, steps: -1 });
   }
   if (!any) for (const h of angryHeld.length ? angryHeld : held) cb(h.n, false, h.mv);
 }
@@ -449,10 +332,9 @@ const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
   // quando nessuno ha più il sonno (né la rabbia), quali animali hanno ricevuto un effetto non conta più: stesse posizioni, stessa chiave
-  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.cg || (st.cM && st.cO));
+  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO));
   const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
-  const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
-  return k * 5 + (st.cg ? 1 + st.cM * 2 + st.cO : 0);
+  return st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -470,7 +352,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, cg: n.cg, cM: n.cO, cO: n.cM });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 function after(n: St): { win: boolean; plies: number } {
@@ -501,7 +383,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, cg: sl.chase ? 1 : 0, cM: sl.chaseUsed?.[state.current] ? 1 : 0, cO: sl.chaseUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
@@ -575,7 +457,7 @@ export const RAGE_MAESTRO_DEPTH = 9;
 /** Mossa del bot «di base» (profondità fissa; con il Maestro esatto se non c'è la Rabbia). */
 export function botSleepMoveBase(state: IState, level: number, rand: () => number): IMove {
   const all = sleepMoves(state);
-  const rots = all.filter((m) => isRot(m));
+  const rots = all.filter((m) => m.steps > 0);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
   let depth: number = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
@@ -583,7 +465,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   const evalNext = (m: IMove) => {
     let res: St | null = null;
     succ(st, true, (n, _s, mv) => {
-      if (mv.pos === m.pos && mv.steps === m.steps && mv.chaser === m.chaser) res = n;
+      if (mv.pos === m.pos && mv.steps === m.steps) res = n;
     });
     return res as unknown as St;
   };
@@ -599,7 +481,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   }
   if (depth <= 1) {
     // a livello facile il sonno si usa di rado e a caso
-    const sleepy = all.filter((m) => !isRot(m));
+    const sleepy = all.filter((m) => m.steps <= 0);
     if (sleepy.length && rots.length && rand() < 0.08) return pick(sleepy);
     return pick(rots.length ? rots : all);
   }
@@ -609,8 +491,8 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   if (safe.length) {
     // il sonno è una risorsa unica: a questi livelli lo si usa quando serve (vittoria forzata, o l'unica via per non perdere),
     // non a caso; ogni tanto, per varietà, anche senza un motivo preciso (Medio e Difficile molto di rado)
-    const safeRots = safe.filter((x) => isRot(x.m));
-    const sleepy = safe.filter((x) => !isRot(x.m));
+    const safeRots = safe.filter((x) => x.m.steps > 0);
+    const sleepy = safe.filter((x) => x.m.steps <= 0);
     if (safeRots.length && sleepy.length && rand() < 0.03) return pick(sleepy).m;
     return pick(safeRots.length ? safeRots : safe).m;
   }
@@ -624,7 +506,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
 function nextOf(st: St, m: IMove): St {
   let res: St | null = null;
   succ(st, true, (n, _s, mv) => {
-    if (mv.pos === m.pos && mv.steps === m.steps && mv.chaser === m.chaser) res = n;
+    if (mv.pos === m.pos && mv.steps === m.steps) res = n;
   });
   return res as unknown as St;
 }
@@ -658,7 +540,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
       const win = next.filter((x) => settles(x.n, d));
       if (win.length) {
         deadline = Infinity;
-        const rots = win.filter((x) => isRot(x.m));
+        const rots = win.filter((x) => x.m.steps > 0);
         return pick(rots.length ? rots : win).m;
       }
       const s = next.filter((x) => !leaves(x.n, d));
@@ -674,8 +556,8 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
   deadline = Infinity;
   if (allLose) return pick(safe).m; // tutte le mosse perdono alla profondità successiva: resta una di quelle che reggono più a lungo
   // sonno e rabbia sono risorse uniche: si usano quando sono l'unica via sicura, ogni tanto per varietà
-  const safeRots = safe.filter((x) => isRot(x.m));
-  const specials = safe.filter((x) => !isRot(x.m));
+  const safeRots = safe.filter((x) => x.m.steps > 0);
+  const specials = safe.filter((x) => x.m.steps <= 0);
   let pool = safeRots.length ? safeRots : safe;
   if (safeRots.length && specials.length && rand() < 0.03) pool = specials;
   if (pool.length === 1) return pool[0].m;
@@ -710,7 +592,7 @@ export function horizonVerdict(state: IState, played: IMove, depth: number): 'wi
   const info = all.map((m) => ({ m, n: nextOf(st, m) }));
   deadline = Infinity;
   const winning = info.filter((x) => allZero(x.n.o) || settles(x.n, depth));
-  const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps && a.chaser === b.chaser;
+  const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps;
   if (winning.length) return winning.some((x) => same(x.m, played)) ? 'win' : 'err';
   const pn = info.find((x) => same(x.m, played));
   if (pn && leaves(pn.n, depth) && info.some((x) => !leaves(x.n, depth))) return 'err';

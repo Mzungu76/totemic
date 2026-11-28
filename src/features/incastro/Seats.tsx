@@ -6,8 +6,7 @@ import { Face } from '../profile/profile';
 import { MButton } from './ui';
 
 /** Spiegazione breve di ogni effetto, mostrata toccando l'icona accanto al giocatore. */
-type Kind = 'sleep' | 'rage' | 'chase';
-const EFFECT_HELP: Record<Kind, string[]> = {
+const EFFECT_HELP: Record<'sleep' | 'rage', string[]> = {
   sleep: [
     'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
     "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
@@ -18,13 +17,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
     'Ogni animale può ricevere un solo effetto per partita.',
   ],
-  chase: [
-    'Una volta a testa, al posto di girare, puoi lanciare un inseguimento. Tocca una testa, scegli di quanti scatti gira (almeno 1, con le regole normali: si ferma agli allineamenti), poi tocca la pietra «Insegui» e infine l’animale che deve inseguirla.',
-    "L'inseguitore (con le teste già allineate a lui) gira in avanti fino ad avere la stessa direzione della prima testa, saltando gli eventuali allineamenti lungo la strada. Non si può scegliere chi è allineato al Fuoco o ha già la stessa direzione.",
-    'La prima testa riceve un effetto: ogni animale può riceverne uno solo per partita. Si può fare Makoka anche così.',
-  ],
 };
-const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], chase: ['ha ancora l’inseguimento', 'inseguimento già usato'] };
 
 export interface SeatInfo {
   name: string;
@@ -35,15 +28,13 @@ export interface SeatInfo {
   zz?: 'ready' | 'used';
   /** Variante Rabbia: ha ancora la rabbia / l'ha già usata. */
   rg?: 'ready' | 'used';
-  /** Variante Inseguimento: ha ancora l'inseguimento / l'ha già usato. */
-  ch?: 'ready' | 'used';
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
 export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string }) {
-  const [info, setInfo] = useState<{ kind: Kind; seat: number } | null>(null);
-  const open = (kind: Kind, seat: number) => () => setInfo({ kind, seat });
-  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : seats[info.seat].ch) : undefined;
+  const [info, setInfo] = useState<{ kind: 'sleep' | 'rage'; seat: number } | null>(null);
+  const open = (kind: 'sleep' | 'rage', seat: number) => () => setInfo({ kind, seat });
+  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : seats[info.seat].rg) : undefined;
   return (
     <>
     <div className="mseats" data-testid={testId}>
@@ -61,12 +52,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
                 <EffectMedal kind="rage" size={24} used={s.rg === 'used'} title={s.rg === 'ready' ? 'Ha ancora la rabbia' : 'Rabbia già usata'} />
               </button>
             );
-            const ch = s.ch && (
-              <button type="button" className={`mseat__fx ${s.ch}`} data-testid={`ch-${s.ch}-${i}`} title={s.ch === 'ready' ? "Ha ancora l'inseguimento" : 'Inseguimento già usato'} aria-label={`Inseguimento: come funziona (${s.ch === 'ready' ? 'ancora disponibile' : 'già usato'})`} onClick={open('chase', i)}>
-                <EffectMedal kind="chase" size={24} used={s.ch === 'used'} title={s.ch === 'ready' ? "Ha ancora l'inseguimento" : 'Inseguimento già usato'} />
-              </button>
-            );
-            // con un solo contrassegno resta accanto al volto; con più vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
+            // con un solo contrassegno resta accanto al volto; con due vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
             return (
               <>
                 {!s.rg && zz}
@@ -77,7 +63,6 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
                     <span className="mseat__chips">
                       {zz}
                       {rg}
-                      {ch}
                     </span>
                   )}
                 </div>
@@ -95,7 +80,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
               <EffectMedal kind={info.kind} size={44} />
               <b style={{ font: '400 1.3rem/1.1 var(--font-display)' }}>{EFFECT_LABEL[info.kind]}</b>
               <small style={{ fontWeight: 800 }}>
-                {seats[info.seat].name}: {STATE_TXT[info.kind][infoState === 'used' ? 1 : 0]}
+                {seats[info.seat].name}: {infoState === 'used' ? (info.kind === 'sleep' ? 'sonno già usato' : 'rabbia già usata') : info.kind === 'sleep' ? 'ha ancora il sonno' : 'ha ancora la rabbia'}
               </small>
             </div>
             {EFFECT_HELP[info.kind].map((t) => (

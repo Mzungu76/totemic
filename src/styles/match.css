@@ -700,11 +700,6 @@
 .ring__zz.ring__rg { filter: drop-shadow(0 0 7px rgba(255,150,110,.85)); }
 .ring__zz.ring__rg small { color: #ffe6d9; }
 .ring__zz.ring__rg.is-chosen { filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 18px rgba(255,150,110,1)); }
-.ring__zz.ring__ch { filter: drop-shadow(0 0 7px rgba(110,220,230,.85)); }
-.ring__zz.ring__ch small { color: #dcf8fa; }
-.ring__zz.ring__ch.is-chosen { filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 18px rgba(110,220,230,1)); }
-.sleepstat.chstat { background: #d6f3f5; color: #0f4a50; border-color: #1d130d; }
-.sleepstat.chstat b { color: #1f6f78; }
 .sleepstat.rgstat { background: #ffe5d6; color: #7a2c10; border-color: #1d130d; }
 .ring__zz { position: absolute; z-index: 4; width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; display: grid; place-items: center; font: 400 1rem/1 var(--font-display); color: #fff; filter: drop-shadow(0 0 7px rgba(150,170,255,.85)); -webkit-tap-highlight-color: transparent; }
 .ring__zz::before { content: ""; position: absolute; inset: -8px; }
