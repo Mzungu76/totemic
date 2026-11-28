@@ -49,6 +49,17 @@ function buildSleep(): Partial<Record<AnimalId, BlockAtlas>> {
 }
 export const BLOCK_SLEEP_SPRITES = buildSleep();
 
+/** Atlanti con la faccia ARRABBIATA (variante Rabbia: bocca aperta, zanne, sguardo feroce): scripts/art/buildSleepAtlas.py rage, docs/facce-arrabbiate.md. */
+function buildRage(): Partial<Record<AnimalId, BlockAtlas>> {
+  const out: Partial<Record<AnimalId, BlockAtlas>> = {};
+  for (const animal of NAMES) {
+    const href = FILES[`../../assets/art/${animal}-rage-atlas.webp`];
+    if (href) out[animal] = { href, tiles: SLOT_ANGLES.map((a) => a / 30) };
+  }
+  return out;
+}
+export const BLOCK_RAGE_SPRITES = buildRage();
+
 export const SPRITE_W = 469;
 export const SPRITE_H = 320;
 /** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */
