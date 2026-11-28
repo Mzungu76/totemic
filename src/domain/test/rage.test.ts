@@ -72,6 +72,15 @@ describe('Rabbia (variante di prova)', () => {
     expect(end.log.at(-1)!.stuck).toBe(1);
   });
 
+  it('la Rabbia non si usa sulla base già allineata al Fuoco (un allineamento al Fuoco non si rompe)', () => {
+    const g = game([0, 3, 4, 5]);
+    expect(canRageAnimal(g, 0)).toBe(false);
+    expect(sleepMoves(g).some((m) => m.steps === -1 && m.pos === 0)).toBe(false);
+    expect(canRageAnimal(g, 1)).toBe(true);
+    const h = game([0, 0, 4, 5]); // anche con la testa 1 allineata alla base: la base resta esclusa
+    expect(canRageAnimal(h, 0)).toBe(false);
+  });
+
   it('la Rabbia non si usa su un animale allineato se lo stacco lo allineerebbe all’altro vicino o al Fuoco', () => {
     const g = game([5, 5, 0, 3]);
     expect(canRageAnimal(g, 0)).toBe(false); // 5 → 0: si allineerebbe al Fuoco

@@ -222,8 +222,12 @@ export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep
   return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
-/** Se l'animale è allineato a un vicino la Rabbia lo stacca di uno scatto: se quello scatto lo allineerebbe all'altro vicino (o al Fuoco) la Rabbia non si può usare su di lui. */
+/**
+ * Un animale allineato si stacca di uno scatto quando è fatto arrabbiare. La Rabbia non si può usare su di lui se: è la base già allineata al Fuoco (un allineamento al Fuoco
+ * non si rompe), oppure lo scatto lo allineerebbe all'altro vicino o al Fuoco.
+ */
 export function detachAligns(o: readonly number[], i: number): boolean {
+  if (i === 0 && o[0] === 0) return true;
   const glued = (i > 0 && o[i - 1] === o[i]) || (i < o.length - 1 && o[i + 1] === o[i]);
   if (!glued) return false;
   const v = mod6(o[i] + 1);
@@ -500,6 +504,12 @@ function solveSt(st: St): number {
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
   return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
+}
+
+/** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */
+export function sleepSolve(state: Pick<IState, 'o' | 'current' | 'sleep'>): { win: boolean; plies: number } {
+  const v = solveSt(stOf(state));
+  return { win: (v & 1) === 1, plies: v >> 1 };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
