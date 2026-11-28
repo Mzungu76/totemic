@@ -330,11 +330,11 @@ function detachSleepVariant(name: string, desc: string, mode: 'inf' | 'gioco' | 
  *  R = Radice (l'animale è inchiodato: il suo gruppo non può ruotare, ma gli altri possono allinearsi con lui). Modello semplificato: niente vincolo «ogni animale una volta».
  * x = condizione (0, oppure 1 + tipo·N + animale) + (1 + 3N)·flag (per tipo: bit 2t = l'ho usato io, bit 2t+1 = l'ha usato l'altro).
  */
-function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P' | 'X' | 'B' | 'C' | 'Z')[], mode: 'tipi' | 'una' | 'fisso' | 'animale' | 'tipiAnimale' = 'tipi', preMask = 0): Variant {
+function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P' | 'X' | 'B' | 'C' | 'Z' | 'I')[], mode: 'tipi' | 'una' | 'fisso' | 'animale' | 'tipiAnimale' = 'tipi', preMask = 0): Variant {
   const R3 = 1 + 3 * N;
-  const T = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 5, C: 6, Z: 7 } as const; // B = secondo Sonno, C = seconda Rabbia (stesso effetto, flag separato)
-  const STT = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 0, C: 1, Z: 3 } as const;
-  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 7; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g | (f & ~0x3fff); }; // i bit alti (maschera degli animali) sono condivisi
+  const T = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 5, C: 6, Z: 7, I: 8 } as const; // B = secondo Sonno, C = seconda Rabbia (stesso effetto, flag separato)
+  const STT = { S: 0, A: 1, R: 2, P: 3, X: 4, B: 0, C: 1, Z: 3, I: 3 } as const;
+  const swapF = (f: number) => { let g = 0; for (let t = 0; t < 10; t++) { const me = (f >> (2 * t)) & 1, op = (f >> (2 * t + 1)) & 1; g |= (op << (2 * t)) | (me << (2 * t + 1)); } return g | (f & ~0xfffff); }; // i bit alti (maschera degli animali) sono condivisi
   return {
     name, desc, x0: R3 * preMask, end: (o) => (allZero(o) ? 'L' : null),
     moves: (o, x) => {
@@ -353,17 +353,43 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
         if (!ok.length) ok = rots;
       }
       for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
+      if (st === 0 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
+        // Inseguimento: il primo animale gira di almeno 1 (regole normali); poi un altro animale (il suo gruppo) gira in avanti fino ad avere la stessa direzione, saltando gli allineamenti
+        const runOf = (o2: number[], i: number) => { let lo = i, hi = i; while (lo > 0 && o2[lo - 1] === o2[i]) lo--; while (hi < N - 1 && o2[hi + 1] === o2[i]) hi++; return [lo, hi] as const; };
+        const f2 = swapF(f | (1 << (2 * T.I)));
+        for (let a = 0; a < N; a++) {
+          if (mode === 'tipiAnimale' && (f >> (20 + a)) & 1) continue;
+          const [lo, hi] = runOf(o, a);
+          if (lo === 0 && o[0] === 0) continue; // il gruppo ancorato al Fuoco non gira
+          const below = lo === 0 ? mod6(0 - o[0]) : mod6(o[lo - 1] - o[lo]);
+          const above = hi < N - 1 ? mod6(o[hi + 1] - o[hi]) : 99;
+          for (let sc = 1; sc <= Math.min(below, above, 5); sc++) {
+            const o1 = o.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
+            const [alo, ahi] = runOf(o1, a);
+            for (let b = 0; b < N; b++) {
+              if (b >= alo && b <= ahi) continue; // l'inseguitore non è nel gruppo del primo
+              const [blo, bhi] = runOf(o1, b);
+              if (blo === 0 && o1[0] === 0) continue; // ancorato
+              const d = mod6(o1[a] - o1[b]);
+              if (d === 0 || b !== blo) continue; // un solo inseguitore per gruppo (il più basso)
+              const o2 = o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + d) : v));
+              out.push({ o: o2, x: R3 * (mode === 'tipiAnimale' ? f2 | (1 << (20 + a)) : f2), s: process.env.FIRSTSPECIAL ? 1 : 0 });
+            }
+          }
+        }
+      }
       if (st === 0) for (const tp of types) {
+        if (tp === 'I') continue;
         const t = T[tp];
         if (mode === 'animale' ? false : mode === 'tipi' || mode === 'tipiAnimale' ? (f >> (2 * t)) & 1 : f & 0b0101010101) continue; // «una»/«fisso»: una sola azione speciale in tutto per giocatore
         for (let a = 0; a < N; a++) {
-          if ((mode === 'animale' && (f >> a) & 1) || (mode === 'tipiAnimale' && (f >> (14 + a)) & 1)) continue; // ogni animale è bersaglio di una sola azione per partita
+          if ((mode === 'animale' && (f >> a) & 1) || (mode === 'tipiAnimale' && (f >> (20 + a)) & 1)) continue; // ogni animale è bersaglio di una sola azione per partita
           if (mode === 'fisso' && types[a % types.length] !== tp) continue; // potere fisso: l'animale a ha il potere types[a mod numero di tipi]
           let o2 = o;
           if ((tp === 'A' || tp === 'C') && ((a > 0 && o[a - 1] === o[a]) || (a < N - 1 && o[a + 1] === o[a]))) { o2 = o.slice(); o2[a] = mod6(o2[a] + 1); }
           if (tp === 'P') { o2 = o.slice(); o2[a] = mod6(o2[a] + 3); }
           if (tp === 'X') { if (a >= N - 1 || o[a] === o[a + 1]) continue; o2 = o.slice(); o2[a] = o[a + 1]; o2[a + 1] = o[a]; }
-          out.push({ o: o2, x: (tp === 'P' || tp === 'X' || tp === 'Z' ? 0 : 1 + STT[tp] * N + a) + R3 * (mode === 'animale' ? f | (1 << a) : mode === 'tipiAnimale' ? swapF(f | (1 << (2 * t)) | (1 << (14 + a))) : swapF(mode === 'tipi' ? f | (1 << (2 * t)) : f | 0b0101010101)), s: process.env.FIRSTSPECIAL ? 1 : 0 });
+          out.push({ o: o2, x: (tp === 'P' || tp === 'X' || tp === 'Z' ? 0 : 1 + STT[tp] * N + a) + R3 * (mode === 'animale' ? f | (1 << a) : mode === 'tipiAnimale' ? swapF(f | (1 << (2 * t)) | (1 << (20 + a))) : swapF(mode === 'tipi' ? f | (1 << (2 * t)) : f | 0b0101010101)), s: process.env.FIRSTSPECIAL ? 1 : 0 });
         }
       }
       return out;
@@ -901,6 +927,9 @@ const VARIANTS: Variant[] = [
   ...(['S', 'SA', 'SAR', 'SR', 'A', 'SAP', 'SAX', 'SP', 'SX'] as const).map((k) => specialVariant(`special-${k}`, `azioni speciali: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', R: 'Radice', P: 'Paura (l’animale ruota subito di 3 scatti)', X: 'Scambio (due animali vicini scambiano la direzione)' })[c]).join(' + ')} (una volta per tipo e per giocatore)`, k.split('') as ('S' | 'A' | 'R' | 'P' | 'X')[])),
   ...(['S', 'SF', 'SAF', 'F'] as const).map((k) => fearVariant(`fear-${k}`, `azioni speciali con la Paura che toglie l'animale: ${k.split('').map((c) => ({ S: 'Sonno', A: 'Rabbia', F: 'Paura che toglie' })[c]).join(' + ')}`, k.split('') as ('S' | 'A' | 'F')[])),
   specialVariant('mask-SA', 'Sonno e Rabbia monouso per giocatore + ogni animale riceve un solo effetto per partita', ['S', 'A'], 'tipiAnimale'),
+  specialVariant('mask-SAI', 'Sonno, Rabbia e Inseguimento monouso per giocatore + ogni animale un solo effetto', ['S', 'A', 'I'], 'tipiAnimale'),
+  specialVariant('mask-SI', 'Sonno e Inseguimento monouso per giocatore + ogni animale un solo effetto', ['S', 'I'], 'tipiAnimale'),
+  specialVariant('mask-AI', 'Rabbia e Inseguimento monouso per giocatore + ogni animale un solo effetto', ['A', 'I'], 'tipiAnimale'),
   specialVariant('mask-SAP', 'Sonno, Rabbia e Paura (ruota di 3) monouso per giocatore + ogni animale un solo effetto', ['S', 'A', 'P'], 'tipiAnimale'),
   ...(['S', 'A', 'F'] as const).flatMap((X, tx) => (['S', 'A', 'F'] as const).map((Y, ty) => {
     let f0 = 0;

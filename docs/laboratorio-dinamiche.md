@@ -673,6 +673,20 @@ Per renderla una scelta vera servono effetti bilanciati tra loro (come sasso-car
 ### Effetti monouso per giocatore con un solo effetto per animale (5 blocchi) — `mask-SA`, `mask-SAP`, `fearmask-SF`, `fearmask-SAF`
 Ogni giocatore ha ogni effetto una volta; ogni animale riceve un solo effetto per partita (da chiunque). Equilibrio 46–55%, profondità più alta che senza il tetto per animale (Sonno + Rabbia: 93 contro 87 a k = 30). Tabelle di confronto in `docs/sintesi-profondita.md`.
 
+### Inseguimento come azione animale (28/11) — `mask-SI`, `mask-AI`, `mask-SAI` (`specialVariant`, tipo `I`)
+Regola misurata: monouso per giocatore, al posto della mossa; il primo animale ruota di almeno 1 con le regole normali (si ferma agli allineamenti); poi un altro animale (il suo gruppo) gira in avanti fino ad avere la **stessa direzione del primo, saltando gli allineamenti**.
+Il primo animale riceve un effetto (ogni animale un solo effetto per partita). 5 blocchi, modello semplificato, ogni effetto una volta per giocatore:
+
+| azioni | stati | chi inizia vince | scelte per turno | orizzonte 12 / 20 / 30 | turni con ≤2 aperti | mezzi turni giocati | forme del finale |
+|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia | 3,4 mln | 55% | 10,3 | 100 / 99 / 93 | 40% | 12,9 | 11.900 |
+| Sonno + Inseguimento | 2,3 mln | 43% | 23,8 | 96 / 87 / 76 | 26% | 8,5 | 7.525 |
+| Rabbia + Inseguimento | 2,0 mln | 46% | 22,5 | 96 / 88 / 70 | 26% | 8,8 | 7.525 |
+| **Sonno + Rabbia + Inseguimento** | 12,3 mln | 49% | **16,7** | 97 / 96 / 91 | 34% | 12,7 | **43.050** |
+
+**Lettura.** L'Inseguimento moltiplica le scelte (una azione vale una rotazione più un inseguitore: 17–24 mosse per turno) e accorcia la partita quando sostituisce Sonno o Rabbia (8,5 mezzi turni, profondità più bassa: 76 e 70 a k = 30, equilibrio a favore del secondo). Come terza azione tiene l'equilibrio (49%) e la durata (12,7), porta le forme del finale da 11.900 a 43.050 e
+riduce la fase finale (34% invece di 40%), ma **non aggiunge profondità** (91 contro 93): è un'azione di varietà e di tempo, non di profondità.
+
 ### Modificatori casuali: le conoscenze si trasferiscono?
 Esperto della riga (perfetto con quella regola) contro il perfetto della colonna, sul Sonno (100 partenze × 2):
 
