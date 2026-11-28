@@ -196,7 +196,10 @@ export function chaseMoves(state: MoveCtx, pos?: number, steps?: number): IMove[
       if ((pos !== undefined && a !== pos) || !canChaseAnimal(state, a)) continue;
       for (let s = 1; s <= g.max; s++) {
         if (steps !== undefined && s !== steps) continue;
-        for (const c of chaseFollowers(rotated(state.o, g.members, s), a)) out.push({ pos: a, steps: s, chaser: c });
+        for (const c of chaseFollowers(rotated(state.o, g.members, s), a)) {
+          const m: IMove = { pos: a, steps: s, chaser: c };
+          if (!allZero(chaseResult(state.o, m))) out.push(m); // l'Inseguimento non può chiudere il totem
+        }
       }
     }
   }
@@ -434,6 +437,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
             const o2 = o1.slice();
             const d = mod6(o1[a] - o1[c]);
             for (let j = c; j < o2.length && o1[j] === o1[c]; j++) o2[j] = mod6(o2[j] + d);
+            if (allZero(o2)) continue; // l'Inseguimento non può chiudere il totem
             any = true;
             cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << a), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, cg: 1, cM: st.cO, cO: 1 }, true, { pos: a, steps: sct, chaser: c });
           }

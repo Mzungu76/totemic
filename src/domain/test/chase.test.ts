@@ -43,6 +43,13 @@ describe('Inseguimento (variante di prova)', () => {
     for (const x of chaseMoves(g)) expect(g.sleep!.slept).not.toContain(x.pos);
   });
 
+  it('l’inseguimento non può chiudere il totem', () => {
+    // [3,3,5,5]: il gruppo 3 gira di 2 e si allinea... qualunque inseguimento che porterebbe tutto a 0 è escluso
+    const g = game([1, 4, 4, 1]);
+    for (const m of chaseMoves(g)) expect(chaseResult(g.o, m).every((v) => v === 0)).toBe(false);
+    for (const o of [[0, 2, 2, 4], [0, 0, 3, 5], [1, 3, 5, 5]]) for (const m of chaseMoves(game(o))) expect(chaseResult(o, m).every((v) => v === 0)).toBe(false);
+  });
+
   it('i bot giocano sempre mosse legali con l’Inseguimento, entro il tempo', () => {
     for (let level = 0; level <= 3; level++) {
       const rng = createRng(5 + level);

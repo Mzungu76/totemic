@@ -47,7 +47,7 @@ Misure e motivazioni: `docs/modalita-advanced.md` (sezione Sonno), `scripts/lab/
 
 ## Inseguimento (variante di prova «Rabbia e Inseguimento»)
 Terza azione animale, solo contro i bot o in due sullo stesso telefono (niente punti, niente online). Include Sonno e Rabbia.
-- **Regola**: una volta per giocatore, al posto della mossa (mai alla prima). Una testa gira di almeno 1 scatto con le regole normali (si ferma agli allineamenti); poi un altro gruppo, **con tutte le teste già allineate a lui**, gira in avanti fino ad avere la stessa direzione della prima, **saltando gli allineamenti** lungo la strada. Può fare Makoka.
+- **Regola**: una volta per giocatore, al posto della mossa (mai alla prima). Una testa gira di almeno 1 scatto con le regole normali (si ferma agli allineamenti); poi un altro gruppo, **con tutte le teste già allineate a lui**, gira in avanti fino ad avere la stessa direzione della prima, **saltando gli allineamenti** lungo la strada. **Non può chiudere il totem** (misurato: con 4 teste sbloccava la chiusura in una mossa nel 29% delle posizioni).
 - **Chi può inseguire**: non un gruppo fermo al Fuoco, non chi ha già la stessa direzione, non il gruppo della prima testa (dopo la sua rotazione).
 - **Effetto**: la prima testa riceve un effetto (icona «Insegui»), come per Sonno e Rabbia: un animale ne riceve uno solo per partita. Non è possibile usarlo mentre c'è un sonno o una rabbia in corso.
 - **Interfaccia**: tocca una testa → scegli gli scatti → pietra «Insegui» → tocca uno dei gruppi evidenziati → «Conferma» o tieni premuto. Terza medaglia sotto il nome; il popup dei badge spiega la regola.
