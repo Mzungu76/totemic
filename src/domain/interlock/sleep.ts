@@ -213,12 +213,10 @@ export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
 /**
- * La Rabbia non si può usare su un animale se, ruotando di uno scatto, finirebbe allineato in qualsiasi modo: con il vicino sotto o sopra, oppure con il Fuoco
- * (la base già allineata al Fuoco, per esempio, non può staccarsene: un allineamento al Fuoco non si rompe). Vale per tutte le teste, allineate o no.
- * Se l'animale è allineato a un vicino, quando riceve la Rabbia si stacca davvero di uno scatto.
+ * La Rabbia non si può usare su un animale se, ruotando di uno scatto, finirebbe allineato in qualsiasi modo: con la testa sotto, con quella sopra o con il Fuoco.
+ * Vale per tutte le teste, allineate o no. Un animale allineato (con un vicino o, la base, con il Fuoco: il Fuoco è un allineamento come gli altri) si stacca davvero di uno scatto.
  */
 export function detachAligns(o: readonly number[], i: number): boolean {
-  if (i === 0 && o[0] === 0) return true;
   const v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] === v) || (i < o.length - 1 && o[i + 1] === v) || (i === 0 && v === 0);
 }
@@ -288,7 +286,8 @@ export function applySleepMove(state: IState, m: IMove): IState {
     if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
     const n = state.o.length;
     // se è allineato con un vicino si stacca subito di uno scatto
-    const glued = (m.pos > 0 && state.o[m.pos - 1] === state.o[m.pos]) || (m.pos < n - 1 && state.o[m.pos + 1] === state.o[m.pos]);
+    // allineato con un vicino o con il Fuoco (la base a 0): il Fuoco è un allineamento come gli altri, e si stacca di uno scatto
+    const glued = (m.pos > 0 && state.o[m.pos - 1] === state.o[m.pos]) || (m.pos < n - 1 && state.o[m.pos + 1] === state.o[m.pos]) || (m.pos === 0 && state.o[0] === 0);
     const o = glued ? state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)) : [...state.o];
     const rageUsed: [boolean, boolean] = me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
     return finish({
@@ -404,7 +403,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
   if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
     any = true;
     const n = st.o.length;
-    const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]);
+    const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
     cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: -1 });
   }

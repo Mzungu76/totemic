@@ -74,13 +74,17 @@ describe('Rabbia (variante di prova)', () => {
     expect(canRageAnimal(game([0, 0, 0, 5], 0, 1), 3)).toBe(false);
   });
 
-  it('la Rabbia non si usa sulla base già allineata al Fuoco (un allineamento al Fuoco non si rompe)', () => {
+  it('il Fuoco è un allineamento come gli altri: la base allineata al Fuoco, fatta arrabbiare, si stacca di uno scatto', () => {
     const g = game([0, 3, 4, 5]);
-    expect(canRageAnimal(g, 0)).toBe(false);
-    expect(sleepMoves(g).some((m) => m.steps === -1 && m.pos === 0)).toBe(false);
-    expect(canRageAnimal(g, 3)).toBe(true);
-    const h = game([0, 0, 4, 5]); // anche con la testa 1 allineata alla base: la base resta esclusa
-    expect(canRageAnimal(h, 0)).toBe(false);
+    expect(canRageAnimal(g, 0)).toBe(true);
+    const n = applySleepMove(g, { pos: 0, steps: -1 });
+    expect(n.o).toEqual([1, 3, 4, 5]); // il legame con il Fuoco si è rotto
+    expect(n.log.at(-1)!.detached).toBe(true);
+    expect(n.sleep!.angry).toBe(0);
+    // se lo scatto la allineerebbe con la testa sopra (0 → 1 con il vicino a 1), non si può
+    expect(canRageAnimal(game([0, 1, 4, 5]), 0)).toBe(false);
+    // la base non allineata e a 5 si allineerebbe al Fuoco: non si può
+    expect(canRageAnimal(game([5, 3, 4, 2]), 0)).toBe(false);
   });
 
   it('la Rabbia non si usa su nessun animale che, ruotando di uno scatto, si allineerebbe (anche se non è allineato)', () => {
