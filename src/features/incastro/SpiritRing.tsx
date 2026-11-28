@@ -40,6 +40,8 @@ interface Props {
   onConfirm?: () => void;
   /** Variante Sonno: pietra «Zz» per addormentare l'animale toccato (presente solo se il sonno è ancora disponibile). */
   sleep?: { chosen: boolean; name: string; onPick: () => void };
+  /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
+  rage?: { chosen: boolean; name: string; onPick: () => void };
 }
 
 const N = 6;
@@ -67,8 +69,8 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep }: Props) {
-  const armed = steps !== null || !!sleep?.chosen; // c'è qualcosa da confermare (scatti o sonno)
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage }: Props) {
+  const armed = steps !== null || !!sleep?.chosen || !!rage?.chosen; // c'è qualcosa da confermare (scatti o sonno)
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
   const rx = Math.max(54, Math.min(head.width * 1.28, stageWidth / 2 - 34));
@@ -123,7 +125,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   const svgBox: CSSProperties = { position: 'absolute', left: 0, top: 0, width: stageWidth, height: Math.max(cy + ry + 60, 10), overflow: 'visible', pointerEvents: 'none' };
 
   return (
-    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
         <ellipse className="ring__orbit" cx={cx} cy={cy} rx={rx} ry={ry} />
         <ellipse className="ring__orbit ring__orbit--out" cx={cx} cy={cy} rx={rx + 14} ry={ry + 6} />
@@ -139,7 +141,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-holding={holding ? 'true' : 'false'}
           role="button"
           tabIndex={0}
-          aria-label={sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : 'Tieni premuto per girare'}
+          aria-label={sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={stop}
@@ -243,6 +245,25 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           </svg>
           <span>Zz</span>
           <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
+        </button>
+      )}
+
+      {!watch && rage && (
+        <button
+          type="button"
+          className={`ring__zz ring__rg${rage.chosen ? ' is-chosen' : ''}`}
+          data-testid="stone-rage"
+          aria-label={rage.chosen ? `Conferma: fai arrabbiare ${rage.name}` : `Fai arrabbiare ${rage.name}`}
+          aria-pressed={rage.chosen}
+          onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
+          style={{ left: Math.max(18, cx - rx - 36), top: (() => { const zzTop = Math.max(4, cy - ry - 36); return sleep ? (zzTop >= 60 ? zzTop - 58 : zzTop + 58) : zzTop; })() }}
+        >
+          <svg viewBox="0 0 48 48" aria-hidden>
+            <polygon points={OUTER} fill="#e8845c" stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
+            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
+          </svg>
+          <span>Grr</span>
+          <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
         </button>
       )}
 

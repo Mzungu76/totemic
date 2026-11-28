@@ -169,7 +169,7 @@ const legal1 = (i: number, t: number) => Array.from(kids1[i]).filter((_, k) => t
 const perfectPol = (S: Sched, V: Float32Array[]): Pol => (i, t, phase) => {
   if (phase === 2) return pol2(i);
   const cands = legal1(i, t);
-  const us = cands.map((o2) => (o2 === zeroCode ? 1 : (() => { const h = hz(S, t + 1); return h * p2(o2) + (1 - h) * (t + 1 < (V as any).T ? 1 - valueAt(V, t + 1)[o2] : 0); })()));
+  const us = cands.map((o2) => (o2 === zeroCode ? 1 : (() => { const h = hz(S, t + 1); return h * p2(o2) + (1 - h) * (t + 1 < (V as unknown as { T: number }).T ? 1 - valueAt(V, t + 1)[o2] : 0); })()));
   const b = Math.max(...us);
   return pick(cands.filter((_, k) => us[k] >= b - 1e-9));
 };

@@ -63,10 +63,13 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      const winning = mustWinAt(s);
-      const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
-      // la prima mossa ha il limite di uno scatto: non la si giudica come errore
-      vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
+      if (initial.sleep?.rage) vd.push('ok'); // con la Rabbia non c'è il solutore esatto: nessun giudizio sulle mosse
+      else {
+        const winning = mustWinAt(s);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+        // la prima mossa ha il limite di uno scatto: non la si giudica come errore
+        vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
+      }
       s = stepOn(s, e.move);
       st.push(s);
     });
@@ -95,16 +98,18 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const entry = cur > 0 ? final.log[cur - 1] : null;
   const before = cur > 0 ? states[cur - 1] : null;
   const asleepMove = entry?.sleep !== undefined;
-  const info = before && entry && !asleepMove ? grpOf(before, entry.move.pos) : null;
+  const rageMove = entry?.rage !== undefined;
+  const info = before && entry && !asleepMove && !rageMove ? grpOf(before, entry.move.pos) : null;
 
   const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper })), [angles, order, sleeper]);
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === (state.sleep?.angry ?? -1) })), [angles, order, sleeper, state.sleep?.angry]);
   const locked = state.sleep ? sleepLocked(state.o, sleeper) : locksFromOrientations(state.o);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
+    if (rageMove) return `${who} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[entry.rage!]])}${entry.detached ? ': si stacca di uno scatto' : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
@@ -122,7 +127,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : asleepMove ? [entry!.sleep!] : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}

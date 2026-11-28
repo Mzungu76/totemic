@@ -19,6 +19,8 @@ export interface BlockDraw {
   stackIndex: number;
   /** Animale addormentato: colori spenti. */
   asleep?: boolean;
+  /** Animale arrabbiato (solo un segnale a video, nessun cambio di sprite). */
+  angry?: boolean;
 }
 
 export interface DrawParams {
