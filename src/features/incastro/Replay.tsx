@@ -72,7 +72,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       }
       else {
         const winning = mustWinAt(s);
-        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps && m.chaser === e.move.chaser);
         // la prima mossa ha il limite di uno scatto: non la si giudica come errore
         vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
       }
@@ -105,7 +105,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const before = cur > 0 ? states[cur - 1] : null;
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
-  const info = before && entry && !asleepMove && !rageMove ? grpOf(before, entry.move.pos) : null;
+  const chaseMove = entry?.chase !== undefined;
+  const info = before && entry && !asleepMove && !rageMove && !chaseMove ? grpOf(before, entry.move.pos) : null;
 
   const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
@@ -115,6 +116,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
+    if (chaseMove) return `${who} insegue: gira ${withArticle(ANIMAL_NAMES_IT[order[entry.chase!.first]])} di ${stepsText(entry.chase!.steps)} e ${withArticle(ANIMAL_NAMES_IT[order[entry.chase!.chaser]])} la raggiunge, saltando gli allineamenti.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (rageMove) return `${who} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[entry.rage!]])}${entry.detached ? ': si stacca di uno scatto' : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (!info) return 'Il totem prima della prima mossa.';
@@ -134,7 +136,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!] : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!] : chaseMove ? [entry!.chase!.first, entry!.chase!.chaser] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}
