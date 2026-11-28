@@ -322,7 +322,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
                 </span>
               )}
               {b.effect && (
-                <span className="camp-fx" data-testid={`fx-${b.stackIndex + 1}`} data-effect={b.effect} style={{ right: W * 0.1, top: H * 0.5, width: Math.max(16, W * 0.2), height: Math.max(16, W * 0.2) }}>
+                <span className="camp-fx" data-testid={`fx-${b.stackIndex + 1}`} data-effect={b.effect} style={{ right: -W * 0.05, top: H * 0.5, width: Math.max(16, W * 0.2), height: Math.max(16, W * 0.2) }}>
                   <EffectMedal kind={b.effect} size={Math.max(16, W * 0.2)} />
                 </span>
               )}
