@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canRage, canRageAnimal, canSleepAnimal, sleepMaxSteps, sleepMoves, withSleep } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canRage, canRageAnimal, canSleepAnimal, horizonVerdict, sleepMaxSteps, sleepMoves, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current), false, true), turn });
@@ -84,4 +84,45 @@ describe('Rabbia (variante di prova)', () => {
       }
     }
   }, 60_000);
+
+  it('il Maestro prende la vittoria immediata e non supera il tetto di tempo', () => {
+    const g = game([0, 0, 0, 0, 0, 5], 0, 3); // al Gufo e agli altri manca solo l'Aquila: un solo scatto
+    const t = Date.now();
+    const m = botSleepMove(g, 3, () => 0.5);
+    expect(applySleepMove(g, m).over).toBe(true);
+    const mid = game(FIX, 0, 3);
+    const t2 = Date.now();
+    const m2 = botSleepMove(mid, 3, () => 0.5);
+    expect(sleepMoves(mid)).toContainEqual(m2);
+    expect(Date.now() - t2).toBeLessThan(4000);
+    expect(Date.now() - t).toBeLessThan(6000);
+  });
+
+  it('il giudizio della replay: vittoria immediata «win», una mossa che la lascia sfuggire «err»', () => {
+    const g = game([0, 0, 0, 0, 0, 5], 0, 3);
+    const win = sleepMoves(g).find((m) => applySleepMove(g, m).over)!;
+    expect(horizonVerdict(g, win, 7)).toBe('win');
+    const other = sleepMoves(g).find((m) => m.steps <= 0)!; // sonno o rabbia al posto di vincere
+    expect(horizonVerdict(g, other, 7)).toBe('err');
+  });
+});
+
+describe('Effetti ricevuti dagli animali', () => {
+  it('si ricorda quale effetto ha ricevuto ogni animale, anche dopo che è passato', async () => {
+    const { effectOfAnimal } = await import('../interlock/sleep');
+    let g = game(FIX);
+    expect(effectOfAnimal(g, 2)).toBeNull();
+    g = applySleepMove(g, { pos: 2, steps: -1 }); // rabbia sul Lupo
+    expect(effectOfAnimal(g, 2)).toBe('rage');
+    g = applySleepMove(g, sleepMoves(g).find((m) => m.steps > 0)!); // la rabbia passa
+    expect(g.sleep!.angry).toBe(-1);
+    expect(effectOfAnimal(g, 2)).toBe('rage'); // ma il segno resta
+    g = applySleepMove(g, { pos: 4, steps: 0 }); // sonno sul Gufo
+    expect(effectOfAnimal(g, 4)).toBe('sleep');
+    expect(effectOfAnimal(g, 2)).toBe('rage');
+    expect(effectOfAnimal(g, 0)).toBeNull();
+    // senza la Rabbia tutto è sonno
+    const plain: IState = { ...withSleep(createGameFrom(FIX, 0)), turn: 1 };
+    expect(effectOfAnimal(applySleepMove(plain, { pos: 1, steps: 0 }), 1)).toBe('sleep');
+  });
 });

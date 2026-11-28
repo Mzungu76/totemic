@@ -4,6 +4,7 @@
  * già decodificate in memoria: niente elementi HTML che si spostano, quindi niente sfarfallii e rotazione fluida come in 3D.
  * Sopra il canvas restano soltanto gli elementi interattivi (aree di tocco dei blocchi, effetti, fumetti, pulsanti).
  */
+import { EffectMedal } from '../../components/EffectIcon';
 import { memo, useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { RenderBlock } from '../components/TotemRenderer';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
@@ -318,6 +319,11 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               {b.asleep && (
                 <span className="camp-zz" data-testid={`zz-${b.stackIndex + 1}`} aria-label="dorme" style={{ right: W * 0.08, top: H * 0.1, fontSize: Math.max(12, W * 0.13) }}>
                   Zz
+                </span>
+              )}
+              {b.effect && (
+                <span className="camp-fx" data-testid={`fx-${b.stackIndex + 1}`} data-effect={b.effect} style={{ right: W * 0.1, top: H * 0.5, width: Math.max(16, W * 0.2), height: Math.max(16, W * 0.2) }}>
+                  <EffectMedal kind={b.effect} size={Math.max(16, W * 0.2)} />
                 </span>
               )}
               {b.angry && (
