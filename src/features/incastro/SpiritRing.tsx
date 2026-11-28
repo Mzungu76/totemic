@@ -4,7 +4,7 @@
  * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
-import { EFFECT_BG, EffectGlyph } from '../../components/EffectIcon';
+import { EFFECT_SRC } from '../../components/EffectIcon';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 
 export interface RingRect {
@@ -164,13 +164,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-pressed={sleep.chosen}
           onClick={() => (sleep.chosen ? onConfirm?.() : sleep.onPick())}
         >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.sleep} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="sleep" />
-            </g>
-          </svg>
+          <img className="ring__eff" src={EFFECT_SRC.sleep} alt="" draggable={false} />
           <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
         </button>
       )}
@@ -184,13 +178,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-pressed={rage.chosen}
           onClick={() => (rage.chosen ? onConfirm?.() : rage.onPick())}
         >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.rage} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="rage" />
-            </g>
-          </svg>
+          <img className="ring__eff" src={EFFECT_SRC.rage} alt="" draggable={false} />
           <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
         </button>
       )}
@@ -204,13 +192,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           aria-pressed={fear.chosen}
           onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
         >
-          <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill={EFFECT_BG.fear} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
-            <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
-            <g transform="translate(10 10) scale(.58)">
-              <EffectGlyph kind="fear" />
-            </g>
-          </svg>
+          <img className="ring__eff" src={EFFECT_SRC.fear} alt="" draggable={false} />
           <small>{fear.label ?? (fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : 'Paura')}</small>
         </button>
       )}
