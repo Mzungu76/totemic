@@ -303,7 +303,7 @@ export function IncastroScreen() {
             )}
             {variant === 'chase' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="chase-hint">
-                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi lanciare un inseguimento al posto di girare: una testa gira (almeno 1 scatto, regole normali), poi un altro gruppo la insegue e gira fino ad avere la sua stessa direzione, saltando gli allineamenti (non può chiudere il totem). Ogni animale riceve un solo effetto per partita. Non dà punti.
+                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi lanciare un inseguimento al posto di girare: una testa gira (almeno 1 scatto, regole normali), poi un altro gruppo la insegue e gira fino ad avere la sua stessa direzione, saltando gli allineamenti. Ogni animale riceve un solo effetto per partita. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (

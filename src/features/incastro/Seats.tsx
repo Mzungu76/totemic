@@ -21,7 +21,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
   chase: [
     'Una volta a testa, al posto di girare, puoi lanciare un inseguimento. Tocca una testa, scegli di quanti scatti gira (almeno 1, con le regole normali: si ferma agli allineamenti), poi tocca la pietra «Insegui» e infine l’animale che deve inseguirla.',
     "L'inseguitore (con le teste già allineate a lui) gira in avanti fino ad avere la stessa direzione della prima testa, saltando gli eventuali allineamenti lungo la strada. Non si può scegliere chi è allineato al Fuoco o ha già la stessa direzione.",
-    'La prima testa riceve un effetto: ogni animale può riceverne uno solo per partita. L’inseguimento non può chiudere il totem: l’ultima mossa va giocata girando.',
+    'La prima testa riceve un effetto: ogni animale può riceverne uno solo per partita. Si può fare Makoka anche così.',
   ],
 };
 const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], chase: ['ha ancora l’inseguimento', 'inseguimento già usato'] };
