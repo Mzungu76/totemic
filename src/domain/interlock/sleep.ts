@@ -755,53 +755,6 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
 /**
- * Chi deve muovere in `state` (con le due azioni per turno) può chiudere il totem e vincere in questo turno? Versione veloce: niente registro, niente elenco delle mosse
- * dello stato successivo. Considera la rotazione che chiude subito, due rotazioni di fila, e un effetto (Sonno, Rabbia, Paura) seguito da una rotazione che chiude.
- * Con `oneAction` solo la prima azione.
- */
-export function turnCanWin(state: IState, oneAction = false): boolean {
-  const sl = state.sleep!;
-  const me = state.current;
-  const other: 0 | 1 = me === 0 ? 1 : 0;
-  const act = sl.act ?? 0;
-  const lean = (o: number[], s: NonNullable<IState['sleep']>, turn: number): IState => ({ o, turn, current: me, over: false, sleep: s }) as IState;
-  /** Una rotazione di `ctx` chiude il totem e fa vincere chi muove (se dorme un animale, vince chi l'ha addormentato)? Se `more`, prova anche con una seconda rotazione. */
-  const rotWins = (ctx: IState, more: boolean): boolean => {
-    const c = ctx.sleep!;
-    const sleeper = c.sleeper;
-    const owner = sleeper >= 0 ? (c.sleepOwner ?? other) : me;
-    for (const m of rotationMoves(ctx, false)) {
-      const g = sleepGroupInfo(ctx.o, sleeper, m.pos);
-      if (!g) continue;
-      const o2 = rotated(ctx.o, g.members, m.steps);
-      if (allZero(o2)) {
-        if (owner === me) return true;
-        continue;
-      }
-      if (more && rotWins(lean(o2, { ...c, act: 1 }, ctx.turn + 1), false)) return true;
-    }
-    return false;
-  };
-  if (rotWins(lean(state.o, sl, state.turn), !oneAction && act === 0)) return true;
-  if (oneAction || act !== 0) return false;
-  // un effetto come prima azione, poi una rotazione che chiude
-  const ctx0 = lean(state.o, sl, state.turn);
-  const after = (o: number[], patch: Partial<NonNullable<IState['sleep']>>) => rotWins(lean(o, { ...sl, ...patch, act: 1, effUsed: true }, state.turn + 1), false);
-  if (canSleep(ctx0)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(ctx0, i) && after(state.o, { sleeper: i, sleepOwner: me, slept: [...sl.slept, i] })) return true;
-  if (canRage(ctx0)) for (let i = 0; i < state.o.length; i++) {
-    if (!canRageAnimal(ctx0, i)) continue;
-    const glued = (i > 0 && state.o[i - 1] === state.o[i]) || (i < state.o.length - 1 && state.o[i + 1] === state.o[i]);
-    const o = glued ? state.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : state.o;
-    if (after(o, { angry: i, angryOwner: me, slept: [...sl.slept, i] })) return true;
-  }
-  if (canFear(ctx0)) for (const f of fearMoves(ctx0)) {
-    const { o, ids } = fearShift(state.o, f.pos, f.to!);
-    if (after(o, { perm: ids.map((k) => (sl.perm ?? state.o.map((_, x) => x))[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), f.to!] })) return true;
-  }
-  return false;
-}
-
-/**
  * Bot per le due azioni per turno (livelli 0 = Facile e 1 = Medio; i livelli più alti per ora giocano come il Medio). Sceglie una azione alla volta (la funzione si chiama
  * due volte per turno). Facile: chiude il totem se può, altrimenti gira a caso (ogni tanto un effetto). Medio: chiude il totem anche in due azioni, e tra le azioni sceglie
  * quelle che non lasciano all'avversario una chiusura immediata (se ce ne sono); gli effetti li usa di rado, o quando sono l'unica via sicura.
@@ -820,8 +773,25 @@ export function botTwoMove(state: IState, level: number, rand: () => number): IM
     if (effects.length && rots.length && rand() < 0.08) return pick(effects);
     return pick(rots.length ? rots : moves);
   }
-  // l'avversario, che ora muove in `n`, può chiudere il totem nel suo turno (con due azioni, anche con un effetto) o subito con una sola?
-  const oppFinishes = (n: IState, two: boolean): boolean => turnCanWin(n, !two);
+  // l'avversario, che ora muove in `n`, può chiudere il totem con una rotazione (subito) o con due rotazioni di fila (nel suo turno)?
+  const oppFinishes = (n: IState, two: boolean): boolean => {
+    const opp = n.current;
+    for (const a1 of sleepMoves(n)) {
+      if (a1.steps <= 0) continue;
+      const r1 = applySleepMove(n, a1);
+      if (r1.over) {
+        if (r1.winner === opp) return true;
+        continue;
+      }
+      if (!two || r1.current !== opp) continue;
+      for (const a2 of sleepMoves(r1)) {
+        if (a2.steps <= 0) continue;
+        const r2 = applySleepMove(r1, a2);
+        if (r2.over && r2.winner === opp) return true;
+      }
+    }
+    return false;
+  };
   const safeEnd = (n: IState, two: boolean): boolean => (n.over ? n.winner === me : n.current === me ? true : !oppFinishes(n, two));
   const act = state.sleep?.act ?? 0;
   const tiers = (list: typeof applied): typeof applied => {
@@ -845,14 +815,9 @@ export function botTwoMove(state: IState, level: number, rand: () => number): IM
     cands = tiers(applied);
   }
   if (!cands.length) return pick(rots.length ? rots : moves); // nessuna mossa sicura: a caso
-  if (act === 1) {
-    // alla seconda azione, tra le mosse sicure si preferiscono quelle che lasciano una minaccia di chiusura per il turno dopo (se l'avversario non la toglie)
-    const attacking = cands.filter((x) => !x.n.over && x.n.current !== me && turnCanWin({ ...x.n, current: me, sleep: { ...x.n.sleep!, sleeper: -1, angry: -1, act: 0, effUsed: false } }));
-    if (attacking.length) cands = attacking;
-  }
   const safeRots = cands.filter((x) => x.m.steps > 0);
   const safeEff = cands.filter((x) => x.m.steps <= 0);
-  if (safeRots.length && safeEff.length && rand() < 0.02) return pick(safeEff).m;
+  if (safeRots.length && safeEff.length && rand() < 0.04) return pick(safeEff).m;
   return pick(safeRots.length ? safeRots : cands).m;
 }
 

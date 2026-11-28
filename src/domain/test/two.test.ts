@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, sleepMoves, turnCanWin, withSleep } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canSleep, sleepMoves, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 0): IState => ({ ...withSleep(createGameFrom(o, current), false, true, true, true), turn });
@@ -171,42 +171,4 @@ describe('Due azioni per turno', () => {
       }
     }, 120_000);
   });
-
-  it('turnCanWin (versione veloce) coincide con la ricerca esaustiva del turno', () => {
-    const rng = createRng(2718);
-    const brute = (g: IState, one: boolean): boolean => {
-      const me = g.current;
-      for (const m1 of sleepMoves(g)) {
-        const r1 = applySleepMove(g, m1);
-        if (r1.over && r1.winner === me) return true;
-        if (one || r1.over || r1.current !== me || r1.sleep!.act !== 1 || g.sleep!.act === 1) continue;
-        for (const m2 of sleepMoves(r1)) {
-          const r2 = applySleepMove(r1, m2);
-          if (r2.over && r2.winner === me) return true;
-        }
-      }
-      return false;
-    };
-    let checked = 0, wins = 0;
-    for (let i = 0; i < 1500; i++) {
-      const n = 4 + (i % 3);
-      const o = Array.from({ length: n }, () => Math.floor(rng.next() * 6));
-      if (o.every((v) => v === 0)) continue;
-      let g = game(o, (i % 2) as 0 | 1, 0);
-      const steps = Math.floor(rng.next() * 14);
-      for (let k = 0; k < steps && !g.over; k++) {
-        const ms = sleepMoves(g);
-        g = applySleepMove(g, ms[Math.floor(rng.next() * ms.length)]);
-      }
-      if (g.over) continue;
-      for (const one of [false, true]) {
-        const b = brute(g, one);
-        expect(turnCanWin(g, one)).toBe(b);
-        if (b) wins++;
-      }
-      checked++;
-    }
-    expect(checked).toBeGreaterThan(1000);
-    expect(wins).toBeGreaterThan(30);
-  }, 120_000);
 });
