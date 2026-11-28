@@ -384,12 +384,27 @@ export function sleepMustWin(state: Pick<IState, 'o' | 'current' | 'sleep'>): bo
   return (solveSt(stOf(state)) & 1) === 1;
 }
 
+// Memoria delle ricerche a profondità limitata (sono funzioni pure dello stato e della profondità) e tetto di tempo: una ricerca che lo supera si interrompe.
+const TIMEOUT = Symbol('timeout');
+let deadline = Infinity;
+let nodes = 0;
+const tick = () => {
+  if ((++nodes & 511) === 0 && Date.now() > deadline) throw TIMEOUT;
+};
+const fMemo = new Map<number, boolean>();
+const lMemo = new Map<number, boolean>();
+const memoKey = (st: St, depth: number) => ((keyOf(st) * 8 + st.o.length) * 2 + st.fl) * 32 + depth;
 function forced(st: St, depth: number): boolean {
   if (allZero(st.o) || depth <= 0) return false;
+  tick();
+  const mk = memoKey(st, depth);
+  const hit = fMemo.get(mk);
+  if (hit !== undefined) return hit;
   let w = false;
   succ(st, true, (n) => {
     if (!w && settles(n, depth)) w = true;
   });
+  fMemo.set(mk, w);
   return w;
 }
 /** Dopo una mossa che lascia `n`: chi ha mosso forza la vittoria entro `depth` mezzi turni (la sua mossa compresa)? */
@@ -401,13 +416,19 @@ function settles(n: St, depth: number): boolean {
 function forcedLoss(st: St, depth: number): boolean {
   if (allZero(st.o)) return true;
   if (depth <= 0) return false;
+  tick();
+  const mk = memoKey(st, depth);
+  const hit = lMemo.get(mk);
+  if (hit !== undefined) return hit;
   let any = false;
   let all = true;
   succ(st, true, (n) => {
     any = true;
     if (all && !leaves(n, depth)) all = false;
   });
-  return any && all;
+  const r = any && all;
+  lMemo.set(mk, r);
+  return r;
 }
 /** La mossa che lascia `n` perde (per chi l'ha fatta) entro `depth` mezzi turni? */
 function leaves(n: St, depth: number): boolean {
@@ -426,8 +447,8 @@ const BOT_DEPTH = [1, 3, 5, 99] as const;
 /** Con la Rabbia gli stati sono troppi per il solutore esatto nel browser: il Maestro cerca fino a questa profondità (mezzi turni). */
 export const RAGE_MAESTRO_DEPTH = 9;
 
-/** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno tra le mosse possibili. */
-export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+/** Mossa del bot «di base» (profondità fissa; con il Maestro esatto se non c'è la Rabbia). */
+export function botSleepMoveBase(state: IState, level: number, rand: () => number): IMove {
   const all = sleepMoves(state);
   const rots = all.filter((m) => m.steps > 0);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
@@ -472,6 +493,103 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   const dist = next.map((x) => lossDistance(x.n, depth - 1));
   const far = Math.max(...dist);
   return pick(next.filter((_, i) => dist[i] === far)).m;
+}
+
+/** Stato successivo a una mossa (per la ricerca). */
+function nextOf(st: St, m: IMove): St {
+  let res: St | null = null;
+  succ(st, true, (n, _s, mv) => {
+    if (mv.pos === m.pos && mv.steps === m.steps) res = n;
+  });
+  return res as unknown as St;
+}
+
+/** Con la Rabbia: tempo massimo (ms) e profondità massima della ricerca del Maestro (gli altri livelli usano `botSleepMoveBase`). */
+const RAGE_BUDGET_MS = [0, 0, 350, 1800] as const;
+const RAGE_MAX_DEPTH = [0, 0, 7, 13] as const;
+
+/**
+ * Bot per le partite con la Rabbia (solo il Maestro): approfondimento progressivo con memoria delle posizioni e tetto di tempo. Cerca la vittoria forzata più
+ * vicina; se non la vede, tra le mosse che non perdono entro la profondità raggiunta sceglie quella che lascia all'avversario meno risposte sicure
+ * (invece di andare a caso). Il sonno e la rabbia si usano quando servono (vittoria forzata o unica via sicura), di rado per varietà.
+ */
+function botRageMove(state: IState, level: number, rand: () => number): IMove {
+  const all = sleepMoves(state);
+  const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
+  const st = stOf(state);
+  const next = all.map((m) => ({ m, n: nextOf(st, m) }));
+  const finishing = next.filter((x) => allZero(x.n.o));
+  if (finishing.length) return pick(finishing).m;
+  if (fMemo.size + lMemo.size > 4_000_000) {
+    fMemo.clear();
+    lMemo.clear();
+  }
+  let safe = next;
+  let allLose = false;
+  deadline = Date.now() + RAGE_BUDGET_MS[Math.min(level, 3)];
+  nodes = 0;
+  try {
+    for (let d = 1; d <= RAGE_MAX_DEPTH[Math.min(level, 3)]; d++) {
+      const win = next.filter((x) => settles(x.n, d));
+      if (win.length) {
+        deadline = Infinity;
+        const rots = win.filter((x) => x.m.steps > 0);
+        return pick(rots.length ? rots : win).m;
+      }
+      const s = next.filter((x) => !leaves(x.n, d));
+      if (!s.length) {
+        allLose = true;
+        break;
+      }
+      safe = s;
+    }
+  } catch (e) {
+    if (e !== TIMEOUT) throw e;
+  }
+  deadline = Infinity;
+  if (allLose) return pick(safe).m; // tutte le mosse perdono alla profondità successiva: resta una di quelle che reggono più a lungo
+  // sonno e rabbia sono risorse uniche: si usano quando sono l'unica via sicura, ogni tanto per varietà
+  const safeRots = safe.filter((x) => x.m.steps > 0);
+  const specials = safe.filter((x) => x.m.steps <= 0);
+  let pool = safeRots.length ? safeRots : safe;
+  if (safeRots.length && specials.length && rand() < 0.03) pool = specials;
+  if (pool.length === 1) return pool[0].m;
+  // pressione: meno risposte sicure lascia all'avversario, meglio è (una risposta è sicura se non permette una vittoria forzata entro 3 mezzi turni)
+  const pressure = (n: St): number => {
+    if (!hasMoves(n)) return 0;
+    let c = 0;
+    succ(n, true, (r) => {
+      if (!forced(r, 3)) c++;
+    });
+    return c;
+  };
+  const scored = pool.map((x) => ({ x, p: pressure(x.n) }));
+  const best = Math.min(...scored.map((y) => y.p));
+  return pick(scored.filter((y) => y.p === best)).x.m;
+}
+
+/** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
+export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  if (state.sleep?.rage && level >= 3) return botRageMove(state, level, rand); // solo il Maestro: il Difficile resta com'è, così la scala dei livelli non si appiattisce
+  return botSleepMoveBase(state, level, rand);
+}
+
+/**
+ * Giudizio su una mossa giocata, senza il solutore esatto (ricerca limitata): `win` = la mossa forza la vittoria entro `depth` mezzi turni;
+ * `err` = c'era una vittoria forzata e non è stata giocata, oppure la mossa lascia all'avversario una vittoria forzata mentre altre mosse non lo facevano;
+ * `ok` = nessuna delle due cose entro l'orizzonte.
+ */
+export function horizonVerdict(state: IState, played: IMove, depth: number): 'win' | 'err' | 'ok' {
+  const st = stOf(state);
+  const all = sleepMoves(state);
+  const info = all.map((m) => ({ m, n: nextOf(st, m) }));
+  deadline = Infinity;
+  const winning = info.filter((x) => allZero(x.n.o) || settles(x.n, depth));
+  const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps;
+  if (winning.length) return winning.some((x) => same(x.m, played)) ? 'win' : 'err';
+  const pn = info.find((x) => same(x.m, played));
+  if (pn && leaves(pn.n, depth) && info.some((x) => !leaves(x.n, depth))) return 'err';
+  return 'ok';
 }
 
 /**

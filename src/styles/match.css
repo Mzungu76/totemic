@@ -687,6 +687,9 @@
 @keyframes grrshake { 0%, 100% { transform: rotate(-4deg) translateX(-1px); } 50% { transform: rotate(4deg) translateX(1px); } }
 @media (prefers-reduced-motion: reduce) { .camp-grr { animation: none; } }
 .reduce-motion .camp-grr { animation: none; }
+.mseat__chips { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.mseat.r .mseat__chips { justify-content: flex-end; }
+.mseat__chips .mseat__zz { font-size: .62rem; padding: 1px 5px; }
 .mseat__zz.rg { background: #ffd9c4; color: #8a3a1c; }
 .mseat__zz.rg.used { background: #d8d4cb; color: #8a8478; text-decoration: line-through; }
 .ring__zz.ring__rg { filter: drop-shadow(0 0 7px rgba(255,150,110,.85)); }

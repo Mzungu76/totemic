@@ -8,7 +8,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { applySleepMove, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { applySleepMove, horizonVerdict, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { Face } from '../profile/profile';
 import { SpiritRing } from './SpiritRing';
@@ -18,6 +18,8 @@ import { useTweenedAngles } from './motion';
 import { MIconButton } from './ui';
 
 type Verdict = 'win' | 'ok' | 'err';
+/** Con la Rabbia non c'è il solutore esatto: le mosse si giudicano con una ricerca limitata a questo numero di mezzi turni. */
+const RAGE_VERDICT_DEPTH = 7;
 
 const stepsText = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
@@ -63,7 +65,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (initial.sleep?.rage) vd.push('ok'); // con la Rabbia non c'è il solutore esatto: nessun giudizio sulle mosse
+      if (initial.sleep?.rage) {
+        // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
+        const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
+        vd.push(i === 0 && v === 'err' ? 'ok' : v); // la prima mossa ha il limite di uno scatto
+      }
       else {
         const winning = mustWinAt(s);
         const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
@@ -118,7 +124,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     return `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[info.lo]])}${group} di ${stepsText(entry.move.steps)}${glue}.${broke}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
-  const verdictText = verdict === 'win' ? 'mossa vincente' : verdict === 'err' ? 'errore' : 'mossa neutra';
+  const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
+  const verdictText = verdict === 'win' ? `mossa vincente${horizon}` : verdict === 'err' ? `errore${horizon}` : initial.sleep?.rage ? 'nessuna vittoria forzata in vista' : 'mossa neutra';
   const mover = entry ? entry.player : null;
 
   return (
