@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { applySleepMove, canRage, canRageAnimal, canSleep, canSleepAnimal, effectOfAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -511,7 +511,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[ev.broke]])} che dorme si spezza.` : '';
-        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]])} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${withArticle(ANIMAL_NAMES_IT[order[state.sleep.angry!]])} si calma.` : '';
+        const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]]))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(ANIMAL_NAMES_IT[order[state.sleep.angry!]]))} si calma.` : '';
         setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
@@ -607,7 +608,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const active = info ?? intentInfo;
   const lit: number[] | null = ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos] : null;
   const angryIdx = game.sleep?.angry ?? -1;
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === angryIdx })), [angles, order, sleeper, angryIdx]);
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === angryIdx, effect: effectOfAnimal(game, i) })), [angles, order, sleeper, angryIdx, game]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */

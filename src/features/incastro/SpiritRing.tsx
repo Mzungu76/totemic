@@ -4,6 +4,7 @@
  * restano spente. Si sceglie con un tocco su una pietra; per girare si tiene premuto sulla testa finché l'anello d'oro si
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
+import { EFFECT_BG, EffectGlyph } from '../../components/EffectIcon';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 
 export interface RingRect {
@@ -240,10 +241,12 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           style={{ left: Math.max(18, cx - rx - 36), top: Math.max(4, cy - ry - 36) }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill="#8a96e0" stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
+            <polygon points={OUTER} fill={EFFECT_BG.sleep} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
             <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
+            <g transform="translate(10 10) scale(.58)">
+              <EffectGlyph kind="sleep" />
+            </g>
           </svg>
-          <span>Zz</span>
           <small>{sleep.chosen ? 'Conferma' : 'Dormi'}</small>
         </button>
       )}
@@ -259,10 +262,12 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           style={{ left: Math.max(18, cx - rx - 36), top: (() => { const zzTop = Math.max(4, cy - ry - 36); return sleep ? (zzTop >= 60 ? zzTop - 58 : zzTop + 58) : zzTop; })() }}
         >
           <svg viewBox="0 0 48 48" aria-hidden>
-            <polygon points={OUTER} fill="#e8845c" stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
+            <polygon points={OUTER} fill={EFFECT_BG.rage} stroke="#1d130d" strokeWidth="3.2" strokeLinejoin="round" />
             <polygon points={FACET} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" strokeWidth="1.2" strokeLinejoin="round" />
+            <g transform="translate(10 10) scale(.58)">
+              <EffectGlyph kind="rage" />
+            </g>
           </svg>
-          <span>Grr</span>
           <small>{rage.chosen ? 'Conferma' : 'Rabbia'}</small>
         </button>
       )}

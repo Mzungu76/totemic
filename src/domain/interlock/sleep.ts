@@ -20,6 +20,13 @@ export const withSleep = (g: IState, fireLast = false, rage = false): IState => 
   sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}), ...(rage ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}) },
 });
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
+/** Quale effetto ha ricevuto l'animale `pos` in questa partita (null = nessuno). */
+export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | null {
+  const s = state.sleep;
+  const k = s ? s.slept.indexOf(pos) : -1;
+  if (!s || k < 0) return null;
+  return (s.fx?.[k] ?? 'z') === 'r' ? 'rage' : 'sleep';
+}
 export const isRageMove = (m: IMove): boolean => m.steps === -1;
 
 /** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
@@ -212,7 +219,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       o,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos] },
+      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'r'] },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -1 }, gluedBelow: false, gluedAbove: false, rage: m.pos, detached: glued }],
     });
   }
@@ -223,7 +230,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...state,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos] },
+      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
     });
   }

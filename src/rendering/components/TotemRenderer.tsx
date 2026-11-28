@@ -41,6 +41,8 @@ export interface RenderBlock {
   asleep?: boolean;
   /** Variante Rabbia: l'animale è arrabbiato («Grr»). */
   angry?: boolean;
+  /** Effetto che l'animale ha ricevuto in questa partita (resta segnato vicino al muso anche dopo che è passato). */
+  effect?: 'sleep' | 'rage' | null;
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */

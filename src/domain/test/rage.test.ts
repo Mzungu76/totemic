@@ -106,3 +106,23 @@ describe('Rabbia (variante di prova)', () => {
     expect(horizonVerdict(g, other, 7)).toBe('err');
   });
 });
+
+describe('Effetti ricevuti dagli animali', () => {
+  it('si ricorda quale effetto ha ricevuto ogni animale, anche dopo che è passato', async () => {
+    const { effectOfAnimal } = await import('../interlock/sleep');
+    let g = game(FIX);
+    expect(effectOfAnimal(g, 2)).toBeNull();
+    g = applySleepMove(g, { pos: 2, steps: -1 }); // rabbia sul Lupo
+    expect(effectOfAnimal(g, 2)).toBe('rage');
+    g = applySleepMove(g, sleepMoves(g).find((m) => m.steps > 0)!); // la rabbia passa
+    expect(g.sleep!.angry).toBe(-1);
+    expect(effectOfAnimal(g, 2)).toBe('rage'); // ma il segno resta
+    g = applySleepMove(g, { pos: 4, steps: 0 }); // sonno sul Gufo
+    expect(effectOfAnimal(g, 4)).toBe('sleep');
+    expect(effectOfAnimal(g, 2)).toBe('rage');
+    expect(effectOfAnimal(g, 0)).toBeNull();
+    // senza la Rabbia tutto è sonno
+    const plain: IState = { ...withSleep(createGameFrom(FIX, 0)), turn: 1 };
+    expect(effectOfAnimal(applySleepMove(plain, { pos: 1, steps: 0 }), 1)).toBe('sleep');
+  });
+});

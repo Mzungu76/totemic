@@ -8,7 +8,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { makeBlockDefinition } from '../../domain/model/blocks';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { applySleepMove, horizonVerdict, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { applySleepMove, effectOfAnimal, horizonVerdict, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { Face } from '../profile/profile';
 import { SpiritRing } from './SpiritRing';
@@ -109,7 +109,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
 
   const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === (state.sleep?.angry ?? -1) })), [angles, order, sleeper, state.sleep?.angry]);
+  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === (state.sleep?.angry ?? -1), effect: effectOfAnimal(state, i) })), [angles, order, sleeper, state]);
   const locked = state.sleep ? sleepLocked(state.o, sleeper) : locksFromOrientations(state.o);
 
   const caption = (() => {
