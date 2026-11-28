@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IState } from '../interlock/model';
-import { applySleepMove, canFear, canRage, canSleep, sleepMoves, withSleep } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canSleep, sleepMoves, withSleep } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 0): IState => ({ ...withSleep(createGameFrom(o, current), false, true, true, true), turn });
@@ -111,5 +111,64 @@ describe('Due azioni per turno', () => {
       if (g.over) ended++;
     }
     expect(ended).toBe(games);
+  });
+
+  describe('bot Facile e Medio', () => {
+    it('chiudono il totem se possono; il Medio lo chiude anche in due azioni', () => {
+      const rng = createRng(1);
+      const g = game([0, 0, 0, 2], 0, 2);
+      for (const level of [0, 1]) expect(botSleepMove(g, level, () => rng.next())).toEqual({ pos: 3, steps: 4 });
+      // [0,0,2,4]: servono due azioni (4 → 0 con 2 scatti, 2 → 0 con 4 scatti): il Medio comincia una delle due
+      let ok = 0;
+      for (let i = 0; i < 20; i++) {
+        const first = botSleepMove(game([0, 0, 2, 4], 0, 2), 1, () => rng.next());
+        const after = applySleepMove(game([0, 0, 2, 4], 0, 2), first);
+        if (after.over || sleepMoves(after).some((m) => { const r = applySleepMove(after, m); return r.over && r.winner === 0; })) ok++;
+      }
+      expect(ok).toBe(20);
+    });
+
+    it('il Medio, alla seconda azione, non regala all’avversario una chiusura immediata se esiste una mossa sicura', () => {
+      const rng = createRng(77);
+      const oppFinishes = (n: IState) => !n.over && sleepMoves(n).some((m) => { if (m.steps <= 0) return false; const r = applySleepMove(n, m); return r.over && r.winner === n.current; });
+      let checked = 0;
+      for (let i = 0; i < 600; i++) {
+        const n = 4 + (i % 3);
+        const o = Array.from({ length: n }, () => Math.floor(rng.next() * 6));
+        if (o.every((v) => v === 0)) continue;
+        let g = game(o, (i % 2) as 0 | 1, 2);
+        g = applySleepMove(g, rot(g)); // prima azione del turno
+        if (g.over || g.sleep!.act !== 1) continue;
+        const safe = sleepMoves(g).filter((m) => { const r = applySleepMove(g, m); return r.over ? r.winner === g.current : r.current === g.current || !oppFinishes(r); });
+        if (!safe.length) continue;
+        const m = botSleepMove(g, 1, () => rng.next());
+        const r = applySleepMove(g, m);
+        expect(r.over ? r.winner === g.current : r.current === g.current || !oppFinishes(r)).toBe(true);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(100);
+    });
+
+    it('giocano partite intere sempre con mosse legali, entro il tempo', () => {
+      for (const n of [4, 6]) {
+        const rng = createRng(500 + n);
+        let worst = 0;
+        for (let i = 0; i < (n === 6 ? 8 : 20); i++) {
+          const o = Array.from({ length: n }, () => Math.floor(rng.next() * 6));
+          if (o.every((v) => v === 0)) continue;
+          let g = game(o, (i % 2) as 0 | 1, 0);
+          for (let k = 0; k < 300 && !g.over; k++) {
+            const level = g.current === 0 ? 1 : 0;
+            const t0 = Date.now();
+            const m = botSleepMove(g, level, () => rng.next());
+            worst = Math.max(worst, Date.now() - t0);
+            expect(sleepMoves(g)).toContainEqual(m);
+            g = applySleepMove(g, m);
+          }
+          expect(g.over).toBe(true);
+        }
+        expect(worst).toBeLessThan(1500);
+      }
+    }, 120_000);
   });
 });
