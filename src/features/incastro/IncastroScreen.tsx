@@ -320,7 +320,7 @@ export function IncastroScreen() {
             )}
             {variant === 'rage' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rage-hint">
-                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato si stacca di uno scatto; durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
+                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato si stacca di uno scatto (non si può farlo arrabbiare se è già allineato al Fuoco, o se lo scatto lo allineerebbe a un'altra testa); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
               </p>
             )}
             {variant === 'normal' && (

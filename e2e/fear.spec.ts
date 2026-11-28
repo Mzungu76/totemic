@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function prepare(page: Page, start = '1,2,3,4') {
+async function prepare(page: Page, start = '1,2,3,4', botDelay = '40') {
   await page.addInitScript(
-    ([s]) => {
+    ([s, d]) => {
       localStorage.setItem('totem.secretSeed', '4');
-      localStorage.setItem('totem.secretBotDelay', '40');
+      localStorage.setItem('totem.secretBotDelay', d);
       localStorage.setItem('totem.secretStart', s);
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
     },
-    [start],
+    [start, botDelay],
   );
 }
 
@@ -25,7 +25,7 @@ async function begin(page: Page, opp: number, height: number) {
 }
 
 test('variante di prova «Sonno, Rabbia e Paura»: pietra «Paura», scelta del posto, conferma, badge e segno che segue la testa', async ({ page }) => {
-  await prepare(page);
+  await prepare(page, '1,2,3,4', '700'); // bot lento: la didascalia della Paura resta leggibile
   await begin(page, 0, 4);
   for (const i of [0, 1]) await expect(page.getByTestId(`fe-ready-${i}`)).toBeVisible();
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 }); // il bot ha fatto la prima mossa
