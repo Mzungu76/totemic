@@ -4,7 +4,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
-import { makeBlockDefinition } from '../../domain/model/blocks';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, botMoveFor, balancedStart, startFavorsFirst, createGameFrom, movesFor, createGame, firstMoveSteps, groupInfo, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
@@ -15,7 +14,8 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
-import { useTweenedAngles } from './motion';
+import { useTweenedAngles, useTweenedPositions } from './motion';
+import { totemBlocks } from './totemBlocks';
 import { SpiritRing } from './SpiritRing';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { applySleepMove, canRage, canRageAnimal, canSleep, canSleepAnimal, effectOfAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -88,7 +88,7 @@ const PIE_KEY = 'totem.incastro.pie.v1';
 const FIRE_LAST_KEY = 'totem.incastro.fireLast.v1';
 /** Variante di prova scelta alla creazione: 'normal' | 'fire' (Il Fuoco per ultimo) | 'rage' (la Rabbia). */
 const VARIANT_KEY = 'totem.incastro.variant.v1';
-type Variant = 'normal' | 'fire' | 'rage';
+type Variant = 'normal' | 'fire' | 'rage' | 'fear';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -145,7 +145,7 @@ export function IncastroScreen() {
   const [variant, setVariant] = useState<Variant>(() => {
     if (boot) return 'normal';
     const v = readJSON<string>(VARIANT_KEY, '');
-    if (v === 'fire' || v === 'rage' || v === 'normal') return v;
+    if (v === 'fire' || v === 'rage' || v === 'fear' || v === 'normal') return v;
     return readJSON<boolean>(FIRE_LAST_KEY, false) === true ? 'fire' : 'normal';
   });
   const fireLast = variant === 'fire';
@@ -163,7 +163,7 @@ export function IncastroScreen() {
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
   /** Il Sonno fa parte del gioco base; «Il Fuoco per ultimo» e «la Rabbia» sono varianti di prova. */
-  const mk = (g: IState): IState => withSleep(g, seriesVariant.current === 'fire', seriesVariant.current === 'rage');
+  const mk = (g: IState): IState => withSleep(g, seriesVariant.current === 'fire', seriesVariant.current === 'rage', seriesVariant.current === 'fear');
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
@@ -302,7 +302,7 @@ export function IncastroScreen() {
             </div>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on']] as const).map(([v, name, tid]) => (
+              {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on']] as const).map(([v, name, tid]) => (
                 <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => setVariant(v)} data-testid={tid}>
                   {name}
                 </button>
@@ -311,6 +311,11 @@ export function IncastroScreen() {
             {fireLast && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="firelast-hint">
                 Variante di prova: la base non può fermarsi sul Fuoco finché le altre teste non sono tutte allineate. L'ultima mossa gira tutto il totem verso il Fuoco. Non dà punti.
+              </p>
+            )}
+            {variant === 'fear' && (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="fear-hint">
+                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi far scappare una testa al posto di girare: la sposti in verticale dove vuoi, mantenendo la sua faccia; le altre scivolano di conseguenza. Può rompere gli allineamenti ma non crearne di nuovi. Ogni animale riceve un solo effetto per partita. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -404,6 +409,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);
+  /** Nome dell'animale che sta in `pos` (con la Paura gli animali cambiano posto). */
+  const nameAt = useCallback((g: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(g, pos)]], [order]);
   const human2 = !remote && opp === 4;
   const profile = useProfile();
   const names = useMemo(() => (remote ? remote.names : human2 ? [profile.nick, GUEST.name] : [profile.nick, BOT_CHARS[Math.min(3, opp)].name]), [remote, human2, opp, profile.nick]);
@@ -427,10 +434,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
   const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number } | null>(null);
   const [closing, setClosing] = useState(false);
+  /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
+  const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
   const shown = phase === 'drop' ? game.o.map((x) => (x + 2) % 6) : closing ? game.o.map(() => 0) : game.o;
-  const angles = useTweenedAngles(base0, shown, reduced ? 0 : stepMs);
+  const permNow = game.sleep?.perm ?? base0;
+  const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
+  const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
+  const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs);
   /** Suggerimento «trascina per girare»: solo finché non si è mai girato il totem. */
   const [dragHint, setDragHint] = useState(() => {
     try {
@@ -452,7 +464,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage'; fearing?: boolean; fearTo?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -493,14 +505,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
   const announce = useCallback(
     (state: IState | null, next: IState) => {
-      if (state && next.over && next.log.at(-1)?.stuck !== undefined) {
+      if (state && next.log.at(-1)?.fear !== undefined) {
+        // Paura: una testa scappa in verticale (sostituisce la rotazione)
+        const ev = next.log.at(-1)!;
+        const f = ev.fear!;
+        const top = n - 1;
+        const dest = f.to === top ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        setCaption({ text: `${names[ev.player]} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${skip}`, key: next.turn });
+        setOppGlow(null);
+        setFx([{ id: `${next.turn}-fear`, pos: f.to, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => setFx([]), 1600);
+      } else if (state && next.over && next.log.at(-1)?.stuck !== undefined) {
         // Rabbia: l'avversario non ha nessuna mossa legale e perde: lo si dice, poi il totem si chiude da solo e parte il Makoka
         const ev = next.log.at(-1)!;
         const loser = ev.stuck!;
         const animal = ev.rage!;
-        setCaption({ text: `${names[ev.player]} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[animal]])}: ${names[loser]} non ha nessuna mossa legale e perde.`, key: next.turn });
+        setCaption({ text: `${names[ev.player]} fa arrabbiare ${withArticle(nameAt(state, animal))}: ${names[loser]} non ha nessuna mossa legale e perde.`, key: next.turn });
         setOppGlow(null);
-        setStuck({ loser, animal });
+        setStuck({ loser, animal: animalAt(state, animal) });
         setFx([{ id: `${next.turn}-rage`, pos: animal, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         const hold = Math.max(300, 3400 * k); // il tempo di leggere perché la partita finisce
@@ -522,7 +546,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[ev.rage!]])}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
+        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -532,7 +556,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[ev.sleep!]])}: non gira e non si allinea.${skip}`, key: next.turn });
+        setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non gira e non si allinea.${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -549,10 +573,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const glue = ev.gluedBelow && ev.gluedAbove ? ' e si allinea sopra e sotto' : ev.gluedBelow ? ' e si allinea al blocco sotto' : ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
-        const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(ANIMAL_NAMES_IT[order[ev.broke]])} che dorme si spezza.` : '';
+        const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(nameAt(state, ev.broke))} che dorme si spezza.` : '';
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
-        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(ANIMAL_NAMES_IT[order[state.sleep.sleeper]]))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(ANIMAL_NAMES_IT[order[state.sleep.angry!]]))} si calma.` : '';
-        setCaption({ text: `${who} gira ${withArticle(ANIMAL_NAMES_IT[order[g.lo]])}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
+        setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -560,6 +584,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        const wasAngry = state.sleep?.angry ?? -1;
+        if (wasAngry >= 0) {
+          setLinger({ pos: wasAngry, key: next.turn });
+          timers.current.push(setTimeout(() => setLinger((p) => (p?.key === next.turn ? null : p)), animMs + Math.max(450, 900 * k)));
+        } else setLinger(null);
         if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
         if (ev.player === 1) {
           setOppGlow({ lo: g.lo, hi: g.hi });
@@ -586,7 +615,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setShowEnd(true);
       }
     },
-    [names, onGameOver, puzzle, k, order, stepMs],
+    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n],
   );
 
   const commit = useCallback(
@@ -646,9 +675,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
   const intentInfo = ui.intent && !intentIsSleep ? grpOf(game, ui.intent.pos) : null;
   const active = info ?? intentInfo;
-  const lit: number[] | null = ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos] : null;
+  const tapPos = ui.tap ?? sel;
+  /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
+  const fearDests = ui.fearing && tapPos !== null ? fearMoves(game, tapPos).map((m) => m.to as number) : [];
+  const fearLit = ui.fearing && tapPos !== null ? [tapPos, ...(ui.fearTo != null ? [ui.fearTo] : fearDests)] : null;
+  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
   const angryIdx = game.sleep?.angry ?? -1;
-  const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === angryIdx, effect: effectOfAnimal(game, i) })), [angles, order, sleeper, angryIdx, game]);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(game, order, angles, posF, linger?.pos ?? -1), [angles, posF, order, game, linger]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
@@ -656,17 +689,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Variante Rabbia: la pietra «Grr» compare accanto a «Zz» se la rabbia è ancora disponibile e quell'animale non ha già ricevuto un effetto. */
   const rageAvailable = !!game.sleep?.rage && myTurn && canRage(game);
   const rageOffered = rageAvailable && (ui.tap ?? sel) !== null && canRageAnimal(game, (ui.tap ?? sel) as number);
+  /** Variante Paura: la pietra «Paura» compare se è ancora disponibile e quell'animale può essere spostato. */
+  const fearAvailable = !!game.sleep?.fear && myTurn && canFear(game);
+  const fearOffered = fearAvailable && tapPos !== null && canFearAnimal(game, tapPos);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
+    if (ui.fearing && tapPos !== null) {
+      // scelta del posto dove spostare l'animale: uno dei posti evidenziati
+      if (fearDests.includes(pos)) patch({ fearTo: pos });
+      else if (pos !== tapPos) setNotice('Tocca uno dei posti evidenziati: lì non si possono creare nuovi allineamenti.');
+      return;
+    }
     if (pos === sleeper) {
-      setNotice(`${ANIMAL_NAMES_IT[order[pos]]} dorme: non gira e non conta per gli allineamenti.`);
+      setNotice(`${nameAt(game, pos)} dorme: non gira e non conta per gli allineamenti.`);
       return;
     }
     const g = grpOf(game, pos);
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
-    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)))) {
+    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       setNotice(!g.anchored && fireBlocked(game, pos) ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.' : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
@@ -675,7 +717,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearTo: null });
+  const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearTo: null });
+  const confirmFear = () => {
+    if (!ui.fearing || tapPos === null) return;
+    if (ui.fearTo == null) {
+      setNotice('Tocca il posto dove vuoi spostare la testa (i posti evidenziati).');
+      return;
+    }
+    const m: IMove = { pos: tapPos, steps: -2, to: ui.fearTo };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearTo: null });
+    commit(game, m);
+  };
   const confirmSleep = () => {
     if (ui.sleepPick === null) return;
     const m: IMove = { pos: ui.sleepPick, steps: ui.spKind === 'rage' ? -1 : 0 };
@@ -683,7 +736,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
   };
-  const confirm = () => (ui.sleepPick !== null ? confirmSleep() : rotate());
+  const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (remote) {
@@ -735,7 +788,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         halo={info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           let body = null;
-          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && (sleepOffered || rageOffered)))) {
+          if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
@@ -744,7 +797,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 head={api.blockRect(info.lo)}
                 group={groupRect(api, info.lo, info.hi)}
                 stageWidth={api.width}
-                max={max}
+                max={ui.fearing ? 0 : max}
                 facing={game.o[info.lo] * 60 - api.yaw}
                 steps={ui.steps}
                 below={info.below}
@@ -754,8 +807,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind !== 'rage', name: withArticle(ANIMAL_NAMES_IT[order[ui.tap ?? sel]]), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null }) } : undefined}
-                rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(ANIMAL_NAMES_IT[order[ui.tap ?? sel]]), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null }) } : undefined}
+                sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind !== 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
+                rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
+                fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
               />
             );
           }
@@ -791,12 +845,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
                 zz: game.sleep ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
+                fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
             ]}
@@ -822,14 +877,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
           </div>
         )}
+        {!intro && !game.over && myTurn && ui.fearing && tapPos !== null && (
+          <div className="sleepstat festat" data-testid="fear-status" role="status">
+            <b>Paura</b> {ui.fearTo != null ? 'Tieni premuto sulla testa (o tocca «Conferma») per spostarla.' : `Tocca il posto dove spostare ${withArticle(nameAt(game, tapPos))}: i posti evidenziati.`}
+          </div>
+        )}
         {!intro && !game.over && angryIdx >= 0 && (
           <div className="sleepstat rgstat" data-testid="rage-status" role="status">
-            <b>Grr</b> {withArticle(ANIMAL_NAMES_IT[order[angryIdx]]).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
+            <b>Grr</b> {withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
           </div>
         )}
         {!intro && !game.over && sleeper >= 0 && (
           <div className="sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {withArticle(ANIMAL_NAMES_IT[order[sleeper]]).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
+            <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && (
