@@ -3,7 +3,8 @@
 art-src/sleep/<animale>-<angolo>.png: sfondo a scacchi tolto (trasparenza vera), ridimensionato e allineato alla vista originale
 (altezza del palo e centro del palo), canvas 469x320.
 Accetta sfondo a scacchi, bianco/grigio chiaro oppure trasparente vero (PNG con alfa).
-Uso: python3 scripts/art/importSleepSheet.py <animale> <tavola.png> [angoli separati da virgola, default 0,30,60,300,330] [pole|bbox] [cartella: sleep (default) | rage]
+Uso: python3 scripts/art/importSleepSheet.py <animale> <tavola.png> [angoli separati da virgola, default 0,30,60,300,330] [pole|bbox] [cartella: sleep (default) | rage] [moltiplicatore di scala, default 1]
+Il moltiplicatore serve se il volto generato risulta più piccolo/grande dell'originale (si confrontano area e larghezza con art-src/<animale>-<angolo>.webp): il disegno resta ancorato in alto e l'eventuale eccesso in basso viene tagliato.
 Gli angoli si elencano nell'ORDINE DI LETTURA dei volti sulla tavola (righe dall'alto, poi da sinistra): se la tavola non è in ordine 0,30,60,300,330 basta scrivere gli angoli giusti (es. 60,300,0,30,330).
 Con la cartella `rage` i volti arrabbiati finiscono in art-src/rage/ (vedi docs/facce-arrabbiate.md).
   pole (default): allinea l'altezza e il centro del palo; bbox: allinea altezza e centro dell'intero disegno (utile con corna o ali molto larghe)."""
@@ -18,6 +19,7 @@ animal, sheet = sys.argv[1], sys.argv[2]
 angles = [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '0,30,60,300,330').split(',')]
 align = sys.argv[4] if len(sys.argv) > 4 else 'pole'
 out_dir = sys.argv[5] if len(sys.argv) > 5 else 'sleep'
+mult = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0
 os.makedirs(f'art-src/{out_dir}', exist_ok=True)
 src = Image.open(sheet)
 has_alpha = src.mode in ('RGBA', 'LA') and np.array(src.convert('RGBA'))[..., 3].min() < 250
@@ -73,12 +75,12 @@ for (sl, _), ang in zip(objs, angles):
     om = main_mask(orig[..., 3] > 128)
     ocx, oy0, oy1 = pole_span(om)
     gcx, gy0, gy1 = pole_span(fg)
-    s = (oy1 - oy0) / (gy1 - gy0)
+    s = (oy1 - oy0) / (gy1 - gy0) * mult
     gi = Image.fromarray(gen, 'RGBA')
     gi = gi.resize((max(1, round(gi.width * s)), max(1, round(gi.height * s))), Image.LANCZOS)
     ox = round(ocx - gcx * s)
     oy = round(oy0 - gy0 * s)
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    out.alpha_composite(gi, (ox, oy)) if ox >= 0 and oy >= 0 else out.paste(gi, (ox, oy), gi)
+    out.paste(gi, (ox, oy), gi)
     out.save(f'art-src/{out_dir}/{animal}-{ang}.png')
     print(animal, ang, f'scala {s:.3f}', f'offset ({ox},{oy})')

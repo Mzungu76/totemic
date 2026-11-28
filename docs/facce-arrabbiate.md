@@ -22,7 +22,7 @@ Ordine usato per le tavole attuali (lettura → angolo):
 | Orso | 0, 300, 330, 60, 30 |
 | Bisonte (bbox) | 30, 60, 300, 0, 330 |
 | Aquila (bbox) | 60, 0, 300, 30, 330 |
-| Lupo | 30, 0, 60, 300, 330 |
+| Lupo (scala ×1,12) | 30, 0, 60, 300, 330 |
 
 La distinzione 30°/60° è stata fatta a occhio e con la silhouette: se in gioco una vista intermedia sembra girata dalla parte sbagliata, basta riordinare gli angoli e reimportare (30° e 330° compaiono solo durante una rotazione o il trascinamento).
 
@@ -32,3 +32,6 @@ La distinzione 30°/60° è stata fatta a occhio e con la silhouette: se in gioc
 - `src/rendering/scene/campCanvas.ts`: se il blocco è `angry` si disegna l'atlante arrabbiato con una leggera tinta rossa (`ragedImage` in `campImages.ts`). L'intensità è la costante `RAGE_TINT` (0 = nessuna tinta, solo la faccia). Il «Grr!», l'icona delle zanne e i testi di stato non sono cambiati.
 - Il Sonno ha la precedenza (un animale non riceve due effetti nella stessa partita).
 - Vale ovunque si usi la scena del totem: partita, replay, online.
+
+## Dimensioni
+Il volto generato va ingrandito o rimpicciolito finché area e larghezza coincidono con la vista originale (si confrontano con `art-src/<animale>-<angolo>.webp`). Se risulta più piccolo, si passa un moltiplicatore come 6° argomento dello script (`... pole rage 1.12`): il disegno resta ancorato in alto e il bordo inferiore del palo viene tagliato. Per il Lupo serve ×1,12 (altrimenti appare circa il 7% più piccolo); gli altri animali sono già entro il 3%.
