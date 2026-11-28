@@ -45,12 +45,10 @@ Fa parte del gioco base (non c'è più l'opzione alla creazione della partita); 
 Disponibile contro i bot (Medio e Difficile lo usano quando serve) e con due persone sullo stesso telefono; anche **online**. Il bot (Maestro con solutore esatto) calcola in un Web Worker, quindi l'interfaccia non si blocca; con la regola della torta sceglie chi inizia dalla tabella del Sonno. Immagini: animale con gli occhi chiusi (tutti e sei) e colori un po' spenti, più «Zz»; procedura in `docs/prompt-occhi-chiusi.md`.
 Misure e motivazioni: `docs/modalita-advanced.md` (sezione Sonno), `scripts/lab/sleepLab.ts`, `scripts/lab/sleep2Lab.ts`.
 
-## Inseguimento (variante di prova «Rabbia e Inseguimento»)
-Terza azione animale, solo contro i bot o in due sullo stesso telefono (niente punti, niente online). Include Sonno e Rabbia.
-- **Regola**: una volta per giocatore, al posto della mossa (mai alla prima). Una testa gira di almeno 1 scatto con le regole normali (si ferma agli allineamenti); poi un altro gruppo, **con tutte le teste già allineate a lui**, gira in avanti fino ad avere la stessa direzione della prima, **saltando gli allineamenti** lungo la strada. **Non può chiudere il totem** (misurato: con 4 teste sbloccava la chiusura in una mossa nel 29% delle posizioni).
-- **Chi può inseguire**: non un gruppo fermo al Fuoco, non chi ha già la stessa direzione, non il gruppo della prima testa (dopo la sua rotazione).
-- **Effetto**: la prima testa riceve un effetto (icona «Insegui»), come per Sonno e Rabbia: un animale ne riceve uno solo per partita. Non è possibile usarlo mentre c'è un sonno o una rabbia in corso.
-- **Interfaccia**: tocca una testa → scegli gli scatti → pietra «Insegui» → tocca uno dei gruppi evidenziati → «Conferma» o tieni premuto. Terza medaglia sotto il nome; il popup dei badge spiega la regola.
-- **Bot**: stesso motore della Rabbia (Maestro con ricerca limitata nel tempo, Difficile a profondità 5). L'Inseguimento aggiunge fino a ~20 mosse per turno finché è disponibile.
-- **Non incluso**: il Makoka differito (scartato).
-- Test: `src/domain/test/chase.test.ts`, `e2e/chase.spec.ts` (anche sedie a 320/360/412 px).
+## Rabbia: regole definitive (28/11/2026)
+- **L'arrabbiato non si allinea mai**, senza eccezioni. Se ogni rotazione di chi deve muovere allineerebbe l'animale arrabbiato, quel giocatore **non ha mosse legali e perde**.
+- **Chiusura scenica**: prima compare la scheda «Senza mosse!» (chi non può muovere e perché), poi il totem si chiude da solo e parte il Makoka. Nel replay l'ultima mossa mostra il totem chiuso e la spiegazione.
+- **Stacco**: l'animale allineato che si fa arrabbiare si stacca di uno scatto; se quello scatto lo allineerebbe all'altro vicino o al Fuoco, la Rabbia **non si può usare** su di lui.
+- Il Sonno non cambia: chi non ha mosse a causa del Sonno salta il turno, come prima.
+- **Misure** (solutore esatto, 4 teste, dopo la prima mossa): chi muove vince 84,6% con la nuova regola contro 84,1% prima; con 5 teste (campione) 84,3%. Due effetti contemporanei (uno per giocatore, tipi diversi) cambiano poco: 84,1% a 4 teste, due effetti attivi nel 3,5% dei turni; **non adottati**.
+- Test: `src/domain/test/rage.test.ts` (regola, 3000 partite casuali), `e2e/rage-stuck.spec.ts`.

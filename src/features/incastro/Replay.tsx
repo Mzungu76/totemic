@@ -72,7 +72,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       }
       else {
         const winning = mustWinAt(s);
-        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps && m.chaser === e.move.chaser);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
         // la prima mossa ha il limite di uno scatto: non la si giudica come errore
         vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
       }
@@ -105,19 +105,20 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const before = cur > 0 ? states[cur - 1] : null;
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
-  const chaseMove = entry?.chase !== undefined;
-  const info = before && entry && !asleepMove && !rageMove && !chaseMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !asleepMove && !rageMove ? grpOf(before, entry.move.pos) : null;
 
-  const angles = useTweenedAngles(base0, state.o, reduced ? 0 : stepMs);
+  // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
+  const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
+  const oShown = closed ? state.o.map(() => 0) : state.o;
+  const angles = useTweenedAngles(base0, oShown, reduced ? 0 : stepMs);
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   const blocks: RenderBlock[] = useMemo(() => order.map((id, i) => ({ def: makeBlockDefinition(id), angle: angles[i], stackIndex: i, asleep: i === sleeper, angry: i === (state.sleep?.angry ?? -1), effect: effectOfAnimal(state, i) })), [angles, order, sleeper, state]);
-  const locked = state.sleep ? sleepLocked(state.o, sleeper) : locksFromOrientations(state.o);
+  const locked = state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
-    if (chaseMove) return `${who} insegue: gira ${withArticle(ANIMAL_NAMES_IT[order[entry.chase!.first]])} di ${stepsText(entry.chase!.steps)} e ${withArticle(ANIMAL_NAMES_IT[order[entry.chase!.chaser]])} la raggiunge, saltando gli allineamenti.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
-    if (rageMove) return `${who} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[entry.rage!]])}${entry.detached ? ': si stacca di uno scatto' : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (rageMove) return `${who} fa arrabbiare ${withArticle(ANIMAL_NAMES_IT[order[entry.rage!]])}${entry.detached ? ': si stacca di uno scatto' : ''}.${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(ANIMAL_NAMES_IT[order[entry.sleep!]])}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
@@ -136,7 +137,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!] : chaseMove ? [entry!.chase!.first, entry!.chase!.chaser] : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}
