@@ -1,15 +1,15 @@
 /**
- * Icone degli effetti sugli animali (sonno, rabbia, inseguimento): stesso linguaggio delle pietre del cerchio degli spiriti, cioè contorno scuro spesso, colori pieni,
+ * Icone degli effetti sugli animali (sonno, rabbia, paura): stesso linguaggio delle pietre del cerchio degli spiriti, cioè contorno scuro spesso, colori pieni,
  * fondo di un colore profondo. `EffectGlyph` è il solo disegno (viewBox 48×48, da inserire in un altro SVG); `EffectMedal` è il medaglione tondo, per le sedie e per
  * il segno vicino al muso dell'animale.
  */
-export type EffectKind = 'sleep' | 'rage' | 'chase';
+export type EffectKind = 'sleep' | 'rage' | 'fear';
 
 const INK = '#1d130d';
 
 /** Colore del fondo per ogni effetto (la pietra o il medaglione). */
-export const EFFECT_BG: Record<EffectKind, string> = { sleep: '#4b57a8', rage: '#c92a1d', chase: '#1f6f78' };
-export const EFFECT_LABEL: Record<EffectKind, string> = { sleep: 'Sonno', rage: 'Rabbia', chase: 'Inseguimento' };
+export const EFFECT_BG: Record<EffectKind, string> = { sleep: '#4b57a8', rage: '#c92a1d', fear: '#6a3fa0' };
+export const EFFECT_LABEL: Record<EffectKind, string> = { sleep: 'Sonno', rage: 'Rabbia', fear: 'Paura' };
 
 /** Solo il disegno, centrato in un riquadro 48×48. */
 export function EffectGlyph({ kind }: { kind: EffectKind }) {
@@ -43,13 +43,23 @@ export function EffectGlyph({ kind }: { kind: EffectKind }) {
       </g>
     );
   }
-  // inseguimento: due frecce che si rincorrono
+  // paura: la testa scappa in verticale, una freccia che sale e una che scende
+  const arrow = (x: number, up: boolean, k: string) => {
+    const y0 = up ? 40 : 8;
+    const y1 = up ? 8 : 40;
+    const h = up ? 13 : -13;
+    const d = `M${x} ${y0} L${x} ${y1 + h * 0.4} M${x - 9} ${y1 + h} L${x} ${y1} L${x + 9} ${y1 + h}`;
+    return (
+      <g key={k}>
+        <path d={d} stroke={INK} strokeWidth="9" />
+        <path d={d} stroke={up ? '#f1e3ff' : '#d9c0ff'} strokeWidth="4.4" />
+      </g>
+    );
+  };
   return (
     <g strokeLinejoin="round" strokeLinecap="round" fill="none">
-      <path d="M8 12 L22 24 L8 36" stroke={INK} strokeWidth="9" />
-      <path d="M8 12 L22 24 L8 36" stroke="#7fe3ea" strokeWidth="4.4" />
-      <path d="M25 12 L39 24 L25 36" stroke={INK} strokeWidth="9" />
-      <path d="M25 12 L39 24 L25 36" stroke="#e8fbff" strokeWidth="4.4" />
+      {arrow(14, true, 'u')}
+      {arrow(34, false, 'd')}
     </g>
   );
 }

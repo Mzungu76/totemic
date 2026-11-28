@@ -32,6 +32,8 @@ export interface IMove {
   pos: number;
   /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia). */
   steps: number;
+  /** Variante Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). */
+  to?: number;
 }
 
 /** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
@@ -45,7 +47,7 @@ export interface SleepState {
   /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
   slept: number[];
   /** Effetto ricevuto da ciascun animale di `slept`, nello stesso ordine: 'z' sonno, 'r' rabbia (assente = tutti sonno). */
-  fx?: ('z' | 'r')[];
+  fx?: ('z' | 'r' | 'f')[];
   /**
    * Variante di prova «Il Fuoco per ultimo» (solo contro i bot e in due sullo stesso telefono): la base non si può allineare al Fuoco
    * finché le altre teste non sono tutte allineate; l'unica mossa che la porta sul Fuoco è quella che fa Makoka (se non c'è altro, si può).
@@ -59,6 +61,15 @@ export interface SleepState {
   rage?: boolean;
   /** Animale arrabbiato (posizione), −1 o assente = nessuno. */
   angry?: number;
+  /**
+   * Variante «Paura» (insieme a Sonno e Rabbia): una volta per giocatore, al posto della mossa, una testa si sposta in verticale dove vuole mantenendo l'orientamento;
+   * le altre scivolano. Può rompere allineamenti ma non crearne di nuovi. Un animale riceve un solo effetto per partita.
+   */
+  fear?: boolean;
+  /** fearUsed[giocatore]: ha già usato la sua Paura. */
+  fearUsed?: [boolean, boolean];
+  /** perm[posizione] = animale (indice di partenza) che sta in quella posizione: cambia con la Paura. Senza Paura è l'identità e può mancare. */
+  perm?: number[];
   /** rageUsed[giocatore]: ha già usato la sua rabbia. */
   rageUsed?: [boolean, boolean];
 }
@@ -70,7 +81,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1 }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1 }[];
   sleep?: SleepState;
 }
 

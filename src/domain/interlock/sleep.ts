@@ -15,17 +15,29 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState, fireLast = false, rage = false): IState => ({
+export const withSleep = (g: IState, fireLast = false, rage = false, fear = false): IState => ({
   ...g,
-  sleep: { sleeper: -1, left: 0, used: [false, false], slept: [], ...(fireLast ? { fireLast: true } : {}), ...(rage ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}) },
+  sleep: {
+    sleeper: -1,
+    left: 0,
+    used: [false, false],
+    slept: [],
+    ...(fireLast ? { fireLast: true } : {}),
+    ...(rage || fear ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}),
+    ...(fear ? { fear: true, fearUsed: [false, false] as [boolean, boolean], perm: g.o.map((_, i) => i) } : {}),
+  },
 });
+export const isFearMove = (m: IMove): boolean => m.steps === -2;
+/** Animale (indice di partenza) che sta ora in `pos`. */
+export const animalAt = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.perm?.[pos] ?? pos;
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 /** Quale effetto ha ricevuto l'animale `pos` in questa partita (null = nessuno). */
-export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | null {
+export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'fear' | null {
   const s = state.sleep;
   const k = s ? s.slept.indexOf(pos) : -1;
   if (!s || k < 0) return null;
-  return (s.fx?.[k] ?? 'z') === 'r' ? 'rage' : 'sleep';
+  const f = s.fx?.[k] ?? 'z';
+  return f === 'r' ? 'rage' : f === 'f' ? 'fear' : 'sleep';
 }
 export const isRageMove = (m: IMove): boolean => m.steps === -1;
 
@@ -118,10 +130,54 @@ function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
   }
   return out; // con la Rabbia può non restare nessuna mossa: chi deve muovere perde (vedi `finish` in applySleepMove)
 }
+// ───────────────────────────── Paura ─────────────────────────────
+
+/** Coppie (id, id) di teste adiacenti con lo stesso orientamento; id −1 = il Fuoco. */
+function alignedPairs(o: readonly number[], ids: readonly number[]): Set<string> {
+  const out = new Set<string>();
+  if (o[0] === 0) out.add(`-1,${ids[0]}`);
+  for (let k = 1; k < o.length; k++) if (o[k] === o[k - 1]) out.add(`${ids[k - 1]},${ids[k]}`);
+  return out;
+}
+/** Si può usare la Paura adesso? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia in corso.) */
+export function canFear(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
+  const s = state.sleep;
+  return !!s?.fear && !state.over && state.turn > 0 && !s.fearUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
+}
+/** Lo spostamento della testa `from` nella posizione `to`: orientamenti e posizioni (per ogni posto, quale posizione di prima ci sta). */
+function fearShift(o: readonly number[], from: number, to: number): { o: number[]; ids: number[] } {
+  const ids = o.map((_, k) => k);
+  ids.splice(from, 1);
+  ids.splice(to, 0, from);
+  return { o: ids.map((k) => o[k]), ids };
+}
+/** Le mosse di Paura (tutte, o solo quelle della testa `pos`): la testa si sposta altrove senza creare allineamenti nuovi e cambiando davvero il totem. */
+export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
+  const out: IMove[] = [];
+  if (!canFear(state)) return out;
+  const o = state.o;
+  const before = alignedPairs(o, o.map((_, k) => k));
+  for (let i = 0; i < o.length; i++) {
+    if ((pos !== undefined && i !== pos) || state.sleep!.slept.includes(i)) continue;
+    for (let j = 0; j < o.length; j++) {
+      if (j === i) continue;
+      const { o: o2, ids } = fearShift(o, i, j);
+      if (o2.every((v, k) => v === o[k])) continue; // niente mosse a vuoto
+      let creates = false;
+      for (const q of alignedPairs(o2, ids)) if (!before.has(q)) { creates = true; break; }
+      if (!creates) out.push({ pos: i, steps: -2, to: j });
+    }
+  }
+  return out;
+}
+/** Può quella testa essere spostata (c'è almeno una destinazione valida)? */
+export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves(state, pos).length > 0;
+
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
   if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
   if (canRage(state)) for (let i = 0; i < state.o.length; i++) if (canRageAnimal(state, i)) out.push({ pos: i, steps: -1 });
+  out.push(...fearMoves(state));
   return out;
 }
 /** Il divieto del Fuoco per ultimo vale adesso? (Vale se lascia almeno un'altra mossa: altrimenti tutte tornano permesse.) */
@@ -220,6 +276,21 @@ export function applySleepMove(state: IState, m: IMove): IState {
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
     return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
+  if (m.steps === -2) {
+    // Paura: la testa si sposta in verticale (mantiene l'orientamento), le altre scivolano; riceve un effetto e l'effetto finisce subito
+    if (m.to === undefined || !fearMoves(state, m.pos).some((x) => x.to === m.to)) throw new Error(`Paura non permessa: ${JSON.stringify(m)}`);
+    const { o, ids } = fearShift(state.o, m.pos, m.to);
+    const perm0 = sl.perm ?? state.o.map((_, i) => i);
+    const fearUsed: [boolean, boolean] = me === 0 ? [true, sl.fearUsed![1]] : [sl.fearUsed![0], true];
+    return finish({
+      ...state,
+      o,
+      current: other,
+      turn: state.turn + 1,
+      sleep: { ...sl, fearUsed, perm: ids.map((k) => perm0[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), m.to], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'] },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -2, to: m.to }, gluedBelow: false, gluedAbove: false, fear: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
+    });
+  }
   if (m.steps === -1) {
     if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
     const n = state.o.length;
@@ -288,6 +359,10 @@ interface St {
   an: number;
   rM: 0 | 1;
   rO: 0 | 1;
+  /** Variante Paura: 1 = attiva; chi muove / chi non muove l'ha già usata. */
+  fe: 0 | 1;
+  fM: 0 | 1;
+  fO: 0 | 1;
 }
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
@@ -321,19 +396,39 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM };
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM }, true, { pos: i, steps: 0 }); }
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: 0 }); }
   if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
     any = true;
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1 }, true, { pos: i, steps: -1 });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: -1 });
+  }
+  if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
+    // Paura: una testa si sposta in verticale senza creare allineamenti (e senza mosse a vuoto); porta con sé il suo segno di effetto
+    const n = st.o.length;
+    const before = alignedPairs(st.o, st.o.map((_, k) => k));
+    for (let i = 0; i < n; i++) {
+      if (st.sm & (1 << i)) continue;
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        const { o: o2, ids } = fearShift(st.o, i, j);
+        if (o2.every((v, k) => v === st.o[k])) continue;
+        let creates = false;
+        for (const q of alignedPairs(o2, ids)) if (!before.has(q)) { creates = true; break; }
+        if (creates) continue;
+        let sm2 = 1 << j;
+        for (let p = 0; p < n; p++) if (st.sm & (1 << p)) sm2 |= 1 << ids.indexOf(p);
+        any = true;
+        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: 1, fM: st.fO, fO: 1 }, true, { pos: i, steps: -2, to: j });
+      }
+    }
   }
   if (!any) for (const h of held) cb(h.n, false, h.mv);
 }
@@ -343,9 +438,10 @@ const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
   // quando nessuno ha più il sonno (né la rabbia), quali animali hanno ricevuto un effetto non conta più: stesse posizioni, stessa chiave
-  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO));
+  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO));
   const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
-  return st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
+  const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
+  return k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -369,7 +465,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
@@ -403,7 +499,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
 }
 
 /** Chi deve muovere vince con gioco perfetto (Sonno compreso)? */
@@ -485,7 +581,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   const evalNext = (m: IMove) => {
     let res: St | null = null;
     succ(st, true, (n, _s, mv) => {
-      if (mv.pos === m.pos && mv.steps === m.steps) res = n;
+      if (mv.pos === m.pos && mv.steps === m.steps && mv.to === m.to) res = n;
     });
     return res as unknown as St;
   };
@@ -526,7 +622,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
 function nextOf(st: St, m: IMove): St {
   let res: St | null = null;
   succ(st, true, (n, _s, mv) => {
-    if (mv.pos === m.pos && mv.steps === m.steps) res = n;
+    if (mv.pos === m.pos && mv.steps === m.steps && mv.to === m.to) res = n;
   });
   return res as unknown as St;
 }
@@ -612,7 +708,7 @@ export function horizonVerdict(state: IState, played: IMove, depth: number): 'wi
   const info = all.map((m) => ({ m, n: nextOf(st, m) }));
   deadline = Infinity;
   const winning = info.filter((x) => allZero(x.n.o) || settles(x.n, depth));
-  const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps;
+  const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps && a.to === b.to;
   if (winning.length) return winning.some((x) => same(x.m, played)) ? 'win' : 'err';
   const pn = info.find((x) => same(x.m, played));
   if (pn && leaves(pn.n, depth) && info.some((x) => !leaves(x.n, depth))) return 'err';
