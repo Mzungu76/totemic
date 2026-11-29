@@ -37,9 +37,9 @@ const EFFECT_HELP_V2: Record<Kind, string[]> = {
     "Si può giocare anche se c'è già un altro effetto in corso. Ogni animale può ricevere un solo effetto per partita.",
   ],
   fear: [
-    'Una volta a testa, al posto di girare, puoi far paura a una testa. Tocca la testa e poi la pietra «Paura».',
-    "All'inizio del tuo turno successivo le teste confinanti (una o due) si allineano a lei, a meno che l'avversario, nel suo turno, non giochi la sua Paura per toglierla. Se non la toglie, la sua Paura resta disponibile.",
-    'Ogni animale può ricevere un solo effetto per partita.',
+    'Una volta a testa, al posto di girare, puoi far paura a una testa. Tocca la testa e poi la pietra «Paura». Non si può su una testa che, ruotando di uno scatto, si allineerebbe.',
+    "La testa ruota subito di uno scatto (e quindi si stacca da un allineamento) e passa sotto il tuo controllo: la puoi girare solo tu, di uno scatto per turno, al posto di una mossa. L'avversario non può muoverla.",
+    "Finisce quando la testa si allinea (con un'altra testa o con il Fuoco), oppure se l'avversario gioca la propria Paura per toglierla. Ogni animale può ricevere un solo effetto per partita.",
   ],
 };
 const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };

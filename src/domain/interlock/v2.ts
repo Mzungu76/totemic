@@ -1,6 +1,6 @@
 /**
  * «Versione torneo 2»: solutore compatto e bot per il gioco normale (Ordine). Rigioca le stesse regole di `applySleepMove` (verificate da `v2.test.ts`
- * su partite casuali): effetti contemporanei, Rabbia di gruppo e Paura che allinea (ritardata, annullabile). Il Caos è gestito da `opening.ts`.
+ * su partite casuali): effetti contemporanei, Rabbia di gruppo e Paura che dà il controllo di una testa. Il Caos è gestito da `opening.ts`.
  */
 import type { IMove, IState } from './model';
 
@@ -13,11 +13,11 @@ export interface V2S {
   uF: number;
   /** Animali che hanno già ricevuto un effetto (maschera di posizioni). */
   recv: number;
-  /** Chi dorme (−1 nessuno); teste arrabbiate (maschera); testa impaurita (−1 nessuna) e chi l'ha impaurita. */
+  /** Chi dorme (−1 nessuno); teste arrabbiate (maschera); testa impaurita da ciascun giocatore (−1 nessuna). */
   sl: number;
   am: number;
-  fp: number;
-  fo: 0 | 1;
+  fr0: number;
+  fr1: number;
 }
 export interface V2Move {
   kind: 'rot' | 'zz' | 'rg' | 'fa' | 'fc';
@@ -43,8 +43,8 @@ export function v2StateOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): V2S {
     recv: sl.slept.reduce((m, p) => m | bit(p), 0),
     sl: sl.sleeper,
     am: set.reduce((m, p) => m | bit(p), 0),
-    fp: sl.fearPending ? sl.fearPending.pos : -1,
-    fo: sl.fearPending ? sl.fearPending.owner : 0,
+    fr0: sl.frightened?.find((f) => f.owner === 0)?.pos ?? -1,
+    fr1: sl.frightened?.find((f) => f.owner === 1)?.pos ?? -1,
   };
 }
 
@@ -112,10 +112,15 @@ export function makeV2Solver(n: number) {
     const out: V2Move[] = [];
     const p = s.cur;
     const q = (1 - p) as 0 | 1;
-    const base = (extra: Partial<V2S>): V2S => ({ ...s, cur: q, sl: -1, am: 0, ...extra });
+    const base = (extra: Partial<V2S>): V2S => dropFear({ ...s, cur: q, sl: -1, am: 0, ...extra });
     for (const { seg, fromBase } of segs(s)) {
       for (const g of groups(s.o, seg, fromBase)) {
-        for (let st = 1; st <= g.max; st++) {
+        let max = g.max;
+        if (g.members.length === 1 && (s.fr0 === g.first || s.fr1 === g.first)) {
+          if ((s.fr0 === g.first ? 0 : 1) !== p) continue; // la testa impaurita la muove solo chi l'ha impaurita
+          max = Math.min(max, 1); // e solo di uno scatto
+        }
+        for (let st = 1; st <= max; st++) {
           const o2 = s.o.slice();
           for (const m of g.members) o2[m] = mod6(o2[m] + st);
           if (s.am && closesAny(s, o2)) continue;
@@ -162,38 +167,40 @@ export function makeV2Solver(n: number) {
           out.push({ kind: 'rg', mv: { pos: i, steps: -1 }, ns: base({ o: o2, am, uR: s.uR | (1 << p), recv }) });
         }
       }
-      if (!((s.uF >> p) & 1) && s.fp < 0) {
-        const diff = [i - 1, i + 1].some((j) => j >= 0 && j < n && j !== s.sl && s.o[j] !== s.o[i]);
-        if (diff) out.push({ kind: 'fa', mv: { pos: i, steps: -2 }, ns: base({ fp: i, fo: p, uF: s.uF | (1 << p), recv: s.recv | bit(i) }) });
+      if (!((s.uF >> p) & 1)) {
+        // Paura: la testa ruota subito di uno scatto (se così non si allinea) e passa sotto il controllo di chi la gioca
+        const { prev, next } = neighbors(s, i);
+        const v = mod6(s.o[i] + 1);
+        if (!((prev === FIRE && v === 0) || (prev !== null && prev >= 0 && s.o[prev] === v) || (next !== null && s.o[next] === v))) {
+          const o2 = s.o.slice();
+          o2[i] = v;
+          out.push({ kind: 'fa', mv: { pos: i, steps: -2 }, ns: base({ o: o2, uF: s.uF | (1 << p), recv: s.recv | bit(i), ...(p === 0 ? { fr0: i } : { fr1: i }) }) });
+        }
       }
     }
-    if (s.fp >= 0 && s.fo === q && !((s.uF >> p) & 1)) out.push({ kind: 'fc', mv: { pos: s.fp, steps: -3 }, ns: base({ fp: -1, uF: s.uF | (1 << p) }) });
+    // toglie la Paura dell'avversario con la propria
+    const theirs = q === 0 ? s.fr0 : s.fr1;
+    if (theirs >= 0 && !((s.uF >> p) & 1)) out.push({ kind: 'fc', mv: { pos: theirs, steps: -3 }, ns: base({ uF: s.uF | (1 << p), ...(q === 0 ? { fr0: -1 } : { fr1: -1 }) }) });
     return out;
   };
-
-  const trigger = (st: V2S): { over: true; winner: 0 | 1 } | { over: false; st: V2S } => {
-    if (st.fp < 0 || st.fo !== st.cur) return { over: false, st };
-    const X = st.fp;
-    const o2 = st.o.slice();
-    for (const j of [X - 1, X + 1]) {
-      if (j < 0 || j >= n || j === st.sl || (st.am >> j) & 1) continue;
-      o2[j] = st.o[X];
-    }
-    if (allZero(o2)) return { over: true, winner: st.sl >= 0 ? ((1 - st.cur) as 0 | 1) : st.cur };
-    return { over: false, st: { ...st, o: o2, fp: -1 } };
+  /** Una testa impaurita che si trova allineata smette di essere impaurita. */
+  const dropFear = (st: V2S): V2S => {
+    if (st.fr0 < 0 && st.fr1 < 0) return st;
+    let { fr0, fr1 } = st;
+    const aligned = (h: number) => {
+      const { prev, next } = neighbors(st, h);
+      return (prev === FIRE && st.o[h] === 0) || (prev !== null && prev >= 0 && st.o[prev] === st.o[h]) || (next !== null && st.o[next] === st.o[h]);
+    };
+    if (fr0 >= 0 && aligned(fr0)) fr0 = -1;
+    if (fr1 >= 0 && aligned(fr1)) fr1 = -1;
+    return fr0 === st.fr0 && fr1 === st.fr1 ? st : { ...st, fr0, fr1 };
   };
-  /** Dopo una mossa di `mover`: scatta la Paura, e se chi deve muovere non ha mosse perde (Rabbia) o salta il turno. */
+
+  /** Dopo una mossa di `mover`: se chi deve muovere non ha mosse perde (Rabbia) oppure salta il turno. */
   const settle = (ns: V2S, mover: 0 | 1): { over: true; winner: 0 | 1 } | { over: false; st: V2S } => {
-    let st = ns;
-    const t = trigger(st);
-    if (t.over) return t;
-    st = t.st;
-    if (expand(st).length > 0) return { over: false, st };
-    if (st.am !== 0) return { over: true, winner: mover };
-    let ps: V2S = { ...st, cur: mover, sl: -1, am: 0 };
-    const t2 = trigger(ps);
-    if (t2.over) return t2;
-    ps = t2.st;
+    if (expand(ns).length > 0) return { over: false, st: ns };
+    if (ns.am !== 0) return { over: true, winner: mover };
+    const ps: V2S = dropFear({ ...ns, cur: mover, sl: -1, am: 0 });
     return expand(ps).length > 0 ? { over: false, st: ps } : { over: true, winner: mover };
   };
   const key = (s: V2S): number => {
@@ -206,8 +213,8 @@ export function makeV2Solver(n: number) {
     c = c * (1 << n) + s.recv;
     c = c * (n + 1) + (s.sl + 1);
     c = c * (1 << n) + s.am;
-    c = c * (n + 1) + (s.fp + 1);
-    return c * 2 + s.fo;
+    c = c * (n + 1) + (s.fr0 + 1);
+    return c * (n + 1) + (s.fr1 + 1);
   };
 
   // ── esatto ──

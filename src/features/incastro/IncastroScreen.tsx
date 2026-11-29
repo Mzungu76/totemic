@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, angrySet, canCancelFear, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, angrySet, canCancelFear, canFear, canFearAnimal, fearMoves, frightenedAt, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { createTournamentGame } from '../../domain/interlock/opening';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
@@ -339,7 +339,7 @@ export function IncastroScreen() {
             )}
             {variant === 'tournament2' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament2-hint">
-                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con gli effetti rinnovati. Effetti contemporanei: puoi giocare un effetto anche se ce n'è già uno in corso (la tua mossa mette fine al precedente). Rabbia di gruppo: se la testa è incollata si arrabbia tutto il gruppo. Paura: la testa scelta spaventa le vicine, che all'inizio del tuo prossimo turno si allineano a lei, a meno che l'avversario non giochi la sua Paura per toglierla. Un solo effetto per animale. Non dà punti.
+                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con gli effetti rinnovati. Effetti contemporanei: puoi giocare un effetto anche se ce n'è già uno in corso (la tua mossa mette fine al precedente). Rabbia di gruppo: se la testa è incollata si arrabbia tutto il gruppo. Paura: la testa scelta ruota subito di uno scatto e poi la puoi girare solo tu, di uno scatto per turno, finché non si allinea o l'avversario non gioca la sua Paura per toglierla. Un solo effetto per animale. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -456,7 +456,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // preparazione del totem: i blocchi cadono uno dopo l'altro (girati a caso), poi si mettono nella posizione di partenza
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
-  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' | 'fear' } | null>(null);
+  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' } | null>(null);
   const [closing, setClosing] = useState(false);
   /** Variante da torneo: turno in cui il Caos (l'apertura) è appena finito (si dice che da ora le teste allineate restano incollate). */
   const [openEnd, setOpenEnd] = useState<number | null>(null);
@@ -553,38 +553,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const announce = useCallback(
     (state: IState | null, next: IState) => {
       if (state && inOpening(state) && !inOpening(next) && !next.over) setOpenEnd(next.turn);
-      /** Versione torneo 2: la Paura scatta all'inizio del turno di chi l'ha giocata (la nota si aggiunge alla didascalia della mossa che precede). */
-      const trigNote = (): string => {
-        const t = next.log.at(-1)?.fearTrigger;
-        if (!t) return '';
-        const list = t.changed.map((j) => withArticle(nameAt(next, j))).join(' e ');
-        return t.changed.length ? ` Scatta la Paura di ${names[t.owner]}: ${list} si allinea${t.changed.length > 1 ? 'no' : ''} a ${withArticle(nameAt(next, t.pos))}.` : ` Scatta la Paura di ${names[t.owner]}, ma nessuna testa cambia.`;
+      /** Versione torneo 2: una testa impaurita che si allinea smette di esserlo (la nota si aggiunge alla didascalia della mossa). */
+      const endNote = (): string => {
+        const ended = next.log.at(-1)?.fearEnd;
+        if (!ended?.length) return '';
+        return ` ${ended.map((j) => withArticle(nameAt(next, j))).join(' e ').replace(/^./, (c) => c.toUpperCase())} si allinea${ended.length > 1 ? 'no' : ''}: la paura finisce.`;
       };
-      const trigFx = (): SceneEffect[] => {
-        const t = next.log.at(-1)?.fearTrigger;
-        return t ? t.changed.map((j) => ({ id: `${next.turn}-pt${j}`, pos: Math.min(j, t.pos), kind: 'glue' as const })) : [];
-      };
-      if (state && next.over && next.log.at(-1)?.fearTrigger?.win) {
-        // Paura: scattando, le teste vicine completano il totem: vince chi l'ha giocata
-        const ev = next.log.at(-1)!;
-        const t = ev.fearTrigger!;
-        const winner = next.winner as 0 | 1;
-        setCaption({ text: `${names[ev.player]} ha giocato la sua mossa.${trigNote()} Il totem è completo: vince ${names[winner]}.`, key: next.turn });
-        setOppGlow(null);
-        setStuck({ loser: winner === 0 ? 1 : 0, animal: animalAt(next, t.pos), kind: 'fear' });
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, Math.max(0, ev.move.steps) * stepMs) + 80;
-        const hold = Math.max(300, 3400 * k);
-        timers.current.push(
-          setTimeout(() => {
-            setFx([{ id: `${next.turn}-end`, pos: 0, kind: 'fire' }]);
-            vibrate('end', vibRef.current);
-            onGameOver(winner);
-            setCelebrate(true);
-          }, animMs + hold),
-        );
-        timers.current.push(setTimeout(() => setShowEnd(true), animMs + hold + Math.max(150, 3000 * k)));
-        timers.current.push(setTimeout(() => setFx([]), animMs + hold + 4200));
-      } else if (state && next.log.at(-1)?.paura !== undefined) {
+      if (state && next.log.at(-1)?.paura !== undefined) {
         // Paura (versione 2): si spaventa una testa oppure si toglie la paura dell'avversario
         const ev = next.log.at(-1)!;
         const pa = ev.paura!;
@@ -593,12 +568,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setCaption({
           text:
             pa.kind === 'on'
-              ? `${who} spaventa ${withArticle(nameAt(state, pa.pos))}: all’inizio del suo prossimo turno le teste vicine si allineeranno a lei, se ${names[ev.player === 0 ? 1 : 0]} non la toglie.${trigNote()}${skip}`
-              : `${who} toglie la paura di ${withArticle(nameAt(state, pa.pos))}: nessuna testa si allinea.${trigNote()}${skip}`,
+              ? `${who} spaventa ${withArticle(nameAt(state, pa.pos))}: ruota di uno scatto e ora la può girare solo lui, di uno scatto per turno, finché non si allinea o ${names[ev.player === 0 ? 1 : 0]} non la toglie con la sua Paura.${endNote()}${skip}`
+              : `${who} toglie la paura di ${withArticle(nameAt(state, pa.pos))}: torna una testa normale.${endNote()}${skip}`,
           key: next.turn,
         });
         setOppGlow(null);
-        setFx([{ id: `${next.turn}-fear`, pos: pa.pos, kind: 'touch' }, ...trigFx()]);
+        setFx([{ id: `${next.turn}-fear`, pos: pa.pos, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1800);
       } else if (state && next.log.at(-1)?.fear !== undefined) {
@@ -664,7 +639,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
         const grp = next.sleep?.angryAll;
         const grpTxt = grp && grp.length > 1 ? ` e il suo gruppo (${grp.filter((j) => j !== ev.rage).map((j) => withArticle(nameAt(state, j))).join(' e ')})` : '';
-        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${grpTxt}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa ${grp && grp.length > 1 ? 'non possono' : 'non può'} allinearsi con nessuno.${trigNote()}${skip}`, key: next.turn });
+        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${grpTxt}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa ${grp && grp.length > 1 ? 'non possono' : 'non può'} allinearsi con nessuno.${endNote()}${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -674,7 +649,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non gira e non si allinea.${trigNote()}${skip}`, key: next.turn });
+        setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non gira e non si allinea.${endNote()}${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -694,9 +669,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(nameAt(state, ev.broke))} che dorme si spezza.` : '';
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
-        setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${trigNote()}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${endNote()}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
-        const eff: SceneEffect[] = [...trigFx()];
+        const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
         if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
@@ -842,7 +817,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       setNotice(
-        opening && openTurns(game, pos) >= 6
+        frightenedAt(game, pos) && frightenedAt(game, pos)!.owner !== game.current
+          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, pos).endsWith('a') ? 'a' : 'o'}: la può girare solo ${names[frightenedAt(game, pos)!.owner]}.`
+          : opening && openTurns(game, pos) >= 6
           ? 'Questa testa ha già fatto il giro intero: si è fermata sul Fuoco e non si muove più.'
           : !g.anchored && angryIdx === pos
           ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`
@@ -881,8 +858,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     else commit(game, m);
   };
   const cancelFear = () => {
-    const fp = game.sleep?.fearPending;
-    if (fp && canCancelFear(game)) commit(game, { pos: fp.pos, steps: -3 });
+    const fr = game.sleep?.frightened?.find((f) => f.owner !== game.current);
+    if (fr && canCancelFear(game)) commit(game, { pos: fr.pos, steps: -3 });
   };
   const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
@@ -1049,15 +1026,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {stuck && !showEnd && (
           <div className="stuckcard" data-testid="stuck-banner" role="status" aria-live="assertive">
-            {stuck.kind === 'fear' ? (
-              <>
-                <b>Scatta la Paura!</b>
-                <span>
-                  {names[stuck.loser === 0 ? 1 : 0]} aveva spaventato {withArticle(ANIMAL_NAMES_IT[order[stuck.animal]])}: le teste vicine si allineano e il totem è completo.
-                </span>
-                <small>Vince chi ha fatto paura.</small>
-              </>
-            ) : stuck.kind === 'wake' ? (
+            {stuck.kind === 'wake' ? (
               <>
                 <b>Il totem è completo!</b>
                 <span>
@@ -1076,13 +1045,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             )}
           </div>
         )}
-        {!intro && !game.over && game.sleep?.fearPending && (
-          <div className="sleepstat festat" data-testid="fear-pending" role="status">
-            <b>Paura</b> {names[game.sleep.fearPending.owner]} ha spaventato {withArticle(nameAt(game, game.sleep.fearPending.pos))}: all’inizio del suo prossimo turno le teste vicine si allineeranno a lei.
+        {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
+          <div className="sleepstat festat" data-testid="fear-status-v2" role="status">
+            <b>Paura</b>{' '}
+            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, f.pos).endsWith('a') ? 'a' : 'o'}: la gira solo ${names[f.owner]}, di uno scatto per turno`).join('; ')}. Finisce se si allinea o con la Paura dell’avversario.
             {myTurn && canCancelFear(game) && (
               <>
                 {' '}
-                Puoi toglierla con la tua Paura.{' '}
                 <MButton tone="pri" small onClick={cancelFear} data-testid="fear-cancel">
                   Togli la paura
                 </MButton>
@@ -1128,7 +1097,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             Prima mossa della partita: {firstMoveText(n)}.
           </div>
         )}
-        {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.fearPending && (
+        {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
           <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
             {caption.text}
           </div>

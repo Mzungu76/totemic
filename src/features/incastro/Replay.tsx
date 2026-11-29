@@ -133,12 +133,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
-    const trig = entry.fearTrigger
-      ? entry.fearTrigger.changed.length
-        ? ` Scatta la Paura di ${seats[entry.fearTrigger.owner].name}: ${entry.fearTrigger.changed.map(nm).join(' e ')} si allinea${entry.fearTrigger.changed.length > 1 ? 'no' : ''} a ${nm(entry.fearTrigger.pos)}.${entry.fearTrigger.win ? ' Il totem è completo.' : ''}`
-        : ` Scatta la Paura di ${seats[entry.fearTrigger.owner].name}, ma nessuna testa cambia.`
-      : '';
-    if (paraMove) return `${who} ${entry.paura!.kind === 'on' ? `spaventa ${nm(entry.paura!.pos)}: all’inizio del suo prossimo turno le teste vicine si allineeranno a lei` : `toglie la paura di ${nm(entry.paura!.pos)}`}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    const trig = entry.fearEnd?.length ? ` ${entry.fearEnd.map(nm).join(' e ').replace(/^./, (c) => c.toUpperCase())} si allinea${entry.fearEnd.length > 1 ? 'no' : ''}: la paura finisce.` : '';
+    if (paraMove) return `${who} ${entry.paura!.kind === 'on' ? `spaventa ${nm(entry.paura!.pos)}: ruota di uno scatto e ora la può girare solo lui, di uno scatto per turno` : `toglie la paura di ${nm(entry.paura!.pos)}`}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (fearMove) {
       const f = entry.fear!;
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;

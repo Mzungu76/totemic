@@ -6,8 +6,6 @@ import { makeV2Solver, v2StateOf } from '../interlock/v2';
 import type { IMove, IState } from '../interlock/model';
 
 const mv = (m: IMove) => `${m.pos}:${m.steps}`;
-/** `fo` (chi ha impaurito) conta solo se c'è una Paura in sospeso. */
-const norm = <T extends { fp: number; fo: number }>(s: T): T => ({ ...s, fo: s.fp < 0 ? 0 : s.fo });
 /** Porta la partita fuori dal Caos con mosse casuali (senza effetti). */
 function toOrdine(n: number, seed: number): IState {
   const rng = createRng(seed);
@@ -55,61 +53,79 @@ describe('versione torneo 2: regole', () => {
     expect(found).toBe(true);
   });
 
-  it('Paura: all\'inizio del turno di chi l\'ha giocata le teste vicine si allineano alla testa impaurita', () => {
-    let done = false;
-    for (let seed = 0; seed < 80 && !done; seed++) {
-      let g = toOrdine(5, seed);
-      const fa = sleepMoves(g).find((m) => m.steps === -2 && g.o.slice(1).every((v, k) => v !== g.o[k]));
-      if (!fa) continue;
-      const me = g.current;
-      const X = fa.pos;
-      g = applySleepMove(g, fa);
-      expect(g.sleep!.fearPending).toEqual({ pos: X, owner: me });
-      // l'avversario muove (una rotazione qualsiasi che non tocchi X né i vicini, se c'è)
-      const rot = sleepMoves(g).find((m) => m.steps > 0);
-      const o0 = g.o[X];
-      g = applySleepMove(g, rot!);
-      if (g.over) continue;
-      expect(g.sleep!.fearPending).toBeUndefined(); // scattata
-      expect(g.current).toBe(me);
-      const ev = g.log[g.log.length - 1].fearTrigger!;
-      expect(ev.pos).toBe(X);
-      for (const j of ev.changed) expect(g.o[j]).toBe(g.o[X]);
-      void o0;
-      done = true;
-    }
-    expect(done).toBe(true);
+  /** Totem a mano nell'Ordine (Caos già finito), con effetti disponibili. */
+  const ordine = (o: number[], starter: 0 | 1 = 0): IState => {
+    const g = createTournamentGame(o.length, starter, true);
+    return { ...g, o: [...o], turn: 4, sleep: { ...g.sleep!, open: o.map(() => 1) } };
+  };
+
+  it("Paura: la testa ruota subito di uno scatto e solo chi l'ha impaurita può girarla, di uno scatto", () => {
+    let g = ordine([1, 3, 5, 2]);
+    g = applySleepMove(g, { pos: 1, steps: -2 }); // il giocatore 0 spaventa la testa 1: 3 → 4
+    expect(g.o).toEqual([1, 4, 5, 2]);
+    expect(g.sleep!.frightened).toEqual([{ pos: 1, owner: 0 }]);
+    // l'avversario non può girarla
+    expect(sleepMoves(g).some((m) => m.steps > 0 && m.pos === 1)).toBe(false);
+    g = applySleepMove(g, { pos: 3, steps: 1 });
+    // ora la può girare solo il giocatore 0, e solo di uno scatto
+    const mine = sleepMoves(g).filter((m) => m.steps > 0 && m.pos === 1);
+    expect(mine.map((m) => m.steps)).toEqual([1]);
+    expect(g.sleep!.frightened).toHaveLength(1);
   });
 
-  it('Paura: l\'avversario può toglierla con la propria, e la Paura non scatta', () => {
-    for (let seed = 0; seed < 80; seed++) {
-      let g = toOrdine(5, seed);
-      const fa = sleepMoves(g).find((m) => m.steps === -2);
-      if (!fa) continue;
-      const before = [...g.o];
-      g = applySleepMove(g, fa);
-      expect(canCancelFear(g)).toBe(true);
-      const cancel = sleepMoves(g).find((m) => m.steps === -3)!;
-      g = applySleepMove(g, cancel);
-      expect(g.sleep!.fearPending).toBeUndefined();
-      expect(g.sleep!.fearUsed).toEqual([true, true]);
-      expect(g.o).toEqual(before); // nessun allineamento
-      return;
-    }
-    throw new Error('nessuna Paura possibile');
+  it('Paura: finisce quando la testa si allinea', () => {
+    let g = ordine([1, 3, 5, 2]);
+    g = applySleepMove(g, { pos: 1, steps: -2 }); // 3 → 4, a uno scatto dalla testa sopra (5)
+    g = applySleepMove(g, { pos: 3, steps: 1 });
+    g = applySleepMove(g, { pos: 1, steps: 1 }); // si allinea con la testa 2: la paura finisce
+    expect(g.o[1]).toBe(g.o[2]);
+    expect(g.sleep!.frightened).toEqual([]);
+    expect(g.log[g.log.length - 1].fearEnd).toEqual([1]);
+    // da ora è una testa normale: gira insieme al suo gruppo
+    expect(sleepMoves(g).some((m) => m.steps > 0 && m.pos === 1)).toBe(true);
   });
 
-  it('Paura in Caos: la testa ruota in avanti fino a lei senza oltrepassare il Fuoco', () => {
+  it("Paura: finisce anche se è l'avversario a creare l'allineamento", () => {
+    let g = ordine([1, 3, 2, 5]);
+    g = applySleepMove(g, { pos: 1, steps: -2 }); // 3 → 4
+    expect(g.o).toEqual([1, 4, 2, 5]);
+    g = applySleepMove(g, { pos: 2, steps: 2 }); // l'avversario porta la testa 2 da 2 a 4: si allinea con la testa impaurita
+    expect(g.o[1]).toBe(g.o[2]);
+    expect(g.sleep!.frightened).toEqual([]);
+    expect(g.log[g.log.length - 1].fearEnd).toEqual([1]);
+  });
+
+  it("Paura: l'avversario può toglierla con la propria, oppure farne una sua", () => {
+    let g = ordine([1, 3, 5, 2]);
+    g = applySleepMove(g, { pos: 1, steps: -2 });
+    expect(canCancelFear(g)).toBe(true);
+    const moves = sleepMoves(g);
+    expect(moves.some((m) => m.steps === -3 && m.pos === 1)).toBe(true); // togliere
+    expect(moves.some((m) => m.steps === -2 && m.pos !== 1)).toBe(true); // oppure spaventarne un'altra
+    const cancelled = applySleepMove(g, { pos: 1, steps: -3 });
+    expect(cancelled.sleep!.frightened).toEqual([]);
+    expect(cancelled.sleep!.fearUsed).toEqual([true, true]);
+    expect(cancelled.o).toEqual(g.o); // la testa resta dov'è
+    // con una Paura propria: due teste impaurite, ognuna di chi l'ha spaventata
+    const both = applySleepMove(g, { pos: 3, steps: -2 });
+    expect(both.sleep!.frightened).toHaveLength(2);
+    expect(both.sleep!.frightened!.map((f) => f.owner).sort()).toEqual([0, 1]);
+  });
+
+  it('Paura: non si può usare se ruotando di uno scatto la testa si allineerebbe', () => {
+    const g = ordine([1, 3, 4, 2]); // la testa 1 (3) +1 = 4 = come la testa 2
+    expect(sleepMoves(g).some((m) => m.steps === -2 && m.pos === 1)).toBe(false);
+    expect(sleepMoves(g).some((m) => m.steps === -2 && m.pos === 3)).toBe(true);
+  });
+
+  it('Paura in Caos: lo scatto conta nel giro della testa e non si oltrepassa il Fuoco', () => {
     let g = createTournamentGame(4, 0, true);
     g = applySleepMove(g, { pos: 1, steps: 3 }); // [0,3,0,0]
-    const fa = sleepMoves(g).find((m) => m.steps === -2 && m.pos === 1)!; // il giocatore 1 spaventa la testa 1
-    g = applySleepMove(g, fa);
-    g = applySleepMove(g, { pos: 3, steps: 1 }); // il giocatore 0 muove: poi scatta la Paura per il giocatore 1
-    // le vicine di 1 (posizioni 0 e 2) si allineano a lei (orientamento 3) ruotando in avanti: 0→3 e 0→3
-    expect(g.o[0]).toBe(3);
-    expect(g.o[2]).toBe(3);
-    expect(openTurns(g, 0)).toBe(3);
-    expect(openTurns(g, 2)).toBe(3);
+    g = applySleepMove(g, { pos: 2, steps: -2 }); // il giocatore 1 spaventa la testa 2: 0 → 1
+    expect(g.o).toEqual([0, 3, 1, 0]);
+    expect(openTurns(g, 2)).toBe(1);
+    expect(g.sleep!.frightened).toEqual([{ pos: 2, owner: 1 }]);
+    expect(sleepMoves(g).some((m) => m.steps > 0 && m.pos === 2)).toBe(false); // il giocatore 0 non può muoverla
   });
 });
 
@@ -138,7 +154,7 @@ describe('versione torneo 2: il solutore compatto coincide con le regole', () =>
               expect(real.over).toBe(false);
               expect(real.current).toBe(r.st.cur);
               expect(real.o).toEqual(r.st.o);
-              expect(norm(v2StateOf(real))).toEqual(norm(r.st));
+              expect(v2StateOf(real)).toEqual(r.st);
             }
             checked++;
           }
