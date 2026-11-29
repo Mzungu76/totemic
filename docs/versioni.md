@@ -84,26 +84,8 @@ Con la Paura attiva (pietra «Paura» dopo aver toccato una testa) **tutte le te
 3. **Conferma** — la pietra in basso (o «annulla»). Lo stato mostrato è già quello finale: nessun salto.
 Codice: `view` in `IncastroScreen.tsx`, `dim` in `RenderBlock`/`campCanvas.ts` (`greyImage`), `dockOnly` in `SpiritRing.tsx`.
 
-## Due azioni per turno (variante di prova, tappa 1: due persone sullo stesso telefono, 28/11/2026)
-Regole → «Due azioni per turno» (Gioca → Regole); in due sullo stesso telefono o contro **Facile e Medio** (Difficile e Maestro per ora non si possono scegliere), niente punti, niente online. Include Sonno, Rabbia e Paura.
-- **Turno**: due azioni dello stesso giocatore, ognuna una rotazione di un gruppo o un effetto, **al massimo un effetto per turno**. Il banner mostra «azione 1 di 2» / «azione 2 di 2». Se dopo la prima azione non ce n'è una legale per la seconda, il turno finisce.
-- **Primo turno della partita**: due rotazioni di un solo scatto ciascuna, niente effetti (con una sola azione sbilancerebbe a favore del secondo).
-- **Effetti**: durano per tutto il turno dell'avversario, cioè per entrambe le sue azioni; se si usa un effetto come prima azione vale anche per la propria seconda azione. Gli effetti dell'avversario finiscono alla fine del proprio turno. Resta valido che finché un effetto è attivo nessuno ne usa un altro: chi subisce un effetto non può usarne nel proprio turno.
-- **Fine**: se la prima azione completa il totem si vince subito. Se il totem si completa mentre un animale dorme, vince chi lo ha addormentato (anche se è chi muove). Rabbia e Sonno: se all'inizio del turno non ci sono mosse, perde chi ha l'avversario arrabbiato in mezzo / salta il turno (come prima).
-- **Dominio**: `SleepState.two/act/effUsed/sleepOwner/angryOwner`; `applyTwo` in `src/domain/interlock/sleep.ts` applica ogni azione come mossa singola senza passare il turno, poi decide se continua chi ha mosso. Replay: nessun giudizio sulle mosse (il solutore è per una azione).
-- **Misure** (4 teste, solutore esatto; 5 teste campione; 5-6 teste con bot semplici): errori decisivi con ≥4 aperti 15% → 29-30% (4 teste) e 38% → 48% (5 teste); turni con ≤2 aperti 29-35% → 7-9% con i bot; scelte per turno da ~11-13 a ~120-200; durata in turni -20/-45%, in azioni quasi uguale.
-- **Prossime tappe**: bot (Facile e Medio, poi Difficile e Maestro con ricerca sulle mosse composte), partenze equilibrate per la variante, eventuale annullamento della prima azione.
-- Test: `src/domain/test/two.test.ts`, `e2e/two-actions.spec.ts`.
+## Ipotesi scartata: due azioni per turno (28/11/2026)
+Provata in app (due persone e bot Facile/Medio) e **scartata**: non è piaciuta giocandola. Rimossa dal codice con tre revert (PR #31-#33 annullate). Restano le misure di laboratorio come riferimento: a 6 teste, con il Sonno, portava il 99% degli errori decisivi con ≥4 collegamenti aperti (contro il 60%) e dimezzava il finale meccanico (21% dei turni con ≤2 aperti contro 40%), ma con circa 14 volte le scelte per turno (da ~11 a ~120-200) e partenze da riequilibrare (`docs/laboratorio-dinamiche.md`, sezione «Due azioni per turno»; misure del 28/11 a 4-6 teste nella conversazione di lavoro). Non riproporre senza un modo di ridurre le scelte per turno.
 
-### Bot per le due azioni per turno: Facile e Medio (28/11/2026)
-`botTwoMove` in `src/domain/interlock/sleep.ts` (chiamata da `botSleepMove` quando la partita è a due azioni): sceglie **una azione alla volta**, cioè due volte per turno.
-- **Facile**: chiude il totem se può; altrimenti gira a caso (ogni tanto, l'8%, un effetto).
-- **Medio**: chiude il totem anche in due azioni; poi tra le azioni sceglie quelle che non lasciano all'avversario una chiusura **in due rotazioni** (se non ce ne sono, almeno una chiusura immediata); alla prima azione guarda anche la seconda su un campione di 8 mosse. Gli effetti li usa di rado (4%) o quando sono l'unica via sicura.
-- **Misure** (4, 5 e 6 teste, 40-60 partite per prova): Medio batte Facile il 98-100%; Medio contro Medio 40-60% (equilibrato); durata Medio contro Medio 21-37 azioni, con 2,7-4,6 effetti a partita; tempo per azione 1-6 ms in media, 130 ms al peggio (a 6 teste).
-- Difficile e Maestro in questa variante giocano come il Medio finché non c'è una ricerca sulle mosse composte.
-- Test: `src/domain/test/two.test.ts` (bot), `e2e/two-actions.spec.ts` (contro Facile e Medio).
-
-### Medio per le due azioni, versione 2 (28/11/2026)
-Dopo la prova a 4 teste («sottovaluta le due azioni»): il Medio ora vede **tutte** le chiusure dell'avversario nel suo turno, anche quelle che passano da un effetto (Sonno, Rabbia o Paura come prima azione) seguito da una rotazione. `turnCanWin(state)` in `src/domain/interlock/sleep.ts` è la versione veloce (senza registro né elenco delle mosse dello stato successivo), verificata contro la ricerca esaustiva su 1.500 posizioni (`two.test.ts`).
-- Alla seconda azione, tra le mosse sicure preferisce quelle che gli lasciano una **minaccia di chiusura per il turno dopo**; alla prima azione cerca la chiusura in due azioni, poi guarda un campione di 8 mosse con le loro seconde azioni.
-- Misure (4-6 teste): contro un avversario che vede ogni minaccia del turno ma non attacca, il Medio vince l'83-93%; contro il Facile 98-100%; contro se stesso 45-58%. Tempo per azione: 1-6 ms in media, 51 ms al peggio.
+### Rabbia sulla base allineata al Fuoco (28/11/2026)
+**Il Fuoco è un allineamento come gli altri**: la base allineata al Fuoco, fatta arrabbiare, **si stacca di uno scatto** (come un animale allineato a un vicino) e il legame con il Fuoco si rompe. Resta valida la regola generale: la Rabbia non si può usare su un animale che, ruotando di uno scatto, finirebbe allineato (con la testa sotto, con quella sopra o con il Fuoco). Misure a 4 teste (solutore esatto, dopo la prima mossa): Sonno + Rabbia 84,2% e 33,6 mezzi turni di partita perfetta (36,2 con la base esclusa); con la Paura 84,2% e 42,9 (41,7). Equilibrio invariato.

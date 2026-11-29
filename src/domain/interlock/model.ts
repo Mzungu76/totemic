@@ -68,19 +68,6 @@ export interface SleepState {
   fear?: boolean;
   /** fearUsed[giocatore]: ha già usato la sua Paura. */
   fearUsed?: [boolean, boolean];
-  /**
-   * Variante «due azioni per turno» (per ora solo in due sullo stesso telefono, insieme a Sonno, Rabbia e Paura): ogni turno ha due azioni dello stesso giocatore
-   * (girare un gruppo o usare un effetto, ma al massimo un effetto per turno). Un effetto dura per tutto il turno dell'avversario (e, se lo si usa per prima,
-   * anche per la propria seconda azione); quelli dell'avversario finiscono a fine del proprio turno. Il primo turno della partita: due rotazioni di un solo scatto.
-   */
-  two?: boolean;
-  /** Azione del turno in corso: 0 = la prima, 1 = la seconda. */
-  act?: 0 | 1;
-  /** Un effetto è già stato usato in questo turno. */
-  effUsed?: boolean;
-  /** Chi ha addormentato / fatto arrabbiare l'animale attivo (chi lo ha fatto vince se il totem si completa mentre dorme). */
-  sleepOwner?: 0 | 1;
-  angryOwner?: 0 | 1;
   /** perm[posizione] = animale (indice di partenza) che sta in quella posizione: cambia con la Paura. Senza Paura è l'identità e può mancare. */
   perm?: number[];
   /** rageUsed[giocatore]: ha già usato la sua rabbia. */

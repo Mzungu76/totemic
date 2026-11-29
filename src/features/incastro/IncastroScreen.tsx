@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, firstActs, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -88,7 +88,7 @@ const PIE_KEY = 'totem.incastro.pie.v1';
 const FIRE_LAST_KEY = 'totem.incastro.fireLast.v1';
 /** Variante di prova scelta alla creazione: 'normal' | 'fire' (Il Fuoco per ultimo) | 'rage' (la Rabbia). */
 const VARIANT_KEY = 'totem.incastro.variant.v1';
-type Variant = 'normal' | 'fire' | 'rage' | 'fear' | 'two';
+type Variant = 'normal' | 'fire' | 'rage' | 'fear';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -145,7 +145,7 @@ export function IncastroScreen() {
   const [variant, setVariant] = useState<Variant>(() => {
     if (boot) return 'normal';
     const v = readJSON<string>(VARIANT_KEY, '');
-    if (v === 'fire' || v === 'rage' || v === 'fear' || v === 'two' || v === 'normal') return v;
+    if (v === 'fire' || v === 'rage' || v === 'fear' || v === 'normal') return v;
     return readJSON<boolean>(FIRE_LAST_KEY, false) === true ? 'fire' : 'normal';
   });
   const fireLast = variant === 'fire';
@@ -163,7 +163,7 @@ export function IncastroScreen() {
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
   /** Il Sonno fa parte del gioco base; «Il Fuoco per ultimo» e «la Rabbia» sono varianti di prova. */
-  const mk = (g: IState): IState => withSleep(g, seriesVariant.current === 'fire', seriesVariant.current === 'rage', seriesVariant.current === 'fear' || seriesVariant.current === 'two', seriesVariant.current === 'two');
+  const mk = (g: IState): IState => withSleep(g, seriesVariant.current === 'fire', seriesVariant.current === 'rage', seriesVariant.current === 'fear');
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
@@ -196,8 +196,7 @@ export function IncastroScreen() {
     }
   };
   /** Nuova serie (o partita singola). */
-  const start = (nextOpp0 = opp) => {
-    const nextOpp = variant === 'two' && nextOpp0 >= 2 && nextOpp0 < 4 ? 1 : nextOpp0; // le due azioni per turno: per ora i bot Facile e Medio, o in due sullo stesso telefono
+  const start = (nextOpp = opp) => {
     const sr = NEW_SERIES(fmt);
     seriesStamp.current = Date.now();
     seriesVariant.current = variant;
@@ -273,7 +272,7 @@ export function IncastroScreen() {
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
               {OPPONENTS.map((o, k) => (
-                <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => (variant === 'two' && k >= 2 && k < 4 ? undefined : setOpp(k))} aria-disabled={variant === 'two' && k >= 2 && k < 4 ? true : undefined} data-testid={`opp-${k}`} style={{ borderRadius: 16, ...(variant === 'two' && k >= 2 && k < 4 ? { opacity: 0.4 } : {}) }}>
+                <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => setOpp(k)} data-testid={`opp-${k}`} style={{ borderRadius: 16 }}>
                   <span className="mopp">
                     <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
                     <span>
@@ -302,9 +301,9 @@ export function IncastroScreen() {
               ))}
             </div>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
-            <div className="mtokens mtokens--wrap" role="radiogroup" aria-label="Regole">
-              {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on'], ['two', 'Due azioni per turno', 'two-on']] as const).map(([v, name, tid]) => (
-                <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => { setVariant(v); if (v === 'two' && opp >= 2 && opp < 4) setOpp(1); }} data-testid={tid}>
+            <div className="mtokens" role="radiogroup" aria-label="Regole">
+              {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on']] as const).map(([v, name, tid]) => (
+                <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => setVariant(v)} data-testid={tid}>
                   {name}
                 </button>
               ))}
@@ -314,11 +313,6 @@ export function IncastroScreen() {
                 Variante di prova: la base non può fermarsi sul Fuoco finché le altre teste non sono tutte allineate. L'ultima mossa gira tutto il totem verso il Fuoco. Non dà punti.
               </p>
             )}
-            {variant === 'two' && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="two-hint">
-                Variante di prova, contro Facile e Medio o in due sullo stesso telefono (Difficile e Maestro in arrivo): a ogni turno fai due azioni (girare un gruppo, o usare un effetto, ma al massimo uno per turno), con Sonno, Rabbia e Paura. L'effetto dura per tutto il turno dell'avversario. Primo turno: due mosse da uno scatto. Non dà punti.
-              </p>
-            )}
             {variant === 'fear' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="fear-hint">
                 Variante di prova: oltre a sonno e rabbia, una volta a testa puoi far scappare una testa al posto di girare: la sposti in verticale dove vuoi, mantenendo la sua faccia; le altre scivolano di conseguenza. Può rompere e creare allineamenti. Ogni animale riceve un solo effetto per partita. Non dà punti.
@@ -326,7 +320,7 @@ export function IncastroScreen() {
             )}
             {variant === 'rage' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rage-hint">
-                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato si stacca di uno scatto (non si può farlo arrabbiare se, ruotando di uno scatto, si allineerebbe con una testa o con il Fuoco); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
+                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato (con una testa o con il Fuoco) si stacca di uno scatto (non si può farlo arrabbiare se, ruotando di uno scatto, si allineerebbe con una testa o con il Fuoco); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
               </p>
             )}
             {variant === 'normal' && (
@@ -622,10 +616,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const group = g.members.length > 1 ? ' (con i blocchi già allineati)' : '';
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(nameAt(state, ev.broke))} che dorme si spezza.` : '';
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
-        // l'effetto finisce quando, dopo questa mossa, non c'è più (con le due azioni per turno dura fino a fine turno)
-        const wokeSleep = !!state.sleep && state.sleep.sleeper >= 0 && (next.sleep?.sleeper ?? -1) < 0;
-        const wokeAngry = !!state.sleep && (state.sleep.angry ?? -1) >= 0 && (next.sleep?.angry ?? -1) < 0;
-        const woke = wokeSleep ? ` ${cap1(withArticle(nameAt(state, state.sleep!.sleeper)))} si risveglia.` : wokeAngry ? ` ${cap1(withArticle(nameAt(state, state.sleep!.angry!)))} si calma.` : '';
+        const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
         setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
@@ -634,7 +625,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
-        const wasAngry = (next.sleep?.angry ?? -1) < 0 ? (state.sleep?.angry ?? -1) : -1;
+        const wasAngry = state.sleep?.angry ?? -1;
         if (wasAngry >= 0) {
           setLinger({ pos: wasAngry, key: next.turn });
           timers.current.push(setTimeout(() => setLinger((p) => (p?.key === next.turn ? null : p)), animMs + Math.max(450, 900 * k)));
@@ -771,7 +762,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
-      setNotice(!g.anchored && fireBlocked(game, pos) ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.' : 'Questo gruppo è allineato al Fuoco: non si muove più.');
+      setNotice(
+        !g.anchored && angryIdx === pos
+          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`
+          : !g.anchored && fireBlocked(game, pos)
+            ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.'
+            : 'Questo gruppo è allineato al Fuoco: non si muove più.',
+      );
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -949,7 +946,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && !(remote && remote.forfeitWinner !== null) && (
           <div className={`tbanner ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
             {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
-            {game.sleep?.two && <small data-testid="action-count"> · azione {(game.sleep.act ?? 0) + 1} di 2</small>}
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
@@ -999,9 +995,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
-        {!intro && game.turn < firstActs(game) && !game.over && !ui.intent && (
+        {!intro && game.turn === 0 && !game.over && !ui.intent && (
           <div className="minfo__msg" data-testid="first-rule">
-            {game.sleep?.two ? `Primo turno: due mosse, ${firstMoveText(n)} ciascuna.` : `Prima mossa della partita: ${firstMoveText(n)}.`}
+            Prima mossa della partita: {firstMoveText(n)}.
           </div>
         )}
         {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && (

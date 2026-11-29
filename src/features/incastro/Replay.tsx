@@ -65,10 +65,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (initial.sleep?.two) {
-        // due azioni per turno: la ricerca del solutore è fatta per una azione sola, nessun giudizio sulle mosse
-        vd.push('ok');
-      } else if (initial.sleep?.rage) {
+      if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
         vd.push(i === 0 && v === 'err' ? 'ok' : v); // la prima mossa ha il limite di uno scatto
