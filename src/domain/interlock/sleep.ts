@@ -266,18 +266,30 @@ export function detachAligns(o: readonly number[], i: number, wall = -1): boolea
   const v = mod6(o[i] + 1);
   return (i > 0 && i - 1 !== wall && o[i - 1] === v) || (i < o.length - 1 && i + 1 !== wall && o[i + 1] === v) || (i === 0 && v === 0);
 }
-/** Versione torneo 2: i vicini (sopra e sotto) che possono arrabbiarsi insieme alla testa `pos`: non devono aver già ricevuto un effetto. */
+/**
+ * Versione torneo 2, Rabbia: le due teste arrabbiate ruotano **entrambe di uno scatto** (come un blocco solo: se erano allineate fra loro restano allineate, ma si staccano
+ * da quelle vicine e dal Fuoco). Non si può se, ruotando, il blocco si allineerebbe con una testa vicina o con il Fuoco; in Caos le due teste devono avere ancora uno scatto di giro.
+ * Restituisce gli orientamenti dopo la rotazione, o null se non si può.
+ */
+export function rageRotation(state: Pick<IState, 'o' | 'sleep'>, pos: number, partner: number): number[] | null {
+  const o = state.o;
+  const o2 = o.map((v, i) => (i === pos || i === partner ? mod6(v + 1) : v));
+  const lo = Math.min(pos, partner);
+  const hi = Math.max(pos, partner);
+  if ((lo > 0 && o2[lo - 1] === o2[lo]) || (hi < o.length - 1 && o2[hi + 1] === o2[hi]) || (lo === 0 && o2[0] === 0)) return null;
+  const open = state.sleep?.open;
+  if (open && open.some((u) => u === 0) && [pos, partner].some((q) => open[animalAt(state, q)] >= OPEN_MAX)) return null;
+  return o2;
+}
+/** Versione torneo 2: i vicini (sopra e sotto) con cui la testa `pos` può arrabbiarsi: nessun effetto già ricevuto e rotazione di coppia permessa (vedi `rageRotation`). */
 export function ragePartners(state: Pick<IState, 'o' | 'sleep'>, pos: number): number[] {
   const sl = state.sleep;
   if (!sl?.v2) return [];
-  return [pos - 1, pos + 1].filter((q) => q >= 0 && q < state.o.length && !sl.slept.includes(q));
+  return [pos - 1, pos + 1].filter((q) => q >= 0 && q < state.o.length && !sl.slept.includes(q) && rageRotation(state, pos, q) !== null);
 }
 export function canRageAnimal(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
   if (!canRage(state) || state.sleep!.slept.includes(pos)) return false;
-  if (state.sleep!.v2) {
-    if (!ragePartners(state, pos).length) return false;
-    if (!inOpening(state)) return true; // fuori dal Caos nessuno stacco: nessun divieto
-  }
+  if (state.sleep!.v2) return ragePartners(state, pos).length > 0;
   if (detachAligns(state.o, pos)) return false;
   // in apertura una testa allineata si stacca di uno scatto: non può farlo se ha già fatto il giro massimo
   return !(inOpening(state) && isAlignedAt(state.o, pos) && openTurns(state, pos) >= OPEN_MAX);
@@ -355,17 +367,16 @@ export function applySleepMove(state: IState, m: IMove): IState {
       // versione torneo 2: si arrabbiano la testa e un vicino a scelta (`to`); i due non possono chiudere collegamenti nella mossa dell'avversario
       const partner = m.to;
       if (partner === undefined || !ragePartners(state, m.pos).includes(partner)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
-      // solo in Caos la testa allineata con un'altra (non con il suo compagno di rabbia) o col Fuoco si stacca di uno scatto
-      const glued = inOpening(state) && ((m.pos > 0 && m.pos - 1 !== partner && state.o[m.pos - 1] === state.o[m.pos]) || (m.pos < state.o.length - 1 && m.pos + 1 !== partner && state.o[m.pos + 1] === state.o[m.pos]) || (m.pos === 0 && state.o[0] === 0));
-      const o = glued ? state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)) : [...state.o];
-      const open = glued && inOpening(state) ? sl.open!.map((u, a) => (a === animalAt(state, m.pos) ? u + 1 : u)) : sl.open;
+      // le due teste ruotano di uno scatto (si staccano da quelle vicine e dal Fuoco); in Caos lo scatto conta nel giro di ciascuna
+      const o = rageRotation(state, m.pos, partner)!;
+      const open = inOpening(state) ? sl.open!.map((u, a) => (a === animalAt(state, m.pos) || a === animalAt(state, partner) ? u + 1 : u)) : sl.open;
       return finish({
         ...state,
         o,
         current: other,
         turn: state.turn + 1,
         sleep: { ...sl, angry: m.pos, angryAll: [m.pos, partner], rageUsed, slept: [...sl.slept, m.pos, partner], fx: [...fxList, 'r', 'r'], ...(open ? { open } : {}) },
-        log: [...state.log, { player: me, move: { pos: m.pos, steps: -1, to: partner }, gluedBelow: false, gluedAbove: false, rage: m.pos, rageWith: partner, detached: glued }],
+        log: [...state.log, { player: me, move: { pos: m.pos, steps: -1, to: partner }, gluedBelow: false, gluedAbove: false, rage: m.pos, rageWith: partner, detached: true }],
       });
     }
     // allineato con un vicino o con il Fuoco (la base a 0): il Fuoco è un allineamento come gli altri, e si stacca subito di uno scatto
@@ -455,9 +466,16 @@ interface St {
   fe: 0 | 1;
   fM: 0 | 1;
   fO: 0 | 1;
+  /** Versione torneo 2: 1 = attiva; seconda testa arrabbiata (−1 nessuna, assente = nessuna); testa bloccata dalla Paura (−1 nessuna, assente = nessuna). */
+  v2?: 1;
+  an2?: number;
+  fz?: number;
   /** Mossa che allinea tutto mentre un animale dorme: il totem si completa al suo risveglio, quindi vince chi l'ha addormentato (chi ha mosso perde). */
   lw?: 0 | 1;
 }
+
+/** Il flag della versione torneo 2 si porta dietro in ogni stato successivo. */
+const V2F = (st: St): { v2?: 1 } => (st.v2 ? { v2: 1 } : {});
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
 function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
@@ -487,18 +505,34 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
   const held: { n: St; mv: IMove }[] = [];
   let any = false;
   eachMovable(st.o, st.sl, (lo, hi, max) => {
+    if ((st.fz ?? -1) >= lo && st.fz! <= hi) return; // un gruppo con la testa bloccata dalla Paura non gira (versione torneo 2)
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) };
       if (st.sl >= 0 && allZero(r)) n.lw = 1;
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
-      else if (st.an >= 0 && closesAngryLink(st.o, r, st.an)) continue; // Rabbia: nessuna eccezione, la mossa non è legale
+      else if (st.an >= 0 && (closesAngryLink(st.o, r, st.an) || ((st.an2 ?? -1) >= 0 && closesAngryLink(st.o, r, st.an2!)))) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: 0 }); }
-  if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) }, true, { pos: i, steps: 0 }); }
+  if (canRageHere && st.v2) {
+    // versione torneo 2: la testa e un vicino ruotano insieme di uno scatto
+    const n = st.o.length;
+    for (let i = 0; i < n; i++) {
+      if (st.sm & (1 << i)) continue;
+      for (const p of [i - 1, i + 1]) {
+        if (p < 0 || p >= n || (st.sm & (1 << p))) continue;
+        const r = st.o.map((v, k) => (k === i || k === p ? mod6(v + 1) : v));
+        const lo = Math.min(i, p);
+        const hi = Math.max(i, p);
+        if ((lo > 0 && r[lo - 1] === r[lo]) || (hi < n - 1 && r[hi + 1] === r[hi]) || (lo === 0 && r[0] === 0)) continue;
+        any = true;
+        cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i) | (1 << p), fl: st.fl, rg: 1, an: i, an2: p, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, v2: 1 }, true, { pos: i, steps: -1, to: p });
+      }
+    }
+  } else if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
     any = true;
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
@@ -517,7 +551,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
         let sm2 = 1 << j;
         for (let p = 0; p < n; p++) if (st.sm & (1 << p)) sm2 |= 1 << ids.indexOf(p);
         any = true;
-        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: 1, fM: st.fO, fO: 1 }, true, { pos: i, steps: -2, to: j });
+        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: 1, fM: st.fO, fO: 1, ...V2F(st), ...(st.v2 ? { fz: j } : {}) }, true, { pos: i, steps: -2, to: j });
       }
     }
   }
@@ -532,7 +566,8 @@ const keyOf = (st: St): number => {
   const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO));
   const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
   const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
-  return k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
+  const k5 = k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
+  return st.v2 ? ((k5 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k5 * 2;
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -541,8 +576,8 @@ const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
  * c'è un gruppo libero, oppure c'è un blocco sveglio non a 0 (il suo gruppo non è ancorato al Fuoco, quindi ha almeno uno scatto).
  */
 function hasMoves(st: St): boolean {
-  if (st.an >= 0) {
-    // Rabbia in corso: possono mancare le mosse (ogni rotazione allineerebbe l'arrabbiato)
+  if (st.an >= 0 || (st.fz ?? -1) >= 0) {
+    // Rabbia in corso (o testa bloccata dalla Paura): possono mancare le mosse (ogni rotazione allineerebbe l'arrabbiato)
     let any = false;
     succ(st, true, () => { any = true; });
     return any;
@@ -556,7 +591,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n) });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
@@ -591,7 +626,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0 };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}) };
 }
 
 /** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */
@@ -793,7 +828,8 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
-  if (state.sleep?.rage && level >= 3) return botRageMove(state, level, rand); // solo il Maestro: il Difficile resta com'è, così la scala dei livelli non si appiattisce
+  // con la Rabbia: il Maestro; nelle varianti da torneo (totem lungo, finali non memorizzabili) anche il Difficile, con meno tempo e meno profondità
+  if (state.sleep?.rage && (level >= 3 || (level === 2 && !!state.sleep.open))) return botRageMove(state, level, rand);
   return botSleepMoveBase(state, level, rand);
 }
 

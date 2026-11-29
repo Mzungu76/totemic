@@ -1,6 +1,6 @@
 /**
- * Suoni e musica, tutti sintetizzati con WebAudio (nessun file audio da scaricare): effetti per le fasi Caos e Ordine e per il tempo,
- * musica di sottofondo per la home e per la partita. Il contesto audio nasce al primo tocco (i browser lo vietano prima).
+ * Suoni e musica: gli effetti (Caos, Ordine, tempo) sono sintetizzati con WebAudio; la musica di sottofondo sono due temi in `public/audio/`
+ * (uno per l'app, uno per la partita). I browser vietano l'audio prima del primo tocco: il contesto nasce al primo gesto.
  * Tutto è silenzioso finché non c'è un contesto: nei test e senza WebAudio le funzioni non fanno nulla.
  */
 export type MusicScene = 'home' | 'game';
@@ -8,16 +8,10 @@ export type Sfx = 'chaos' | 'order' | 'tick' | 'timeout' | 'turn';
 
 let ctx: AudioContext | null = null;
 let sfxBus: GainNode | null = null;
-let musicBus: GainNode | null = null;
 let soundOn = true;
 let musicOn = true;
 let scene: MusicScene | null = null;
-let sceneToken = 0;
-let timer: ReturnType<typeof setInterval> | null = null;
-let nextBeat = 0;
-let beat = 0;
 
-const MUSIC_VOL = 0.16;
 const SFX_VOL = 0.5;
 
 function ensure(): AudioContext | null {
@@ -29,9 +23,6 @@ function ensure(): AudioContext | null {
     sfxBus = ctx.createGain();
     sfxBus.gain.value = soundOn ? SFX_VOL : 0;
     sfxBus.connect(ctx.destination);
-    musicBus = ctx.createGain();
-    musicBus.gain.value = musicOn && scene ? MUSIC_VOL : 0;
-    musicBus.connect(ctx.destination);
     return ctx;
   } catch {
     return null;
@@ -41,18 +32,16 @@ function ensure(): AudioContext | null {
 /** Da chiamare a un gesto dell'utente: crea o riattiva il contesto audio e fa partire la musica in attesa. */
 export function unlockAudio(): void {
   const c = ensure();
-  if (!c) return;
-  if (c.state === 'suspended') void c.resume().catch(() => undefined);
+  if (c && c.state === 'suspended') void c.resume().catch(() => undefined);
   if (scene) startMusic();
 }
 
 export function configureAudio(opts: { sound: boolean; music: boolean }): void {
   soundOn = opts.sound;
   musicOn = opts.music;
-  if (!ctx || !sfxBus || !musicBus) return;
-  sfxBus.gain.setTargetAtTime(soundOn ? SFX_VOL : 0, ctx.currentTime, 0.05);
-  musicBus.gain.setTargetAtTime(musicOn && scene ? MUSIC_VOL : 0, ctx.currentTime, 0.4);
+  if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(soundOn ? SFX_VOL : 0, ctx.currentTime, 0.05);
   if (musicOn && scene) startMusic();
+  fade();
 }
 
 interface Tone {
@@ -130,73 +119,70 @@ export function sfx(name: Sfx): void {
 }
 
 // ───────────────────────────── Musica di sottofondo ─────────────────────────────
-// Un bordone lento e una melodia pentatonica rada (home) o un battito di tamburo e un bordone più teso (partita).
-// La sequenza viene programmata un po' in anticipo, a battute.
+// Due temi (file in `public/audio/`): uno per l'app fuori partita, uno per la partita. Scorrono in ciclo; il passaggio tra i due è una dissolvenza.
 
-const PENTA = [0, 2, 4, 7, 9]; // pentatonica maggiore, in semitoni
-const MINOR_PENTA = [0, 3, 5, 7, 10];
-const note = (root: number, semis: number) => root * Math.pow(2, semis / 12);
-
-function schedule(c: AudioContext, s: MusicScene, t: number, b: number): void {
-  if (!musicBus) return;
-  if (s === 'home') {
-    // 8 battiti per ciclo, ~1.4 s l'uno
-    const root = 110;
-    if (b % 8 === 0) {
-      tone(c, { f: root, t, d: 11, v: 0.35, type: 'sine', bus: musicBus });
-      tone(c, { f: root * 1.5, t, d: 11, v: 0.18, type: 'sine', bus: musicBus });
-    }
-    if (b % 2 === 0 || Math.random() < 0.3) {
-      const k = PENTA[Math.floor(Math.random() * PENTA.length)] + (Math.random() < 0.5 ? 12 : 24);
-      tone(c, { f: note(root, k), t: t + Math.random() * 0.2, d: 2.2, v: 0.22, type: 'triangle', bus: musicBus });
-    }
-  } else {
-    // partita: battito basso come un tamburo, bordone minore, ogni tanto una nota lontana
-    const root = 98;
-    tone(c, { f: 80, to: 48, t, d: 0.5, v: b % 4 === 0 ? 0.7 : 0.38, type: 'sine', bus: musicBus });
-    if (b % 8 === 0) {
-      tone(c, { f: root, t, d: 8, v: 0.3, type: 'sawtooth', bus: musicBus });
-      tone(c, { f: note(root, 3), t, d: 8, v: 0.12, type: 'sine', bus: musicBus });
-    }
-    if (b % 4 === 2 && Math.random() < 0.6) {
-      const k = MINOR_PENTA[Math.floor(Math.random() * MINOR_PENTA.length)] + 12;
-      tone(c, { f: note(root, k), t, d: 1.6, v: 0.16, type: 'triangle', bus: musicBus });
-    }
+const base = (): string => {
+  try {
+    return import.meta.env.BASE_URL ?? '/';
+  } catch {
+    return '/';
   }
+};
+const TRACKS: Record<MusicScene, string> = { home: 'audio/tema-iniziale.mp3', game: 'audio/tema-partita.mp3' };
+const TARGET = 0.55;
+const players: Partial<Record<MusicScene, HTMLAudioElement>> = {};
+let fadeTimer: ReturnType<typeof setInterval> | null = null;
+
+function playerFor(s: MusicScene): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined') return null;
+  let p = players[s];
+  if (!p) {
+    p = new Audio(`${base()}${TRACKS[s]}`);
+    p.loop = true;
+    p.preload = 'auto';
+    p.volume = 0;
+    players[s] = p;
+  }
+  return p;
 }
 
+/** Porta il volume di ogni tema verso il suo obiettivo (il tema attivo sale, l'altro scende e si ferma). */
+function fade(): void {
+  if (fadeTimer) clearInterval(fadeTimer);
+  fadeTimer = setInterval(() => {
+    let moving = false;
+    for (const key of Object.keys(players) as MusicScene[]) {
+      const p = players[key]!;
+      const goal = musicOn && scene === key ? TARGET : 0;
+      const step = 0.04;
+      if (Math.abs(p.volume - goal) > step) {
+        p.volume = Math.min(1, Math.max(0, p.volume + (goal > p.volume ? step : -step)));
+        moving = true;
+      } else {
+        p.volume = goal;
+        if (goal === 0 && !p.paused) p.pause();
+      }
+    }
+    if (!moving && fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+  }, 60);
+}
+
+/** Fa partire (o riprende) il tema della scena attuale: dopo un gesto dell'utente i browser lo permettono. */
 function startMusic(): void {
-  const c = ctx;
-  if (!c || !musicBus || !scene || timer) return;
-  const mine = sceneToken;
-  nextBeat = c.currentTime + 0.1;
-  beat = 0;
-  const tickFn = () => {
-    if (!ctx || !scene || mine !== sceneToken) return;
-    const beatLen = scene === 'home' ? 1.4 : 0.6;
-    while (nextBeat < ctx.currentTime + 1.2) {
-      schedule(ctx, scene, nextBeat, beat);
-      nextBeat += beatLen;
-      beat++;
-    }
-  };
-  tickFn();
-  timer = setInterval(tickFn, 300);
-}
-
-function stopTimer(): void {
-  if (timer) {
-    clearInterval(timer);
-    timer = null;
-  }
+  if (!scene || !musicOn) return;
+  const p = playerFor(scene);
+  if (!p) return;
+  if (p.paused) void p.play().catch(() => undefined);
+  fade();
 }
 
 /** Cambia la musica di sottofondo (`null` = nessuna). */
 export function setMusicScene(next: MusicScene | null): void {
   if (next === scene) return;
   scene = next;
-  sceneToken++;
-  stopTimer();
-  if (ctx && musicBus) musicBus.gain.setTargetAtTime(musicOn && scene ? MUSIC_VOL : 0, ctx.currentTime, 0.3);
-  if (scene && ctx && musicOn) startMusic();
+  if (scene) startMusic();
+  fade();
 }

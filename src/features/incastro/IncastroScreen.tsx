@@ -373,7 +373,7 @@ export function IncastroScreen() {
             )}
             {variant === 'tournament2' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament2-hint">
-                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con due effetti rinnovati. Rabbia: si arrabbiano la testa scelta e un vicino a tua scelta (sopra o sotto). Paura: la testa scappa in verticale dove vuoi e resta bloccata per tutta la mossa dell'avversario. Gli effetti non si giocano mai insieme e ogni animale ne riceve uno solo. Non dà punti.
+                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con due effetti rinnovati. Rabbia: si arrabbiano la testa scelta e un vicino a tua scelta (sopra o sotto) e le due ruotano subito di uno scatto, staccandosi dalle teste vicine e dal Fuoco. Paura: la testa scappa in verticale dove vuoi e resta bloccata per tutta la mossa dell'avversario. Gli effetti non si giocano mai insieme e ogni animale ne riceve uno solo. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -677,7 +677,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
         const mate = ev.rageWith;
         const grpTxt = mate !== undefined ? ` e ${withArticle(nameAt(state, mate))}` : '';
-        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${grpTxt}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa ${mate !== undefined ? 'non possono' : 'non può'} allinearsi con nessuno.${skip}`, key: next.turn });
+        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${grpTxt}${ev.detached ? (mate !== undefined ? ': ruotano entrambe di uno scatto' : ': si stacca di uno scatto') : ''}. Per questa mossa ${mate !== undefined ? 'non possono' : 'non può'} allinearsi con nessuno.${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }, ...(ev.rageWith !== undefined ? [{ id: `${next.turn}-rage2`, pos: ev.rageWith, kind: 'touch' as const }] : [])]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
