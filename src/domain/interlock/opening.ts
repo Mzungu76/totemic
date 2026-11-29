@@ -5,10 +5,11 @@
  */
 import { createGameFrom, isFinished, legalMoves, mustWin, turnGroup, type IMove, type IState } from './model';
 import { animalAt, botSleepMove, inOpening, sleepMoves, withSleep } from './sleep';
+import { botV2Move } from './v2';
 
 /** Partita da torneo: tutte le teste a 0, tutti gli effetti disponibili (anche in apertura, ma mai alla prima mossa), `starter` muove per primo. */
-export function createTournamentGame(blocks: number, starter: 0 | 1): IState {
-  const g = withSleep(createGameFrom(Array.from({ length: blocks }, () => 0), starter), false, true, true);
+export function createTournamentGame(blocks: number, starter: 0 | 1, v2 = false): IState {
+  const g = withSleep(createGameFrom(Array.from({ length: blocks }, () => 0), starter), false, true, true, v2);
   return { ...g, sleep: { ...g.sleep!, open: Array.from({ length: blocks }, () => 0) } };
 }
 
@@ -150,5 +151,6 @@ export function botOpeningMove(state: IState, level: number, rand: () => number)
 
 /** Mossa del bot in qualsiasi momento della partita (apertura della variante da torneo, oppure gioco normale con gli effetti). */
 export function botAnyMove(state: IState, level: number, rand: () => number): IMove {
-  return inOpening(state) ? botOpeningMove(state, level, rand) : botSleepMove(state, level, rand);
+  if (inOpening(state)) return botOpeningMove(state, level, rand);
+  return state.sleep?.v2 ? botV2Move(state, level, rand) : botSleepMove(state, level, rand);
 }

@@ -24,6 +24,24 @@ const EFFECT_HELP: Record<Kind, string[]> = {
     "L'effetto finisce subito: resta solo lo spostamento. Ogni animale può ricevere un solo effetto per partita.",
   ],
 };
+/** Versione torneo 2: effetti contemporanei, Rabbia di gruppo e Paura che allinea. */
+const EFFECT_HELP_V2: Record<Kind, string[]> = {
+  sleep: [
+    'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
+    "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
+    "Si può giocare anche se c'è già un altro effetto in corso: la tua mossa mette fine a quello precedente. Ogni animale può ricevere un solo effetto per partita.",
+  ],
+  rage: [
+    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è incollato ad altre teste si arrabbia tutto il gruppo, che resta unito. Se è solo e allineato (con un vicino o, la base, con il Fuoco) si stacca di uno scatto.',
+    "Durante la mossa dell'avversario nessuna delle teste arrabbiate può allinearsi con nessuno: nessun collegamento che le riguarda si chiude. Poi si calmano.",
+    "Si può giocare anche se c'è già un altro effetto in corso. Ogni animale può ricevere un solo effetto per partita.",
+  ],
+  fear: [
+    'Una volta a testa, al posto di girare, puoi far paura a una testa. Tocca la testa e poi la pietra «Paura».',
+    "All'inizio del tuo turno successivo le teste confinanti (una o due) si allineano a lei, a meno che l'avversario, nel suo turno, non giochi la sua Paura per toglierla. Se non la toglie, la sua Paura resta disponibile.",
+    'Ogni animale può ricevere un solo effetto per partita.',
+  ],
+};
 const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };
 
 export interface SeatInfo {
@@ -40,7 +58,7 @@ export interface SeatInfo {
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
-export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string }) {
+export function Seats({ seats, active, testId, v2 }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string; v2?: boolean }) {
   const [info, setInfo] = useState<{ kind: Kind; seat: number } | null>(null);
   const open = (kind: Kind, seat: number) => () => setInfo({ kind, seat });
   const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : seats[info.seat].fe) : undefined;
@@ -98,7 +116,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
                 {seats[info.seat].name}: {STATE_TXT[info.kind][infoState === 'used' ? 1 : 0]}
               </small>
             </div>
-            {EFFECT_HELP[info.kind].map((t) => (
+            {(v2 ? EFFECT_HELP_V2 : EFFECT_HELP)[info.kind].map((t) => (
               <p key={t} style={{ margin: 0 }}>
                 {t}
               </p>

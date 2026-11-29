@@ -99,3 +99,49 @@ for (const height of [4, 6]) {
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'false');
   });
 }
+
+test('versione torneo 2: opzione, Caos, Paura che allinea (si gioca o si toglie)', async ({ page }) => {
+  await prepare(page, '300');
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('tournament2-on').click();
+  await expect(page.getByTestId('tournament2-hint')).toContainText('Effetti contemporanei');
+  await expect(page.getByTestId('height-3')).toHaveCount(0);
+  await page.getByTestId('opp-0').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-pill')).toContainText('Caos');
+  await expect(page.getByTestId('fe-ready-0')).toBeVisible();
+  // prima mossa: una rotazione (gli effetti non si giocano alla prima mossa)
+  await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me');
+  expect(await turnHead(page, 2)).toBe(true);
+  await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 });
+  const pending = await page.getByTestId('fear-pending').count();
+  if (pending) {
+    // il bot ha già spaventato una testa: si può togliere la paura con la propria
+    await expect(page.getByTestId('fear-cancel')).toBeVisible();
+    await page.getByTestId('fear-cancel').click();
+    await expect(page.getByTestId('fe-used-0')).toBeVisible();
+    return;
+  }
+  // si prova ogni testa finché compare la pietra «Paura»
+  let armed = false;
+  for (let pos = 1; pos <= 4 && !armed; pos++) {
+    await page.getByTestId(`hit-${pos}`).click({ force: true });
+    if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+    if (await page.getByTestId('stone-fear').count()) {
+      await page.getByTestId('stone-fear').click({ force: true });
+      armed = (await page.getByTestId('ring').getAttribute('data-fear')) === 'armed';
+    }
+  }
+  expect(armed).toBe(true);
+  await hold(page);
+  await expect(page.getByTestId('fear-pending')).toBeVisible();
+  await expect(page.getByTestId('fe-used-0')).toBeVisible();
+  await expect(page.getByTestId('fear-pending')).toContainText('spaventato');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/torneo2-paura.png' });
+  // il bot muove; poi la Paura scatta (o il bot la toglie): lo dice la didascalia
+  await expect(page.getByTestId('caption')).toContainText(/Scatta la Paura|toglie la paura/, { timeout: 20_000 });
+});

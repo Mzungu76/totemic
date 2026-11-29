@@ -130,3 +130,26 @@ Misura esatta (solutore con gli effetti; tutte le posizioni con 2, 3 o 4 collega
 - **Rabbia: pochi colpi diretti** (2–3% al massimo) ma cambia l'esito nel 12–22% delle posizioni, per metà a favore e per metà a sfavore di chi muove: è uno strumento di tempo e di difesa, non una mossa che vince.
 - **Paura: poco nel finale, di più prima.** 0–5% nel finale; il suo contributo marginale cresce con i collegamenti aperti (0% con 2, 1–2% con 3, 5% con 4).
 - Nel complesso gli effetti spostano il vantaggio di chi muove di 0–3 punti: il finale resta deciso soprattutto dal calcolo, tranne il caso dell'ultimo scatto con il Sonno.
+
+## Versione torneo 2 (29/11/2026)
+Nuova opzione «Versione torneo 2» (4–6 teste, contro i bot o in due sullo stesso telefono, non dà punti): **Caos e Ordine** come nella variante da torneo (che resta com'è, con le regole attuali degli effetti), con tre cambi alle regole degli effetti. Tutti e tre sono misurati con il solutore esatto a 4 teste (posizioni con 2, 3 e 4 collegamenti aperti).
+
+**Regole**
+- **Effetti contemporanei.** Si può giocare un effetto anche se ce n'è già uno in corso (sonno o rabbia dell'avversario): la propria mossa mette fine a quello precedente. Resta un solo effetto per animale per partita e un effetto di ogni tipo per giocatore. Non si può più vincere per blocco totale se chi è bloccato ha ancora un effetto da giocare.
+- **Rabbia di gruppo.** Se la testa scelta è in un gruppo incollato si arrabbia **tutto il gruppo**, che resta unito (nessuno stacco); nella mossa dell'avversario nessuna delle teste arrabbiate può chiudere collegamenti. Una testa sola funziona come prima (stacco di uno scatto se è allineata; non si può se ruotando si allineerebbe). Tutte le teste del gruppo ricevono l'effetto. Nessuna garanzia: chi non ha mosse legali (e nessun effetto da giocare) perde, come prima. In Caos la Rabbia agisce su una testa sola.
+- **Paura che allinea.** Si sceglie una testa (almeno una vicina deve avere un orientamento diverso). **All'inizio del turno successivo** di chi l'ha giocata, le teste confinanti (una o due; non quella che dorme né quelle arrabbiate) si allineano alla testa impaurita, a meno che l'avversario, nel suo turno, non giochi **la propria Paura per toglierla** (se non la toglie, la sua Paura resta disponibile). Se scattando il totem è completo, vince chi ha giocato la Paura. In Caos le teste vicine **ruotano in avanti** fino a lei e non oltrepassano il Fuoco (se non ci arrivano, restano ferme).
+
+**Misure** (4 teste; chi muove vince / quota di posizioni in cui la Paura è una mossa vincente):
+
+| Collegamenti aperti | 2 | 3 | 4 |
+|---|---|---|---|
+| Chi muove vince (con effetti contemporanei) | 80% | 85% | 84% |
+| La Paura è una mossa vincente | 17% | 12% | 4% |
+| Il vincitore cambia rispetto al gioco precedente | 7% | 13% | 21% |
+| Senza effetti contemporanei: chi muove vince | 93% | 86% | 86% |
+
+Con la contemporaneità la Rabbia di gruppo e la Paura sono equilibrate: le vinte chiuse in ≤3 mezzi turni a 2 aperti scendono dal 37–40% al 25% (chi è bloccato ha una via d'uscita), e la Paura è la prima risorsa che pesa anche a 3–4 aperti (dove Sonno e Rabbia non vincono subito). Senza contemporaneità la Paura è troppo forte (93%): la contemporaneità è la parte che la rende equa. Sono stati scartati dopo la misura: Rabbia R4 (vicini arrabbiati + rotazione libera: fino al 99% a chi muove), R5/P5 (rotazione libera: più chiuse e ×5–10 le mosse), Rabbia a due mosse (94% a 2 aperti), Paura di gruppo e Paura che si accoda (nessun peso). Non misurato: 5 e 6 teste (il solutore con questi stati non finisce).
+
+**Bot.** Il Caos è quello della variante da torneo. Nell'Ordine usano il solutore compatto `v2.ts` (le stesse regole di `applySleepMove`, verificate su partite casuali da `v2.test.ts`): Facile casuale (ogni tanto un effetto); Medio, Difficile e Maestro cercano a 3, 5 e 9 mezzi turni con un tetto ai nodi (approfondimento iterativo); il Maestro è esatto a 4 teste. In Caos i bot non usano gli effetti (il Facile ogni tanto) e non tolgono mai una Paura. «Rivedi» non dà giudizi sulle mosse della versione 2.
+
+**Codice**: `SleepState.v2/angryAll/fearPending` e i log `paura`/`fearTrigger` in `model.ts`; regole in `sleep.ts` (`canCancelFear`, `applyFearTrigger`, Paura `steps` −2 / −3); `v2.ts`; `createTournamentGame(n, starter, v2)` in `opening.ts`; interfaccia in `IncastroScreen.tsx` (pietra «Paura», banner «Paura in sospeso», tasto «Togli la paura»), `Seats.tsx` (aiuto degli effetti), `Replay.tsx`. Test: `src/domain/test/v2.test.ts`, `e2e/tournament.spec.ts`.

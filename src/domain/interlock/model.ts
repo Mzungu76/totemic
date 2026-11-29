@@ -78,6 +78,18 @@ export interface SleepState {
    * testa è a 0 (non è ancora stata mossa); nel frattempo non si può fare Makoka. Poi si gioca con le regole normali.
    */
   open?: number[];
+  /**
+   * «Versione torneo 2»: effetti contemporanei (si può giocare un effetto anche se ce n'è già uno in corso: la mossa dell'avversario li fa finire),
+   * Rabbia di gruppo e Paura che allinea (vedi `fearPending`).
+   */
+  v2?: boolean;
+  /** Versione torneo 2: tutte le teste arrabbiate (quella scelta e, se è incollata, tutto il suo gruppo). */
+  angryAll?: number[];
+  /**
+   * Versione torneo 2, Paura: la testa `pos` è impaurita da `owner`. All'inizio del turno successivo di `owner` le teste confinanti si allineano a lei,
+   * a meno che l'avversario, nel suo turno, non giochi la propria Paura per toglierla.
+   */
+  fearPending?: { pos: number; owner: 0 | 1 };
 }
 
 export interface IState {
@@ -87,7 +99,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1 }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; paura?: { kind: 'on' | 'cancel'; pos: number }; fearTrigger?: { pos: number; changed: number[]; owner: 0 | 1; win?: boolean }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1 }[];
   sleep?: SleepState;
 }
 

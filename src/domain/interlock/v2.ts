@@ -1,0 +1,365 @@
+/**
+ * «Versione torneo 2»: solutore compatto e bot per il gioco normale (Ordine). Rigioca le stesse regole di `applySleepMove` (verificate da `v2.test.ts`
+ * su partite casuali): effetti contemporanei, Rabbia di gruppo e Paura che allinea (ritardata, annullabile). Il Caos è gestito da `opening.ts`.
+ */
+import type { IMove, IState } from './model';
+
+export interface V2S {
+  o: number[];
+  cur: 0 | 1;
+  /** Maschere per giocatore (bit 0 = giocatore 0, bit 1 = giocatore 1): sonno, rabbia e paura già usati. */
+  uZ: number;
+  uR: number;
+  uF: number;
+  /** Animali che hanno già ricevuto un effetto (maschera di posizioni). */
+  recv: number;
+  /** Chi dorme (−1 nessuno); teste arrabbiate (maschera); testa impaurita (−1 nessuna) e chi l'ha impaurita. */
+  sl: number;
+  am: number;
+  fp: number;
+  fo: 0 | 1;
+}
+export interface V2Move {
+  kind: 'rot' | 'zz' | 'rg' | 'fa' | 'fc';
+  mv: IMove;
+  ns?: V2S;
+  winner?: 0 | 1;
+}
+
+const mod6 = (x: number) => ((x % 6) + 6) % 6;
+const FIRE = -1;
+const bit = (i: number) => 1 << i;
+
+export function v2StateOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): V2S {
+  const sl = state.sleep!;
+  const flags = (a: readonly boolean[] | undefined) => (a ? (a[0] ? 1 : 0) | (a[1] ? 2 : 0) : 0);
+  const set = sl.angryAll ?? ((sl.angry ?? -1) >= 0 ? [sl.angry!] : []);
+  return {
+    o: [...state.o],
+    cur: state.current,
+    uZ: flags(sl.used),
+    uR: flags(sl.rageUsed),
+    uF: flags(sl.fearUsed),
+    recv: sl.slept.reduce((m, p) => m | bit(p), 0),
+    sl: sl.sleeper,
+    am: set.reduce((m, p) => m | bit(p), 0),
+    fp: sl.fearPending ? sl.fearPending.pos : -1,
+    fo: sl.fearPending ? sl.fearPending.owner : 0,
+  };
+}
+
+interface Grp {
+  members: number[];
+  first: number;
+  anchored: boolean;
+  max: number;
+}
+
+export function makeV2Solver(n: number) {
+  const segs = (s: V2S): { seg: number[]; fromBase: boolean }[] => {
+    const lower: number[] = [];
+    const upper: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (i === s.sl) continue;
+      (s.sl >= 0 && i > s.sl ? upper : lower).push(i);
+    }
+    const out: { seg: number[]; fromBase: boolean }[] = [];
+    if (lower.length) out.push({ seg: lower, fromBase: true });
+    if (upper.length) out.push({ seg: upper, fromBase: false });
+    return out;
+  };
+  const groups = (o: number[], seg: number[], fromBase: boolean): Grp[] => {
+    const gs: (Grp & { last: number })[] = [];
+    for (let a = 0; a < seg.length; ) {
+      let b = a;
+      while (b + 1 < seg.length && o[seg[b + 1]] === o[seg[a]]) b++;
+      gs.push({ members: seg.slice(a, b + 1), first: seg[a], last: seg[b], anchored: fromBase && a === 0 && o[seg[a]] === 0, max: 0 });
+      a = b + 1;
+    }
+    gs.forEach((g, k) => {
+      const below = k > 0 ? mod6(o[gs[k - 1].last] - o[g.first]) : fromBase ? mod6(0 - o[g.first]) : Infinity;
+      const above = k < gs.length - 1 ? mod6(o[gs[k + 1].first] - o[g.last]) : Infinity;
+      g.max = g.anchored ? 0 : Math.min(below, above, 5);
+    });
+    return gs;
+  };
+  const links = (s: V2S): [number, number][] => {
+    const L: [number, number][] = [];
+    for (const { seg, fromBase } of segs(s)) seg.forEach((b, k) => {
+      const a = k > 0 ? seg[k - 1] : fromBase ? FIRE : null;
+      if (a !== null) L.push([a, b]);
+    });
+    return L;
+  };
+  const closed = (o: number[], a: number, b: number) => (a === FIRE ? o[b] === 0 : o[a] === o[b]);
+  const closesAny = (s: V2S, o2: number[]): boolean => {
+    for (const [a, b] of links(s)) {
+      const rel = (a >= 0 && (s.am >> a) & 1) || (s.am >> b) & 1;
+      if (rel && !closed(s.o, a, b) && closed(o2, a, b)) return true;
+    }
+    return false;
+  };
+  const allZero = (o: number[]) => o.every((x) => x === 0);
+  const neighbors = (s: V2S, i: number): { prev: number | null; next: number | null } => {
+    for (const { seg, fromBase } of segs(s)) {
+      const k = seg.indexOf(i);
+      if (k >= 0) return { prev: k > 0 ? seg[k - 1] : fromBase ? FIRE : null, next: k < seg.length - 1 ? seg[k + 1] : null };
+    }
+    return { prev: null, next: null };
+  };
+
+  const expand = (s: V2S): V2Move[] => {
+    const out: V2Move[] = [];
+    const p = s.cur;
+    const q = (1 - p) as 0 | 1;
+    const base = (extra: Partial<V2S>): V2S => ({ ...s, cur: q, sl: -1, am: 0, ...extra });
+    for (const { seg, fromBase } of segs(s)) {
+      for (const g of groups(s.o, seg, fromBase)) {
+        for (let st = 1; st <= g.max; st++) {
+          const o2 = s.o.slice();
+          for (const m of g.members) o2[m] = mod6(o2[m] + st);
+          if (s.am && closesAny(s, o2)) continue;
+          const mv = { pos: g.first, steps: st };
+          if (allZero(o2)) out.push({ kind: 'rot', mv, winner: s.sl >= 0 ? q : p });
+          else out.push({ kind: 'rot', mv, ns: base({ o: o2 }) });
+        }
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if ((s.recv >> i) & 1) continue;
+      if (!((s.uZ >> p) & 1)) out.push({ kind: 'zz', mv: { pos: i, steps: 0 }, ns: base({ sl: i, uZ: s.uZ | (1 << p), recv: s.recv | bit(i) }) });
+      if (!((s.uR >> p) & 1)) {
+        const { prev, next } = neighbors(s, i);
+        let members = [i];
+        for (const { seg } of segs(s)) {
+          const k = seg.indexOf(i);
+          if (k < 0) continue;
+          let lo = k;
+          let hi = k;
+          while (lo > 0 && s.o[seg[lo - 1]] === s.o[i]) lo--;
+          while (hi < seg.length - 1 && s.o[seg[hi + 1]] === s.o[i]) hi++;
+          members = seg.slice(lo, hi + 1);
+        }
+        let o2 = s.o;
+        let am = 0;
+        let ok = true;
+        if (members.length > 1) for (const m of members) am |= bit(m);
+        else {
+          const v = mod6(s.o[i] + 1);
+          if ((prev === FIRE && v === 0) || (prev !== null && prev >= 0 && s.o[prev] === v) || (next !== null && s.o[next] === v)) ok = false;
+          else {
+            const glued = (prev === FIRE && s.o[i] === 0) || (prev !== null && prev >= 0 && s.o[prev] === s.o[i]) || (next !== null && s.o[next] === s.o[i]);
+            if (glued) {
+              o2 = s.o.slice();
+              o2[i] = v;
+            }
+            am = bit(i);
+          }
+        }
+        if (ok) {
+          let recv = s.recv;
+          for (let k = 0; k < n; k++) if ((am >> k) & 1) recv |= bit(k);
+          out.push({ kind: 'rg', mv: { pos: i, steps: -1 }, ns: base({ o: o2, am, uR: s.uR | (1 << p), recv }) });
+        }
+      }
+      if (!((s.uF >> p) & 1) && s.fp < 0) {
+        const diff = [i - 1, i + 1].some((j) => j >= 0 && j < n && j !== s.sl && s.o[j] !== s.o[i]);
+        if (diff) out.push({ kind: 'fa', mv: { pos: i, steps: -2 }, ns: base({ fp: i, fo: p, uF: s.uF | (1 << p), recv: s.recv | bit(i) }) });
+      }
+    }
+    if (s.fp >= 0 && s.fo === q && !((s.uF >> p) & 1)) out.push({ kind: 'fc', mv: { pos: s.fp, steps: -3 }, ns: base({ fp: -1, uF: s.uF | (1 << p) }) });
+    return out;
+  };
+
+  const trigger = (st: V2S): { over: true; winner: 0 | 1 } | { over: false; st: V2S } => {
+    if (st.fp < 0 || st.fo !== st.cur) return { over: false, st };
+    const X = st.fp;
+    const o2 = st.o.slice();
+    for (const j of [X - 1, X + 1]) {
+      if (j < 0 || j >= n || j === st.sl || (st.am >> j) & 1) continue;
+      o2[j] = st.o[X];
+    }
+    if (allZero(o2)) return { over: true, winner: st.sl >= 0 ? ((1 - st.cur) as 0 | 1) : st.cur };
+    return { over: false, st: { ...st, o: o2, fp: -1 } };
+  };
+  /** Dopo una mossa di `mover`: scatta la Paura, e se chi deve muovere non ha mosse perde (Rabbia) o salta il turno. */
+  const settle = (ns: V2S, mover: 0 | 1): { over: true; winner: 0 | 1 } | { over: false; st: V2S } => {
+    let st = ns;
+    const t = trigger(st);
+    if (t.over) return t;
+    st = t.st;
+    if (expand(st).length > 0) return { over: false, st };
+    if (st.am !== 0) return { over: true, winner: mover };
+    let ps: V2S = { ...st, cur: mover, sl: -1, am: 0 };
+    const t2 = trigger(ps);
+    if (t2.over) return t2;
+    ps = t2.st;
+    return expand(ps).length > 0 ? { over: false, st: ps } : { over: true, winner: mover };
+  };
+  const key = (s: V2S): number => {
+    let c = 0;
+    for (let i = n - 1; i >= 0; i--) c = c * 6 + s.o[i];
+    c = c * 2 + s.cur;
+    c = c * 4 + s.uZ;
+    c = c * 4 + s.uR;
+    c = c * 4 + s.uF;
+    c = c * (1 << n) + s.recv;
+    c = c * (n + 1) + (s.sl + 1);
+    c = c * (1 << n) + s.am;
+    c = c * (n + 1) + (s.fp + 1);
+    return c * 2 + s.fo;
+  };
+
+  // ── esatto ──
+  const memo = new Map<number, number>();
+  const solve = (s: V2S): { w: boolean; p: number } => {
+    const k = key(s);
+    const h = memo.get(k);
+    if (h !== undefined) return { w: (h & 1) === 1, p: h >> 1 };
+    let bestWin = Infinity;
+    let worstLoss = 0;
+    for (const m of expand(s)) {
+      const r = evalMove(s, m);
+      if (r.w) bestWin = Math.min(bestWin, r.p);
+      else worstLoss = Math.max(worstLoss, r.p);
+    }
+    const res = bestWin < Infinity ? { w: true, p: bestWin } : { w: false, p: worstLoss };
+    memo.set(k, res.p * 2 + (res.w ? 1 : 0));
+    return res;
+  };
+  const evalMove = (s: V2S, m: V2Move): { w: boolean; p: number } => {
+    if (m.winner !== undefined) return { w: m.winner === s.cur, p: 1 };
+    const r = settle(m.ns!, s.cur);
+    if (r.over) return { w: r.winner === s.cur, p: 1 };
+    const sub = solve(r.st);
+    return r.st.cur === s.cur ? { w: sub.w, p: sub.p + 2 } : { w: !sub.w, p: sub.p + 1 };
+  };
+
+  // ── a profondità limitata, con un tetto ai nodi visitati ──
+  let nodes = 0;
+  let budget = Infinity;
+  class OutOfBudget extends Error {}
+  const wMemo = new Map<number, boolean>();
+  const lMemo = new Map<number, boolean>();
+  const tick = () => {
+    if (++nodes > budget) throw new OutOfBudget();
+  };
+  /** Chi muove forza la vittoria entro `d` mezzi turni? */
+  const winIn = (s: V2S, d: number): boolean => {
+    if (d <= 0) return false;
+    const k = key(s) * 16 + d;
+    const h = wMemo.get(k);
+    if (h !== undefined) return h;
+    tick();
+    let r = false;
+    for (const m of expand(s)) if (afterWins(s, m, d)) { r = true; break; }
+    wMemo.set(k, r);
+    return r;
+  };
+  /** Chi muove perde comunque entro `d` mezzi turni? */
+  const loseIn = (s: V2S, d: number): boolean => {
+    if (d <= 0) return false;
+    const k = key(s) * 16 + d;
+    const h = lMemo.get(k);
+    if (h !== undefined) return h;
+    tick();
+    const mv = expand(s);
+    let r = mv.length > 0;
+    for (const m of mv) if (!afterLoses(s, m, d)) { r = false; break; }
+    lMemo.set(k, r);
+    return r;
+  };
+  /** Con la mossa `m` chi muove forza la vittoria entro `d` mezzi turni (la mossa compresa)? */
+  const afterWins = (s: V2S, m: V2Move, d: number): boolean => {
+    if (m.winner !== undefined) return m.winner === s.cur;
+    const r = settle(m.ns!, s.cur);
+    if (r.over) return r.winner === s.cur;
+    return r.st.cur === s.cur ? winIn(r.st, d - 1) : loseIn(r.st, d - 1);
+  };
+  /** Con la mossa `m` chi muove perde comunque entro `d` mezzi turni? */
+  const afterLoses = (s: V2S, m: V2Move, d: number): boolean => {
+    if (m.winner !== undefined) return m.winner !== s.cur;
+    const r = settle(m.ns!, s.cur);
+    if (r.over) return r.winner !== s.cur;
+    return r.st.cur === s.cur ? loseIn(r.st, d - 1) : winIn(r.st, d - 1);
+  };
+  const withBudget = <T,>(b: number, f: () => T): T | null => {
+    nodes = 0;
+    budget = b;
+    try {
+      return f();
+    } catch (e) {
+      if (e instanceof OutOfBudget) return null;
+      throw e;
+    } finally {
+      budget = Infinity;
+    }
+  };
+  return { expand, settle, solve, evalMove, afterWins, afterLoses, winIn, loseIn, withBudget, clear: () => { memo.clear(); wMemo.clear(); lMemo.clear(); } };
+}
+
+// ───────────────────────────── Bot ─────────────────────────────
+
+const solvers = new Map<number, ReturnType<typeof makeV2Solver>>();
+const solverFor = (n: number) => {
+  let s = solvers.get(n);
+  if (!s) {
+    s = makeV2Solver(n);
+    solvers.set(n, s);
+  }
+  return s;
+};
+/** Profondità (mezzi turni) e tetto di nodi per livello; il Maestro è esatto a 4 teste (se la memoria regge). */
+const LEVELS = [
+  { depth: 1, budget: 0 },
+  { depth: 3, budget: 40_000 },
+  { depth: 5, budget: 150_000 },
+  { depth: 9, budget: 400_000 },
+] as const;
+
+/** Mossa del bot (livelli 0–3) nel gioco normale della versione torneo 2. */
+export function botV2Move(state: IState, level: number, rand: () => number): IMove {
+  const n = state.o.length;
+  const sv = solverFor(n);
+  const s = v2StateOf(state);
+  const moves = sv.expand(s);
+  const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
+  const finishing = moves.filter((m) => m.winner === s.cur);
+  if (finishing.length) return pick(finishing).mv;
+  const L = LEVELS[Math.min(level, 3)];
+  if (L.depth <= 1) {
+    const rots = moves.filter((m) => m.kind === 'rot');
+    const fx = moves.filter((m) => m.kind !== 'rot');
+    return (fx.length && (rand() < 0.15 || !rots.length) ? pick(fx) : pick(rots.length ? rots : moves)).mv;
+  }
+  if (level >= 3 && n <= 4) {
+    // esatto: se la memoria non basta si ricade nella ricerca a profondità
+    try {
+      const ev = moves.map((m) => ({ m, r: sv.evalMove(s, m) }));
+      const w = ev.filter((x) => x.r.w);
+      if (w.length) return pick(w).m.mv;
+      const best = Math.max(...ev.map((x) => x.r.p));
+      return pick(ev.filter((x) => x.r.p === best)).m.mv;
+    } catch {
+      sv.clear();
+    }
+  }
+  // approfondimento iterativo (3, 5, 7, 9 mezzi turni) entro il tetto di nodi: si tiene l'ultimo risultato completo
+  let win: V2Move[] = [];
+  let safe: V2Move[] | null = null;
+  for (let d = 3; d <= L.depth; d += 2) {
+    const res = sv.withBudget(L.budget, () => {
+      const w = moves.filter((m) => sv.afterWins(s, m, d));
+      return w.length ? { w, safe: null } : { w, safe: moves.filter((m) => !sv.afterLoses(s, m, d)) };
+    });
+    if (res === null) break;
+    if (res.w.length) {
+      win = res.w; // c'è una vittoria forzata: si gioca quella
+      break;
+    }
+    safe = res.safe;
+    if (!safe || !safe.length) break; // nessuna mossa si salva: inutile guardare più lontano
+  }
+  const pool = win.length ? win : safe && safe.length ? safe : moves.filter((m) => !(m.winner !== undefined && m.winner !== s.cur));
+  return pick(pool.length ? pool : moves).mv;
+}
