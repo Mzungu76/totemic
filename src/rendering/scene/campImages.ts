@@ -130,6 +130,43 @@ export function sleepyImage(im: HTMLImageElement, k = 0.8): CanvasImageSource {
   return c;
 }
 
+const scared = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
+
+/**
+ * Versione «impaurita» di un atlante: colori più pallidi e freddi (meno saturi, un po' più azzurri), da 0 (nessuna) a 1 (marcata).
+ * Provvisoria, finché non ci sono facce di paura disegnate come per il Sonno e la Rabbia. Si calcola una volta sola per immagine; l'alfa non cambia.
+ */
+export function scaredImage(im: HTMLImageElement, k = 0.5): CanvasImageSource {
+  if (typeof document === 'undefined' || k <= 0) return im;
+  let byK = scared.get(im);
+  if (!byK) scared.set(im, (byK = new Map()));
+  let c = byK.get(k);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const cx = c.getContext('2d');
+    if (!cx) return im;
+    cx.drawImage(im, 0, 0);
+    try {
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const g = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+        const m = 0.45 * k; // quanto si spegne il colore verso il grigio
+        px[i] = (px[i] * (1 - m) + g * m) * (1 - 0.16 * k) + 4 * k;
+        px[i + 1] = (px[i + 1] * (1 - m) + g * m) * (1 + 0.04 * k) + 8 * k;
+        px[i + 2] = Math.min(255, (px[i + 2] * (1 - m) + g * m) * (1 + 0.16 * k) + 20 * k);
+      }
+      cx.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    byK.set(k, c);
+  }
+  return c;
+}
+
 const raged = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
 
 /**

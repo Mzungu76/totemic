@@ -19,12 +19,15 @@ export function createTournamentGame(blocks: number, starter: 0 | 1, v2 = false)
 // Gli effetti li tiene per il gioco normale (lì il suo calcolo è molto più forte): in apertura li usa solo il Facile, ogni tanto, e chi
 // non ha altre mosse.
 
-const DEPTH = [1, 3, 5, 99] as const;
+/** Facile a caso; Medio 5 mezzi turni (con le posizioni di passaggio valutate in modo approssimato); Difficile 9 mezzi turni con le posizioni di passaggio esatte; Maestro esatto. */
+const DEPTH = [1, 5, 9, 99] as const;
 const P7 = (i: number) => 7 ** i;
 
 interface Tables {
   w1: Map<number, boolean>;
   l1: Map<number, boolean>;
+  w1x: Map<number, boolean>;
+  l1x: Map<number, boolean>;
   w2: Map<string, boolean>;
   l2: Map<string, boolean>;
   exact: Int8Array;
@@ -33,7 +36,7 @@ const tables = new Map<number, Tables>();
 const tablesFor = (n: number): Tables => {
   let t = tables.get(n);
   if (!t) {
-    t = { w1: new Map(), l1: new Map(), w2: new Map(), l2: new Map(), exact: new Int8Array(7 ** n) };
+    t = { w1: new Map(), l1: new Map(), w1x: new Map(), l1x: new Map(), w2: new Map(), l2: new Map(), exact: new Int8Array(7 ** n) };
     tables.set(n, t);
   }
   return t;
@@ -108,6 +111,31 @@ function makeSearch(n: number) {
     t.l1.set(key, r);
     return r;
   };
+  // a profondità limitata ma con le posizioni di passaggio esatte (Difficile)
+  const win1x = (k: number, d: number): boolean => {
+    if (d <= 0) return false;
+    const key = k * 16 + d;
+    const h = t.w1x.get(key);
+    if (h !== undefined) return h;
+    let r = false;
+    for (const k2 of moves1(k)) {
+      if (allMoved(k2) ? !mustWin(orient(k2)) : loss1x(k2, d - 1)) {
+        r = true;
+        break;
+      }
+    }
+    t.w1x.set(key, r);
+    return r;
+  };
+  const loss1x = (k: number, d: number): boolean => {
+    if (d <= 0) return false;
+    const key = k * 16 + d;
+    const h = t.l1x.get(key);
+    if (h !== undefined) return h;
+    const r = moves1(k).every((k2) => (allMoved(k2) ? mustWin(orient(k2)) : win1x(k2, d - 1)));
+    t.l1x.set(key, r);
+    return r;
+  };
   // esatto (Maestro): chi muove vince?
   const winX = (k: number): boolean => {
     if (t.exact[k]) return t.exact[k] === 1;
@@ -121,7 +149,7 @@ function makeSearch(n: number) {
     t.exact[k] = w ? 1 : 2;
     return w;
   };
-  return { allMoved, orient, win1, loss1, win2, loss2, winX };
+  return { allMoved, orient, win1, loss1, win1x, loss1x, win2, loss2, winX };
 }
 
 /** Mossa del bot in apertura (livelli 0–3). */
@@ -143,9 +171,14 @@ export function botOpeningMove(state: IState, level: number, rand: () => number)
     const w = rots.filter((m) => (S.allMoved(after(m)) ? !mustWin(S.orient(after(m))) : !S.winX(after(m))));
     return pick(w.length ? w : rots);
   }
-  const winning = rots.filter((m) => (S.allMoved(after(m)) ? S.loss2(S.orient(after(m)), depth - 1) : S.loss1(after(m), depth - 1)));
+  const exact = depth >= 9; // Difficile: posizioni di passaggio esatte
+  const winning = rots.filter((m) =>
+    S.allMoved(after(m)) ? (exact ? !mustWin(S.orient(after(m))) : S.loss2(S.orient(after(m)), depth - 1)) : exact ? S.loss1x(after(m), depth - 1) : S.loss1(after(m), depth - 1),
+  );
   if (winning.length) return pick(winning);
-  const safe = rots.filter((m) => !(S.allMoved(after(m)) ? S.win2(S.orient(after(m)), depth - 1) : S.win1(after(m), depth - 1)));
+  const safe = rots.filter(
+    (m) => !(S.allMoved(after(m)) ? (exact ? mustWin(S.orient(after(m))) : S.win2(S.orient(after(m)), depth - 1)) : exact ? S.win1x(after(m), depth - 1) : S.win1(after(m), depth - 1)),
+  );
   return pick(safe.length ? safe : rots);
 }
 
