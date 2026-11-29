@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { awardDaily, awardSeries, getProgress, resetProgress } from '../../features/progress/progressStore';
+import { awardDaily, awardSeries, getProgress, resetProgress } from './progressStore';
 
 // la localStorage non c'è nei test di dominio: si prova la logica con una memoria finta
 const mem = new Map<string, string>();
