@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, horizonVerdict, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, horizonVerdict, inOpening, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
@@ -26,6 +26,11 @@ const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_
 
 /** Il gruppo che si muove (con o senza Sonno, dove chi dorme può stare in mezzo). */
 function grpOf(st: IState, pos: number) {
+  if (st.sleep && inOpening(st)) {
+    // apertura della variante da torneo: una testa gira da sola
+    const o = st.o;
+    return { lo: pos, hi: pos, members: [pos], below: pos > 0 ? (o[pos - 1] - o[pos] + 6) % 6 : (6 - o[0]) % 6, above: pos < o.length - 1 ? (o[pos + 1] - o[pos] + 6) % 6 : Infinity };
+  }
   if (st.sleep) {
     const g = sleepGroupInfo(st.o, st.sleep.sleeper, pos);
     return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above } : null;
@@ -65,7 +70,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (initial.sleep?.rage) {
+      if (inOpening(s)) vd.push('ok'); // in apertura non c'è un giudizio: il solutore esatto parte dal gioco normale
+      else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
         vd.push(i === 0 && v === 'err' ? 'ok' : v); // la prima mossa ha il limite di uno scatto
@@ -120,7 +126,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring), [angles, posF, order, state, angryDuring]);
-  const locked = state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const locked = state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';

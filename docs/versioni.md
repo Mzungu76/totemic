@@ -89,3 +89,21 @@ Provata in app (due persone e bot Facile/Medio) e **scartata**: non è piaciuta 
 
 ### Rabbia sulla base allineata al Fuoco (28/11/2026)
 **Il Fuoco è un allineamento come gli altri**: la base allineata al Fuoco, fatta arrabbiare, **si stacca di uno scatto** (come un animale allineato a un vicino) e il legame con il Fuoco si rompe. Resta valida la regola generale: la Rabbia non si può usare su un animale che, ruotando di uno scatto, finirebbe allineato (con la testa sotto, con quella sopra o con il Fuoco). Misure a 4 teste (solutore esatto, dopo la prima mossa): Sonno + Rabbia 84,2% e 33,6 mezzi turni di partita perfetta (36,2 con la base esclusa); con la Paura 84,2% e 42,9 (41,7). Equilibrio invariato.
+
+## Variante da torneo (29/11/2026)
+Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste**, non dà punti): **elimina il totem casuale e la regola della torta**. Giocano insieme Sonno, Rabbia e Paura, anche in apertura (mai alla prima mossa della partita).
+
+**Regole**
+- Il totem parte **tutto allineato al Fuoco** (tutte le teste a 0).
+- **Apertura:** a turno si ruota **una testa da sola** (da 1 a 5 scatti, anche la prima mossa), **senza oltrepassare il Fuoco**: ogni testa può fare al massimo un giro, da 0 fino a fermarsi sul Fuoco. Si può anche allinearla a un'altra testa. Nessun incollaggio e **nessun Makoka** finché almeno una testa non è mai stata mossa.
+- L'apertura finisce quando **tutte le teste hanno lasciato il Fuoco** (`SleepState.open`: giro compiuto da ogni animale, 0–6). Da lì si gioca con le regole normali (gruppi incollati, rotazione fino al primo allineamento, Makoka); gli allineamenti presenti in quel momento diventano legami.
+- Effetti in apertura: **Sonno** (la testa che dorme non gira per la mossa dell'avversario), **Rabbia** (stacca di uno scatto una testa allineata, e quello scatto conta nel suo giro; non si può su una testa già ferma sul Fuoco; l'arrabbiata non può chiudere allineamenti), **Paura** (la testa porta con sé il suo giro).
+- Chi inizia: a sorte la prima partita, poi chi ha perso (meglio di tre).
+
+**Perché la barriera del Fuoco.** Senza, le teste già disallineate si possono ruotare all'infinito e la partita è patta a ogni altezza (nessuno vuole completare il disallineamento). Con la barriera la partita è finita.
+
+**Misure (gioco base, senza effetti, solutore esatto)**: con la partenza fissa il **secondo giocatore vince con gioco perfetto** a 3, 4, 5 e 6 teste (qualsiasi prima mossa del primo perde). È un risultato teorico: con bot imperfetti il primo vince il 39–59% (Facile, Medio, Difficile), solo Maestro contro Maestro è 0% senza effetti e 8–42% con gli effetti (campioni piccoli). Il divario di abilità resta quello del gioco con partenza casuale (Difficile contro Medio 78–93%). Libro del vincitore a 6 teste: ~94.000 posizioni (apertura + gioco normale). Durata media dei bot con effetti: apertura 6–10 mosse, partita 12–41 mezzi turni. Con i giocatori che alternano i posti l'equità torna: il vantaggio è solo teorico.
+
+**Bot.** Facile: casuale (ogni tanto un effetto in apertura). Medio e Difficile: ricerca a 3 e 5 mezzi turni sull'apertura vista come gioco a parte, con le posizioni di passaggio valutate dal solutore del gioco base. Maestro: soluzione esatta dell'apertura. In apertura i bot (tranne il Facile) **non usano gli effetti**: li tengono per il gioco normale, dove il calcolo è molto più forte e tiene conto degli effetti.
+
+**Codice**: `src/domain/interlock/sleep.ts` (`inOpening`, `openingMoves`, `openTurns`, rotazione in apertura in `applySleepMove`, Rabbia con giro), `src/domain/interlock/opening.ts` (`createTournamentGame`, `botOpeningMove`, `botAnyMove`), `IncastroScreen.tsx` (opzione «Variante da torneo», gruppo = una testa, nessun collare, messaggi «Apertura» e «Apertura finita»), `Replay.tsx`. Test: `src/domain/test/opening.test.ts`, `e2e/tournament.spec.ts`.

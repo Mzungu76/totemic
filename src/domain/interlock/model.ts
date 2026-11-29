@@ -72,6 +72,12 @@ export interface SleepState {
   perm?: number[];
   /** rageUsed[giocatore]: ha già usato la sua rabbia. */
   rageUsed?: [boolean, boolean];
+  /**
+   * Variante da torneo: il totem parte tutto allineato al Fuoco e c'è un'APERTURA. `open[animale]` (indice di partenza) = giro già compiuto dalla testa
+   * dal Fuoco, da 0 a 6 scatti: ogni testa ruota da sola in avanti e non può oltrepassare il Fuoco (si ferma lì). L'apertura dura finché almeno una
+   * testa è a 0 (non è ancora stata mossa); nel frattempo non si può fare Makoka. Poi si gioca con le regole normali.
+   */
+  open?: number[];
 }
 
 export interface IState {
