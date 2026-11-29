@@ -32,8 +32,8 @@ const EFFECT_HELP_V2: Record<Kind, string[]> = {
     'Ogni animale può ricevere un solo effetto per partita. Mai due effetti insieme.',
   ],
   rage: [
-    'Una volta a testa, al posto di girare, puoi far arrabbiare una testa e un suo vicino, a tua scelta. Tocca la testa, poi la pietra «Grr», poi la testa sopra o sotto che si arrabbia con lei.',
-    "Durante la mossa dell'avversario nessuna delle due teste può allinearsi con nessuno: nessun collegamento che le riguarda si chiude. Poi si calmano.",
+    'Una volta a testa, al posto di girare, puoi far arrabbiare una testa e un suo vicino, a tua scelta. Tocca la testa, poi la pietra «Grr», poi la testa sopra o sotto che si arrabbia con lei. Le due ruotano subito di uno scatto (si staccano dalle teste vicine e dal Fuoco).',
+    "Non si può se, ruotando di uno scatto, le due teste si allineerebbero con una vicina o con il Fuoco. Durante la mossa dell'avversario nessuna delle due può allinearsi con nessuno. Poi si calmano.",
     'Ogni animale può ricevere un solo effetto per partita.',
   ],
   fear: [
