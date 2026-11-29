@@ -48,6 +48,10 @@ async function turnSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('ring').count()) {
+      if ((await page.getByTestId('ring').getAttribute('data-max')) === '0') {
+        await page.getByTestId('stone-0').click({ force: true }); // testa ferma: il cerchio offre solo gli effetti
+        continue;
+      }
       await hold(page);
       return true;
     }

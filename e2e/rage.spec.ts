@@ -48,6 +48,10 @@ async function turnSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('ring').count()) {
+      if ((await page.getByTestId('ring').getAttribute('data-max')) === '0') {
+        await page.getByTestId('stone-0').click({ force: true }); // testa ferma: il cerchio offre solo gli effetti
+        continue;
+      }
       await hold(page);
       return true;
     }
@@ -103,6 +107,7 @@ test('variante di prova «Con la Rabbia»: si sceglie, compare la pietra «Grr»
 });
 
 test('partita completa contro il bot con la Rabbia: il bot gioca, finisce, non dà punti e si rivede', async ({ page }) => {
+  test.setTimeout(180_000); // molte mosse e il replay completo
   await prepare(page, 5);
   await begin(page, 2, 4);
   for (let i = 0; i < 80; i++) {
