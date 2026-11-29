@@ -327,7 +327,15 @@ export function makeV2Solver(n: number) {
       budget = Infinity;
     }
   };
-  return { expand, settle, solve, evalMove, afterWins, afterLoses, winIn, loseIn, pressure, hope, withBudget, clear: () => { memo.clear(); wMemo.clear(); lMemo.clear(); } };
+  /** Tiene la memoria entro un limite: le tabelle della ricerca crescono a ogni mossa e quelle vecchie servono poco. */
+  const trim = () => {
+    if (wMemo.size + lMemo.size > 3_000_000) {
+      wMemo.clear();
+      lMemo.clear();
+    }
+    if (memo.size > 4_000_000) memo.clear();
+  };
+  return { trim, expand, settle, solve, evalMove, afterWins, afterLoses, winIn, loseIn, pressure, hope, withBudget, clear: () => { memo.clear(); wMemo.clear(); lMemo.clear(); } };
 }
 
 // ───────────────────────────── Bot ─────────────────────────────
@@ -367,6 +375,7 @@ export interface V2Search {
 export function searchV2(state: IState, level: number, rand: () => number, over?: { depth?: number; budget?: number }): V2Search {
   const n = state.o.length;
   const sv = solverFor(n);
+  sv.trim();
   const s = v2StateOf(state);
   const moves = sv.expand(s);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
@@ -425,6 +434,13 @@ export function searchV2(state: IState, level: number, rand: () => number, over?
 
 /** Mossa del bot (livelli 0–3) nel gioco normale della versione torneo 2. */
 export function botV2Move(state: IState, level: number, rand: () => number): IMove {
-  const r = searchV2(state, level, rand);
+  let r: V2Search;
+  try {
+    r = searchV2(state, level, rand);
+  } catch {
+    // memoria esaurita o altro imprevisto: si svuotano le tabelle e si ripete con una ricerca più corta
+    solverFor(state.o.length).clear();
+    r = searchV2(state, Math.min(level, 1), rand);
+  }
   return r.pool[Math.floor(rand() * r.pool.length)].mv;
 }
