@@ -110,3 +110,23 @@ Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste*
 
 ### Caos e Ordine (29/11/2026)
 Le due fasi hanno un nome nell'app: **Caos** (si disallinea il totem) e **Ordine** (si gioca con i legami). Il nome compare accanto al titolo della partita («Partita singola · Caos»), nel banner «Caos · mancano N teste…», nel messaggio «Inizia l'Ordine» alla fine del Caos e in «Rivedi». La partenza casuale resta disponibile come modalità più veloce (regole normali, senza Caos).
+
+## Peso degli effetti nel finale (29/11/2026)
+Misura esatta (solutore con gli effetti; tutte le posizioni con 2, 3 o 4 collegamenti aperti, chi muove ha tutti gli effetti disponibili e anche l'avversario). A 4 e 5 teste; a 6 teste il solutore finisce la memoria (limite del laboratorio, non del gioco).
+
+| | 2 aperti (4 / 5 teste) | 3 aperti | 4 aperti |
+|---|---|---|---|
+| chi muove vince, gioco base | 80% / 80% | 84% / 84% | 85% |
+| con tutti gli effetti | 82% / 82% | 84% / 84% | 84% |
+| esiste una mossa vincente **Sonno** | **22% / 18%** | 1% / 0% | 0% |
+| esiste una mossa vincente Rabbia | 3% / 2% | 0% | 0% |
+| esiste una mossa vincente Paura | 5% / 2% | 5% / 4% | 1% |
+| vince **solo con un effetto** | **9% / 7%** | 0% | 0% |
+| il Sonno da solo cambia l'esito rispetto al base | 13% / 12% | 7% / 7% | 17% |
+| aggiungere la Rabbia cambia l'esito | 17% / 14% | 15% / 12% | 22% |
+| aggiungere la Paura cambia l'esito | 0% / 0% | 2% / 1% | 5% |
+
+- **Sonno: devastante solo con 2 collegamenti aperti.** In quel momento è una mossa vincente nel 18–22% delle posizioni, sempre con una vittoria rapida (entro 3 mezzi turni), e in 7–9% è l'unica risorsa che vince. Con 3 o più aperti non vince mai subito (0–1%).
+- **Rabbia: pochi colpi diretti** (2–3% al massimo) ma cambia l'esito nel 12–22% delle posizioni, per metà a favore e per metà a sfavore di chi muove: è uno strumento di tempo e di difesa, non una mossa che vince.
+- **Paura: poco nel finale, di più prima.** 0–5% nel finale; il suo contributo marginale cresce con i collegamenti aperti (0% con 2, 1–2% con 3, 5% con 4).
+- Nel complesso gli effetti spostano il vantaggio di chi muove di 0–3 punti: il finale resta deciso soprattutto dal calcolo, tranne il caso dell'ultimo scatto con il Sonno.
