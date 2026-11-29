@@ -830,6 +830,8 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
   // Maestro: a 3–4 teste soluzione esatta; da 5 teste (l'esatto impiega 3–5 secondi a freddo e a 6 supera il limite delle mappe)
   // ricerca con approfondimento e tetto di tempo (fino a 13 mezzi turni in 1,8 s)
+  // con la Rabbia anche il Difficile cerca con approfondimento (fino a 7 mezzi turni in 350 ms): a mezzi turni fissi la scala dei livelli si appiattiva
+  if (state.sleep?.rage && level === 2) return botRageMove(state, level, rand);
   if (state.o.length >= 5 && level >= 3) return botRageMove(state, level, rand);
   return botSleepMoveBase(state, level, rand);
 }
