@@ -353,7 +353,37 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
         if (!ok.length) ok = rots;
       }
       for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
-      if (st === 0 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
+      if (st === 0 && process.env.INSEG2 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
+        // Inseguimento (regola dell'autore, 29/11): due rotazioni complete con le regole normali, su due teste diverse. Prima l'INSEGUITORE (la testa su cui si accende l'effetto,
+        // che riceve l'effetto), poi l'INSEGUITO (un'altra testa, fuori dal gruppo dell'inseguitore dopo la sua mossa). Nessuna delle due può dormire (un solo effetto alla volta).
+        // Ognuna delle due rotazioni può chiudere il totem (se la prima lo chiude la partita finisce).
+        const runOf2 = (o2: number[], i: number) => { let lo = i, hi = i; while (lo > 0 && o2[lo - 1] === o2[i]) lo--; while (hi < N - 1 && o2[hi + 1] === o2[i]) hi++; return [lo, hi] as const; };
+        const room = (o2: number[], lo: number, hi: number) => {
+          if (lo === 0 && o2[0] === 0) return 0; // ancorato al Fuoco
+          const below = lo === 0 ? mod6(0 - o2[0]) : mod6(o2[lo - 1] - o2[lo]);
+          const above = hi < N - 1 ? mod6(o2[hi + 1] - o2[hi]) : 99;
+          return Math.min(below, above, 5);
+        };
+        const f2 = swapF(f | (1 << (2 * T.I)));
+        for (let a = 0; a < N; a++) {
+          if (mode === 'tipiAnimale' && (f >> (20 + a)) & 1) continue;
+          const nx = R3 * (mode === 'tipiAnimale' ? f2 | (1 << (20 + a)) : f2);
+          const [lo, hi] = runOf2(o, a);
+          const m1 = room(o, lo, hi);
+          for (let sc = 1; sc <= m1; sc++) {
+            const o1 = o.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
+            if (allZero(o1)) { out.push({ o: o1, x: nx, s: 0 }); continue; }
+            const [alo, ahi] = runOf2(o1, a);
+            for (let b = 0; b < N; b++) {
+              if (b >= alo && b <= ahi) continue; // deve essere un'altra testa
+              const [blo, bhi] = runOf2(o1, b);
+              if (b !== blo) continue; // un solo rappresentante per gruppo
+              const m2 = room(o1, blo, bhi);
+              for (let sc2 = 1; sc2 <= m2; sc2++) out.push({ o: o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)), x: nx, s: 0 });
+            }
+          }
+        }
+      } else if (st === 0 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
         // Inseguimento: il primo animale gira di almeno 1 (regole normali); poi un altro animale (il suo gruppo) gira in avanti fino ad avere la stessa direzione, saltando gli allineamenti
         const runOf = (o2: number[], i: number) => { let lo = i, hi = i; while (lo > 0 && o2[lo - 1] === o2[i]) lo--; while (hi < N - 1 && o2[hi + 1] === o2[i]) hi++; return [lo, hi] as const; };
         const f2 = swapF(f | (1 << (2 * T.I)));
