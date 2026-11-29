@@ -61,11 +61,24 @@ test('gli animali che hanno ricevuto un effetto portano un segno vicino al muso,
   await prepare(page, 4);
   await begin(page, 4, 5);
   expect(await turnSomething(page)).toBe(true);
+  // il secondo giocatore fa arrabbiare l'animale 2
+  await page.getByTestId('hit-2').click();
+  await expect(page.getByTestId('stone-rage')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-ring.png' });
+  await page.getByTestId('stone-rage').click({ force: true });
+  await page.getByTestId('stone-rage').click({ force: true });
+  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-rage.png' });
+  // il primo muove: la rabbia passa, il segno resta
+  expect(await turnSomething(page)).toBe(true);
+  await expect(page.getByTestId('rage-status')).toHaveCount(0);
+  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
   // il secondo addormenta l'animale 4
   await page.getByTestId('hit-4').click();
   await page.getByTestId('stone-zz').click({ force: true });
   await page.getByTestId('stone-zz').click({ force: true });
   await expect(page.getByTestId('fx-4')).toHaveAttribute('data-effect', 'sleep');
+  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-both.png' });
   expect(await turnSomething(page)).toBe(true);
   await expect(page.getByTestId('zz-4')).toHaveCount(0); // si è svegliato

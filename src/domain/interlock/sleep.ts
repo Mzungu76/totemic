@@ -712,7 +712,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
   let depth: number = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
-  if (depth >= 99 && st.rg) depth = RAGE_MAESTRO_DEPTH;
+  if (depth >= 99 && st.rg && state.o.length >= 5) depth = RAGE_MAESTRO_DEPTH;
   const evalNext = (m: IMove) => {
     let res: St | null = null;
     succ(st, true, (n, _s, mv) => {
@@ -828,9 +828,9 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
-  // Maestro: a 3–4 teste soluzione esatta; da 5 teste (con la Paura il solutore esatto impiega fino a 9 secondi a freddo e a 6 supera il limite delle mappe)
+  // Maestro: a 3–4 teste soluzione esatta; da 5 teste (l'esatto impiega 3–5 secondi a freddo e a 6 supera il limite delle mappe)
   // ricerca con approfondimento e tetto di tempo (fino a 13 mezzi turni in 1,8 s)
-  if ((state.sleep?.rage || state.o.length >= 5) && level >= 3) return botRageMove(state, level, rand);
+  if (state.o.length >= 5 && level >= 3) return botRageMove(state, level, rand);
   return botSleepMoveBase(state, level, rand);
 }
 
@@ -856,8 +856,8 @@ export function horizonVerdict(state: IState, played: IMove, depth: number): 'wi
  * Esito esatto dal totem di partenza con il Sonno (prima mossa di un solo scatto): chi inizia vince? e tra quanti mezzi turni finisce
  * (chi vince cerca di finire presto, chi perde di resistere il più possibile). Serve alla regola della torta e alle tabelle delle partenze.
  */
-export function sleepStartResult(o: readonly number[], fear = true): { win: boolean; plies: number } {
-  const g = withSleep(createGameFrom(o, 0), false, false, fear);
+export function sleepStartResult(o: readonly number[], rage = true): { win: boolean; plies: number } {
+  const g = withSleep(createGameFrom(o, 0), false, rage);
   let bestWin = Infinity;
   let worstLoss = 0;
   for (const m of sleepMoves(g)) {
@@ -884,7 +884,7 @@ export function sleepStartResult(o: readonly number[], fear = true): { win: bool
 }
 
 /** Con il Sonno, chi inizia vince con gioco perfetto da questo totem (prima mossa di un solo scatto)? */
-export const sleepStartingPlayerWins = (o: readonly number[], fear = true): boolean => sleepStartResult(o, fear).win;
+export const sleepStartingPlayerWins = (o: readonly number[], rage = true): boolean => sleepStartResult(o, rage).win;
 
 /** Svuota la memoria del solutore (serve solo agli script che risolvono migliaia di partenze). */
 export const clearSleepMemo = (): void => memo.clear();

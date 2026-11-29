@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Le due sedie (volto, nome, contrassegni Zz e Paura) devono stare dentro lo schermo anche su un telefono stretto.
+// Le due sedie (volto, nome, contrassegni Zz e Grr) devono stare dentro lo schermo anche su un telefono stretto.
 for (const width of [320, 360, 412]) {
-  test(`le sedie con Sonno e Paura stanno nello schermo a ${width} px`, async ({ page }) => {
+  test(`le sedie con Sonno e Rabbia stanno nello schermo a ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 780 });
     await page.addInitScript(() => {
       localStorage.setItem('totem.secretSeed', '4');

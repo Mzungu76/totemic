@@ -1,5 +1,5 @@
 /**
- * Scala di bravura dei bot nel gioco (Sonno e Paura, partenza casuale valida, prima mossa di un solo scatto): percentuale di vittorie del livello più alto contro quello
+ * Scala di bravura dei bot nel gioco (Sonno e Rabbia, partenza casuale valida, prima mossa di un solo scatto): percentuale di vittorie del livello più alto contro quello
  * immediatamente sotto, alternando chi ha il livello alto e chi inizia.
  * Uso: npx tsx scripts/botLadder.ts gioco [teste] [partite] [livelloAlto livelloBasso]
  * Previsione (docs/regole-nim-a-incastro.md): Medio–Facile ≈ 90%, Difficile–Medio ≈ 85%, Maestro–Difficile ≈ 85–95%.
@@ -23,7 +23,7 @@ for (const [hi, lo] of pairs) {
     const hiSeat = (i % 2) as 0 | 1;
     const levels = hiSeat === 0 ? [hi, lo] : [lo, hi];
     const rng = createRng(1000 + i);
-    let g = withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, false, true);
+    let g = withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, true);
     let guard = 0;
     while (!g.over && guard++ < 300) {
       const t = performance.now();
