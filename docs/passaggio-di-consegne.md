@@ -1,5 +1,7 @@
 # Passaggio di consegne (stato al 27/11/2026)
 
+> **Aggiornamento 29/11/2026**: le varianti da torneo (Caos e Ordine), la «Versione torneo 2», le misure sugli effetti e lo stato dei bot sono in **`docs/resoconto-torneo.md`**. Il resto di questo documento resta valido.
+
 Sintesi per chi riprende il lavoro in una nuova sessione. Per i dettagli vedere `docs/versioni.md`, `docs/modalita-advanced.md`, `docs/backlog.md`.
 
 ## Progetto e regole di lavoro
