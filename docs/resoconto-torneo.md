@@ -1,5 +1,7 @@
 # Resoconto delle sessioni: Caos e Ordine, varianti da torneo, effetti, bot (29/11/2026)
 
+> **Aggiornamento (sera del 29/11/2026)**: la «Versione torneo 2» è stata rifatta (niente effetti contemporanei, Rabbia con un vicino a scelta, Paura con testa bloccata), il Caos non riporta più una testa a 0°, Caos e Ordine hanno titolo, suoni e teste grigie, c'è il tempo per turno e le facce di paura. Vedi la sezione finale di `docs/versioni.md` («Revisione del 29/11/2026 (sera)»). I §5, §7.1 e §7.2 qui sotto descrivono lo stato precedente.
+
 Per chi riprende il lavoro in una nuova chat. Il contesto generale del progetto è in `docs/passaggio-di-consegne.md`; le regole di ogni variante e le misure sono in `docs/versioni.md`. Qui c'è il filo della discussione: cosa è stato deciso, perché, che cosa è già nel codice e che cosa è ancora aperto.
 
 ## 1. Come si lavora con il giocatore (regole della collaborazione)

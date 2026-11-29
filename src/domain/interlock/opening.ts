@@ -4,7 +4,7 @@
  * Le regole dell'apertura sono in `sleep.ts` (`inOpening`, `openingMoves`); qui ci sono la partenza e i bot.
  */
 import { createGameFrom, isFinished, legalMoves, mustWin, turnGroup, type IMove, type IState } from './model';
-import { animalAt, botSleepMove, inOpening, sleepMoves, withSleep } from './sleep';
+import { OPEN_MAX, animalAt, botSleepMove, inOpening, sleepMoves, withSleep } from './sleep';
 import { botV2Move } from './v2';
 
 /** Partita da torneo: tutte le teste a 0, tutti gli effetti disponibili (anche in apertura, ma mai alla prima mossa), `starter` muove per primo. */
@@ -55,7 +55,7 @@ function makeSearch(n: number) {
     const r: number[] = [];
     for (let i = 0; i < n; i++) {
       const u = uOf(k, i);
-      for (let s = 1; s <= Math.min(5, 6 - u); s++) r.push(k + s * P7(i));
+      for (let s = 1; s <= Math.min(5, OPEN_MAX - u); s++) r.push(k + s * P7(i));
     }
     return r;
   };

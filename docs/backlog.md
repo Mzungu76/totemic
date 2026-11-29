@@ -8,3 +8,6 @@
 - **Cronologia delle partite** («Le tue partite») e **suono**: rimandati dopo la sistemazione delle pagine.
 - **Variante inversa** (chi allinea per ultimo perde): i calcoli dicono che non cambia l'equilibrio, solo il finale. Priorità bassa.
 - **Sonno nel gioco base** (fatto ovunque tranne il Makoka del giorno): online (protocollo 4), partita guidata, partenze equilibrate dedicate, bot in un Web Worker. Resta solo il **Makoka del giorno**, che è un puzzle con le sole rotazioni: adattarlo al Sonno richiede una nuova generazione dei puzzle e delle soluzioni. Vedi `docs/versioni.md`.
+- **Tempo per turno online** (30 s – 5 min): oggi vale solo per le partite locali. Serve un orologio sul server (Durable Object con `alarm`, mossa di «salto turno» nel protocollo `src/online/protocol.ts` e in `match.ts`, nuova versione del protocollo) perché non sia aggirabile. Da valutare anche se il tempo debba dare punti Elo diversi.
+- **Musica e suoni veri**: quelli attuali (`src/services/audio.ts`) sono sintetizzati e provvisori.
+- **Torneo 2**: le nuove regole (Rabbia con vicino, Paura con blocco) non sono state misurate con un solutore; i bot cercano poco (2–5 mezzi turni).

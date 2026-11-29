@@ -19,25 +19,31 @@ describe('variante da torneo: apertura', () => {
     expect(mv.filter((m) => m.steps <= 0)).toHaveLength(0); // mai alla prima mossa
   });
 
-  it('una testa ruota da sola e non oltrepassa il Fuoco', () => {
+  it('una testa ruota da sola e in Caos non torna mai a 0° (giro massimo 5)', () => {
     let g = createTournamentGame(4, 0);
     g = rot(g, 2, 4); // testa 2: giro 4, orientamento 4
     expect(g.o).toEqual([0, 0, 4, 0]);
     expect(openTurns(g, 2)).toBe(4);
-    expect(sleepMaxSteps(g, 2)).toBe(2); // può arrivare al Fuoco (6) ma non oltre
+    expect(sleepMaxSteps(g, 2)).toBe(1); // al massimo fino a 5, mai a 0°
     g = rot(g, 1, 1); // passa il turno
-    g = rot(g, 2, 2); // la testa 2 si ferma sul Fuoco: orientamento 0
-    expect(g.o[2]).toBe(0);
-    expect(openTurns(g, 2)).toBe(6);
+    g = rot(g, 2, 1); // la testa 2 si ferma a 5 scatti
+    expect(g.o[2]).toBe(5);
+    expect(openTurns(g, 2)).toBe(5);
     expect(sleepMaxSteps(g, 2)).toBe(0);
     expect(() => rot(g, 2, 1)).toThrow();
   });
 
-  it('non si fa Makoka finché tutte le teste non hanno lasciato il Fuoco', () => {
+  it('in Caos nessuna mossa riporta una testa a 0°', () => {
+    const g = createTournamentGame(4, 0);
+    for (let k = 1; k <= 5; k++) expect(sleepMoves(g).some((m) => m.pos === 0 && m.steps === k)).toBe(true);
+    let h = rot(g, 0, 5);
+    h = rot(h, 1, 1);
+    expect(sleepMoves(h).some((m) => m.pos === 0 && m.steps > 0)).toBe(false);
+  });
+
+  it('in Caos non si fa Makoka: nessuna testa può essere a 0° dopo la prima mossa', () => {
     let g = createTournamentGame(3, 0);
     g = rot(g, 0, 5);
-    g = rot(g, 0, 1); // la base è a 0 dopo il giro intero, le altre due non sono mai state mosse: tutto a 0 ma non è Makoka
-    expect(g.o).toEqual([0, 0, 0]);
     expect(g.over).toBe(false);
     expect(inOpening(g)).toBe(true);
     expect(openingLeft(g)).toBe(2);
@@ -88,15 +94,13 @@ describe('variante da torneo: apertura', () => {
     expect(sleepMoves(g).some((m) => m.pos === 1 && m.steps === 1)).toBe(false);
   });
 
-  it('Rabbia in apertura: non si può staccare una testa che ha già fatto il giro intero', () => {
+  it('Rabbia in apertura: non si può staccare una testa che ha già fatto il giro massimo', () => {
     let g = createTournamentGame(4, 0);
-    g = rot(g, 0, 5);
-    g = rot(g, 1, 1);
-    g = rot(g, 0, 1); // la base è tornata a 0 (giro 6); ha ancora a 0 la testa 2 e la 3
-    g = rot(g, 1, 1);
-    // base a 0 allineata col Fuoco ma ferma: non si può far arrabbiare (non può oltrepassare il Fuoco)
-    expect(g.o[0]).toBe(0);
-    expect(openTurns(g, 0)).toBe(6);
+    g = rot(g, 0, 5); // [5,0,0,0]
+    g = rot(g, 1, 5); // [5,5,0,0]: 0 e 1 allineate, entrambe al giro massimo
+    expect(g.o).toEqual([5, 5, 0, 0]);
+    expect(openTurns(g, 0)).toBe(5);
+    // staccarla di uno scatto la riporterebbe a 0° (giro 6): non è permesso
     expect(canRageAnimal(g, 0)).toBe(false);
   });
 

@@ -79,15 +79,14 @@ export interface SleepState {
    */
   open?: number[];
   /**
-   * «Versione torneo 2»: effetti contemporanei (si può giocare un effetto anche se ce n'è già uno in corso: la mossa dell'avversario li fa finire),
-   * Rabbia di gruppo e Paura che dà il controllo di una testa (vedi `frightened`).
+   * «Versione torneo 2»: come la variante da torneo (effetti mai in contemporanea), con due differenze: la Rabbia colpisce la testa scelta e un vicino a scelta
+   * (mossa con `steps` −1 e `to` = il vicino), e la testa spostata dalla Paura resta bloccata (vedi `frightened`).
    */
   v2?: boolean;
-  /** Versione torneo 2: tutte le teste arrabbiate (quella scelta e, se è incollata, tutto il suo gruppo). */
+  /** Versione torneo 2: le due teste arrabbiate (quella scelta e il suo vicino). */
   angryAll?: number[];
   /**
-   * Versione torneo 2, Paura: teste impaurite (al più una per giocatore). La testa `pos` ha ruotato subito di uno scatto e ora la può girare solo `owner`,
-   * di uno scatto per turno. Smette di essere impaurita quando si allinea (con una testa o con il Fuoco) o se l'avversario gioca la propria Paura per toglierla.
+   * Versione torneo 2, Paura: dopo lo spostamento la testa `pos` è bloccata e non gira per tutta la mossa dell'avversario; si sblocca quando tocca di nuovo a chi l'ha spaventata (`owner`).
    */
   frightened?: { pos: number; owner: 0 | 1 }[];
 }
@@ -99,7 +98,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; paura?: { kind: 'on' | 'cancel'; pos: number }; fearEnd?: number[]; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1 }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean }[];
   sleep?: SleepState;
 }
 
@@ -168,7 +167,25 @@ export function maxStepsFor(state: Pick<IState, 'o' | 'turn'>, pos: number): num
   return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
 }
 
+/** Mossa speciale: il tempo del turno è scaduto e il turno passa all'avversario senza muovere. */
+export const PASS_STEPS = -9;
+export const isPassMove = (m: IMove): boolean => m.steps === PASS_STEPS;
+/** Il turno passa all'avversario (tempo scaduto). Chi dormiva si sveglia, la rabbia e il blocco della paura finiscono: era la mossa dell'avversario. */
+export function passTurn(state: IState): IState {
+  if (state.over) throw new Error('Partita finita');
+  const me = state.current;
+  const sl = state.sleep;
+  return {
+    ...state,
+    current: me === 0 ? 1 : 0,
+    turn: state.turn + 1,
+    ...(sl ? { sleep: { ...sl, sleeper: -1, left: 0, ...(sl.rage ? { angry: -1 } : {}), angryAll: undefined, frightened: undefined } } : {}),
+    log: [...state.log, { player: me, move: { pos: -1, steps: PASS_STEPS }, gluedBelow: false, gluedAbove: false, timeout: true }],
+  };
+}
+
 export function applyMove(state: IState, m: IMove): IState {
+  if (isPassMove(m)) return passTurn(state);
   if (state.over) throw new Error('Partita finita');
   const g = groupInfo(state.o, m.pos);
   if (g.anchored || m.steps < 1 || m.steps > maxStepsFor(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);

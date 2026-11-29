@@ -60,6 +60,17 @@ function buildRage(): Partial<Record<AnimalId, BlockAtlas>> {
 }
 export const BLOCK_RAGE_SPRITES = buildRage();
 
+/** Atlanti con la faccia IMPAURITA (Paura: occhi sgranati, bocca aperta): scripts/art/buildSleepAtlas.py fear, art-src/fear/. */
+function buildFear(): Partial<Record<AnimalId, BlockAtlas>> {
+  const out: Partial<Record<AnimalId, BlockAtlas>> = {};
+  for (const animal of NAMES) {
+    const href = FILES[`../../assets/art/${animal}-fear-atlas.webp`];
+    if (href) out[animal] = { href, tiles: SLOT_ANGLES.map((a) => a / 30) };
+  }
+  return out;
+}
+export const BLOCK_FEAR_SPRITES = buildFear();
+
 export const SPRITE_W = 469;
 export const SPRITE_H = 320;
 /** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */

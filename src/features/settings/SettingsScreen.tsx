@@ -67,6 +67,26 @@ export function SettingsScreen() {
               ['instant', 'Istantanea'],
             ]}
           />
+          <Choice<boolean>
+            id="sound"
+            label="Effetti sonori"
+            value={settings.sound}
+            onChange={(v) => updateSettings({ sound: v })}
+            options={[
+              [true, 'Sì'],
+              [false, 'No'],
+            ]}
+          />
+          <Choice<boolean>
+            id="music"
+            label="Musica di sottofondo"
+            value={settings.music}
+            onChange={(v) => updateSettings({ music: v })}
+            options={[
+              [true, 'Sì'],
+              [false, 'No'],
+            ]}
+          />
           <Choice<boolean | null>
             id="motion"
             label="Riduci animazioni"

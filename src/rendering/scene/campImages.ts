@@ -4,7 +4,7 @@
  * Per gli oggetti che si vedono molto piccoli si usa una versione ridotta (a metà, un quarto…) fatta con una riduzione
  * progressiva: da lontano non sfarfallano.
  */
-import { BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
+import { BLOCK_FEAR_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
 import { allSceneryUrls } from '../sprites/scenery';
 
 const cache = new Map<string, HTMLImageElement>();
@@ -27,7 +27,7 @@ export const isDrawable = (im: HTMLImageElement | null): im is HTMLImageElement 
 export const sceneImagesReady: Promise<void> =
   typeof Image === 'undefined'
     ? Promise.resolve()
-    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), ...Object.values(BLOCK_RAGE_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
+    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), ...Object.values(BLOCK_RAGE_SPRITES).map((a) => a.href), ...Object.values(BLOCK_FEAR_SPRITES).map((a) => a.href), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
 
 let allLoaded = false;
 void sceneImagesReady.then(() => {
