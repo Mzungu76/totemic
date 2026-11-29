@@ -212,3 +212,20 @@ La versione scelta è il **Classico con Sonno e Rabbia** (senza Paura): due effe
 | 6 | 97% | 87% | 87% |
 
   Facile 1 mezzo turno (casuale, prende la vittoria immediata), Medio 3 mezzi turni, **Difficile** ricerca con approfondimento fino a 5 mezzi turni (tetto 200 ms) con scelta della mossa che lascia all'avversario meno risposte sicure, **Maestro** soluzione **esatta a 3–4 teste** e, da 5 teste, ricerca con approfondimento fino a 15 mezzi turni (tetto 2,5 s: l'esatto a 5 teste impiega 3–5 s a freddo e 200 MB, a 6 supera il limite delle mappe). Con parametri più alti per il Difficile (7 mezzi turni, 350 ms) la scala si appiattiva: Maestro–Difficile 73% e 67% a 5 e 6 teste. Tempi: Medio 1 ms, Difficile 2–6 ms in media, Maestro 2–360 ms in media (massimo ~2,6 s). Campioni piccoli (±10–15 punti).
+
+### Misure con 300 partite e Maestro non infallibile (29/11/2026, notte)
+Scala dei bot con **300 partite per coppia** (margine circa ±3 punti), Sonno e Rabbia, posti alternati:
+
+| Teste | Medio–Facile | Difficile–Medio | Maestro–Difficile |
+|---|---|---|---|
+| 4 | 99% | 89% | 98% |
+| 5 | 98% | 91% | 97% |
+| 6 | 98% | 87% | 90% |
+
+Previsione: ≈ 90%, ≈ 85%, ≈ 85–95%. **Il Maestro è fortissimo ma non infallibile**: a ogni mossa (tranne la prima) con probabilità 4% (`MAESTRO_SLIP` in `sleep.ts`) gioca la mossa che avrebbe scelto il Difficile, una svista da giocatore forte e non una mossa a caso. I numeri di sopra sono già con questa svista. Contro un giocatore migliore del Difficile il Maestro vincerà meno: la svista è il margine di speranza e si regola con quella costante.
+
+### Due scale di punteggio (29/11/2026)
+- **Bravura ufficiale**: cambia **solo** con le serie al meglio di tre contro altri giocatori (online). È quella che conta nel punteggio di classifica (bravura + costanza), visibile a tutti.
+- **Allenamento (simulato)**: cambia con le serie al meglio di tre contro i bot (Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100) e con il Makoka del giorno. Serve a capire a che punto si è; **non conta in classifica**. Compare nella schermata della classifica («Allenamento (simulato)») e nei messaggi dopo una serie («Allenamento +N»).
+- `Progress.rating` (ufficiale) e `Progress.training` in `progressStore.ts`. Chi aveva dati salvati prima: la vecchia bravura (che veniva da bot e Makoka del giorno) diventa l'allenamento e quella ufficiale riparte da 1.000.
+- Limite: la bravura ufficiale è ancora salvata nel browser e dichiarata dal client; la convalida con il server e gli account resta da fare (`docs/classifica-elo.md`).
