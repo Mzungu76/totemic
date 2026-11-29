@@ -220,7 +220,7 @@ export function IncastroScreen() {
   useEffect(() => {
     if (!series.done || opp >= 4 || boot) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
-    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
+    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {

@@ -5,13 +5,14 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
     const d = new Date().toISOString().slice(0, 7);
     const days = Array.from({ length: 18 }, (_, i) => `${d}-${String(i + 1).padStart(2, '0')}`);
-    localStorage.setItem('makoka.progress.v1', JSON.stringify({ total: 800, seasons: { [d]: 800 }, day: { date: '', bot: 0, online: 0 }, awarded: [], best: 7, claimed: [3, 7], rating: { rating: 1250, games: 30 }, active: { [d]: days } }));
+    localStorage.setItem('makoka.progress.v1', JSON.stringify({ total: 800, seasons: { [d]: 800 }, day: { date: '', bot: 0, online: 0 }, awarded: [], best: 7, claimed: [3, 7], rating: { rating: 1250, games: 30 }, training: { rating: 1100, games: 30 }, active: { [d]: days } }));
   });
   await page.goto('/');
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
   await expect(page.getByTestId('board-rank')).toContainText('su 500');
   await expect(page.getByTestId('board-points')).toContainText('1340 punti = 1250 bravura + 90 costanza');
+  await expect(page.getByTestId('board-training')).toContainText('Allenamento (simulato): 1100');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
   await expect(page.getByTestId('board-how')).toContainText('5 punti per ogni giorno');
   await expect(page.getByTestId('board-spirits-note')).toContainText('non persone');

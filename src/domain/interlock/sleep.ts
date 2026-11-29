@@ -827,7 +827,18 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 }
 
 /** Mossa del bot (livelli 0–3 come nel Classico), con il Sonno e, se c'è, la Rabbia tra le mosse possibili. */
+/**
+ * Il Maestro è fortissimo ma non infallibile, per lasciare un margine di speranza: a ogni mossa (dopo la prima) con probabilità `MAESTRO_SLIP`
+ * gioca la mossa che avrebbe scelto il Difficile (una svista da giocatore forte, non una mossa a caso).
+ */
+export const MAESTRO_SLIP = 0.04;
+
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
+  return botSleepMoveFor(state, level, rand);
+}
+
+function botSleepMoveFor(state: IState, level: number, rand: () => number): IMove {
   // Maestro: a 3–4 teste soluzione esatta; da 5 teste (l'esatto impiega 3–5 secondi a freddo e a 6 supera il limite delle mappe)
   // ricerca con approfondimento e tetto di tempo (fino a 13 mezzi turni in 1,8 s)
   // con la Rabbia anche il Difficile cerca con approfondimento (fino a 7 mezzi turni in 350 ms): a mezzi turni fissi la scala dei livelli si appiattiva
