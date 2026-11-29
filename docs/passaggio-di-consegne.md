@@ -1,5 +1,7 @@
 # Passaggio di consegne (stato al 27/11/2026)
 
+> **Aggiornamento sera 29/11/2026**: Caos/Ordine annunciati con titolo, suoni e teste grigie; Torneo 2 rifatta; tempo per turno (locale); facce di paura; musica. Vedi `docs/versioni.md`, sezione «Revisione del 29/11/2026 (sera)».
+>
 > **Aggiornamento 29/11/2026**: le varianti da torneo (Caos e Ordine), la «Versione torneo 2», le misure sugli effetti e lo stato dei bot sono in **`docs/resoconto-torneo.md`**. Il resto di questo documento resta valido.
 
 Sintesi per chi riprende il lavoro in una nuova sessione. Per i dettagli vedere `docs/versioni.md`, `docs/modalita-advanced.md`, `docs/backlog.md`.

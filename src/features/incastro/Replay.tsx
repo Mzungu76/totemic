@@ -70,7 +70,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
+      if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
@@ -109,10 +109,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const state = states[cur];
   const entry = cur > 0 ? final.log[cur - 1] : null;
   const before = cur > 0 ? states[cur - 1] : null;
+  const timeoutMove = !!entry?.timeout;
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !timeoutMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -133,6 +134,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
+    if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;

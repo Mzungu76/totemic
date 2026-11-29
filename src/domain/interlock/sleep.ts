@@ -12,7 +12,7 @@
  * Una mossa è un IMove: `steps` ≥ 1 = rotazione del gruppo che contiene `pos`; `steps` 0 = addormenta il blocco `pos`.
  */
 import { mod6 } from '../model/orientation';
-import { createGameFrom, firstMoveSteps, type IMove, type IState, type SleepState } from './model';
+import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
 export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false): IState => ({
@@ -302,6 +302,7 @@ function rotated(o: readonly number[], members: readonly number[], steps: number
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
 export function applySleepMove(state: IState, m: IMove): IState {
+  if (isPassMove(m)) return passTurn(state);
   // la testa impaurita (versione torneo 2) resta bloccata solo per la mossa dell'avversario: dopo ogni mossa si sblocca
   const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
   if (!sl) throw new Error('Partita senza Sonno');

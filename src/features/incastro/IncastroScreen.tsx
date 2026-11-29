@@ -28,6 +28,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
+import { PASS_STEPS } from '../../domain/interlock/model';
 import { OPEN_MAX, animalAt, applySleepMove, angrySet, canFear, canFearAnimal, fearMoves, frightenedAt, canRage, canRageAnimal, ragePartners, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { createTournamentGame } from '../../domain/interlock/opening';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
@@ -86,6 +87,13 @@ const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
 /** Quanto resta sullo schermo il titolo «Caos» / «Ordine». */
 const PHASE_TITLE_MS = 1700;
+/** Tempo per turno scelto alla creazione (secondi; 0 = libero). */
+const TIME_KEY = 'totem.incastro.time.v1';
+const TIME_OPTIONS: [number, string][] = [[0, 'Libero'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min']];
+const clockText = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const DRAG_KEY = 'totem.incastro.dragHint.v1';
 const HEIGHT_LABEL: Record<number, string> = { 3: 'lampo', 4: 'veloce', 5: 'media', 6: 'completo' };
@@ -159,6 +167,14 @@ export function IncastroScreen() {
     if (v === 'fire' || v === 'rage' || v === 'fear' || v === 'normal' || v === 'tournament' || v === 'tournament2') return v;
     return readJSON<boolean>(FIRE_LAST_KEY, false) === true ? 'fire' : 'normal';
   });
+  /** Tempo per turno (secondi, 0 = libero): scelto qui, fissato all'avvio della serie. */
+  const [timeLimit, setTimeLimit] = useState<number>(() => {
+    if (boot) return 0;
+    const t = readJSON<number>(TIME_KEY, 0);
+    return TIME_OPTIONS.some(([v]) => v === t) ? t : 0;
+  });
+  /** Tempo per turno della serie in corso (ms, 0 = libero). */
+  const [seriesTime, setSeriesTime] = useState(0);
   const fireLast = variant === 'fire';
   /** Le due varianti da torneo: partenza allineata, Caos e Ordine, 4–6 teste. */
   const tournament = variant === 'tournament' || variant === 'tournament2';
@@ -217,6 +233,8 @@ export function IncastroScreen() {
     const sr = NEW_SERIES(fmt);
     seriesStamp.current = Date.now();
     seriesVariant.current = variant;
+    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? timeLimit * 1000)); // (solo per i test: `totem.secretTimeMs`)
+    writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
     writeJSON(OPP_KEY, nextOpp);
@@ -317,6 +335,19 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
+            <div className="mlbl" style={{ margin: 0 }}>Tempo per turno</div>
+            <div className="mtokens" role="radiogroup" aria-label="Tempo per turno">
+              {TIME_OPTIONS.map(([t, name]) => (
+                <button key={t} type="button" role="radio" aria-checked={timeLimit === t} className={`mtoken ${timeLimit === t ? 'on' : ''}`} onClick={() => setTimeLimit(t)} data-testid={`time-${t}`} style={{ width: 'auto', flex: 1 }}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {timeLimit > 0 && (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="time-hint">
+                Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
+              </p>
+            )}
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Regole">
               {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on'], ['tournament', 'Variante da torneo', 'tournament-on'], ['tournament2', 'Versione torneo 2', 'tournament2-on']] as const).map(([v, name, tid]) => (
@@ -342,7 +373,7 @@ export function IncastroScreen() {
             )}
             {variant === 'tournament2' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament2-hint">
-                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con gli effetti rinnovati. Effetti contemporanei: puoi giocare un effetto anche se ce n'è già uno in corso (la tua mossa mette fine al precedente). Rabbia di gruppo: se la testa è incollata si arrabbia tutto il gruppo. Paura: la testa scelta ruota subito di uno scatto e poi la puoi girare solo tu, di uno scatto per turno, finché non si allinea o l'avversario non gioca la sua Paura per toglierla. Un solo effetto per animale. Non dà punti.
+                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con due effetti rinnovati. Rabbia: si arrabbiano la testa scelta e un vicino a tua scelta (sopra o sotto). Paura: la testa scappa in verticale dove vuoi e resta bloccata per tutta la mossa dell'avversario. Gli effetti non si giocano mai insieme e ogni animale ne riceve uno solo. Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -375,7 +406,7 @@ export function IncastroScreen() {
       </main>
     );
   }
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={pie} />;
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={pie} limit={seriesTime} />;
 }
 
 export interface PlayProps {
@@ -401,6 +432,8 @@ export interface PlayProps {
   puzzle?: PuzzleCtx;
   /** Regola della torta: a fine partita si dice chi prepara la prossima. */
   pie?: boolean;
+  /** Tempo per turno in millisecondi (0 o assente = libero). */
+  limit?: number;
 }
 
 export interface PuzzleCtx {
@@ -430,7 +463,7 @@ export interface RemotePlay {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0 }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -577,7 +610,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setOpenEnd(next.turn);
         showPhaseTitle('order');
       }
-      if (state && next.log.at(-1)?.fear !== undefined) {
+      if (state && next.log.at(-1)?.timeout) {
+        // tempo scaduto: il turno passa all'avversario
+        setCaption({ text: `${names[next.log.at(-1)!.player]} ha finito il tempo: tocca a ${names[next.current]}.`, key: next.turn });
+        setOppGlow(null);
+      } else if (state && next.log.at(-1)?.fear !== undefined) {
         // Paura: una testa scappa in verticale (sostituisce la rotazione)
         const ev = next.log.at(-1)!;
         const f = ev.fear!;
@@ -737,6 +774,42 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       setGame(next);
     });
   }, [subscribeRemote, announce]);
+
+  // tempo per turno (solo partite locali): scade → il turno passa all'avversario
+  const limitMs = remote || puzzle ? 0 : limit;
+  const clockPaused = intro || !!phaseTitle || game.over || closing || replay || limitMs === 0;
+  const deadline = useRef(0);
+  const [leftMs, setLeftMs] = useState(limitMs);
+  useEffect(() => {
+    // a ogni turno (e quando il gioco riparte dopo un annuncio) il tempo ricomincia da capo
+    deadline.current = Date.now() + limitMs;
+  }, [game.turn, limitMs, clockPaused]);
+  const timeoutRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    timeoutRef.current = () => {
+      const cur = gameRef.current;
+      if (cur.over) return;
+      sfx('timeout');
+      commit(cur, { pos: -1, steps: PASS_STEPS });
+    };
+  });
+  useEffect(() => {
+    if (clockPaused) return;
+    let lastSec = -1;
+    const id = setInterval(() => {
+      const rem = deadline.current - Date.now();
+      setLeftMs(Math.max(0, rem));
+      if (rem <= 0) {
+        deadline.current = Date.now() + limitMs; // evita un doppio scatto mentre arriva il nuovo stato
+        timeoutRef.current();
+        return;
+      }
+      const sec = Math.ceil(rem / 1000);
+      if (sec <= 5 && sec !== lastSec && gameRef.current.current === 0) sfx('tick');
+      lastSec = sec;
+    }, 250);
+    return () => clearInterval(id);
+  }, [clockPaused, limitMs, game.turn]);
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
@@ -1035,6 +1108,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && !(remote && remote.forfeitWinner !== null) && (
           <div className={`tbanner ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
             {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
+          </div>
+        )}
+        {limitMs > 0 && !intro && !game.over && (
+          <div className={`tclock${leftMs <= 10_000 ? ' tclock--low' : ''}`} data-testid="turn-clock" data-who={game.current === 0 ? 'me' : 'opp'} role="timer" aria-label={`Tempo del turno: ${clockText(leftMs)}`}>
+            {clockText(leftMs)}
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
