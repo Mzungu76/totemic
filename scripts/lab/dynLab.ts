@@ -353,6 +353,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
         if (!ok.length) ok = rots;
       }
       for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
+      const mode2 = process.env.INSEG2 ?? '1';
       if (st === 0 && process.env.INSEG2 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
         // Inseguimento (regola dell'autore, 29/11): due rotazioni complete con le regole normali, su due teste diverse. Prima l'INSEGUITORE (la testa su cui si accende l'effetto,
         // che riceve l'effetto), poi l'INSEGUITO (un'altra testa, fuori dal gruppo dell'inseguitore dopo la sua mossa). Nessuna delle due può dormire (un solo effetto alla volta).
@@ -377,9 +378,21 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             for (let b = 0; b < N; b++) {
               if (b >= alo && b <= ahi) continue; // deve essere un'altra testa
               const [blo, bhi] = runOf2(o1, b);
-              if (b !== blo) continue; // un solo rappresentante per gruppo
-              const m2 = room(o1, blo, bhi);
-              for (let sc2 = 1; sc2 <= m2; sc2++) out.push({ o: o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)), x: nx, s: 0 });
+              if (mode2 === '1' && b !== blo) continue; // un solo rappresentante per gruppo (nelle varianti che aprono collegamenti conta ogni testa)
+              if (mode2 === '1') {
+                const m2 = room(o1, blo, bhi);
+                for (let sc2 = 1; sc2 <= m2; sc2++) out.push({ o: o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)), x: nx, s: 0 });
+              } else {
+                // varianti che APRONO collegamenti: l'inseguito scappa da solo (si stacca dal suo gruppo e dal Fuoco) e non può chiudere nessun collegamento
+                //  b = scappa di uno scatto; c = scappa di 1–5 scatti; d = come c ma solo se è allineato (con un vicino o con il Fuoco)
+                const aligned = linkEq(o1, b) || (b + 1 < N && linkEq(o1, b + 1));
+                if (mode2 === 'd' && !aligned) continue;
+                for (let sc2 = 1; sc2 <= (mode2 === 'b' ? 1 : 5); sc2++) {
+                  const o2 = o1.map((v, i) => (i === b ? mod6(v + sc2) : v));
+                  if ([b, b + 1].some((l) => l < N && !linkEq(o1, l) && linkEq(o2, l))) continue;
+                  out.push({ o: o2, x: nx, s: 0 });
+                }
+              }
             }
           }
         }
