@@ -44,7 +44,7 @@ interface Props {
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
-  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void; v2?: boolean; cancel?: boolean };
+  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void };
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
@@ -188,7 +188,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           type="button"
           className={`ring__zz ring__fe${fear.chosen ? ' is-chosen' : ''}`}
           data-testid="stone-fear"
-          aria-label={fear.cancel ? (fear.ready ? `Conferma: togli la paura a ${fear.name}` : `Paura: togli la paura a ${fear.name}`) : fear.v2 ? (fear.ready ? `Conferma: fai paura a ${fear.name}` : `Paura: fai paura a ${fear.name}`) : fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
+          aria-label={fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
           aria-pressed={fear.chosen}
           onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
         >
@@ -232,7 +232,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-holding={holding ? 'true' : 'false'}
           role="button"
           tabIndex={0}
-          aria-label={fear?.chosen ? (fear.cancel ? `Tieni premuto per togliere la paura a ${fear.name}` : fear.v2 ? `Tieni premuto per far paura a ${fear.name}` : `Tieni premuto per spostare ${fear.name}`) : sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
+          aria-label={fear?.chosen ? (`Tieni premuto per spostare ${fear.name}`) : sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={stop}

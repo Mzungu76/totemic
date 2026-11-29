@@ -114,17 +114,12 @@ const linkClosed = (o: readonly number[], l: number) => (l === 0 ? o[0] === 0 : 
 function closesAngryLink(o: readonly number[], o2: readonly number[], an: number): boolean {
   return [an, an + 1].some((l) => l < o.length && !linkClosed(o, l) && linkClosed(o2, l));
 }
-/** Teste arrabbiate adesso (nella versione torneo 2 possono essere un intero gruppo). */
+/** Teste arrabbiate adesso (nella versione torneo 2 sono due: quella scelta e un vicino a scelta). */
 export const angrySet = (s: Pick<IState, 'sleep'>): number[] => s.sleep?.angryAll ?? ((s.sleep?.angry ?? -1) >= 0 ? [s.sleep!.angry!] : []);
-/** Il legame `l` esiste (versione 2)? Chi dorme è un muro: non ha legami, né sotto né sopra. */
-const validLink = (l: number, sl: number) => sl < 0 || (l === 0 ? sl !== 0 : l - 1 !== sl && l !== sl);
 /** La mossa da `o` a `o2` chiude un collegamento che riguarda una delle teste arrabbiate? */
 function closesAngry(state: Pick<IState, 'sleep' | 'o'>, o: readonly number[], o2: readonly number[]): boolean {
   const set = angrySet(state);
-  if (!set.length) return false;
-  const v2 = !!state.sleep?.v2;
-  const sl = state.sleep?.sleeper ?? -1;
-  return set.some((an) => [an, an + 1].some((l) => l < o.length && (!v2 || validLink(l, sl)) && !linkClosed(o, l) && linkClosed(o2, l)));
+  return set.some((an) => closesAngryLink(o, o2, an));
 }
 // ───────────────────────────── Variante da torneo: l'apertura ─────────────────────────────
 
@@ -145,25 +140,23 @@ function openingMoves(state: MoveCtx): IMove[] {
   const sl = sleeperOf(state);
   for (let p = 0; p < state.o.length; p++) {
     if (p === sl) continue;
-    const fr = frightenedAt(state, p);
-    if (fr && fr.owner !== state.current) continue; // la testa impaurita la muove solo chi l'ha impaurita
-    const max = Math.min(5, OPEN_MAX - openTurns(state, p), fr ? 1 : 5);
+    if (frightenedAt(state, p)) continue; // testa impaurita: bloccata per tutta la mossa dell'avversario
+    const max = Math.min(5, OPEN_MAX - openTurns(state, p));
     for (let s = 1; s <= max; s++) if (!closesAngry(state, state.o, rotated(state.o, [p], s))) out.push({ pos: p, steps: s });
   }
   return out;
 }
 
-/** La testa in `pos` è impaurita (versione torneo 2)? */
+/** La testa in `pos` è impaurita e quindi bloccata (versione torneo 2: dopo la Paura non gira per tutta la mossa dell'avversario)? */
 export const frightenedAt = (state: Pick<IState, 'sleep'>, pos: number): { pos: number; owner: 0 | 1 } | undefined => state.sleep?.frightened?.find((f) => f.pos === pos);
 function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
   if (inOpening(state)) return openingMoves(state);
   const out: IMove[] = [];
   const all: IMove[] = [];
   for (const g of awakeGroups(state.o, sleeperOf(state))) {
-    const fr = g.members.length === 1 ? frightenedAt(state, g.members[0]) : undefined;
-    if (fr && fr.owner !== state.current) continue; // la testa impaurita la muove solo chi l'ha impaurita
-    let max = restrict ? fireCap(state.o, g) : g.max;
-    if (fr) max = Math.min(max, 1); // e solo di uno scatto
+    if (g.members.some((q) => frightenedAt(state, q))) continue; // un gruppo con una testa impaurita non gira
+    const max0 = restrict ? fireCap(state.o, g) : g.max;
+    let max = max0;
     if (state.turn === 0) max = Math.min(max, firstMoveSteps(state.o.length));
     for (let s = 1; s <= max; s++) {
       const m = { pos: g.lo, steps: s };
@@ -179,20 +172,7 @@ function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
 /** Si può usare la Paura adesso? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia in corso.) */
 export function canFear(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  if (s?.v2) return !!s.fear && !state.over && state.turn > 0 && !s.fearUsed![state.current];
   return !!s?.fear && !state.over && state.turn > 0 && !s.fearUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
-}
-/** Versione torneo 2: si può far paura a questa testa? Non ha ricevuto altri effetti e, ruotando di uno scatto, non si allineerebbe (altrimenti la paura finirebbe subito). */
-function canFearHead(state: MoveCtx, i: number): boolean {
-  const s = state.sleep!;
-  if (s.slept.includes(i) || i === s.sleeper) return false;
-  if (inOpening(state) && openTurns(state, i) >= OPEN_MAX) return false; // in Caos una testa non torna mai a 0°
-  return !detachAligns(state.o, i, s.sleeper);
-}
-/** Versione torneo 2: si può togliere la Paura dell'avversario con la propria? */
-export function canCancelFear(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
-  const s = state.sleep;
-  return !!s?.v2 && !!s.fear && !state.over && state.turn > 0 && !s.fearUsed![state.current] && !!s.frightened?.some((f) => f.owner !== state.current);
 }
 /** Lo spostamento della testa `from` nella posizione `to`: orientamenti e posizioni (per ogni posto, quale posizione di prima ci sta). */
 function fearShift(o: readonly number[], from: number, to: number): { o: number[]; ids: number[] } {
@@ -204,17 +184,6 @@ function fearShift(o: readonly number[], from: number, to: number): { o: number[
 /** Le mosse di Paura (tutte, o solo quelle della testa `pos`): la testa si sposta altrove cambiando davvero il totem; può rompere allineamenti e crearne di nuovi. */
 export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
   const out: IMove[] = [];
-  if (state.sleep?.v2) {
-    // Versione 2: la Paura si gioca su una testa (che ruota subito di uno scatto e passa sotto il controllo di chi la gioca); oppure toglie quella dell'avversario
-    if (canFear(state)) {
-      for (let i = 0; i < state.o.length; i++) {
-        if ((pos !== undefined && i !== pos) || !canFearHead(state, i)) continue;
-        out.push({ pos: i, steps: -2 });
-      }
-    }
-    if (pos === undefined && canCancelFear(state)) out.push({ pos: state.sleep.frightened!.find((f) => f.owner !== state.current)!.pos, steps: -3 });
-    return out;
-  }
   if (!canFear(state)) return out;
   const o = state.o;
   for (let i = 0; i < o.length; i++) {
@@ -234,7 +203,14 @@ export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
   if (canSleep(state)) for (let i = 0; i < state.o.length; i++) if (canSleepAnimal(state, i)) out.push({ pos: i, steps: 0 });
-  if (canRage(state)) for (let i = 0; i < state.o.length; i++) if (canRageAnimal(state, i)) out.push({ pos: i, steps: -1 });
+  if (canRage(state)) {
+    for (let i = 0; i < state.o.length; i++) {
+      if (!canRageAnimal(state, i)) continue;
+      // versione torneo 2: la rabbia colpisce la testa e un vicino a scelta
+      if (state.sleep?.v2) for (const to of ragePartners(state, i)) out.push({ pos: i, steps: -1, to });
+      else out.push({ pos: i, steps: -1 });
+    }
+  }
   out.push(...fearMoves(state));
   return out;
 }
@@ -273,13 +249,13 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && (!!s.v2 || (s.sleeper < 0 && (s.angry ?? -1) < 0));
+  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 
 /** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
 export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && (!!s.v2 || (s.sleeper < 0 && (s.angry ?? -1) < 0));
+  return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
 /**
@@ -290,14 +266,20 @@ export function detachAligns(o: readonly number[], i: number, wall = -1): boolea
   const v = mod6(o[i] + 1);
   return (i > 0 && i - 1 !== wall && o[i - 1] === v) || (i < o.length - 1 && i + 1 !== wall && o[i + 1] === v) || (i === 0 && v === 0);
 }
+/** Versione torneo 2: i vicini (sopra e sotto) che possono arrabbiarsi insieme alla testa `pos`: non devono aver già ricevuto un effetto. */
+export function ragePartners(state: Pick<IState, 'o' | 'sleep'>, pos: number): number[] {
+  const sl = state.sleep;
+  if (!sl?.v2) return [];
+  return [pos - 1, pos + 1].filter((q) => q >= 0 && q < state.o.length && !sl.slept.includes(q));
+}
 export function canRageAnimal(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
-  if (state.sleep?.v2 && canRage(state) && !state.sleep.slept.includes(pos) && !inOpening(state)) {
-    // Versione 2: se la testa è in un gruppo incollato si arrabbia tutto il gruppo (nessuno stacco): nessun divieto
-    const g = sleepGroupInfo(state.o, state.sleep.sleeper, pos);
-    if (g && g.members.length > 1) return true;
+  if (!canRage(state) || state.sleep!.slept.includes(pos)) return false;
+  if (state.sleep!.v2) {
+    if (!ragePartners(state, pos).length) return false;
+    if (!inOpening(state)) return true; // fuori dal Caos nessuno stacco: nessun divieto
   }
-  if (!canRage(state) || state.sleep!.slept.includes(pos) || detachAligns(state.o, pos, state.sleep!.v2 ? state.sleep!.sleeper : -1)) return false;
-  // in apertura una testa allineata si stacca di uno scatto: non può farlo se ha già fatto il giro intero (si è fermata sul Fuoco)
+  if (detachAligns(state.o, pos)) return false;
+  // in apertura una testa allineata si stacca di uno scatto: non può farlo se ha già fatto il giro massimo
   return !(inOpening(state) && isAlignedAt(state.o, pos) && openTurns(state, pos) >= OPEN_MAX);
 }
 /** La testa `i` è allineata con un vicino o (la base) con il Fuoco? */
@@ -319,28 +301,15 @@ function rotated(o: readonly number[], members: readonly number[], steps: number
 }
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
-/** Versione torneo 2: una testa impaurita che si trova allineata (con una vicina o, la base, con il Fuoco) smette di essere impaurita. */
-function dropFear(next: IState): IState {
-  const sl = next.sleep;
-  if (!sl?.v2 || !sl.frightened?.length) return next;
-  const ended = sl.frightened.filter((f) => isAlignedAt(next.o, f.pos, sl.sleeper));
-  if (!ended.length) return next;
-  const last = next.log[next.log.length - 1];
-  return {
-    ...next,
-    sleep: { ...sl, frightened: sl.frightened.filter((f) => !ended.includes(f)) },
-    log: last ? [...next.log.slice(0, -1), { ...last, fearEnd: ended.map((f) => f.pos) }] : next.log,
-  };
-}
-
 export function applySleepMove(state: IState, m: IMove): IState {
-  const sl = state.sleep;
+  // la testa impaurita (versione torneo 2) resta bloccata solo per la mossa dell'avversario: dopo ogni mossa si sblocca
+  const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
   if (!sl) throw new Error('Partita senza Sonno');
   if (state.over) throw new Error('Partita finita');
   const me = state.current;
   const other: 0 | 1 = me === 0 ? 1 : 0;
   const finish = (next0: IState): IState => {
-    const next = dropFear(next0);
+    const next = next0;
     if (next.over || sleepMoves(next).length > 0) return next;
     if ((next.sleep!.angry ?? -1) >= 0) {
       // Rabbia: ogni rotazione dell'avversario allineerebbe l'animale arrabbiato, quindi non ha mosse legali e perde
@@ -355,40 +324,13 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { ...next.sleep!, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined } : {}) },
+      sleep: { ...next.sleep!, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined, frightened: undefined } : {}) },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
-    const passed = dropFear(passed0);
+    const passed = passed0;
     // (non può succedere che non abbia mosse nemmeno chi ha appena mosso: con tutti svegli e il totem non finito c'è sempre una rotazione)
     return sleepMoves(passed).length > 0 ? passed : { ...passed, over: true, winner: me };
   };
-  if (sl.v2 && (m.steps === -2 || m.steps === -3)) {
-    const fearUsed: [boolean, boolean] = me === 0 ? [true, sl.fearUsed![1]] : [sl.fearUsed![0], true];
-    const end = { sleeper: -1, left: 0, angry: -1, angryAll: undefined } as const; // la mossa mette fine al sonno e alla rabbia in corso
-    if (m.steps === -3) {
-      // si toglie la Paura dell'avversario con la propria
-      if (!canCancelFear(state)) throw new Error(`Paura non permessa: ${JSON.stringify(m)}`);
-      const target = sl.frightened!.find((f) => f.owner !== me)!;
-      return finish({
-        ...state,
-        current: other,
-        turn: state.turn + 1,
-        sleep: { ...sl, ...end, fearUsed, frightened: sl.frightened!.filter((f) => f !== target) },
-        log: [...state.log, { player: me, move: { pos: target.pos, steps: -3 }, gluedBelow: false, gluedAbove: false, paura: { kind: 'cancel', pos: target.pos } }],
-      });
-    }
-    if (!canFear(state) || !canFearHead(state, m.pos)) throw new Error(`Paura non permessa: ${JSON.stringify(m)}`);
-    // la testa ruota subito di uno scatto (e quindi si stacca da un eventuale allineamento) e passa sotto il controllo di chi la gioca
-    const open = inOpening(state) ? sl.open!.map((u, a) => (a === animalAt(state, m.pos) ? u + 1 : u)) : sl.open;
-    return finish({
-      ...state,
-      o: state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)),
-      current: other,
-      turn: state.turn + 1,
-      sleep: { ...sl, ...end, fearUsed, frightened: [...(sl.frightened ?? []), { pos: m.pos, owner: me }], slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'], ...(open ? { open } : {}) },
-      log: [...state.log, { player: me, move: { pos: m.pos, steps: -2 }, gluedBelow: false, gluedAbove: false, paura: { kind: 'on', pos: m.pos } }],
-    });
-  }
   if (m.steps === -2) {
     // Paura: la testa si sposta in verticale (mantiene l'orientamento), le altre scivolano; riceve un effetto e l'effetto finisce subito
     if (m.to === undefined || !fearMoves(state, m.pos).some((x) => x.to === m.to)) throw new Error(`Paura non permessa: ${JSON.stringify(m)}`);
@@ -400,39 +342,42 @@ export function applySleepMove(state: IState, m: IMove): IState {
       o,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, fearUsed, perm: ids.map((k) => perm0[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), m.to], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'] },
+      sleep: { ...sl, fearUsed, perm: ids.map((k) => perm0[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), m.to], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'], ...(sl.v2 ? { frightened: [{ pos: m.to, owner: me }] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -2, to: m.to }, gluedBelow: false, gluedAbove: false, fear: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
     });
   }
   if (m.steps === -1) {
     if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
-    const n = state.o.length;
-    // se è allineato con un vicino si stacca subito di uno scatto
-    // allineato con un vicino o con il Fuoco (la base a 0): il Fuoco è un allineamento come gli altri, e si stacca di uno scatto
-    const glued = isAlignedAt(state.o, m.pos, sl.v2 ? sl.sleeper : -1);
-    void n;
+    const rageUsed: [boolean, boolean] = me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
+    const fxList = sl.fx ?? sl.slept.map(() => 'z' as const);
+    if (sl.v2) {
+      // versione torneo 2: si arrabbiano la testa e un vicino a scelta (`to`); i due non possono chiudere collegamenti nella mossa dell'avversario
+      const partner = m.to;
+      if (partner === undefined || !ragePartners(state, m.pos).includes(partner)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
+      // solo in Caos la testa allineata con un'altra (non con il suo compagno di rabbia) o col Fuoco si stacca di uno scatto
+      const glued = inOpening(state) && ((m.pos > 0 && m.pos - 1 !== partner && state.o[m.pos - 1] === state.o[m.pos]) || (m.pos < state.o.length - 1 && m.pos + 1 !== partner && state.o[m.pos + 1] === state.o[m.pos]) || (m.pos === 0 && state.o[0] === 0));
+      const o = glued ? state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)) : [...state.o];
+      const open = glued && inOpening(state) ? sl.open!.map((u, a) => (a === animalAt(state, m.pos) ? u + 1 : u)) : sl.open;
+      return finish({
+        ...state,
+        o,
+        current: other,
+        turn: state.turn + 1,
+        sleep: { ...sl, angry: m.pos, angryAll: [m.pos, partner], rageUsed, slept: [...sl.slept, m.pos, partner], fx: [...fxList, 'r', 'r'], ...(open ? { open } : {}) },
+        log: [...state.log, { player: me, move: { pos: m.pos, steps: -1, to: partner }, gluedBelow: false, gluedAbove: false, rage: m.pos, rageWith: partner, detached: glued }],
+      });
+    }
+    // allineato con un vicino o con il Fuoco (la base a 0): il Fuoco è un allineamento come gli altri, e si stacca subito di uno scatto
+    const glued = isAlignedAt(state.o, m.pos);
     const o = glued ? state.o.map((v, i) => (i === m.pos ? mod6(v + 1) : v)) : [...state.o];
     // in apertura lo scatto di stacco conta nel giro della testa
     const open = glued && inOpening(state) ? sl.open!.map((u, a) => (a === animalAt(state, m.pos) ? u + 1 : u)) : sl.open;
-    const rageUsed: [boolean, boolean] = me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
-    // versione 2: se la testa è in un gruppo incollato si arrabbia tutto il gruppo, che resta unito (nessuno stacco)
-    const grp = sl.v2 && !inOpening(state) ? sleepGroupInfo(state.o, sl.sleeper, m.pos) : null;
-    if (grp && grp.members.length > 1) {
-      const fresh = grp.members.filter((q) => !sl.slept.includes(q));
-      return finish({
-        ...state,
-        current: other,
-        turn: state.turn + 1,
-        sleep: { ...sl, sleeper: -1, left: 0, angry: m.pos, angryAll: grp.members, rageUsed, slept: [...sl.slept, ...fresh], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), ...fresh.map(() => 'r' as const)] },
-        log: [...state.log, { player: me, move: { pos: m.pos, steps: -1 }, gluedBelow: false, gluedAbove: false, rage: m.pos, detached: false }],
-      });
-    }
     return finish({
       ...state,
       o,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'r'], ...(open ? { open } : {}), ...(sl.v2 ? { sleeper: -1, left: 0, angryAll: undefined } : {}) },
+      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos], fx: [...fxList, 'r'], ...(open ? { open } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -1 }, gluedBelow: false, gluedAbove: false, rage: m.pos, detached: glued }],
     });
   }
@@ -443,7 +388,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       ...state,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}), ...(sl.v2 ? { angry: -1, angryAll: undefined } : {}) },
+      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
     });
   }

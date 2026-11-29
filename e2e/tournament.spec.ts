@@ -21,6 +21,7 @@ async function begin(page: Page, opp: number, height: number) {
   await page.getByTestId(`height-${height}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-title')).toHaveCount(0, { timeout: 8000 }); // l'annuncio del Caos tiene fermo il gioco per un momento
 }
 
 async function hold(page: Page) {
@@ -67,6 +68,7 @@ test('variante da torneo: opzione, 4–6 teste, totem allineato, niente torta n�
   await page.getByTestId('height-5').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-title')).toHaveCount(0, { timeout: 8000 }); // l'annuncio del Caos tiene fermo il gioco per un momento
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,0,0,0,0');
   await expect(page.getByTestId('opening-banner')).toContainText('mancano 5 teste');
   await expect(page.getByTestId('opening-banner')).toContainText('Caos');
@@ -113,6 +115,7 @@ test('versione torneo 2: opzione, Caos, Paura che dà il controllo di una testa'
   await page.getByTestId('height-4').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-title')).toHaveCount(0, { timeout: 8000 }); // l'annuncio del Caos tiene fermo il gioco per un momento
   await expect(page.getByTestId('phase-pill')).toContainText('Caos');
   await expect(page.getByTestId('fe-ready-0')).toBeVisible();
   // prima mossa: una rotazione (gli effetti non si giocano alla prima mossa)
@@ -152,6 +155,7 @@ test('versione torneo 2: la paura dell\'avversario si toglie toccando la testa e
   await page.getByTestId('height-4').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-title')).toHaveCount(0, { timeout: 8000 }); // l'annuncio del Caos tiene fermo il gioco per un momento
   // il giocatore 0 muove (nessun effetto alla prima mossa)
   expect(await turnHead(page, 2)).toBe(true);
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', '1');

@@ -12,6 +12,10 @@ export interface Settings {
   /** Breve vibrazione quando due teste si allineano e a fine partita. */
   vibration: boolean;
   lastPlayerName: string;
+  /** Effetti sonori (annuncio di Caos e Ordine, tempo che scade). */
+  sound: boolean;
+  /** Musica di sottofondo (home e partita). */
+  music: boolean;
 }
 
 const KEY = 'totem.settings.v1';
@@ -23,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showStepsLeft: true,
   vibration: true,
   lastPlayerName: 'Tu',
+  sound: true,
+  music: true,
 };
 
 export function loadSettings(): Settings {

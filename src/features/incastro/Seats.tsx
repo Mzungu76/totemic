@@ -29,17 +29,17 @@ const EFFECT_HELP_V2: Record<Kind, string[]> = {
   sleep: [
     'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
     "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
-    "Si può giocare anche se c'è già un altro effetto in corso: la tua mossa mette fine a quello precedente. Ogni animale può ricevere un solo effetto per partita.",
+    'Ogni animale può ricevere un solo effetto per partita. Mai due effetti insieme.',
   ],
   rage: [
-    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è incollato ad altre teste si arrabbia tutto il gruppo, che resta unito. Se è solo e allineato (con un vicino o, la base, con il Fuoco) si stacca di uno scatto.',
-    "Durante la mossa dell'avversario nessuna delle teste arrabbiate può allinearsi con nessuno: nessun collegamento che le riguarda si chiude. Poi si calmano.",
-    "Si può giocare anche se c'è già un altro effetto in corso. Ogni animale può ricevere un solo effetto per partita.",
+    'Una volta a testa, al posto di girare, puoi far arrabbiare una testa e un suo vicino, a tua scelta. Tocca la testa, poi la pietra «Grr», poi la testa sopra o sotto che si arrabbia con lei.',
+    "Durante la mossa dell'avversario nessuna delle due teste può allinearsi con nessuno: nessun collegamento che le riguarda si chiude. Poi si calmano.",
+    'Ogni animale può ricevere un solo effetto per partita.',
   ],
   fear: [
-    'Una volta a testa, al posto di girare, puoi far paura a una testa. Tocca la testa e poi la pietra «Paura». Non si può su una testa che, ruotando di uno scatto, si allineerebbe.',
-    "La testa ruota subito di uno scatto (e quindi si stacca da un allineamento) e passa sotto il tuo controllo: la puoi girare solo tu, di uno scatto per turno, al posto di una mossa. L'avversario non può muoverla.",
-    "Finisce quando la testa si allinea (con un'altra testa o con il Fuoco), oppure se l'avversario gioca la propria Paura per toglierla: tocca la testa impaurita e poi la pietra «Paura». Ogni animale può ricevere un solo effetto per partita.",
+    'Una volta a testa, al posto di girare, puoi far paura a una testa: scappa in verticale dove vuoi (mantiene l\'orientamento) e le altre scivolano. Tocca la testa, la pietra «Paura» e poi il posto.',
+    "Può rompere allineamenti e crearne di nuovi. In più la testa spaventata resta bloccata: durante la mossa dell'avversario non gira.",
+    'Ogni animale può ricevere un solo effetto per partita.',
   ],
 };
 const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };

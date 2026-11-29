@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, horizonVerdict, inOpening, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
@@ -112,8 +112,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const paraMove = entry?.paura !== undefined;
-  const info = before && entry && !asleepMove && !rageMove && !fearMove && !paraMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -126,21 +125,20 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angryDuring = before && entry && entry.rage === undefined && (before.sleep?.angry ?? -1) >= 0 ? before.sleep!.angry! : -1;
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring), [angles, posF, order, state, angryDuring]);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
   const locked = state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
-    const trig = entry.fearEnd?.length ? ` ${entry.fearEnd.map(nm).join(' e ').replace(/^./, (c) => c.toUpperCase())} si allinea${entry.fearEnd.length > 1 ? 'no' : ''}: la paura finisce.` : '';
-    if (paraMove) return `${who} ${entry.paura!.kind === 'on' ? `spaventa ${nm(entry.paura!.pos)}: ruota di uno scatto e ora la può girare solo lui, di uno scatto per turno` : `toglie la paura di ${nm(entry.paura!.pos)}`}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    const trig = '';
     if (fearMove) {
       const f = entry.fear!;
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
-      return `${who} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+      return `${who} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${state.sleep?.v2 ? ' Resta bloccata per la mossa dell’avversario.' : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     }
-    if (rageMove) return `${who} fa arrabbiare ${withArticle(nameAt(before, entry.rage!))}${state.sleep?.angryAll && state.sleep.angryAll.length > 1 ? ` e il suo gruppo (${state.sleep.angryAll.filter((j) => j !== entry.rage).map(nm).join(' e ')})` : ''}${entry.detached ? ': si stacca di uno scatto' : ''}.${trig}${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (rageMove) return `${who} fa arrabbiare ${withArticle(nameAt(before, entry.rage!))}${entry.rageWith !== undefined ? ` e ${nm(entry.rageWith)}` : ''}${entry.detached ? ': si stacca di uno scatto' : ''}.${trig}${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(nameAt(before, entry.sleep!))}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
@@ -160,7 +158,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? (state.sleep?.angryAll ?? [entry!.rage!]) : fearMove ? [entry!.fear!.to] : paraMove ? [entry!.paura!.pos] : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}

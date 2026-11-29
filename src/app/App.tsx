@@ -3,6 +3,7 @@ import { AppContext, type AppContextValue } from './AppContext';
 import { useHashRoute } from './routes';
 import { loadSettings, saveSettings, systemPrefersReducedMotion, type Settings } from '../services/settings';
 import { onUpdateAvailable } from './pwa';
+import { configureAudio, setMusicScene, unlockAudio } from '../services/audio';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { CampScreen } from '../features/camp/CampScreen';
@@ -39,6 +40,19 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', !!settings.reducedMotion);
   }, [settings.reducedMotion, reduced]);
+
+  // suoni e musica: il contesto audio nasce al primo tocco
+  useEffect(() => {
+    const on = () => unlockAudio();
+    window.addEventListener('pointerdown', on);
+    window.addEventListener('keydown', on);
+    return () => {
+      window.removeEventListener('pointerdown', on);
+      window.removeEventListener('keydown', on);
+    };
+  }, []);
+  useEffect(() => configureAudio({ sound: settings.sound, music: settings.music }), [settings.sound, settings.music]);
+  useEffect(() => setMusicScene(route === 'incastro' || route === 'online' || route === 'puzzle' ? 'game' : 'home'), [route]);
 
   const ctx: AppContextValue = useMemo(() => ({ settings, updateSettings, go, back, toast }), [settings, updateSettings, go, back, toast]);
 
