@@ -724,3 +724,14 @@ errore è fatale, quindi questa misura dice «le soluzioni sono diverse», non q
 - **Modificatore scelto dal perdente** della partita precedente nel meglio di tre (scelta, non caso).
 - **Pesante + Fuoco per ultimo** insieme, e le partenze equilibrate per Max 3.
 - Ricontrollare «Il Fuoco per ultimo» con il Makoka del giorno e con la torta.
+
+### Inseguimento con la regola dell'autore (29/11/2026) — `mask-SAI`, `mask-SI` con `INSEG2=1` (`scripts/lab/dynLab.ts`)
+Regola: effetto monouso per giocatore, al posto della mossa (mai alla prima), un solo effetto alla volta (nessuno dorme o è arrabbiato). Due rotazioni complete con le regole normali su due teste diverse: **prima l'inseguitore** (la testa su cui si accende l'effetto: è l'unica che riceve l'effetto), **poi l'inseguito** (un'altra testa, fuori dal gruppo dell'inseguitore dopo la sua mossa). Nessuna delle due può dormire; ognuna può chiudere il totem. Modello semplificato come le altre righe (ogni effetto una volta per giocatore, ogni animale un solo effetto). **4 teste** (a 5 la versione con tre effetti esaurisce la memoria della macchina, anche con 7 GB), 1000 partenze valide, 334 partite simulate × 2.
+
+| azioni | stati | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 276 mila | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26% / 51% / 23% | 38% | 12,4 |
+| **Sonno + Rabbia + Inseguimento** | 783 mila | 40% | 33,6 | 97 / 92 | 18,2 | 42% | 17% / 57% / 26% | 44% | 11,7 |
+| Sonno + Inseguimento (al posto della Rabbia) | 190 mila | 41% | 24,2 | 91 / 77 | 31,8 | 34% | 2% / 58% / 40% | 40% | 7,6 |
+
+Lettura: l'esperto delle regole vecchie vince solo il 3% (la conoscenza non si trasferisce). Come terzo effetto sposta un po' le decisioni dal finale (l'ultimo errore decisivo a ≤2 aperti scende dal 26% al 17%, a 3 aperti sale dal 51% al 57%) e li fa decidere più tardi (44% contro 38%), ma i mezzi turni con ≤2 aperti calano solo da 46% a 42%: un uso a testa non basta a spostare il finale a tre aperti. Costo: scelte per turno più che doppie (18,2), profondità un po' più bassa (97 / 92), secondo giocatore avvantaggiato (40%), partenze da ricalcolare. Al posto della Rabbia sposta molto di più (≤2 aperti 34%, errori decisivi a ≤2 quasi spariti) ma accorcia la partita a 24 mezzi turni perfetti (7,6 giocati), la profondità crolla (91 / 77) e le scelte arrivano a 31,8: troppo.
