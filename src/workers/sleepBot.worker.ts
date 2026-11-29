@@ -4,7 +4,7 @@
  * La memoria del solutore resta nel worker per tutta la partita, quindi dopo la prima mossa le risposte sono quasi istantanee.
  */
 import type { IMove, IState } from '../domain/interlock/model';
-import { botSleepMove } from '../domain/interlock/sleep';
+import { botAnyMove } from '../domain/interlock/opening';
 import { createRng } from '../domain/model/rng';
 
 export interface SleepBotRequest {
@@ -20,7 +20,7 @@ ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
   const { id, state, level, seed } = ev.data;
   try {
     const rng = createRng(seed >>> 0);
-    ctx.postMessage({ id, move: botSleepMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
+    ctx.postMessage({ id, move: botAnyMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
   } catch (e) {
     ctx.postMessage({ id, error: e instanceof Error ? e.message : String(e) } satisfies SleepBotResponse);
   }
