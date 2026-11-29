@@ -17,14 +17,18 @@ export interface Progress {
   best: number;
   /** Traguardi già riscossi (il bonus si prende una volta sola). */
   claimed: number[];
-  /** Bravura (stile Elo): resta tra una stagione e l'altra. */
+  /** Bravura **ufficiale** (stile Elo): cambia solo con le serie al meglio di tre contro altri giocatori (online). Resta tra una stagione e l'altra. */
   rating: Bravura;
+  /** Bravura **di allenamento** (simulata): cambia con le serie contro i bot e con il Makoka del giorno. Serve a capire a che punto si è, non conta in classifica. */
+  training: Bravura;
   /** Giorni in cui si è giocato, per stagione (la costanza si azzera a ogni stagione). */
   active: Record<string, string[]>;
 }
 
 const KEY = 'makoka.progress.v1';
-const EMPTY: Progress = { total: 0, seasons: {}, day: { date: '', bot: 0, online: 0 }, awarded: [], best: 0, claimed: [], rating: { rating: START_RATING, games: 0 }, active: {} };
+const EMPTY: Progress = { total: 0, seasons: {}, day: { date: '', bot: 0, online: 0 }, awarded: [], best: 0, claimed: [], rating: { rating: START_RATING, games: 0 }, training: { rating: START_RATING, games: 0 }, active: {} };
+
+const bravuraOf = (b: Partial<Bravura> | null | undefined): Bravura | null => (b && Number.isFinite(b.rating) ? { rating: b.rating as number, games: Number.isFinite(b.games) ? (b.games as number) : 0 } : null);
 
 const clean = (p: Partial<Progress> | null): Progress => ({
   total: Number.isFinite(p?.total) ? Math.max(0, p!.total as number) : 0,
@@ -33,7 +37,9 @@ const clean = (p: Partial<Progress> | null): Progress => ({
   awarded: Array.isArray(p?.awarded) ? p!.awarded!.slice(-60) : [],
   best: Number.isFinite(p?.best) ? (p!.best as number) : 0,
   claimed: Array.isArray(p?.claimed) ? p!.claimed! : [],
-  rating: p?.rating && Number.isFinite(p.rating.rating) ? { rating: p.rating.rating, games: Number.isFinite(p.rating.games) ? p.rating.games : 0 } : { rating: START_RATING, games: 0 },
+  // dati salvati prima della separazione: la vecchia bravura veniva da bot e Makoka del giorno, quindi diventa quella di allenamento e quella ufficiale riparte da 1000
+  rating: p?.training && p.rating && Number.isFinite(p.rating.rating) ? { rating: p.rating.rating, games: Number.isFinite(p.rating.games) ? p.rating.games : 0 } : { rating: START_RATING, games: 0 },
+  training: bravuraOf(p?.training) ?? (p?.rating && !p.training ? bravuraOf(p.rating) : null) ?? { rating: START_RATING, games: 0 },
   active: p?.active && typeof p.active === 'object' ? p.active : {},
 });
 
@@ -71,12 +77,12 @@ function add(p: Progress, points: number, dateKey: string): Progress {
   return { ...p, total: p.total + points, seasons: { ...p.seasons, [season]: (p.seasons[season] ?? 0) + points } };
 }
 
-/** Registra un risultato classificato: aggiorna la bravura e il giorno di gioco (la costanza). */
-function rate(p: Progress, opp: number, score: number, dateKey: string): { p: Progress; delta: number } {
-  const { next, delta } = applyScore(p.rating, opp, score);
+/** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e il giorno di gioco (la costanza). */
+function rate(p: Progress, official: boolean, opp: number, score: number, dateKey: string): { p: Progress; delta: number } {
+  const { next, delta } = applyScore(official ? p.rating : p.training, opp, score);
   const season = seasonOf(dateKey);
   const days = p.active[season] ?? [];
-  return { p: { ...p, rating: next, active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } }, delta };
+  return { p: { ...p, ...(official ? { rating: next } : { training: next }), active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } }, delta };
 }
 
 export interface SeriesAward {
@@ -87,10 +93,11 @@ export interface SeriesAward {
 }
 
 /**
- * Serie finita (contro un bot o online). Aggiorna la bravura (senza tetti: ci pensa l'Elo) e i punti esperienza (con i tetti giornalieri).
+ * Serie finita (contro un bot o online): **solo il meglio di tre conta**, la partita singola non dà punti né Elo. Aggiorna la bravura (senza tetti: ci pensa l'Elo) e i punti esperienza (con i tetti giornalieri).
  * `oppRating` è il livello dell'avversario online; contro i bot si usa il loro livello fisso. Una serie conta una volta sola.
  */
 export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boolean, dateKey: string, oppRating = START_RATING): SeriesAward {
+  if (!bo3) return { points: 0, delta: 0 }; // punti ed Elo solo con le serie al meglio di tre: la partita singola è allenamento
   let p = getProgress();
   if (p.awarded.includes(key)) return { points: 0, delta: 0 };
   const day = p.day.date === dateKey ? p.day : { date: dateKey, bot: 0, online: 0 };
@@ -98,7 +105,7 @@ export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boole
   const used = s.kind === 'bot' ? day.bot : day.online;
   const pts = Math.max(0, Math.min(seriesPoints(s, won, bo3), cap - used));
   p = add({ ...p, awarded: [...p.awarded, key], day: { ...day, [s.kind]: used + pts } }, pts, dateKey);
-  const r = rate(p, s.kind === 'bot' ? BOT_RATING[Math.max(0, Math.min(3, s.level))] : oppRating, won ? 1 : 0, dateKey);
+  const r = rate(p, s.kind === 'online', s.kind === 'bot' ? BOT_RATING[Math.max(0, Math.min(3, s.level))] : oppRating, won ? 1 : 0, dateKey);
   save(r.p);
   return { points: pts, delta: r.delta };
 }
@@ -122,7 +129,7 @@ export function awardDaily(dateKey: string, solved: boolean, stars: number, stre
     p = { ...p, claimed: [...p.claimed, ...newly.map((m) => m.days)] };
   }
   p = add({ ...p, awarded: [...p.awarded, key], best: Math.max(p.best, streak) }, points, dateKey);
-  const r = rate(p, puzzleRating(level), puzzleScore(solved, stars), dateKey);
+  const r = rate(p, false, puzzleRating(level), puzzleScore(solved, stars), dateKey); // il Makoka del giorno è un allenamento
   save(r.p);
   return { points, milestone, delta: r.delta };
 }
@@ -134,7 +141,7 @@ export const frameOf = (best: number): Milestone | null => MILESTONES.filter((m)
 export const myScore = (p: Progress, season: string): number => totalScore(p.rating, (p.active[season] ?? []).length);
 
 /** Testo del messaggio dopo una serie: variazione della bravura e punti esperienza. */
-export function awardMessage(points: number, delta: number): string {
-  const b = `Bravura ${delta >= 0 ? '+' : ''}${delta}`;
+export function awardMessage(points: number, delta: number, training = false): string {
+  const b = `${training ? 'Allenamento' : 'Bravura'} ${delta >= 0 ? '+' : ''}${delta}`;
   return points > 0 ? `${b} · +${points} esperienza` : b;
 }

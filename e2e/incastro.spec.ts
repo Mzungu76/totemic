@@ -121,11 +121,10 @@ test.describe('Nim a incastro', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible();
     await expect(page.getByTestId('winner')).toContainText(/Hai vinto|Vince/);
-    // la serie finita contro un bot dà punti (almeno quelli di partecipazione), registrati nel browser
+    // una partita singola è allenamento: nessun punto e nessun Elo (contano solo le serie al meglio di tre)
     const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('makoka.progress.v1') ?? 'null'));
-    expect(progress?.total).toBeGreaterThan(0);
-    expect(progress?.rating?.games).toBe(1); // la bravura è stata aggiornata una sola volta
-    expect(Object.values(progress?.active ?? {}).flat().length).toBe(1); // e oggi conta come giorno di gioco
+    expect(progress?.total ?? 0).toBe(0);
+    expect(progress?.rating?.games ?? 0).toBe(0);
     // nessun effetto di rotazione: solo incastri e vittoria
     await expect(page.getByTestId('fx-moved')).toHaveCount(0);
     await expect(page.getByTestId('victory-fx')).toBeAttached(); // animazione di vittoria dietro il risultato

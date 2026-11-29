@@ -14,8 +14,6 @@ async function prepare(page: Page, seed = 4) {
 async function begin(page: Page, opp: number, height = 4) {
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('rage-on').click();
-  await expect(page.getByTestId('rage-hint')).toBeVisible();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${height}`).click();
@@ -49,6 +47,10 @@ async function turnSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('ring').count()) {
+      if ((await page.getByTestId('ring').getAttribute('data-max')) === '0') {
+        await page.getByTestId('stone-0').click({ force: true }); // testa ferma: il cerchio offre solo gli effetti
+        continue;
+      }
       await hold(page);
       return true;
     }
@@ -63,28 +65,44 @@ test('gli animali che hanno ricevuto un effetto portano un segno vicino al muso,
   await prepare(page, 4);
   await begin(page, 4, 5);
   expect(await turnSomething(page)).toBe(true);
-  // il secondo giocatore fa arrabbiare l'animale 2
-  await page.getByTestId('hit-2').click();
+  // il secondo giocatore fa arrabbiare un animale (il primo per cui la pietra «Grr» è offerta)
+  let rageAt = 0;
+  for (let pos = 1; pos <= 5 && !rageAt; pos++) {
+    await page.getByTestId(`hit-${pos}`).click();
+    if (await page.getByTestId('stone-rage').count()) rageAt = pos;
+    else if (await page.getByTestId('ring').count()) await page.getByTestId('stone-0').click({ force: true });
+    else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+  }
+  expect(rageAt).toBeGreaterThan(0);
   await expect(page.getByTestId('stone-rage')).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-ring.png' });
   await page.getByTestId('stone-rage').click({ force: true });
   await page.getByTestId('stone-rage').click({ force: true });
-  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
+  await expect(page.getByTestId(`fx-${rageAt}`)).toHaveAttribute('data-effect', 'rage');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-rage.png' });
   // il primo muove: la rabbia passa, il segno resta
   expect(await turnSomething(page)).toBe(true);
   await expect(page.getByTestId('rage-status')).toHaveCount(0);
-  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
-  // il secondo addormenta l'animale 4
-  await page.getByTestId('hit-4').click();
+  await expect(page.getByTestId(`fx-${rageAt}`)).toHaveAttribute('data-effect', 'rage');
+  // il secondo addormenta un altro animale (il primo per cui la pietra «Zz» è offerta)
+  let sleepAt = 0;
+  for (let pos = 1; pos <= 5 && !sleepAt; pos++) {
+    if (pos === rageAt) continue;
+    await page.getByTestId(`hit-${pos}`).click();
+    if (await page.getByTestId('stone-zz').count()) sleepAt = pos;
+    else if (await page.getByTestId('ring').count()) await page.getByTestId('stone-0').click({ force: true });
+    else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+  }
+  expect(sleepAt).toBeGreaterThan(0);
   await page.getByTestId('stone-zz').click({ force: true });
   await page.getByTestId('stone-zz').click({ force: true });
-  await expect(page.getByTestId('fx-4')).toHaveAttribute('data-effect', 'sleep');
-  await expect(page.getByTestId('fx-2')).toHaveAttribute('data-effect', 'rage');
+  await expect(page.getByTestId(`fx-${sleepAt}`)).toHaveAttribute('data-effect', 'sleep');
+  await expect(page.getByTestId(`fx-${rageAt}`)).toHaveAttribute('data-effect', 'rage');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-both.png' });
   expect(await turnSomething(page)).toBe(true);
-  await expect(page.getByTestId('zz-4')).toHaveCount(0); // si è svegliato
-  await expect(page.getByTestId('fx-4')).toHaveAttribute('data-effect', 'sleep'); // ma il segno resta
+  await expect(page.getByTestId(`zz-${sleepAt}`)).toHaveCount(0); // si è svegliato
+  await expect(page.getByTestId(`fx-${sleepAt}`)).toHaveAttribute('data-effect', 'sleep'); // ma il segno resta
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/fx-after.png' });
-  await expect(page.getByTestId('fx-1')).toHaveCount(0); // chi non ha ricevuto nulla non ha segni
+  const untouched = [1, 2, 3, 4, 5].find((q) => q !== rageAt && q !== sleepAt)!;
+  await expect(page.getByTestId(`fx-${untouched}`)).toHaveCount(0); // chi non ha ricevuto nulla non ha segni
 });

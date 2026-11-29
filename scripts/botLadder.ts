@@ -1,14 +1,14 @@
 /**
- * Scala di bravura dei bot nelle varianti da torneo (Caos + Ordine, con gli effetti): percentuale di vittorie del livello più alto contro quello
+ * Scala di bravura dei bot nel gioco (Sonno e Rabbia, partenza casuale valida, prima mossa di un solo scatto): percentuale di vittorie del livello più alto contro quello
  * immediatamente sotto, alternando chi ha il livello alto e chi inizia.
- * Uso: npx tsx scripts/botLadder.ts [torneo|torneo2] [teste] [partite] [livelloAlto livelloBasso]
+ * Uso: npx tsx scripts/botLadder.ts gioco [teste] [partite] [livelloAlto livelloBasso]
  * Previsione (docs/regole-nim-a-incastro.md): Medio–Facile ≈ 90%, Difficile–Medio ≈ 85%, Maestro–Difficile ≈ 85–95%.
  */
-import { botAnyMove, createTournamentGame } from '../src/domain/interlock/opening';
-import { applySleepMove } from '../src/domain/interlock/sleep';
+import { createGameFrom, randomStart } from '../src/domain/interlock/model';
+import { applySleepMove, botSleepMove, withSleep } from '../src/domain/interlock/sleep';
 import { createRng } from '../src/domain/model/rng';
 
-const mode = process.argv[2] === 'torneo2' ? 'torneo2' : 'torneo';
+const mode = 'gioco';
 const heads = Number(process.argv[3] ?? 4);
 const games = Number(process.argv[4] ?? 20);
 const pairs: [number, number][] = process.argv.length > 6 ? [[Number(process.argv[5]), Number(process.argv[6])]] : [[1, 0], [2, 1], [3, 2]];
@@ -23,11 +23,11 @@ for (const [hi, lo] of pairs) {
     const hiSeat = (i % 2) as 0 | 1;
     const levels = hiSeat === 0 ? [hi, lo] : [lo, hi];
     const rng = createRng(1000 + i);
-    let g = createTournamentGame(heads, ((i >> 1) % 2) as 0 | 1, mode === 'torneo2');
+    let g = withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, true);
     let guard = 0;
     while (!g.over && guard++ < 300) {
       const t = performance.now();
-      const m = botAnyMove(g, levels[g.current], () => rng.next());
+      const m = botSleepMove(g, levels[g.current], () => rng.next());
       const dt = performance.now() - t;
       maxMs = Math.max(maxMs, dt);
       totMs += dt;

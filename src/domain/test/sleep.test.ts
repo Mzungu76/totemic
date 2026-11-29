@@ -318,8 +318,8 @@ describe('Sonno: partenze equilibrate (tabelle generate)', () => {
   const decode = (code: number, n: number) => Array.from({ length: n }, (_, i) => Math.floor(code / 6 ** i) % 6);
 
   it('le tabelle coincidono con il solutore (se fallisce: npx tsx scripts/genStartsSleep.ts)', () => {
-    for (const n of [3, 4, 5, 6]) {
-      const stride = n === 6 ? 997 : n === 5 ? 37 : 1;
+    for (const n of [3, 4, 5]) { // a 6 teste con la Paura il solutore esatto non regge: nessuna tabella
+      const stride = n === 5 ? 37 : 1;
       let checked = 0;
       for (let code = 0; code < 6 ** n; code += stride) {
         const o = decode(code, n);
@@ -334,7 +334,7 @@ describe('Sonno: partenze equilibrate (tabelle generate)', () => {
   });
 
   it('con il Sonno le partenze equilibrate danno ragione a chi inizia circa una volta su due, a ogni altezza', () => {
-    for (const n of [3, 4, 5, 6]) {
+    for (const n of [3, 4, 5]) {
       let wins = 0;
       const total = 300;
       for (let seed = 1; seed <= total; seed++) {

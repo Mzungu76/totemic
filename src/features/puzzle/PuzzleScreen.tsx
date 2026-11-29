@@ -64,8 +64,8 @@ export function PuzzleScreen() {
         setDays(next);
         const st = streakState(next, puzzle.dateKey);
         const a = awardDaily(puzzle.dateKey, solved, stars, st.streak, puzzle.level);
-        if (a.milestone) toast(`${a.milestone.name}! Cornice sbloccata · ${awardMessage(a.points, a.delta)}`);
-        else toast(awardMessage(a.points, a.delta));
+        if (a.milestone) toast(`${a.milestone.name}! Cornice sbloccata · ${awardMessage(a.points, a.delta, true)}`);
+        else toast(awardMessage(a.points, a.delta, true));
       }
     },
     [puzzle, run, days, toast],

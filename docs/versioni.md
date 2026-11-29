@@ -196,3 +196,36 @@ Scelta alla creazione: **Libero** (come prima), **30 s**, **1 min**, **2 min**, 
 
 (Le frecce dicono prima e dopo il potenziamento del Difficile.) Il problema era il Difficile: a 5 e 6 teste cercava solo 5 mezzi turni e batteva il Medio il 63–83%. Ora **nelle varianti da torneo il Difficile usa la ricerca con approfondimento e tetto di tempo** (fino a 7 mezzi turni, 350 ms) che prima aveva solo il Maestro, con la scelta della mossa che lascia all'avversario meno risposte sicure («pressione»). Il Maestro cerca fino a 13 mezzi turni (tetto 1,8 s; esatto a 4 teste). Tempi misurati: Medio 1–4 ms, Difficile mediamente 40–80 ms (al massimo 2,8 s a freddo), Maestro 150–300 ms (al massimo 2,5 s). Campioni piccoli (±10–15 punti): la scala è rispettata, ma conviene rimisurare con più partite. Facile, Medio e i bot del gioco normale non sono cambiati.
 - **Temi musicali**: `public/audio/tema-iniziale.mp3` (app, 1,5 MB) e `public/audio/tema-partita.mp3` (partita, 4,3 MB), ricodificati dai file originali (112 kbps stereo e 80 kbps mono) e non messi nella cache offline. Si passa da uno all'altro con una dissolvenza; i temi sintetizzati sono stati tolti, gli effetti (Caos, Ordine, tempo) restano sintetizzati.
+
+## Decisione del 29/11/2026 (sera tardi): il gioco è «Classico con Sonno e Rabbia»
+La versione scelta è il **Classico con Sonno e Rabbia** (senza Paura): due effetti, una volta a testa e al posto di girare. **È l'unico gioco dell'app**: sono state tolte dall'interfaccia la scelta delle regole, «Il Fuoco per ultimo», «Sonno, Rabbia e Paura», la «Variante da torneo» (Caos e Ordine) e la «Versione torneo 2». Le sezioni precedenti di questo file restano come storia delle prove e delle misure (compresa la Rabbia: regole definitive del 28/11, sopra).
+*(Nota: per un momento, nella stessa sessione, l'app era stata portata a Sonno e Paura per un equivoco; è stata rimessa a Sonno e Rabbia. Il codice della Paura resta nel motore ma senza nessun punto d'ingresso.)*
+
+- **Tornei, punti ed Elo**: si usa questa versione **solo al meglio di tre**. `awardSeries` (`progressStore.ts`) non dà né punti né Elo per le partite singole (allenamento).
+- **Partenza**: totem casuale valido, prima mossa di un solo scatto, oppure **regola della torta** (uno prepara, l'altro sceglie chi inizia). Tabelle delle partenze rigenerate con la Rabbia (`scripts/genStartsSleep.ts`, 3–5 teste): con gioco perfetto chi inizia vince il **43,2% (3 teste), 47,8% (4), 50,5% (5)**. A 6 teste il solutore esatto con la Rabbia supera il limite delle mappe: partenza casuale e regola della torta, nessuna tabella.
+- **Bot** (`scripts/botLadder.ts gioco …`, bot contro bot, partenze casuali valide, 30 partite per coppia, posti alternati; previsione di `regole-nim-a-incastro.md`: Medio–Facile ≈ 90%, Difficile–Medio ≈ 85%, Maestro–Difficile ≈ 85–95%):
+
+| Teste | Medio–Facile | Difficile–Medio | Maestro–Difficile |
+|---|---|---|---|
+| 4 | 97% | 100% | 100% |
+| 5 | 97% | 97% | 93% |
+| 6 | 97% | 87% | 87% |
+
+  Facile 1 mezzo turno (casuale, prende la vittoria immediata), Medio 3 mezzi turni, **Difficile** ricerca con approfondimento fino a 5 mezzi turni (tetto 200 ms) con scelta della mossa che lascia all'avversario meno risposte sicure, **Maestro** soluzione **esatta a 3–4 teste** e, da 5 teste, ricerca con approfondimento fino a 15 mezzi turni (tetto 2,5 s: l'esatto a 5 teste impiega 3–5 s a freddo e 200 MB, a 6 supera il limite delle mappe). Con parametri più alti per il Difficile (7 mezzi turni, 350 ms) la scala si appiattiva: Maestro–Difficile 73% e 67% a 5 e 6 teste. Tempi: Medio 1 ms, Difficile 2–6 ms in media, Maestro 2–360 ms in media (massimo ~2,6 s). Campioni piccoli (±10–15 punti).
+
+### Misure con 300 partite e Maestro non infallibile (29/11/2026, notte)
+Scala dei bot con **300 partite per coppia** (margine circa ±3 punti), Sonno e Rabbia, posti alternati:
+
+| Teste | Medio–Facile | Difficile–Medio | Maestro–Difficile |
+|---|---|---|---|
+| 4 | 99% | 89% | 98% |
+| 5 | 98% | 91% | 97% |
+| 6 | 98% | 87% | 90% |
+
+Previsione: ≈ 90%, ≈ 85%, ≈ 85–95%. **Il Maestro è fortissimo ma non infallibile**: a ogni mossa (tranne la prima) con probabilità 4% (`MAESTRO_SLIP` in `sleep.ts`) gioca la mossa che avrebbe scelto il Difficile, una svista da giocatore forte e non una mossa a caso. I numeri di sopra sono già con questa svista. Contro un giocatore migliore del Difficile il Maestro vincerà meno: la svista è il margine di speranza e si regola con quella costante.
+
+### Due scale di punteggio (29/11/2026)
+- **Bravura ufficiale**: cambia **solo** con le serie al meglio di tre contro altri giocatori (online). È quella che conta nel punteggio di classifica (bravura + costanza), visibile a tutti.
+- **Allenamento (simulato)**: cambia con le serie al meglio di tre contro i bot (Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100) e con il Makoka del giorno. Serve a capire a che punto si è; **non conta in classifica**. Compare nella schermata della classifica («Allenamento (simulato)») e nei messaggi dopo una serie («Allenamento +N»).
+- `Progress.rating` (ufficiale) e `Progress.training` in `progressStore.ts`. Chi aveva dati salvati prima: la vecchia bravura (che veniva da bot e Makoka del giorno) diventa l'allenamento e quella ufficiale riparte da 1.000.
+- Limite: la bravura ufficiale è ancora salvata nel browser e dichiarata dal client; la convalida con il server e gli account resta da fare (`docs/classifica-elo.md`).

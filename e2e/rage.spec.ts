@@ -14,8 +14,6 @@ async function prepare(page: Page, seed = 4) {
 async function begin(page: Page, opp: number, height = 4) {
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('rage-on').click();
-  await expect(page.getByTestId('rage-hint')).toBeVisible();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${height}`).click();
@@ -50,6 +48,10 @@ async function turnSomething(page: Page): Promise<boolean> {
   for (let pos = 1; pos <= blocks; pos++) {
     await page.getByTestId(`hit-${pos}`).click();
     if (await page.getByTestId('ring').count()) {
+      if ((await page.getByTestId('ring').getAttribute('data-max')) === '0') {
+        await page.getByTestId('stone-0').click({ force: true }); // testa ferma: il cerchio offre solo gli effetti
+        continue;
+      }
       await hold(page);
       return true;
     }
@@ -104,25 +106,8 @@ test('variante di prova «Con la Rabbia»: si sceglie, compare la pietra «Grr»
   } else await page.getByRole('button', { name: 'Ok' }).click();
 });
 
-test('la scelta della variante resta salvata e le altre opzioni la sostituiscono', async ({ page }) => {
-  await prepare(page);
-  await page.goto('/');
-  await page.getByTestId('play').click();
-  await page.getByTestId('rage-on').click();
-  await expect(page.getByTestId('pie-on')).toHaveCount(0); // niente regola della torta con le varianti di prova
-  await page.getByTestId('firelast-on').click();
-  await expect(page.getByTestId('rage-hint')).toHaveCount(0);
-  await expect(page.getByTestId('firelast-hint')).toBeVisible();
-  await page.getByTestId('rage-on').click();
-  await page.getByTestId('incastro-start').click();
-  await expect(page.getByTestId('incastro')).toBeVisible();
-  await expect(page.getByTestId('rg-ready-0')).toBeVisible();
-  await page.goto('/');
-  await page.getByTestId('play').click();
-  await expect(page.getByTestId('rage-hint')).toBeVisible();
-});
-
 test('partita completa contro il bot con la Rabbia: il bot gioca, finisce, non dà punti e si rivede', async ({ page }) => {
+  test.setTimeout(180_000); // molte mosse e il replay completo
   await prepare(page, 5);
   await begin(page, 2, 4);
   for (let i = 0; i < 80; i++) {
@@ -178,7 +163,6 @@ test('Rabbia: il volto resta arrabbiato durante la mossa dell’avversario e poi
   });
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('rage-on').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();

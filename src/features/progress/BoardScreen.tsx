@@ -97,8 +97,11 @@ export function BoardScreen() {
           <p className="pz__sub" data-testid="board-points">
             {fmt(mine)} punti = {fmt(pr.rating.rating)} bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''} + {costanza(activeDays)} costanza
           </p>
+          <p className="pz__sub" data-testid="board-training">
+            Allenamento (simulato): <b>{fmt(pr.training.rating)}</b>{isProvisional(pr.training) ? ' (provvisorio)' : ''}. Cambia contro i bot e con il Makoka del giorno, ti dice a che punto sei, ma non conta in classifica.
+          </p>
           <p className="pz__sub" data-testid="board-how">
-            La bravura sale battendo avversari forti e scende perdendo con quelli deboli; la costanza dà 5 punti per ogni giorno del mese in cui hai giocato (al massimo {COSTANZA_MAX}) e riparte a ogni stagione.
+            La bravura ufficiale cambia solo con le serie al meglio di tre contro altri giocatori: sale battendo avversari forti e scende perdendo con quelli deboli; la costanza dà 5 punti per ogni giorno del mese in cui hai giocato (al massimo {COSTANZA_MAX}) e riparte a ogni stagione.
           </p>
           <div className="brd__grade">
             <b data-testid="board-grade">{grade.name}</b>
@@ -155,10 +158,10 @@ export function BoardScreen() {
 
           <h2 className="brd__h">Come funziona il punteggio</h2>
           <ul className="brd__how">
-            <li>Punteggio = bravura + costanza. La bravura parte da 1.000 e cambia a ogni serie in base al risultato e alla forza dell'avversario, come negli scacchi.</li>
-            <li>Livello dei bot: Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100. Battere un avversario più forte vale molto, battere uno più debole quasi nulla.</li>
-            <li>Il Makoka del giorno vale come un avversario di livello crescente (da 900 a 1.500): tre stelle sono una vittoria piena.</li>
-            <li>Online conta il livello dell'avversario. Nelle prime 20 serie la bravura è provvisoria e si muove di più.</li>
+            <li>Punteggio = bravura ufficiale + costanza. La bravura parte da 1.000 e cambia a ogni serie al meglio di tre contro un altro giocatore, in base al risultato e alla sua forza, come negli scacchi. Le partite contro i bot non la toccano.</li>
+            <li>Allenamento: una seconda scala, simulata, che cambia solo con le serie al meglio di tre contro i bot (Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100) e con il Makoka del giorno. Serve a capire a che punto sei arrivato; non conta in classifica.</li>
+            <li>Il Makoka del giorno vale, per l'allenamento, come un avversario di livello crescente (da 900 a 1.500): tre stelle sono una vittoria piena.</li>
+            <li>Online conta il livello dell'avversario. Nelle prime 20 serie ciascuna scala è provvisoria e si muove di più.</li>
             <li>L'esperienza (bot 5–40, online 40, Makoka del giorno fino a 100, con tetti giornalieri) fa salire di grado: Apprendista, Cacciatore, Sciamano…</li>
             <li>I premi sono solo estetici: cornici e gradi, nessun vantaggio in partita.</li>
           </ul>

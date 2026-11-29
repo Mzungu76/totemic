@@ -10,7 +10,6 @@ test('Rabbia: senza mosse legali si perde, prima lo si spiega, poi il totem si c
   });
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('rage-on').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();

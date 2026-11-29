@@ -11,7 +11,6 @@ for (const width of [320, 360, 412]) {
     });
     await page.goto('/');
     await page.getByTestId('play').click();
-    await page.getByTestId('rage-on').click();
     await page.getByTestId('opp-2').click(); // Falco Notturno, il nome più lungo
     await page.getByTestId('fmt-single').click();
     await page.getByTestId('incastro-start').click();

@@ -11,3 +11,4 @@
 - **Tempo per turno online** (30 s – 5 min): oggi vale solo per le partite locali. Serve un orologio sul server (Durable Object con `alarm`, mossa di «salto turno» nel protocollo `src/online/protocol.ts` e in `match.ts`, nuova versione del protocollo) perché non sia aggirabile. Da valutare anche se il tempo debba dare punti Elo diversi.
 - **Suoni veri**: i temi musicali sono quelli dell'autore (`public/audio/`); gli effetti Caos/Ordine/tempo sono ancora sintetizzati e provvisori. Offline la musica non c'è (non è nella cache della PWA).
 - **Torneo 2**: le nuove regole (Rabbia con vicino, Paura con blocco) non sono state misurate con un solutore.
+- **Punteggio ufficiale convalidato dal server**: oggi la bravura ufficiale (solo partite tra giocatori) è nel browser; per renderla vera serve l'accesso e la scrittura del risultato dal `MatchDO` (`docs/classifica-elo.md`).

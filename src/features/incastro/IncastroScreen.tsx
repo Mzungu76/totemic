@@ -29,8 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { OPEN_MAX, animalAt, applySleepMove, angrySet, canFear, canFearAnimal, fearMoves, frightenedAt, canRage, canRageAnimal, ragePartners, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
-import { createTournamentGame } from '../../domain/interlock/opening';
+import { animalAt, applySleepMove, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -66,13 +65,6 @@ interface Grp {
   anchored: boolean;
 }
 function grpOf(state: Pick<IState, 'o' | 'sleep' | 'turn' | 'current' | 'over'>, pos: number): Grp | null {
-  if (state.sleep && inOpening(state)) {
-    // apertura della variante da torneo: ogni testa gira da sola (niente gruppi incollati)
-    const o = state.o;
-    const below = pos > 0 ? (o[pos - 1] - o[pos] + 6) % 6 : (6 - o[0]) % 6;
-    const above = pos < o.length - 1 ? (o[pos + 1] - o[pos] + 6) % 6 : Infinity;
-    return { lo: pos, hi: pos, members: [pos], below, above, max: sleepMaxSteps(state, pos), anchored: false };
-  }
   if (state.sleep) {
     const g = sleepGroupInfo(state.o, state.sleep.sleeper, pos);
     return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored } : null;
@@ -85,9 +77,6 @@ const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(stat
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
-/** Quanto resta sullo schermo il titolo «Caos» / «Ordine». */
-const PHASE_TITLE_MS = 1700;
-/** Tempo per turno scelto alla creazione (secondi; 0 = libero). */
 const TIME_KEY = 'totem.incastro.time.v1';
 const TIME_OPTIONS: [number, string][] = [[0, 'Libero'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min']];
 const clockText = (ms: number) => {
@@ -103,11 +92,6 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
 const PIE_KEY = 'totem.incastro.pie.v1';
-/** Variante di prova «Il Fuoco per ultimo» (non dà punti, niente regola della torta). */
-const FIRE_LAST_KEY = 'totem.incastro.fireLast.v1';
-/** Variante di prova scelta alla creazione: 'normal' | 'fire' (Il Fuoco per ultimo) | 'rage' (la Rabbia). */
-const VARIANT_KEY = 'totem.incastro.variant.v1';
-type Variant = 'normal' | 'fire' | 'rage' | 'fear' | 'tournament' | 'tournament2';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -161,12 +145,6 @@ export function IncastroScreen() {
   const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
   const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
   const [pieChoice, setPie] = useState<boolean>(() => !boot && readJSON<boolean>(PIE_KEY, false) === true);
-  const [variant, setVariant] = useState<Variant>(() => {
-    if (boot) return 'normal';
-    const v = readJSON<string>(VARIANT_KEY, '');
-    if (v === 'fire' || v === 'rage' || v === 'fear' || v === 'normal' || v === 'tournament' || v === 'tournament2') return v;
-    return readJSON<boolean>(FIRE_LAST_KEY, false) === true ? 'fire' : 'normal';
-  });
   /** Tempo per turno (secondi, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
     if (boot) return 0;
@@ -175,13 +153,8 @@ export function IncastroScreen() {
   });
   /** Tempo per turno della serie in corso (ms, 0 = libero). */
   const [seriesTime, setSeriesTime] = useState(0);
-  const fireLast = variant === 'fire';
-  /** Le due varianti da torneo: partenza allineata, Caos e Ordine, 4–6 teste. */
-  const tournament = variant === 'tournament' || variant === 'tournament2';
-  /** La regola della torta usa le tabelle del gioco base: con le varianti di prova si tira a sorte. */
-  const pie = pieChoice && variant === 'normal';
-  /** Variante della serie in corso (fissata quando si preme «Gioca»). */
-  const seriesVariant = useRef<Variant>('normal');
+  /** La regola della torta. */
+  const pie = pieChoice;
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -191,8 +164,8 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
-  /** Il Sonno fa parte del gioco base; «Il Fuoco per ultimo» e «la Rabbia» sono varianti di prova. */
-  const mk = (g: IState): IState => withSleep(g, seriesVariant.current === 'fire', seriesVariant.current === 'rage', seriesVariant.current === 'fear');
+  /** Il gioco: Classico con Sonno e Rabbia (una volta a testa, al posto di girare). */
+  const mk = (g: IState): IState => withSleep(g, false, true, false);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
@@ -212,11 +185,7 @@ export function IncastroScreen() {
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
     setSeed(s);
     setGameId((n) => n + 1);
-    if (seriesVariant.current === 'tournament' || seriesVariant.current === 'tournament2') {
-      // variante da torneo: nessun totem casuale e nessuna torta; il totem parte allineato al Fuoco e si apre giocando
-      setPre(null);
-      setGame(createTournamentGame(Math.max(4, height), (sr.loser ?? s % 2) as 0 | 1, seriesVariant.current === 'tournament2'));
-    } else if (pie) {
+    if (pie) {
       // chi prepara il totem alterna a ogni partita: la prima la prepara il giocatore (posto 0)
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
       const botPrepares = opp < 4 && preparer === 1;
@@ -224,7 +193,7 @@ export function IncastroScreen() {
       setPre({ o: balancedStart(s, height, true), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
-      const forced = seriesVariant.current !== 'normal' ? testStart() : null;
+      const forced = testStart(); // (solo per i test)
       setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, true)));
     }
   };
@@ -232,7 +201,6 @@ export function IncastroScreen() {
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES(fmt);
     seriesStamp.current = Date.now();
-    seriesVariant.current = variant;
     setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? timeLimit * 1000)); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
@@ -241,7 +209,6 @@ export function IncastroScreen() {
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
     writeJSON(PIE_KEY, pieChoice);
-    writeJSON(VARIANT_KEY, variant);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -251,9 +218,9 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot || seriesVariant.current !== 'normal') return; // le varianti di prova non danno punti
+    if (!series.done || opp >= 4 || boot) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
-    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
+    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {
@@ -302,7 +269,7 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              {variant === 'tournament' ? 'Variante da torneo · il totem parte allineato al Fuoco.' : variant === 'tournament2' ? 'Versione torneo 2 · il totem parte allineato al Fuoco.' : `Totem casuale · prima mossa: ${firstMoveText(height)}.`}
+              {`Totem casuale · prima mossa: ${firstMoveText(height)}.`}
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -320,7 +287,7 @@ export function IncastroScreen() {
             </div>
             <div className="mlbl" style={{ margin: 0 }}>Altezza del totem</div>
             <div className="mtokens" role="radiogroup" aria-label="Altezza del totem">
-              {HEIGHTS.filter((h) => !tournament || h >= 4).map((h) => (
+              {HEIGHTS.map((h) => (
                 <button key={h} type="button" role="radio" aria-checked={height === h} className={`mtoken mmode ${height === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`height-${h}`} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
                   <b>{h}</b>
                   <small>{HEIGHT_LABEL[h]}</small>
@@ -348,41 +315,7 @@ export function IncastroScreen() {
                 Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
               </p>
             )}
-            <div className="mlbl" style={{ margin: 0 }}>Regole</div>
-            <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Regole">
-              {([['normal', 'Normali', 'firelast-off'], ['fire', 'Il Fuoco per ultimo', 'firelast-on'], ['rage', 'Con la Rabbia', 'rage-on'], ['fear', 'Sonno, Rabbia e Paura', 'fear-on'], ['tournament', 'Variante da torneo', 'tournament-on'], ['tournament2', 'Versione torneo 2', 'tournament2-on']] as const).map(([v, name, tid]) => (
-                <button key={name} type="button" role="radio" aria-checked={variant === v} className={`mtoken wide ${variant === v ? 'on' : ''}`} onClick={() => (setVariant(v), (v === 'tournament' || v === 'tournament2') && height < 4 && setHeight(4))} data-testid={tid}>
-                  {name}
-                </button>
-              ))}
-            </div>
-            {fireLast && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="firelast-hint">
-                Variante di prova: la base non può fermarsi sul Fuoco finché le altre teste non sono tutte allineate. L'ultima mossa gira tutto il totem verso il Fuoco. Non dà punti.
-              </p>
-            )}
-            {variant === 'fear' && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="fear-hint">
-                Variante di prova: oltre a sonno e rabbia, una volta a testa puoi far scappare una testa al posto di girare: la sposti in verticale dove vuoi, mantenendo la sua faccia; le altre scivolano di conseguenza. Può rompere e creare allineamenti. Ogni animale riceve un solo effetto per partita. Non dà punti.
-              </p>
-            )}
-            {variant === 'tournament' && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament-hint">
-                Variante da torneo: nessun totem casuale e niente regola della torta. Il totem parte tutto allineato al Fuoco e si gioca in due fasi. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti) senza oltrepassare il Fuoco, anche per allinearla a un'altra; il Makoka è possibile solo quando tutte le teste hanno lasciato il Fuoco. ORDINE: poi si gioca con le regole normali, con le teste allineate incollate. Sonno, Rabbia e Paura valgono in entrambe le fasi (mai alla prima mossa). Non dà punti.
-              </p>
-            )}
-            {variant === 'tournament2' && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament2-hint">
-                Versione torneo 2: come la variante da torneo (prima il Caos, poi l'Ordine, nessun totem casuale) con due effetti rinnovati. Rabbia: si arrabbiano la testa scelta e un vicino a tua scelta (sopra o sotto) e le due ruotano subito di uno scatto, staccandosi dalle teste vicine e dal Fuoco. Paura: la testa scappa in verticale dove vuoi e resta bloccata per tutta la mossa dell'avversario. Gli effetti non si giocano mai insieme e ogni animale ne riceve uno solo. Non dà punti.
-              </p>
-            )}
-            {variant === 'rage' && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rage-hint">
-                Variante di prova: oltre al sonno, una volta a testa puoi far arrabbiare un animale al posto di girare. Se è allineato (con una testa o con il Fuoco) si stacca di uno scatto (non si può farlo arrabbiare se, ruotando di uno scatto, si allineerebbe con una testa o con il Fuoco); durante la mossa dell'avversario non può allinearsi con nessuno. Ogni animale riceve un solo effetto (sonno o rabbia) per partita. Non dà punti.
-              </p>
-            )}
-            {variant === 'normal' && (
-              <>
+            <>
                 <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
                 <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
                   {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
@@ -392,10 +325,9 @@ export function IncastroScreen() {
                   ))}
                 </div>
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
-              </>
-            )}
+            </>
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse.
+              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Un solo effetto per animale.
             </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
@@ -492,22 +424,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // preparazione del totem: i blocchi cadono uno dopo l'altro (girati a caso), poi si mettono nella posizione di partenza
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
-  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' } | null>(null);
   const [closing, setClosing] = useState(false);
-  /** Variante da torneo: turno in cui il Caos (l'apertura) è appena finito (si dice che da ora le teste allineate restano incollate). */
-  const [openEnd, setOpenEnd] = useState<number | null>(null);
-  /** Titolo grande al centro all'inizio di Caos e Ordine (gioco fermo finché compare). */
-  const [phaseTitle, setPhaseTitle] = useState<{ kind: 'chaos' | 'order'; key: number } | null>(null);
-  const phaseTitleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showPhaseTitle = useCallback((kind: 'chaos' | 'order') => {
-    setPhaseTitle({ kind, key: Date.now() });
-    sfx(kind);
-    if (phaseTitleTimer.current) clearTimeout(phaseTitleTimer.current);
-    phaseTitleTimer.current = setTimeout(() => setPhaseTitle(null), PHASE_TITLE_MS);
-  }, []);
-  useEffect(() => () => {
-    if (phaseTitleTimer.current) clearTimeout(phaseTitleTimer.current);
-  }, []);
+  const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' } | null>(null);
+  /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
+  const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   /** Il totem parte sempre sotto la fascia dei messaggi: lo spazio riservato cresce se i messaggi sono più alti (e non si restringe più, per non far ballare il totem). */
   const infoRef = useRef<HTMLDivElement>(null);
   const [infoInset, setInfoInset] = useState(182);
@@ -521,10 +441,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     return () => ro.disconnect();
   }, []);
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
-  const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; partnerFor?: number | null; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -539,13 +458,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [game, ui.fearing, ui.fearHead, ui.fearTo]);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
-  // variante da torneo: finita la preparazione del totem si annuncia il Caos
-  useEffect(() => {
-    if (intro || puzzle || !game0.sleep?.open || game0.turn !== 0) return;
-    const t = setTimeout(() => showPhaseTitle('chaos'), 0);
-    return () => clearTimeout(t);
-  }, [intro, puzzle, game0, showPhaseTitle]);
-  const shown = phase === 'drop' ? view.o.map((x) => (game0.sleep?.open ? x : (x + 2) % 6)) : closing ? view.o.map(() => 0) : view.o;
+  const shown = phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : view.o;
   const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
@@ -567,7 +480,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
   }, []);
   const botTurn = !remote && !game.over && !human2 && game.current === 1 ? true : false;
-  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && (!remote || game.current === 0);
+  const myTurn = !game.over && !botTurn && !intro && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -606,10 +519,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
   const announce = useCallback(
     (state: IState | null, next: IState) => {
-      if (state && inOpening(state) && !inOpening(next) && !next.over) {
-        setOpenEnd(next.turn);
-        showPhaseTitle('order');
-      }
       if (state && next.log.at(-1)?.timeout) {
         // tempo scaduto: il turno passa all'avversario
         setCaption({ text: `${names[next.log.at(-1)!.player]} ha finito il tempo: tocca a ${names[next.current]}.`, key: next.turn });
@@ -675,11 +584,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        const mate = ev.rageWith;
-        const grpTxt = mate !== undefined ? ` e ${withArticle(nameAt(state, mate))}` : '';
-        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${grpTxt}${ev.detached ? (mate !== undefined ? ': ruotano entrambe di uno scatto' : ': si stacca di uno scatto') : ''}. Per questa mossa ${mate !== undefined ? 'non possono' : 'non può'} allinearsi con nessuno.${skip}`, key: next.turn });
+        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
         setOppGlow(null);
-        setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }, ...(ev.rageWith !== undefined ? [{ id: `${next.turn}-rage2`, pos: ev.rageWith, kind: 'touch' as const }] : [])]);
+        setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1200);
       } else if (state && next.log.at(-1)?.sleep !== undefined) {
@@ -746,7 +653,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setShowEnd(true);
       }
     },
-    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n, showPhaseTitle],
+    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n],
   );
 
   const commit = useCallback(
@@ -777,7 +684,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // tempo per turno (solo partite locali): scade → il turno passa all'avversario
   const limitMs = remote || puzzle ? 0 : limit;
-  const clockPaused = intro || !!phaseTitle || game.over || closing || replay || limitMs === 0;
+  const clockPaused = intro || game.over || closing || replay || limitMs === 0;
   const deadline = useRef(0);
   const [leftMs, setLeftMs] = useState(limitMs);
   useEffect(() => {
@@ -813,7 +720,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || phaseTitle) return;
+    if (!botTurn || intro) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
@@ -832,13 +739,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, phaseTitle, game, opp, seed, commit, base]);
+  }, [botTurn, intro, game, opp, seed, commit, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
-  const opening = inOpening(game);
   // in apertura non ci sono legami: le teste ruotano da sole (gli allineamenti diventano legami solo quando l'apertura finisce)
-  const locked = opening ? lockO.map(() => false) : game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
+  const locked = game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
@@ -847,17 +753,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const tapPos = ui.tap ?? sel;
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
   const fearLit = ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null;
-  const partnerLit = ui.partnerFor != null ? [ui.partnerFor, ...ragePartners(game, ui.partnerFor)] : null;
-  const lit: number[] | null = partnerLit ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
-  const angryIdx = game.sleep?.angry ?? -1;
+  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
-  const statusKind: 'fear' | 'rage' | 'sleep' | 'partner' | null = intro || game.over ? null : myTurn && ui.partnerFor != null ? 'partner' : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : opening && !intro ? view.o.map((_, p) => p).filter((p) => openTurns(view, p) > 0) : null), [angles, posF, order, view, linger, ui.fearing, ui.fearHead, ui.fearTo, opening, intro]);
+  const angryIdx = game.sleep?.angry ?? -1;
+  const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null), [angles, posF, order, view, linger, ui.fearing, ui.fearHead, ui.fearTo]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
   const sleepOffered = sleepAvailable && (ui.tap ?? sel) !== null && canSleepAnimal(game, (ui.tap ?? sel) as number);
-  /** Variante Rabbia: la pietra «Grr» compare accanto a «Zz» se la rabbia è ancora disponibile e quell'animale non ha già ricevuto un effetto. */
+  /** La pietra «Grr» compare accanto a «Zz» se la rabbia è ancora disponibile e quell'animale non ha già ricevuto un effetto. */
   const rageAvailable = !!game.sleep?.rage && myTurn && canRage(game);
   const rageOffered = rageAvailable && (ui.tap ?? sel) !== null && canRageAnimal(game, (ui.tap ?? sel) as number);
   /** Variante Paura: la pietra «Paura» compare se è ancora disponibile e quell'animale può essere spostato. */
@@ -866,18 +771,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
-    if (ui.partnerFor != null) {
-      // Rabbia (versione torneo 2): si sceglie il vicino che si arrabbia insieme alla testa
-      const head = ui.partnerFor;
-      if (ragePartners(game, head).includes(pos)) {
-        patch({ sel: null, steps: null, tap: null, sleepPick: null, partnerFor: null });
-        const m: IMove = { pos: head, steps: -1, to: pos };
-        if (remote) remote.send(m);
-        else commit(game, m);
-      } else if (pos === head) patch({ partnerFor: null });
-      else setNotice('Tocca la testa subito sopra o subito sotto, tra quelle illuminate.');
-      return;
-    }
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
@@ -903,17 +796,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
-      setNotice(
-        frightenedAt(game, pos)
-          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, pos) === 'Aquila' ? 'a' : 'o'} dalla Paura: in questa mossa non gira.`
-          : opening && openTurns(game, pos) >= OPEN_MAX
-          ? 'Questa testa ha già fatto il giro massimo (5 scatti): in Caos non può tornare verso il Fuoco e non si muove più.'
-          : !g.anchored && angryIdx === pos
-          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`
-          : !g.anchored && fireBlocked(game, pos)
-            ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.'
-            : 'Questo gruppo è allineato al Fuoco: non si muove più.',
-      );
+      setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -921,7 +804,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, partnerFor: null });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
   const confirmFear = () => {
     if (!ui.fearing) return;
@@ -940,15 +823,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const confirmSleep = () => {
     if (ui.sleepPick === null) return;
     const m: IMove = { pos: ui.sleepPick, steps: ui.spKind === 'rage' ? -1 : ui.spKind === 'fear' ? -2 : 0 };
-    if (m.steps === -1 && game.sleep?.v2) {
-      // versione torneo 2: la rabbia colpisce anche un vicino, a scelta (se ce n'è uno solo, è lui)
-      const partners = ragePartners(game, m.pos);
-      if (partners.length > 1) {
-        patch({ sel: null, steps: null, tap: null, sleepPick: null, partnerFor: m.pos });
-        return;
-      }
-      m.to = partners[0];
-    }
     patch({ sel: null, steps: null, tap: null, sleepPick: null });
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
@@ -989,12 +863,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   return (
     <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
-      {phaseTitle && (
-        <div key={phaseTitle.key} className={`phase-title phase-title--${phaseTitle.kind}`} data-testid="phase-title" role="status" aria-live="assertive">
-          <span>{phaseTitle.kind === 'chaos' ? 'CAOS' : 'ORDINE'}</span>
-          <small>{phaseTitle.kind === 'chaos' ? 'Disallinea il totem' : 'Ora si allinea tutto'}</small>
-        </div>
-      )}
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1034,7 +902,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
-            const win = opening ? null :
+            const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
             body = (
               <SpiritRing
@@ -1081,7 +949,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
           {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
-          {game.sleep?.open && !puzzle && !game.over && !intro && <span data-testid="phase-pill"> · {opening ? 'Caos' : 'Ordine'}</span>}
         </span>
         <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
@@ -1090,7 +957,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       <div className="minfo" ref={infoRef}>
         <div data-testid="turn-label">
           <Seats
-            v2={!!game.sleep?.v2}
             active={intro ? null : game.current}
             seats={[
               { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
@@ -1148,11 +1014,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non gira per questa mossa`).join('; ')}.
           </div>
         )}
-        {statusKind === 'partner' && (
-          <div className="sleepstat" data-testid="rage-partner" role="status">
-            <b>Grr</b> Tocca il vicino che si arrabbia insieme a {withArticle(nameAt(game, ui.partnerFor as number))}: la testa sopra o quella sotto (illuminate).
-          </div>
-        )}
         {statusKind === 'fear' && (
           <div className="sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
             <b>Paura</b>{' '}
@@ -1165,10 +1026,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {statusKind === 'rage' && (
           <div className="sleepstat rgstat" data-testid="rage-status" role="status">
-            <b>Grr</b>{' '}
-            {angrySet(game).length > 1
-              ? `${angrySet(game).map((j) => withArticle(nameAt(game, j))).join(', ').replace(/^./, (c) => c.toUpperCase())} sono arrabbiati: in questa mossa non possono allinearsi con nessuno.`
-              : `${withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.`}
+            <b>Grr</b> {withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
           </div>
         )}
         {statusKind === 'sleep' && (
@@ -1176,17 +1034,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
-        {!intro && !game.over && opening && (
-          <div className="minfo__msg" data-testid="opening-banner" role="status">
-            <b>Caos</b> · {openingLeft(game) === 1 ? 'manca 1 testa' : `mancano ${openingLeft(game)} teste`} da staccare dal Fuoco. Ogni testa ruota da sola e non può oltrepassare il Fuoco.
-          </div>
-        )}
-        {!intro && !game.over && openEnd !== null && openEnd === game.turn && !opening && (
-          <div className="minfo__msg" data-testid="opening-end" role="status">
-            <b>Inizia l'Ordine</b> · il Caos è finito: da ora le teste allineate restano incollate e vince chi allinea tutto il totem.
-          </div>
-        )}
-        {!intro && game.turn === 0 && !game.over && !ui.intent && !game.sleep?.open && (
+        {!intro && game.turn === 0 && !game.over && !ui.intent && (
           <div className="minfo__msg" data-testid="first-rule">
             Prima mossa della partita: {firstMoveText(n)}.
           </div>
