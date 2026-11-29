@@ -15,8 +15,6 @@ async function prepare(page: Page, start = '1,2,3,4', botDelay = '40') {
 async function begin(page: Page, opp: number, height: number) {
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('fear-on').click();
-  await expect(page.getByTestId('fear-hint')).toBeVisible();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${height}`).click();
@@ -24,7 +22,7 @@ async function begin(page: Page, opp: number, height: number) {
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
 }
 
-test('variante di prova «Sonno, Rabbia e Paura»: pietra «Paura», scelta del posto, conferma, badge e segno che segue la testa', async ({ page }) => {
+test('Sonno e Paura: pietra «Paura», scelta del posto, conferma, badge e segno che segue la testa', async ({ page }) => {
   await prepare(page, '1,2,3,4', '700'); // bot lento: la didascalia della Paura resta leggibile
   await begin(page, 0, 4);
   for (const i of [0, 1]) await expect(page.getByTestId(`fe-ready-${i}`)).toBeVisible();
@@ -75,7 +73,7 @@ test('variante di prova «Sonno, Rabbia e Paura»: pietra «Paura», scelta del 
 });
 
 for (const width of [320, 360, 412]) {
-  test(`le sedie con tre effetti stanno nello schermo a ${width} px`, async ({ page }) => {
+  test(`le sedie con Sonno e Paura stanno nello schermo a ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 780 });
     await prepare(page);
     await begin(page, 2, 4);
@@ -83,7 +81,7 @@ for (const width of [320, 360, 412]) {
       const r = (el: Element) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right }; };
       return { seats: [...document.querySelectorAll('.mseat')].map(r), chips: [...document.querySelectorAll('.mseat__fx')].map(r), vw: window.innerWidth, sw: document.documentElement.scrollWidth };
     });
-    expect(rects.chips).toHaveLength(6);
+    expect(rects.chips).toHaveLength(4); // Sonno e Paura per ciascuna sedia
     for (const s of rects.seats) {
       expect(s.left).toBeGreaterThanOrEqual(-0.5);
       expect(s.right).toBeLessThanOrEqual(rects.vw + 0.5);

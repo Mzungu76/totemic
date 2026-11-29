@@ -87,10 +87,11 @@ export interface SeriesAward {
 }
 
 /**
- * Serie finita (contro un bot o online). Aggiorna la bravura (senza tetti: ci pensa l'Elo) e i punti esperienza (con i tetti giornalieri).
+ * Serie finita (contro un bot o online): **solo il meglio di tre conta**, la partita singola non dà punti né Elo. Aggiorna la bravura (senza tetti: ci pensa l'Elo) e i punti esperienza (con i tetti giornalieri).
  * `oppRating` è il livello dell'avversario online; contro i bot si usa il loro livello fisso. Una serie conta una volta sola.
  */
 export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boolean, dateKey: string, oppRating = START_RATING): SeriesAward {
+  if (!bo3) return { points: 0, delta: 0 }; // punti ed Elo solo con le serie al meglio di tre: la partita singola è allenamento
   let p = getProgress();
   if (p.awarded.includes(key)) return { points: 0, delta: 0 };
   const day = p.day.date === dateKey ? p.day : { date: dateKey, bot: 0, online: 0 };

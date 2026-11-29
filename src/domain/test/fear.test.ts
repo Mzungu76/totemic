@@ -6,15 +6,15 @@ import { createRng } from '../model/rng';
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current), false, false, true), turn });
 const dests = (g: IState, pos: number) => fearMoves(g, pos).map((m) => m.to);
 
-describe('Paura (variante di prova, «rompe e crea»)', () => {
-  it('non alla prima mossa e solo con la variante; include Sonno e Rabbia', () => {
+describe('Paura («rompe e crea»)', () => {
+  it('non alla prima mossa e solo se è attiva; con il Sonno, senza Rabbia', () => {
     expect(canFear(game([1, 2, 3, 4], 0, 0))).toBe(false);
     expect(sleepMoves(game([1, 2, 3, 4], 0, 0)).every((m) => m.steps > 0)).toBe(true);
     expect(canFear(game([1, 2, 3, 4]))).toBe(true);
     const g = game([1, 2, 3, 4]);
     expect(sleepMoves(g).some((m) => m.steps === 0)).toBe(true);
-    expect(sleepMoves(g).some((m) => m.steps === -1)).toBe(true);
-    const plain: IState = { ...withSleep(createGameFrom([1, 2, 3, 4], 0), false, true), turn: 1 };
+    expect(sleepMoves(g).some((m) => m.steps === -1)).toBe(false); // la Rabbia non c'è
+    const plain: IState = { ...withSleep(createGameFrom([1, 2, 3, 4], 0)), turn: 1 };
     expect(fearMoves(plain)).toHaveLength(0);
     expect(() => applySleepMove(plain, { pos: 0, steps: -2, to: 3 })).toThrow();
   });
@@ -69,7 +69,6 @@ describe('Paura (variante di prova, «rompe e crea»)', () => {
     expect(canFear(g)).toBe(false); // chi l'ha già usata
     const slept = applySleepMove(game([1, 2, 3, 4]), { pos: 1, steps: 0 });
     expect(canFear(slept)).toBe(false); // sonno in corso
-    expect(canFear(applySleepMove(game([1, 2, 3, 4]), { pos: 3, steps: -1 }))).toBe(false); // rabbia in corso
   });
 
   it('in 3000 partite casuali: orientamenti conservati, permutazione valida', () => {

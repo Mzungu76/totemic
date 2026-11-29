@@ -3,7 +3,7 @@
  * calcola sul thread principale dopo una pausa, come prima.
  */
 import type { IMove, IState } from '../domain/interlock/model';
-import { botAnyMove } from '../domain/interlock/opening';
+import { botSleepMove } from '../domain/interlock/sleep';
 import { createRng } from '../domain/model/rng';
 import type { SleepBotRequest, SleepBotResponse } from '../workers/sleepBot.worker';
 
@@ -45,7 +45,7 @@ export function requestSleepBotMove(state: IState, level: number, seed: number):
     new Promise<IMove>((resolve) =>
       setTimeout(() => {
         const rng = createRng(seed >>> 0);
-        resolve(botAnyMove(state, level, () => rng.next()));
+        resolve(botSleepMove(state, level, () => rng.next()));
       }, 0),
     );
   const w = getWorker();

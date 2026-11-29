@@ -196,3 +196,18 @@ Scelta alla creazione: **Libero** (come prima), **30 s**, **1 min**, **2 min**, 
 
 (Le frecce dicono prima e dopo il potenziamento del Difficile.) Il problema era il Difficile: a 5 e 6 teste cercava solo 5 mezzi turni e batteva il Medio il 63–83%. Ora **nelle varianti da torneo il Difficile usa la ricerca con approfondimento e tetto di tempo** (fino a 7 mezzi turni, 350 ms) che prima aveva solo il Maestro, con la scelta della mossa che lascia all'avversario meno risposte sicure («pressione»). Il Maestro cerca fino a 13 mezzi turni (tetto 1,8 s; esatto a 4 teste). Tempi misurati: Medio 1–4 ms, Difficile mediamente 40–80 ms (al massimo 2,8 s a freddo), Maestro 150–300 ms (al massimo 2,5 s). Campioni piccoli (±10–15 punti): la scala è rispettata, ma conviene rimisurare con più partite. Facile, Medio e i bot del gioco normale non sono cambiati.
 - **Temi musicali**: `public/audio/tema-iniziale.mp3` (app, 1,5 MB) e `public/audio/tema-partita.mp3` (partita, 4,3 MB), ricodificati dai file originali (112 kbps stereo e 80 kbps mono) e non messi nella cache offline. Si passa da uno all'altro con una dissolvenza; i temi sintetizzati sono stati tolti, gli effetti (Caos, Ordine, tempo) restano sintetizzati.
+
+## Decisione del 29/11/2026 (sera tardi): il gioco è «Classico con Sonno e Paura»
+Dopo le prove, la versione scelta è il **Classico con Sonno e Paura** (senza Rabbia): due effetti, una volta a testa e al posto di girare, ben differenziati. **È l'unico gioco dell'app**: sono state tolte dall'interfaccia la scelta delle regole, «Il Fuoco per ultimo», «Con la Rabbia», «Sonno, Rabbia e Paura», la «Variante da torneo» (Caos e Ordine) e la «Versione torneo 2». Le sezioni precedenti di questo file restano come storia delle prove e delle misure.
+
+- **Tornei, punti ed Elo**: si usa questa versione **solo al meglio di tre**. `awardSeries` (`progressStore.ts`) non dà né punti né Elo per le partite singole (allenamento).
+- **Partenza**: totem casuale valido (base non rivolta al Fuoco, almeno 4 collegamenti aperti su 6 con 6 teste, ecc.), prima mossa di un solo scatto, oppure **regola della torta** (uno prepara, l'altro sceglie chi inizia). Tabelle delle partenze rigenerate **con la Paura** (`scripts/genStartsSleep.ts`, 3–5 teste): con gioco perfetto chi inizia vince il **45,6% (3 teste), 47,3% (4), 49,6% (5)**. A 6 teste con la Paura il solutore esatto supera il limite delle mappe (16,7 milioni): partenza casuale e regola della torta, nessuna tabella.
+- **Bot** (`scripts/botLadder.ts gioco …`, bot contro bot, partenze casuali valide, 30 partite per coppia, posti alternati; previsione di `regole-nim-a-incastro.md`: Medio–Facile ≈ 90%, Difficile–Medio ≈ 85%, Maestro–Difficile ≈ 85–95%):
+
+| Teste | Medio–Facile | Difficile–Medio | Maestro–Difficile |
+|---|---|---|---|
+| 4 | 93% | 83% | 100% |
+| 5 | 100% | 90% | 100% |
+| 6 | 100% | 90% | 90% |
+
+  Facile 1 mezzo turno (casuale, prende la vittoria immediata), Medio 3, Difficile 5, Maestro: **soluzione esatta a 3–4 teste**; **da 5 teste** ricerca con approfondimento e tetto di tempo (fino a 13 mezzi turni in 1,8 s), perché con la Paura l'esatto a 5 teste impiega fino a 9 secondi a freddo e a 6 supera il limite delle mappe. Tempi: Medio 1 ms, Difficile 1–8 ms, Maestro 1–340 ms in media (massimo ~1,9 s).
