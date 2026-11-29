@@ -324,29 +324,41 @@ const LEVELS = [
   { depth: 9, budget: 400_000 },
 ] as const;
 
-/** Mossa del bot (livelli 0–3) nel gioco normale della versione torneo 2. */
-export function botV2Move(state: IState, level: number, rand: () => number): IMove {
+/** Esito della ricerca del bot: le mosse tra cui sceglie, fino a che profondità ha visto e se la soluzione è esatta. */
+export interface V2Search {
+  moves: V2Move[];
+  pool: V2Move[];
+  /** Mezzi turni visti (0 = nessuna ricerca; 99 = esatto). */
+  depth: number;
+  /** C'è una vittoria forzata fra le mosse del gruppo? */
+  winning: boolean;
+}
+
+/** Ricerca del bot (livelli 0–3) nel gioco normale della versione torneo 2. */
+export function searchV2(state: IState, level: number, rand: () => number): V2Search {
   const n = state.o.length;
   const sv = solverFor(n);
   const s = v2StateOf(state);
   const moves = sv.expand(s);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const finishing = moves.filter((m) => m.winner === s.cur);
-  if (finishing.length) return pick(finishing).mv;
+  if (finishing.length) return { moves, pool: finishing, depth: 1, winning: true };
   const L = LEVELS[Math.min(level, 3)];
+  const nonLosing = moves.filter((m) => !(m.winner !== undefined && m.winner !== s.cur));
   if (L.depth <= 1) {
     const rots = moves.filter((m) => m.kind === 'rot');
     const fx = moves.filter((m) => m.kind !== 'rot');
-    return (fx.length && (rand() < 0.15 || !rots.length) ? pick(fx) : pick(rots.length ? rots : moves)).mv;
+    const one = fx.length && (rand() < 0.15 || !rots.length) ? [pick(fx)] : rots.length ? rots : moves;
+    return { moves, pool: one, depth: 0, winning: false };
   }
   if (level >= 3 && n <= 4) {
     // esatto: se la memoria non basta si ricade nella ricerca a profondità
     try {
       const ev = moves.map((m) => ({ m, r: sv.evalMove(s, m) }));
       const w = ev.filter((x) => x.r.w);
-      if (w.length) return pick(w).m.mv;
+      if (w.length) return { moves, pool: w.map((x) => x.m), depth: 99, winning: true };
       const best = Math.max(...ev.map((x) => x.r.p));
-      return pick(ev.filter((x) => x.r.p === best)).m.mv;
+      return { moves, pool: ev.filter((x) => x.r.p === best).map((x) => x.m), depth: 99, winning: false };
     } catch {
       sv.clear();
     }
@@ -354,12 +366,14 @@ export function botV2Move(state: IState, level: number, rand: () => number): IMo
   // approfondimento iterativo (3, 5, 7, 9 mezzi turni) entro il tetto di nodi: si tiene l'ultimo risultato completo
   let win: V2Move[] = [];
   let safe: V2Move[] | null = null;
+  let depth = 0;
   for (let d = 3; d <= L.depth; d += 2) {
     const res = sv.withBudget(L.budget, () => {
       const w = moves.filter((m) => sv.afterWins(s, m, d));
       return w.length ? { w, safe: null } : { w, safe: moves.filter((m) => !sv.afterLoses(s, m, d)) };
     });
     if (res === null) break;
+    depth = d;
     if (res.w.length) {
       win = res.w; // c'è una vittoria forzata: si gioca quella
       break;
@@ -367,6 +381,12 @@ export function botV2Move(state: IState, level: number, rand: () => number): IMo
     safe = res.safe;
     if (!safe || !safe.length) break; // nessuna mossa si salva: inutile guardare più lontano
   }
-  const pool = win.length ? win : safe && safe.length ? safe : moves.filter((m) => !(m.winner !== undefined && m.winner !== s.cur));
-  return pick(pool.length ? pool : moves).mv;
+  const pool = win.length ? win : safe && safe.length ? safe : nonLosing;
+  return { moves, pool: pool.length ? pool : moves, depth, winning: win.length > 0 };
+}
+
+/** Mossa del bot (livelli 0–3) nel gioco normale della versione torneo 2. */
+export function botV2Move(state: IState, level: number, rand: () => number): IMove {
+  const r = searchV2(state, level, rand);
+  return r.pool[Math.floor(rand() * r.pool.length)].mv;
 }

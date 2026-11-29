@@ -691,6 +691,10 @@
 @keyframes grrshake { 0%, 100% { transform: rotate(-4deg) translateX(-1px); } 50% { transform: rotate(4deg) translateX(1px); } }
 @media (prefers-reduced-motion: reduce) { .camp-grr { animation: none; } }
 .reduce-motion .camp-grr { animation: none; }
+.camp-aah { position: absolute; z-index: 4; font-family: var(--font-display); font-weight: 400; line-height: 1; color: #e4f6ff; text-shadow: -1px -1px 0 #1b3a63, 1px -1px 0 #1b3a63, -1px 1px 0 #1b3a63, 1px 1px 0 #1b3a63, 0 2px 0 #1b3a63; letter-spacing: .02em; pointer-events: none; animation: aahtremble .28s ease-in-out infinite; }
+@keyframes aahtremble { 0%, 100% { transform: translateX(-1.5px) rotate(-2deg); } 50% { transform: translateX(1.5px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .camp-aah { animation: none; } }
+.reduce-motion .camp-aah { animation: none; }
 .mseat__fx { pointer-events: auto; appearance: none; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; display: inline-grid; place-items: center; width: 24px; height: 24px; line-height: 0; font-style: normal; align-self: flex-start; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .mseat__fx.ready { filter: drop-shadow(0 0 4px rgba(255,214,100,.7)) drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .mseat__chips { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }

@@ -167,7 +167,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       sx,
       yawDeg,
       yawRef,
-      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, dim: b.dim })),
+      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, frightened: b.frightened, dim: b.dim })),
       selected: selList,
       effects: effects ?? [],
       intro,
@@ -329,6 +329,11 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               {b.angry && (
                 <span className="camp-grr" data-testid={`grr-${b.stackIndex + 1}`} aria-label="arrabbiato" style={{ right: W * 0.04, top: H * 0.08, fontSize: Math.max(12, W * 0.14) }}>
                   Grr!
+                </span>
+              )}
+              {b.frightened && (
+                <span className="camp-aah" data-testid={`aah-${b.stackIndex + 1}`} aria-label="impaurito" style={{ right: W * 0.04, top: H * 0.08, fontSize: Math.max(12, W * 0.14) }}>
+                  Aah!
                 </span>
               )}
               {interactive && (

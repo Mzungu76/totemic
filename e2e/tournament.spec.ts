@@ -141,3 +141,45 @@ test('versione torneo 2: opzione, Caos, Paura che dà il controllo di una testa'
     if (await page.getByTestId('ring').count()) await expect(page.getByTestId('ring')).toHaveAttribute('data-max', '1');
   }
 });
+
+test('versione torneo 2: la paura dell\'avversario si toglie toccando la testa e usando la pietra «Paura»', async ({ page }) => {
+  await prepare(page, '40');
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('tournament2-on').click();
+  await page.getByTestId('opp-4').click(); // due persone sullo stesso telefono
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  // il giocatore 0 muove (nessun effetto alla prima mossa)
+  expect(await turnHead(page, 2)).toBe(true);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', '1');
+  // il giocatore 1 spaventa una testa
+  let armed = 0;
+  for (let pos = 1; pos <= 4 && !armed; pos++) {
+    await page.getByTestId(`hit-${pos}`).click({ force: true });
+    if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+    if (await page.getByTestId('stone-fear').count()) {
+      await page.getByTestId('stone-fear').click({ force: true });
+      if ((await page.getByTestId('ring').getAttribute('data-fear')) === 'armed') armed = pos;
+    }
+  }
+  expect(armed).toBeGreaterThan(0);
+  await hold(page);
+  await expect(page.getByTestId('fear-status-v2')).toContainText('impaurit');
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', '0');
+  await expect(page.locator('[data-testid^="aah-"]')).toHaveCount(1); // la testa impaurita ha l'«Aah!» e i colori pallidi
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/torneo2-aah.png' });
+  // non c'è nessun pulsante: si tocca la testa impaurita e compare la pietra «Paura» per toglierla
+  await expect(page.getByTestId('fear-cancel')).toHaveCount(0);
+  await page.getByTestId(`hit-${armed}`).click({ force: true });
+  await expect(page.getByTestId('stone-fear')).toContainText('Togli');
+  await page.getByTestId('stone-fear').click({ force: true });
+  await expect(page.getByTestId('ring')).toHaveAttribute('data-fear', 'armed');
+  await expect(page.getByTestId('stone-fear')).toContainText('Conferma');
+  await hold(page);
+  await expect(page.getByTestId('fear-status-v2')).toHaveCount(0);
+  await expect(page.getByTestId('fe-used-0')).toBeVisible();
+  await expect(page.getByTestId('caption')).toContainText('toglie la paura');
+});

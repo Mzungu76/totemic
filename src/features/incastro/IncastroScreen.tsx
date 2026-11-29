@@ -476,7 +476,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear' | 'fearoff'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -788,6 +788,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Variante Paura: la pietra «Paura» compare se è ancora disponibile e quell'animale può essere spostato. */
   const fearAvailable = !!game.sleep?.fear && myTurn && canFear(game);
   const fearOffered = fearAvailable && tapPos !== null && canFearAnimal(game, tapPos);
+  /** Versione torneo 2: toccando una testa impaurita dall'avversario compare la pietra «Paura» per toglierla (con la propria Paura). */
+  const cancelOffered = !!game.sleep?.v2 && myTurn && canCancelFear(game) && tapPos !== null && !!frightenedAt(game, tapPos) && frightenedAt(game, tapPos)!.owner !== game.current;
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
@@ -815,10 +817,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const g = grpOf(game, pos);
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
-    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
+    const cancelHere = !!game.sleep?.v2 && canCancelFear(game) && !!frightenedAt(game, pos) && frightenedAt(game, pos)!.owner !== game.current;
+    if (max === 0 && !cancelHere && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       setNotice(
         frightenedAt(game, pos) && frightenedAt(game, pos)!.owner !== game.current
-          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, pos).endsWith('a') ? 'a' : 'o'}: la può girare solo ${names[frightenedAt(game, pos)!.owner]}.`
+          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, pos) === 'Aquila' ? 'a' : 'o'}: la può girare solo ${names[frightenedAt(game, pos)!.owner]}.`
           : opening && openTurns(game, pos) >= 6
           ? 'Questa testa ha già fatto il giro intero: si è fermata sul Fuoco e non si muove più.'
           : !g.anchored && angryIdx === pos
@@ -852,14 +855,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const confirmSleep = () => {
     if (ui.sleepPick === null) return;
-    const m: IMove = { pos: ui.sleepPick, steps: ui.spKind === 'rage' ? -1 : ui.spKind === 'fear' ? -2 : 0 };
+    const m: IMove = { pos: ui.sleepPick, steps: ui.spKind === 'rage' ? -1 : ui.spKind === 'fear' ? -2 : ui.spKind === 'fearoff' ? -3 : 0 };
     patch({ sel: null, steps: null, tap: null, sleepPick: null });
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
-  };
-  const cancelFear = () => {
-    const fr = game.sleep?.frightened?.find((f) => f.owner !== game.current);
-    if (fr && canCancelFear(game)) commit(game, { pos: fr.pos, steps: -3 });
   };
   const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
@@ -934,7 +933,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
-          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
+          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered || cancelOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win = opening ? null :
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
@@ -958,7 +957,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
                 rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
                 fear={
-                  fearOffered
+                  cancelOffered
+                    ? { v2: true, cancel: true, chosen: ui.sleepPick !== null && ui.spKind === 'fearoff', ready: ui.sleepPick !== null && ui.spKind === 'fearoff', name: withArticle(nameAt(game, tapPos as number)), label: ui.sleepPick !== null && ui.spKind === 'fearoff' ? 'Conferma' : 'Togli', onPick: () => patch({ sleepPick: tapPos, spKind: 'fearoff', steps: null, fearing: false, fearTo: null }) }
+                    : fearOffered
                     ? game.sleep?.v2
                       ? { v2: true, chosen: ui.sleepPick !== null && ui.spKind === 'fear', ready: ui.sleepPick !== null && ui.spKind === 'fear', name: withArticle(nameAt(game, tapPos as number)), onPick: () => patch({ sleepPick: tapPos, spKind: 'fear', steps: null, fearing: false, fearTo: null }) }
                       : { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear }
@@ -1048,15 +1049,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
           <div className="sleepstat festat" data-testid="fear-status-v2" role="status">
             <b>Paura</b>{' '}
-            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, f.pos).endsWith('a') ? 'a' : 'o'}: la gira solo ${names[f.owner]}, di uno scatto per turno`).join('; ')}. Finisce se si allinea o con la Paura dell’avversario.
-            {myTurn && canCancelFear(game) && (
-              <>
-                {' '}
-                <MButton tone="pri" small onClick={cancelFear} data-testid="fear-cancel">
-                  Togli la paura
-                </MButton>
-              </>
-            )}
+            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: la gira solo ${names[f.owner]}, di uno scatto per turno`).join('; ')}. Finisce se si allinea o con la Paura dell’avversario.
+            {myTurn && canCancelFear(game) && ' Per toglierla tocca la testa e usa la pietra «Paura».'}
           </div>
         )}
         {statusKind === 'fear' && (
