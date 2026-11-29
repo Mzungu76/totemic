@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, angrySet, canCancelFear, canFear, canFearAnimal, fearMoves, frightenedAt, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { OPEN_MAX, animalAt, applySleepMove, angrySet, canCancelFear, canFear, canFearAnimal, fearMoves, frightenedAt, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, inOpening, openingLeft, openTurns, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { createTournamentGame } from '../../domain/interlock/opening';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
@@ -822,8 +822,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       setNotice(
         frightenedAt(game, pos) && frightenedAt(game, pos)!.owner !== game.current
           ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è impaurit${nameAt(game, pos) === 'Aquila' ? 'a' : 'o'}: la può girare solo ${names[frightenedAt(game, pos)!.owner]}.`
-          : opening && openTurns(game, pos) >= 6
-          ? 'Questa testa ha già fatto il giro intero: si è fermata sul Fuoco e non si muove più.'
+          : opening && openTurns(game, pos) >= OPEN_MAX
+          ? 'Questa testa ha già fatto il giro massimo (5 scatti): in Caos non può tornare verso il Fuoco e non si muove più.'
           : !g.anchored && angryIdx === pos
           ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`
           : !g.anchored && fireBlocked(game, pos)

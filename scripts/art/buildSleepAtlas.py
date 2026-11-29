@@ -7,7 +7,7 @@ import os
 import sys
 from PIL import Image
 
-KIND = sys.argv[1] if len(sys.argv) > 1 else 'sleep'
+KIND = sys.argv[1] if len(sys.argv) > 1 else 'sleep'  # sleep | rage | fear
 
 TW, TH, COLS = 352, 240, 4
 NEEDED = [0, 30, 60, 300, 330]

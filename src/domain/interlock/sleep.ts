@@ -128,11 +128,13 @@ function closesAngry(state: Pick<IState, 'sleep' | 'o'>, o: readonly number[], o
 }
 // ───────────────────────────── Variante da torneo: l'apertura ─────────────────────────────
 
+/** Giro massimo di una testa in Caos: 5 scatti dal Fuoco. Con 6 tornerebbe orientata verso il Fuoco (0°), cosa che in Caos non è mai permessa. */
+export const OPEN_MAX = 5;
 /** L'apertura della variante da torneo è in corso? (Finché almeno una testa non è mai stata mossa dal Fuoco.) */
 export const inOpening = (state: Pick<IState, 'sleep' | 'over'>): boolean => !state.over && !!state.sleep?.open && state.sleep.open.some((u) => u === 0);
 /** Teste che devono ancora lasciare il Fuoco. */
 export const openingLeft = (state: Pick<IState, 'sleep'>): number => (state.sleep?.open ? state.sleep.open.filter((u) => u === 0).length : 0);
-/** Giro già compiuto (0..6 scatti dal Fuoco) dalla testa che sta in `pos`. */
+/** Giro già compiuto (0..5 scatti dal Fuoco) dalla testa che sta in `pos`. */
 export const openTurns = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.open?.[animalAt(state, pos)] ?? 0;
 /**
  * Mosse di rotazione in apertura: una testa qualsiasi (non quella che dorme) ruota da sola di 1..5 scatti, senza oltrepassare il Fuoco;
@@ -145,7 +147,7 @@ function openingMoves(state: MoveCtx): IMove[] {
     if (p === sl) continue;
     const fr = frightenedAt(state, p);
     if (fr && fr.owner !== state.current) continue; // la testa impaurita la muove solo chi l'ha impaurita
-    const max = Math.min(5, 6 - openTurns(state, p), fr ? 1 : 5);
+    const max = Math.min(5, OPEN_MAX - openTurns(state, p), fr ? 1 : 5);
     for (let s = 1; s <= max; s++) if (!closesAngry(state, state.o, rotated(state.o, [p], s))) out.push({ pos: p, steps: s });
   }
   return out;
@@ -184,7 +186,7 @@ export function canFear(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep
 function canFearHead(state: MoveCtx, i: number): boolean {
   const s = state.sleep!;
   if (s.slept.includes(i) || i === s.sleeper) return false;
-  if (inOpening(state) && openTurns(state, i) >= 6) return false; // non si oltrepassa il Fuoco
+  if (inOpening(state) && openTurns(state, i) >= OPEN_MAX) return false; // in Caos una testa non torna mai a 0°
   return !detachAligns(state.o, i, s.sleeper);
 }
 /** Versione torneo 2: si può togliere la Paura dell'avversario con la propria? */
@@ -296,7 +298,7 @@ export function canRageAnimal(state: Pick<IState, 'o' | 'turn' | 'current' | 'ov
   }
   if (!canRage(state) || state.sleep!.slept.includes(pos) || detachAligns(state.o, pos, state.sleep!.v2 ? state.sleep!.sleeper : -1)) return false;
   // in apertura una testa allineata si stacca di uno scatto: non può farlo se ha già fatto il giro intero (si è fermata sul Fuoco)
-  return !(inOpening(state) && isAlignedAt(state.o, pos) && openTurns(state, pos) >= 6);
+  return !(inOpening(state) && isAlignedAt(state.o, pos) && openTurns(state, pos) >= OPEN_MAX);
 }
 /** La testa `i` è allineata con un vicino o (la base) con il Fuoco? */
 const isAlignedAt = (o: readonly number[], i: number, wall = -1): boolean => (i > 0 && i - 1 !== wall && o[i - 1] === o[i]) || (i < o.length - 1 && i + 1 !== wall && o[i + 1] === o[i]) || (i === 0 && o[0] === 0);
