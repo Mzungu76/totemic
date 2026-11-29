@@ -87,11 +87,11 @@ export function Seats({ seats, active, testId, v2 }: { seats: [SeatInfo, SeatInf
             // con un solo contrassegno resta accanto al volto; con due vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
             return (
               <>
-                {!s.rg && zz}
+                {!s.rg && !s.fe && zz}
                 <div>
                   <b>{s.name}</b>
                   <small>{s.sub ?? ''}</small>
-                  {s.rg && (
+                  {(s.rg || s.fe) && (
                     <span className="mseat__chips">
                       {zz}
                       {rg}

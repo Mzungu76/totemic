@@ -174,7 +174,7 @@ test.describe('Variante Sonno', () => {
     await page.getByTestId('incastro-help-close').click();
   });
 
-  test('partita completa contro il bot con il sonno: finisce e dà i punti come ogni partita', async ({ page }) => {
+  test('partita completa contro il bot con il sonno: finisce (la partita singola non dà punti)', async ({ page }) => {
     await prepare(page, 5);
     await begin(page, 2, 4);
     for (let i = 0; i < 80; i++) {
@@ -195,7 +195,7 @@ test.describe('Variante Sonno', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
     const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('makoka.progress.v1') ?? 'null'));
-    expect(progress?.rating?.games).toBe(1); // il Sonno è gioco base: la bravura si aggiorna come sempre
+    expect(progress?.rating?.games ?? 0).toBe(0); // partita singola: allenamento, nessun Elo
     // si può rivedere la partita, sonno compreso
     await page.getByTestId('replay-open').click();
     await expect(page.getByTestId('replay')).toBeVisible();
