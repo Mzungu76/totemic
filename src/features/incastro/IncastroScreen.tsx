@@ -762,7 +762,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
-      setNotice(!g.anchored && fireBlocked(game, pos) ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.' : 'Questo gruppo è allineato al Fuoco: non si muove più.');
+      setNotice(
+        !g.anchored && angryIdx === pos
+          ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`
+          : !g.anchored && fireBlocked(game, pos)
+            ? 'Il Fuoco per ultimo: la base raggiunge il Fuoco solo con la mossa che fa Makoka.'
+            : 'Questo gruppo è allineato al Fuoco: non si muove più.',
+      );
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
