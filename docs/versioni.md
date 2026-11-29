@@ -95,8 +95,8 @@ Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste*
 
 **Regole**
 - Il totem parte **tutto allineato al Fuoco** (tutte le teste a 0).
-- **Apertura:** a turno si ruota **una testa da sola** (da 1 a 5 scatti, anche la prima mossa), **senza oltrepassare il Fuoco**: ogni testa può fare al massimo un giro, da 0 fino a fermarsi sul Fuoco. Si può anche allinearla a un'altra testa. Nessun incollaggio e **nessun Makoka** finché almeno una testa non è mai stata mossa.
-- L'apertura finisce quando **tutte le teste hanno lasciato il Fuoco** (`SleepState.open`: giro compiuto da ogni animale, 0–6). Da lì si gioca con le regole normali (gruppi incollati, rotazione fino al primo allineamento, Makoka); gli allineamenti presenti in quel momento diventano legami.
+- **Caos** (la prima fase, l'apertura): a turno si ruota **una testa da sola** (da 1 a 5 scatti, anche la prima mossa), **senza oltrepassare il Fuoco**: ogni testa può fare al massimo un giro, da 0 fino a fermarsi sul Fuoco. Si può anche allinearla a un'altra testa. Nessun incollaggio e **nessun Makoka** finché almeno una testa non è mai stata mossa.
+- Il Caos finisce quando **tutte le teste hanno lasciato il Fuoco** (`SleepState.open`: giro compiuto da ogni animale, 0–6). Da lì inizia l'**Ordine** (la seconda fase): si gioca con le regole normali (gruppi incollati, rotazione fino al primo allineamento, Makoka); gli allineamenti presenti in quel momento diventano legami.
 - Effetti in apertura: **Sonno** (la testa che dorme non gira per la mossa dell'avversario), **Rabbia** (stacca di uno scatto una testa allineata, e quello scatto conta nel suo giro; non si può su una testa già ferma sul Fuoco; l'arrabbiata non può chiudere allineamenti), **Paura** (la testa porta con sé il suo giro).
 - Chi inizia: a sorte la prima partita, poi chi ha perso (meglio di tre).
 
@@ -107,3 +107,50 @@ Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste*
 **Bot.** Facile: casuale (ogni tanto un effetto in apertura). Medio e Difficile: ricerca a 3 e 5 mezzi turni sull'apertura vista come gioco a parte, con le posizioni di passaggio valutate dal solutore del gioco base. Maestro: soluzione esatta dell'apertura. In apertura i bot (tranne il Facile) **non usano gli effetti**: li tengono per il gioco normale, dove il calcolo è molto più forte e tiene conto degli effetti.
 
 **Codice**: `src/domain/interlock/sleep.ts` (`inOpening`, `openingMoves`, `openTurns`, rotazione in apertura in `applySleepMove`, Rabbia con giro), `src/domain/interlock/opening.ts` (`createTournamentGame`, `botOpeningMove`, `botAnyMove`), `IncastroScreen.tsx` (opzione «Variante da torneo», gruppo = una testa, nessun collare, messaggi «Apertura» e «Apertura finita»), `Replay.tsx`. Test: `src/domain/test/opening.test.ts`, `e2e/tournament.spec.ts`.
+
+### Caos e Ordine (29/11/2026)
+Le due fasi hanno un nome nell'app: **Caos** (si disallinea il totem) e **Ordine** (si gioca con i legami). Il nome compare accanto al titolo della partita («Partita singola · Caos»), nel banner «Caos · mancano N teste…», nel messaggio «Inizia l'Ordine» alla fine del Caos e in «Rivedi». La partenza casuale resta disponibile come modalità più veloce (regole normali, senza Caos).
+
+## Peso degli effetti nel finale (29/11/2026)
+Misura esatta (solutore con gli effetti; tutte le posizioni con 2, 3 o 4 collegamenti aperti, chi muove ha tutti gli effetti disponibili e anche l'avversario). A 4 e 5 teste; a 6 teste il solutore finisce la memoria (limite del laboratorio, non del gioco).
+
+| | 2 aperti (4 / 5 teste) | 3 aperti | 4 aperti |
+|---|---|---|---|
+| chi muove vince, gioco base | 80% / 80% | 84% / 84% | 85% |
+| con tutti gli effetti | 82% / 82% | 84% / 84% | 84% |
+| esiste una mossa vincente **Sonno** | **22% / 18%** | 1% / 0% | 0% |
+| esiste una mossa vincente Rabbia | 3% / 2% | 0% | 0% |
+| esiste una mossa vincente Paura | 5% / 2% | 5% / 4% | 1% |
+| vince **solo con un effetto** | **9% / 7%** | 0% | 0% |
+| il Sonno da solo cambia l'esito rispetto al base | 13% / 12% | 7% / 7% | 17% |
+| aggiungere la Rabbia cambia l'esito | 17% / 14% | 15% / 12% | 22% |
+| aggiungere la Paura cambia l'esito | 0% / 0% | 2% / 1% | 5% |
+
+- **Sonno: devastante solo con 2 collegamenti aperti.** In quel momento è una mossa vincente nel 18–22% delle posizioni, sempre con una vittoria rapida (entro 3 mezzi turni), e in 7–9% è l'unica risorsa che vince. Con 3 o più aperti non vince mai subito (0–1%).
+- **Rabbia: pochi colpi diretti** (2–3% al massimo) ma cambia l'esito nel 12–22% delle posizioni, per metà a favore e per metà a sfavore di chi muove: è uno strumento di tempo e di difesa, non una mossa che vince.
+- **Paura: poco nel finale, di più prima.** 0–5% nel finale; il suo contributo marginale cresce con i collegamenti aperti (0% con 2, 1–2% con 3, 5% con 4).
+- Nel complesso gli effetti spostano il vantaggio di chi muove di 0–3 punti: il finale resta deciso soprattutto dal calcolo, tranne il caso dell'ultimo scatto con il Sonno.
+
+## Versione torneo 2 (29/11/2026)
+Nuova opzione «Versione torneo 2» (4–6 teste, contro i bot o in due sullo stesso telefono, non dà punti): **Caos e Ordine** come nella variante da torneo (che resta com'è, con le regole attuali degli effetti), con tre cambi alle regole degli effetti. Tutti e tre sono misurati con il solutore esatto a 4 teste (posizioni con 2, 3 e 4 collegamenti aperti).
+
+**Regole**
+- **Effetti contemporanei.** Si può giocare un effetto anche se ce n'è già uno in corso (sonno o rabbia dell'avversario): la propria mossa mette fine a quello precedente. Resta un solo effetto per animale per partita e un effetto di ogni tipo per giocatore. Non si può più vincere per blocco totale se chi è bloccato ha ancora un effetto da giocare.
+- **Rabbia di gruppo.** Se la testa scelta è in un gruppo incollato si arrabbia **tutto il gruppo**, che resta unito (nessuno stacco); nella mossa dell'avversario nessuna delle teste arrabbiate può chiudere collegamenti. Una testa sola funziona come prima (stacco di uno scatto se è allineata; non si può se ruotando si allineerebbe). Tutte le teste del gruppo ricevono l'effetto. Nessuna garanzia: chi non ha mosse legali (e nessun effetto da giocare) perde, come prima. In Caos la Rabbia agisce su una testa sola.
+- **Paura che dà il controllo di una testa.** Si sceglie una testa; non si può se, ruotando di uno scatto, si allineerebbe (la paura finirebbe subito: stessa regola della Rabbia). La testa **ruota subito di uno scatto** (e quindi si stacca da un eventuale allineamento) e passa sotto il controllo di chi l'ha impaurita: **solo lui può girarla, di uno scatto per turno, al posto di una mossa**; l'avversario non può muoverla. La paura **finisce quando la testa si allinea** (con un'altra testa o con il Fuoco: per mano di chiunque), oppure se l'avversario gioca **la propria Paura per toglierla** (può invece usarla su un'altra testa: allora due teste sono impaurite, ognuna al servizio di chi l'ha impaurita). Un altro effetto non si può giocare su una testa impaurita (un effetto per animale). In Caos lo scatto conta nel giro della testa e non oltrepassa il Fuoco.
+
+**Misure** (4 teste, motore esatto; effetti contemporanei, Rabbia di gruppo e Sonno sempre attivi):
+
+| Collegamenti aperti | 2 | 3 | 4 |
+|---|---|---|---|
+| Chi muove vince, **con** la Paura | 80% | 85% | 85% |
+| Il vincitore cambia rispetto a «senza Paura» | **19%** | **19%** | **23%** |
+| La Paura è una mossa vincente | 15% | 13% | 8% |
+| Mosse legali per turno | 16 | 18 | 19 |
+| Vinte chiuse in ≤3 mezzi turni | 25% | 0% | 0% |
+
+La Paura di prima (le teste vicine si allineavano all'inizio del turno, annullabile) cambiava il vincitore in quasi nessuna posizione (0–7%): l'avversario poteva toglierla senza conseguenze. Con il controllo della testa pesa a ogni numero di collegamenti aperti, non rompe l'equilibrio (80–85%) e non chiude le partite prima. Senza effetti contemporanei Sonno e Rabbia diventano troppo forti a 2 aperti (27% e 37% di mosse vincenti). Scartati dopo la misura: Rabbia R4 (vicini arrabbiati + rotazione libera: fino al 99% a chi muove), R5/P5 (rotazione libera: più chiuse e 5–10 volte le mosse), Rabbia a due mosse (94% a 2 aperti), Paura di gruppo, Paura che si accoda e Paura che allinea con scatto ritardato (poco peso). Non misurato: 5 e 6 teste (il solutore con questi stati non finisce).
+
+**Bot.** Il Caos è quello della variante da torneo. Nell'Ordine usano il solutore compatto `v2.ts` (le stesse regole di `applySleepMove`, verificate su partite casuali da `v2.test.ts`): Facile casuale (ogni tanto un effetto); Medio, Difficile e Maestro cercano a 3, 5 e 9 mezzi turni con un tetto ai nodi (approfondimento iterativo); il Maestro è esatto a 4 teste. In Caos i bot non usano gli effetti (il Facile ogni tanto) e non tolgono mai una Paura; nell'Ordine il solutore considera la Paura (attivare, girare la testa impaurita, togliere). «Rivedi» non dà giudizi sulle mosse della versione 2.
+
+**Codice**: `SleepState.v2/angryAll/frightened` e i log `paura`/`fearEnd` in `model.ts`; regole in `sleep.ts` (`canCancelFear`, `dropFear`, `frightenedAt`, Paura `steps` −2 / −3); `v2.ts`; `createTournamentGame(n, starter, v2)` in `opening.ts`; interfaccia in `IncastroScreen.tsx` (pietra «Paura», banner della testa impaurita, tasto «Togli la paura»), `Seats.tsx` (aiuto degli effetti), `Replay.tsx`. Test: `src/domain/test/v2.test.ts`, `e2e/tournament.spec.ts`.
