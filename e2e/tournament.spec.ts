@@ -180,6 +180,7 @@ test('versione torneo 2: la testa spaventata resta bloccata per la mossa dell\'a
 });
 
 test('annuncio di Caos e Ordine: titolo grande, teste grigie finché non sono mosse', async ({ page }) => {
+  test.setTimeout(120_000); // molte mosse: con la suite in parallelo supera il minuto
   await prepare(page, '300');
   await page.goto('/');
   await page.getByTestId('play').click();
