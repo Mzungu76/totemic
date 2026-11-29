@@ -69,6 +69,8 @@ test('variante da torneo: opzione, 4â€“6 teste, totem allineato, niente torta nÃ
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,0,0,0,0');
   await expect(page.getByTestId('opening-banner')).toContainText('mancano 5 teste');
+  await expect(page.getByTestId('opening-banner')).toContainText('Caos');
+  await expect(page.getByTestId('phase-pill')).toContainText('Caos');
   await expect(page.getByTestId('first-rule')).toHaveCount(0);
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me');
 });
@@ -81,7 +83,7 @@ for (const height of [4, 6]) {
     for (let i = 0; i < 4 * height && !ended; i++) {
       await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 });
       if ((await page.getByTestId('opening-banner').count()) === 0) {
-        await expect(page.getByTestId('opening-end')).toBeVisible();
+        await expect(page.getByTestId('opening-end')).toContainText('Ordine');
         ended = true;
         break;
       }
@@ -93,6 +95,7 @@ for (const height of [4, 6]) {
       }
     }
     expect(ended).toBe(true);
+    await expect(page.getByTestId('phase-pill')).toContainText('Ordine');
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'false');
   });
 }

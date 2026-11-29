@@ -183,6 +183,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         <MIconButton icon="x" label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close" />
         <span className="mpill" data-testid="replay-pill">
           {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
+          {initial.sleep?.open && <span data-testid="replay-phase"> · {inOpening(state) ? 'Caos' : 'Ordine'}</span>}
         </span>
         <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
       </div>

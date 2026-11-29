@@ -332,7 +332,7 @@ export function IncastroScreen() {
             )}
             {variant === 'tournament' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="tournament-hint">
-                Variante da torneo: nessun totem casuale e niente regola della torta. Il totem parte tutto allineato al Fuoco. Apertura: a turno si ruota una testa da sola (da 1 a 5 scatti) senza oltrepassare il Fuoco, anche per allinearla a un'altra; il Makoka è possibile solo quando tutte le teste hanno lasciato il Fuoco. Poi si gioca con le regole normali. Sonno, Rabbia e Paura valgono anche in apertura (mai alla prima mossa). Non dà punti.
+                Variante da torneo: nessun totem casuale e niente regola della torta. Il totem parte tutto allineato al Fuoco e si gioca in due fasi. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti) senza oltrepassare il Fuoco, anche per allinearla a un'altra; il Makoka è possibile solo quando tutte le teste hanno lasciato il Fuoco. ORDINE: poi si gioca con le regole normali, con le teste allineate incollate. Sonno, Rabbia e Paura valgono in entrambe le fasi (mai alla prima mossa). Non dà punti.
               </p>
             )}
             {variant === 'rage' && (
@@ -451,7 +451,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Rabbia: chi doveva muovere non ha mosse legali e perde. Prima si spiega perché (`stuck`), poi il totem si chiude da solo (`closing`) e parte il Makoka. */
   const [stuck, setStuck] = useState<{ loser: 0 | 1; animal: number; kind?: 'stall' | 'wake' } | null>(null);
   const [closing, setClosing] = useState(false);
-  /** Variante da torneo: turno in cui l'apertura è appena finita (si dice che da ora le teste allineate restano incollate). */
+  /** Variante da torneo: turno in cui il Caos (l'apertura) è appena finito (si dice che da ora le teste allineate restano incollate). */
   const [openEnd, setOpenEnd] = useState<number | null>(null);
   /** Il totem parte sempre sotto la fascia dei messaggi: lo spazio riservato cresce se i messaggi sono più alti (e non si restringe più, per non far ballare il totem). */
   const infoRef = useRef<HTMLDivElement>(null);
@@ -945,6 +945,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
           {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
+          {game.sleep?.open && !puzzle && !game.over && !intro && <span data-testid="phase-pill"> · {opening ? 'Caos' : 'Ordine'}</span>}
         </span>
         <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
@@ -1021,12 +1022,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {!intro && !game.over && opening && (
           <div className="minfo__msg" data-testid="opening-banner" role="status">
-            <b>Apertura</b> · {openingLeft(game) === 1 ? 'manca 1 testa' : `mancano ${openingLeft(game)} teste`} da staccare dal Fuoco. Ogni testa ruota da sola e non può oltrepassare il Fuoco.
+            <b>Caos</b> · {openingLeft(game) === 1 ? 'manca 1 testa' : `mancano ${openingLeft(game)} teste`} da staccare dal Fuoco. Ogni testa ruota da sola e non può oltrepassare il Fuoco.
           </div>
         )}
         {!intro && !game.over && openEnd !== null && openEnd === game.turn && !opening && (
           <div className="minfo__msg" data-testid="opening-end" role="status">
-            <b>Apertura finita</b> · da ora le teste allineate restano incollate e vince chi allinea tutto il totem.
+            <b>Inizia l'Ordine</b> · il Caos è finito: da ora le teste allineate restano incollate e vince chi allinea tutto il totem.
           </div>
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && !game.sleep?.open && (

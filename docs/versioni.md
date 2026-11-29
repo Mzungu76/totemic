@@ -95,8 +95,8 @@ Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste*
 
 **Regole**
 - Il totem parte **tutto allineato al Fuoco** (tutte le teste a 0).
-- **Apertura:** a turno si ruota **una testa da sola** (da 1 a 5 scatti, anche la prima mossa), **senza oltrepassare il Fuoco**: ogni testa può fare al massimo un giro, da 0 fino a fermarsi sul Fuoco. Si può anche allinearla a un'altra testa. Nessun incollaggio e **nessun Makoka** finché almeno una testa non è mai stata mossa.
-- L'apertura finisce quando **tutte le teste hanno lasciato il Fuoco** (`SleepState.open`: giro compiuto da ogni animale, 0–6). Da lì si gioca con le regole normali (gruppi incollati, rotazione fino al primo allineamento, Makoka); gli allineamenti presenti in quel momento diventano legami.
+- **Caos** (la prima fase, l'apertura): a turno si ruota **una testa da sola** (da 1 a 5 scatti, anche la prima mossa), **senza oltrepassare il Fuoco**: ogni testa può fare al massimo un giro, da 0 fino a fermarsi sul Fuoco. Si può anche allinearla a un'altra testa. Nessun incollaggio e **nessun Makoka** finché almeno una testa non è mai stata mossa.
+- Il Caos finisce quando **tutte le teste hanno lasciato il Fuoco** (`SleepState.open`: giro compiuto da ogni animale, 0–6). Da lì inizia l'**Ordine** (la seconda fase): si gioca con le regole normali (gruppi incollati, rotazione fino al primo allineamento, Makoka); gli allineamenti presenti in quel momento diventano legami.
 - Effetti in apertura: **Sonno** (la testa che dorme non gira per la mossa dell'avversario), **Rabbia** (stacca di uno scatto una testa allineata, e quello scatto conta nel suo giro; non si può su una testa già ferma sul Fuoco; l'arrabbiata non può chiudere allineamenti), **Paura** (la testa porta con sé il suo giro).
 - Chi inizia: a sorte la prima partita, poi chi ha perso (meglio di tre).
 
@@ -107,3 +107,6 @@ Opzione di prova (contro i bot e in due sullo stesso telefono, **da 4 a 6 teste*
 **Bot.** Facile: casuale (ogni tanto un effetto in apertura). Medio e Difficile: ricerca a 3 e 5 mezzi turni sull'apertura vista come gioco a parte, con le posizioni di passaggio valutate dal solutore del gioco base. Maestro: soluzione esatta dell'apertura. In apertura i bot (tranne il Facile) **non usano gli effetti**: li tengono per il gioco normale, dove il calcolo è molto più forte e tiene conto degli effetti.
 
 **Codice**: `src/domain/interlock/sleep.ts` (`inOpening`, `openingMoves`, `openTurns`, rotazione in apertura in `applySleepMove`, Rabbia con giro), `src/domain/interlock/opening.ts` (`createTournamentGame`, `botOpeningMove`, `botAnyMove`), `IncastroScreen.tsx` (opzione «Variante da torneo», gruppo = una testa, nessun collare, messaggi «Apertura» e «Apertura finita»), `Replay.tsx`. Test: `src/domain/test/opening.test.ts`, `e2e/tournament.spec.ts`.
+
+### Caos e Ordine (29/11/2026)
+Le due fasi hanno un nome nell'app: **Caos** (si disallinea il totem) e **Ordine** (si gioca con i legami). Il nome compare accanto al titolo della partita («Partita singola · Caos»), nel banner «Caos · mancano N teste…», nel messaggio «Inizia l'Ordine» alla fine del Caos e in «Rivedi». La partenza casuale resta disponibile come modalità più veloce (regole normali, senza Caos).
