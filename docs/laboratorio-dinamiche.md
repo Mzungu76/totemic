@@ -735,3 +735,16 @@ Regola: effetto monouso per giocatore, al posto della mossa (mai alla prima), un
 | Sonno + Inseguimento (al posto della Rabbia) | 190 mila | 41% | 24,2 | 91 / 77 | 31,8 | 34% | 2% / 58% / 40% | 40% | 7,6 |
 
 Lettura: l'esperto delle regole vecchie vince solo il 3% (la conoscenza non si trasferisce). Come terzo effetto sposta un po' le decisioni dal finale (l'ultimo errore decisivo a ≤2 aperti scende dal 26% al 17%, a 3 aperti sale dal 51% al 57%) e li fa decidere più tardi (44% contro 38%), ma i mezzi turni con ≤2 aperti calano solo da 46% a 42%: un uso a testa non basta a spostare il finale a tre aperti. Costo: scelte per turno più che doppie (18,2), profondità un po' più bassa (97 / 92), secondo giocatore avvantaggiato (40%), partenze da ricalcolare. Al posto della Rabbia sposta molto di più (≤2 aperti 34%, errori decisivi a ≤2 quasi spariti) ma accorcia la partita a 24 mezzi turni perfetti (7,6 giocati), la profondità crolla (91 / 77) e le scelte arrivano a 31,8: troppo.
+
+#### Varianti dell'Inseguimento che aprono collegamenti (29/11/2026, 4 teste, Sonno + Rabbia + Inseguimento; `INSEG2=b|c|d`)
+Idea: le mosse normali possono solo chiudere collegamenti, quindi il conto alla rovescia scende sempre verso i due aperti; un effetto che **riapre** collegamenti lo contrasta direttamente. L'inseguitore gira come nella regola dell'autore; l'**inseguito scappa**: ruota da solo (si stacca dal suo gruppo e dal Fuoco) e **non può chiudere nessun collegamento**. **b** = scappa di 1 scatto; **c** = di 1–5 scatti; **d** = come c ma solo se è allineato (con un vicino o con il Fuoco).
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| + Inseguimento (regola base) | 40% | 33,6 | 97 / 92 | 18,2 | 42% | 17 / 57 / 26% | 44% | 11,7 |
+| + Inseguimento **b** (scappa 1 scatto) | 46% | **51,6** | 100 / 99 | 11,3 | 41% | 22 / 55 / 22% | 49% | 14,7 |
+| + Inseguimento **c** (scappa 1–5) | 46% | 35,4 | 100 / 97 | 19,9 | 40% | 19 / 56 / 26% | 52% | 14,7 |
+| + Inseguimento **d** (scappa 1–5, se allineato) | 45% | 35,8 | 100 / 99 | 12,8 | **36%** | **14** / 53 / 33% | 48% | 15,7 |
+
+Lettura: tutte e tre le varianti tengono l'equilibrio (45–46%) e la profondità, cosa che la regola base non faceva, e allungano la partita giocata (14,7–15,7 mezzi turni contro 12,4). **d** è la più vicina all'obiettivo: i mezzi turni con ≤2 aperti scendono da 46% a 36%, l'ultimo errore decisivo a ≤2 aperti si dimezza (26% → 14%) e le decisioni si spostano a ≥4 aperti (23% → 33%), con meno scelte di **c** (12,8 contro 19,9). **b** è la più leggera (11,3 scelte) e allunga di più la partita perfetta (51,6), ma sposta meno il finale. Resta il limite: con un solo uso a testa il finale a due aperti non sparisce (36%).
