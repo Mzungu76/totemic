@@ -12,3 +12,4 @@
 - **Suoni veri**: i temi musicali sono quelli dell'autore (`public/audio/`); gli effetti Caos/Ordine/tempo sono ancora sintetizzati e provvisori. Offline la musica non c'è (non è nella cache della PWA).
 - **Torneo 2**: le nuove regole (Rabbia con vicino, Paura con blocco) non sono state misurate con un solutore.
 - **Punteggio ufficiale convalidato dal server**: oggi la bravura ufficiale (solo partite tra giocatori) è nel browser; per renderla vera serve l'accesso e la scrittura del risultato dal `MatchDO` (`docs/classifica-elo.md`).
+- **Maestro a 6 teste**: batte il Difficile solo il 68% con l'Inseguimento (obiettivo ≈90%): servono una ricerca migliore (ordinamento delle mosse, tabelle di trasposizione più compatte) o un solutore esatto più leggero. **Icona vera dell'Inseguimento**. **Tempo per turno online** e **punteggio ufficiale convalidato dal server** (già in elenco).

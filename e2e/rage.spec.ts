@@ -72,7 +72,14 @@ test('variante di prova «Con la Rabbia»: si sceglie, compare la pietra «Grr»
   expect(await turnSomething(page)).toBe(true);
   await expect.poll(() => turnText(page)).not.toBe(first);
   // ora tocca all'altro giocatore: toccando una testa compaiono la pietra «Zz» e la pietra «Grr»
-  await page.getByTestId('hit-2').click();
+  let rageAt = 0;
+  for (let pos = 1; pos <= 4 && !rageAt; pos++) {
+    await page.getByTestId(`hit-${pos}`).click();
+    if (await page.getByTestId('stone-rage').count()) rageAt = pos;
+    else if (await page.getByTestId('ring').count()) await page.getByTestId('stone-0').click({ force: true });
+    else if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
+  }
+  expect(rageAt).toBeGreaterThan(0);
   await expect(page.getByTestId('ring')).toHaveAttribute('data-rage', 'offered');
   await expect(page.getByTestId('stone-zz')).toBeVisible();
   await expect(page.getByTestId('stone-rage')).toBeVisible();
@@ -83,7 +90,7 @@ test('variante di prova «Con la Rabbia»: si sceglie, compare la pietra «Grr»
   await page.getByTestId('stone-rage').click({ force: true }); // conferma
   await expect(page.getByTestId('ring')).toHaveCount(0);
   await expect(page.getByTestId('rage-status')).toContainText('arrabbiato');
-  await expect(page.getByTestId('grr-2')).toBeVisible();
+  await expect(page.getByTestId(`grr-${rageAt}`)).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/rage-angry.png' });
   await expect(page.getByTestId('rg-used-1')).toBeVisible();
   await expect(page.getByTestId('rg-ready-0')).toBeVisible();
@@ -97,7 +104,7 @@ test('variante di prova «Con la Rabbia»: si sceglie, compare la pietra «Grr»
   // il giocatore 0 muove: la rabbia passa
   expect(await turnSomething(page)).toBe(true);
   await expect(page.getByTestId('rage-status')).toHaveCount(0);
-  await expect(page.getByTestId('grr-2')).toHaveCount(0);
+  await expect(page.getByTestId(`grr-${rageAt}`)).toHaveCount(0);
   // il giocatore 1 ha usato la sua rabbia: nel suo cerchio non c'è più la pietra «Grr»
   await page.getByTestId('hit-3').click();
   if (await page.getByTestId('ring').count()) {

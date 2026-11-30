@@ -234,11 +234,11 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('round-pill')).toContainText('0–0');
   });
 
-  test('l\'aquila sta sempre in cima al totem', async ({ page }) => {
+  test('il gufo sta sempre in cima al totem', async ({ page }) => {
     await prepare(page);
     await begin(page, 4);
-    await expect(page.getByTestId('block-6')).toHaveAttribute('data-animal', 'eagle');
-    await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'eagle');
+    await expect(page.getByTestId('block-6')).toHaveAttribute('data-animal', 'owl');
+    await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'owl');
   });
 
   test('preparazione del totem: i blocchi cadono, poi si può giocare; la selezione illumina tutto il gruppo', async ({ page }) => {
@@ -306,13 +306,13 @@ test.describe('Nim a incastro', () => {
   });
 
   for (const n of [3, 4, 5]) {
-    test(`totem a ${n} blocchi: ${n} teste, aquila in cima, numeri e prima mossa giusti, si gioca fino in fondo`, async ({ page }) => {
+    test(`totem a ${n} blocchi: ${n} teste, gufo in cima, numeri e prima mossa giusti, si gioca fino in fondo`, async ({ page }) => {
       await prepare(page, 4); // seme pari: inizia la persona
       await begin(page, 0, 'single', n);
       await ready(page);
       await expect(page.locator('[data-testid^="block-"]')).toHaveCount(n);
-      await expect(page.getByTestId(`block-${n}`)).toHaveAttribute('data-animal', 'eagle');
-      await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'eagle');
+      await expect(page.getByTestId(`block-${n}`)).toHaveAttribute('data-animal', 'owl');
+      await expect(page.getByTestId('block-1')).not.toHaveAttribute('data-animal', 'owl');
       // il totem ingrandito resta sotto la fascia dei messaggi e dentro lo schermo
       const band = (await page.locator('.minfo').boundingBox())!;
       const top = (await page.getByTestId(`block-${n}`).boundingBox())!;

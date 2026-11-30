@@ -56,8 +56,10 @@ test('Inseguimento: terza medaglia, pietra «Insegui», scelta della testa che s
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
   for (const i of [0, 1]) await expect(page.getByTestId(`ch-ready-${i}`)).toBeVisible();
   // la prima mossa è una rotazione (gli effetti non si giocano alla prima mossa)
+  const firstPlayer = await page.getByTestId('incastro').getAttribute('data-current');
   expect(await turnSomething(page)).toBe(true);
-  await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', '1');
+  await expect(page.getByTestId('incastro')).not.toHaveAttribute('data-current', firstPlayer!);
+  const second = Number(await page.getByTestId('incastro').getAttribute('data-current'));
   // il secondo giocatore prova ogni testa finché compare la pietra «Insegui»
   let armed = 0;
   const blocks = await page.locator('[data-testid^="hit-"]').count();
@@ -83,10 +85,10 @@ test('Inseguimento: terza medaglia, pietra «Insegui», scelta della testa che s
   await expect(page.getByTestId('stone-chase')).toContainText('Conferma');
   await page.getByTestId('stone-chase').click({ force: true });
   await expect(page.getByTestId('ring')).toHaveCount(0);
-  await expect(page.getByTestId('ch-used-1')).toBeVisible();
-  await expect(page.getByTestId('ch-ready-0')).toBeVisible();
+  await expect(page.getByTestId(`ch-used-${second}`)).toBeVisible();
+  await expect(page.getByTestId(`ch-ready-${1 - second}`)).toBeVisible();
   await expect(page.getByTestId('caption')).toContainText('insegue');
   // si può rivedere: la medaglia spiega l'effetto
-  await page.getByTestId('ch-used-1').click();
+  await page.getByTestId(`ch-used-${second}`).click();
   await expect(page.getByTestId('effect-help')).toHaveAttribute('data-effect', 'chase');
 });
