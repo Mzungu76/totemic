@@ -402,7 +402,7 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const me = view.seats[seat]!;
   const opp = view.seats[1 - seat];
 
-  const send = useCallback((m: IMove) => client.move(m.pos, m.steps, m.to), [client]);
+  const send = useCallback((m: IMove) => client.move(m.pos, m.steps, m.to, m.r), [client]);
   const subscribe = useCallback(
     (cb: (s: IState) => void) =>
       client.subscribe(() => {

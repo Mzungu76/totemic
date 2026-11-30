@@ -72,23 +72,29 @@ test('Inseguimento: terza medaglia, pietra «Insegui», scelta della testa che s
   expect(armed).toBeGreaterThan(0);
   await page.getByTestId('stone-chase').click({ force: true });
   await expect(page.getByTestId('chase-status')).toBeVisible();
-  // se c'è più di una testa che può scappare si sceglie toccandola; con una sola (o nessuna) è già scelta
-  if ((await page.getByTestId('chase-status').getAttribute('data-phase')) === 'who') {
-    for (let pos = 1; pos <= blocks; pos++) {
-      if (pos === armed) continue;
-      await page.getByTestId(`hit-${pos}`).click({ force: true });
-      if ((await page.getByTestId('chase-status').getAttribute('data-phase')) !== 'who') break;
-      if (await page.getByRole('button', { name: 'Ok' }).count()) await page.getByRole('button', { name: 'Ok' }).click();
-    }
+  // l'inseguitore si colora, le altre teste sono in grigio; se sopra c'è qualcuno si tocca l'inseguito
+  if (armed < blocks) {
+    await expect(page.getByTestId('chase-status')).toHaveAttribute('data-phase', 'who');
+    await page.getByTestId(`hit-${armed + 1}`).click({ force: true }); // una testa che sta sopra
   }
-  await expect(page.getByTestId('chase-status')).not.toHaveAttribute('data-phase', 'who');
+  await expect(page.getByTestId('chase-status')).toHaveAttribute('data-phase', 'rot');
+  // compaiono i cerchi degli spiriti sulle due teste (uno solo se l'inseguitore è in cima): si scelgono gli scatti
+  await expect(page.getByTestId('ring-chase-a')).toBeVisible();
+  await page.getByTestId('ring-chase-a').getByTestId('stone-2').click({ force: true });
+  if (armed < blocks) {
+    await expect(page.getByTestId('ring-chase-b')).toBeVisible();
+    await expect(page.getByTestId('stone-chase')).toContainText('Scatti?');
+    await page.getByTestId('ring-chase-b').getByTestId('stone-3').click({ force: true });
+  }
+  await expect(page.getByTestId('chase-status')).toHaveAttribute('data-phase', 'ready');
   await expect(page.getByTestId('stone-chase')).toContainText('Conferma');
   await page.getByTestId('stone-chase').click({ force: true });
   await expect(page.getByTestId('ring')).toHaveCount(0);
   await expect(page.getByTestId(`ch-used-${second}`)).toBeVisible();
   await expect(page.getByTestId(`ch-ready-${1 - second}`)).toBeVisible();
   await expect(page.getByTestId('caption')).toContainText('insegue');
-  // si può rivedere: la medaglia spiega l'effetto
+  await expect(page.getByTestId('caption')).toContainText('ruota di 2 scatti');
+  // la medaglia spiega l'effetto
   await page.getByTestId(`ch-used-${second}`).click();
   await expect(page.getByTestId('effect-help')).toHaveAttribute('data-effect', 'chase');
 });

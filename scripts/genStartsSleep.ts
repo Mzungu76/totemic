@@ -10,7 +10,7 @@ import { clearSleepMemo, sleepMemoSize, sleepStartResult } from '../src/domain/i
 const quickPlies = (blocks: number): number => Math.floor(1.5 * blocks);
 const toB64 = (bits: Uint8Array) => Buffer.from(bits).toString('base64');
 const out: string[] = [];
-for (const n of (process.env.GEN_HEIGHTS ?? '3,4').split(',').map(Number)) { // con la Rabbia il solutore esatto regge fino a 4 teste (a 5 supera il limite delle mappe): oltre si usa una partenza casuale e la regola della torta
+for (const n of (process.env.GEN_HEIGHTS ?? '4,5').split(',').map(Number)) { // con la Rabbia il solutore esatto regge fino a 4 teste (a 5 supera il limite delle mappe): oltre si usa una partenza casuale e la regola della torta
   const size = 6 ** n;
   const first = new Uint8Array(Math.ceil(size / 8));
   const quick = new Uint8Array(Math.ceil(size / 8));

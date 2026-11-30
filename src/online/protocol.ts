@@ -29,6 +29,8 @@ export interface MoveRec {
   steps: number;
   /** Inseguimento (steps −4): posizione del secondo gruppo, −1 = seconda azione sprecata. */
   to?: number;
+  /** Inseguimento: gli scatti dell'inseguitore e dell'inseguito. */
+  r?: [number, number];
 }
 
 export interface MatchView {
@@ -52,7 +54,7 @@ export interface MatchView {
 
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; profile: Profile }
-  | { t: 'move'; seq: number; pos: number; steps: number; to?: number }
+  | { t: 'move'; seq: number; pos: number; steps: number; to?: number; r?: [number, number] }
   | { t: 'setup'; o: number[] }
   | { t: 'choose'; first: boolean }
   | { t: 'ready' }

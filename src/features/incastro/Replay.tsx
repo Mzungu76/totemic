@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, groupFor, inCaos, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
+import { caosMustWin, caosWinningMoves } from '../../domain/interlock/caosBot';
 import { animalAt, applySleepMove, groupAt, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, stateLocks } from '../../domain/interlock/sleep';
 import { lapsMoveValue, lapsSolve, progressOfState } from '../../domain/interlock/laps';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
@@ -40,14 +41,16 @@ function grpOf(st: IState, pos: number) {
     const g = sleepGroupInfo(st.o, st.sleep.sleeper, pos);
     return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above } : null;
   }
-  const g = groupInfo(st.o, pos);
+  const g = groupFor(st, pos);
   return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above };
 }
 const maxOf = (st: IState, pos: number) => (st.sleep ? sleepMaxSteps(st, pos) : maxStepsFor(st, pos));
-const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : mustWin(st.o));
+const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : st.caos ? caosMustWin(st.o, !inCaos(st)) : mustWin(st.o));
 const stepOn = (st: IState, m: IMove) => (st.sleep ? applySleepMove(st, m) : applyMove(st, m));
 const winningAt = (st: IState): IMove[] =>
-  st.sleep
+  st.caos
+    ? caosWinningMoves(st)
+    : st.sleep
     ? sleepMoves(st).filter((m) => {
         const n = applySleepMove(st, m);
         return n.over || !sleepMustWin(n);
@@ -91,7 +94,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       }
       else {
         const winning = mustWinAt(s);
-        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps && !!m.then === !!e.move.then);
         // la prima mossa ha il limite di uno scatto: non la si giudica come errore
         vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
       }
@@ -140,15 +143,15 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angryDuring = before && entry && entry.rage === undefined && (before.sleep?.angry ?? -1) >= 0 ? before.sleep!.angry! : -1;
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
-  const locked = state.sleep?.laps ? stateLocks(state) : state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, state.caos && inCaos(state) ? state.o.map((_, p) => p).filter((p) => state.caos!.open[p] > 0) : inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
+  const locked = state.sleep?.laps ? stateLocks(state) : (state.sleep && inOpening(state)) || (state.caos && inCaos(state)) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
-    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} si allinea${entry.chase!.second >= 0 ? `, poi ${nm(entry.chase!.second)} scappa e si allinea` : '; la seconda azione è sprecata'}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;
@@ -162,7 +165,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(nameAt(before, entry.broke))} che dorme si spezza.` : '';
     const wake = entry.wakeWin ? ` ${withArticle(nameAt(before, before.sleep!.sleeper)).replace(/^./, (c) => c.toUpperCase())} dormiva: al risveglio il totem è completo e vince ${seats[entry.player === 0 ? 1 : 0].name}.` : '';
-    return `${who} gira ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
+    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
@@ -202,7 +206,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         <MIconButton icon="x" label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close" />
         <span className="mpill" data-testid="replay-pill">
           {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
-          {initial.sleep?.open && <span data-testid="replay-phase"> · {inOpening(state) ? 'Caos' : 'Ordine'}</span>}
+          {(initial.sleep?.open || initial.caos) && <span data-testid="replay-phase"> · {(state.sleep ? inOpening(state) : inCaos(state)) ? 'Caos' : 'Ordine'}</span>}
         </span>
         <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
       </div>

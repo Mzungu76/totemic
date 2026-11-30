@@ -239,7 +239,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </details>
 
         <details className="howto__more" open data-testid="incastro-sleep-rules">
-          <summary>Il Sonno</summary>
+          <summary>Il Sonno (da 4 teste: a 3 teste non ci sono effetti)</summary>
           <ul>
             <li>Una volta a testa, al posto di girare, puoi addormentare un animale, anche allineato (ma ogni animale si addormenta una sola volta per partita, da chiunque): tocca la sua testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare).</li>
             <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
@@ -260,9 +260,18 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         <details className="howto__more" data-testid="incastro-chase-rules">
           <summary>L'Inseguimento</summary>
           <ul>
-            <li>Una volta a testa, al posto di girare, puoi fare due rotazioni di fila su due teste diverse: tocca la testa che insegue, la pietra «Insegui» e poi la testa che scappa, tra quelle illuminate.</li>
-            <li>Ogni rotazione va fino al primo allineamento, quindi chiude un collegamento. Se la prima completa il totem, vinci subito. Se nessun'altra testa può allinearsi la seconda azione è sprecata, ma la mossa si fa lo stesso.</li>
-            <li>Gerarchia: l'orso insegue tutti, il bisonte tutti tranne l'orso, e così via; si insegue solo chi sta sopra, quindi il gufo in cima non può inseguire nessuno. Solo la testa che insegue riceve l'effetto.</li>
+            <li>Una volta a testa, al posto di girare, puoi far ruotare due teste: tocca la testa che insegue, la pietra «Insegui» (la testa si colora, le altre diventano grigie) e poi una testa che le sta sopra. Su tutte e due compaiono i cerchi degli spiriti.</li>
+            <li>Scegli gli scatti di ciascuna (da 1 a 5): ruotano da sole, a piacere, e possono staccare allineamenti e crearne di nuovi. Se completano il totem, vinci subito.</li>
+            <li>Gerarchia: l'orso insegue tutti, il bisonte tutti tranne l'orso, e così via; si insegue solo chi sta sopra, quindi il gufo in cima non può inseguire nessuno (ruota solo lui). Solo la testa che insegue riceve l'effetto.</li>
+          </ul>
+        </details>
+
+        <details className="howto__more" data-testid="incastro-caos-rules">
+          <summary>Caos e Ordine (l'altro gioco)</summary>
+          <ul>
+            <li>Nessun effetto. Il totem parte tutto allineato al Fuoco. Inizia a sorte la prima partita, poi chi ha perso.</li>
+            <li>CAOS: a turno si ruota una testa da sola, da 1 a 5 scatti, senza tornare mai al Fuoco (una testa mossa non va mai a 0°). Le teste mai mosse sono grigie; due teste allineate non si incollano. Il Caos finisce quando tutte hanno lasciato il Fuoco.</li>
+            <li>ORDINE: si gioca il classico (gruppi incollati, rotazione fino al primo allineamento). In più c'è una possibilità da scoprire da soli: c'è una mossa speciale, la Caccia, da scoprire da soli: con un cerchio aperto tocca un'altra testa e se ne apre un secondo (la 1 si muove per prima, la 2 per seconda); scegli gli scatti di tutte e due e premi «Caccia». Le due rotazioni si fanno una dopo l'altra, ma contano solo se insieme chiudono il totem; altrimenti l'azione non è possibile e tutto resta com'era.</li>
           </ul>
         </details>
 
