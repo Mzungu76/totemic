@@ -378,7 +378,15 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
               if (!D.includes(d) || d > m1) continue;
               const o1 = rot(o, lo, hi, d);
               if (allZero(o1)) { rots.push({ o2: o1, s: 0 }); continue; }
-              for (let sc = 1; sc <= 5; sc++) rots.push({ o2: o1.map((v, i) => (i === b ? mod6(v + sc) : v)), s: 0 });
+              // B scappa: libera con STANDING=C (può passare sopra gli allineamenti: il gioco non finisce più, patta); con C2 ruota da sola di 1..scatti fino al primo allineamento
+              // (come ogni rotazione), quindi può staccarsi dal suo gruppo (spezza) e fermarsi su un allineamento (crea), ma non oltrepassarlo
+              let mb = 5;
+              if (process.env.CHASE_FREE !== '1') {
+                const bel = b === 0 ? mod6(0 - o1[0]) || 6 : b - 1 === sl ? 99 : mod6(o1[b - 1] - o1[b]) || 6;
+                const abv = b < N - 1 ? (b + 1 === sl ? 99 : mod6(o1[b + 1] - o1[b]) || 6) : 99;
+                mb = Math.min(bel, abv, 5);
+              }
+              for (let sc = 1; sc <= mb; sc++) rots.push({ o2: o1.map((v, i) => (i === b ? mod6(v + sc) : v)), s: 0 });
             }
           }
         } else {
