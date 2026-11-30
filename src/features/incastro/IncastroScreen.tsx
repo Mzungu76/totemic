@@ -29,7 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, awakeGroups, canChase, canChaseAnimal, chaseOptions, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, awakeGroups, groupAt, isLaps, rotationFinishes, stateLocks, withLaps, canChase, canChaseAnimal, chaseOptions, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -66,7 +66,7 @@ interface Grp {
 }
 function grpOf(state: Pick<IState, 'o' | 'sleep' | 'turn' | 'current' | 'over'>, pos: number): Grp | null {
   if (state.sleep) {
-    const g = sleepGroupInfo(state.o, state.sleep.sleeper, pos);
+    const g = groupAt(state, pos);
     return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored } : null;
   }
   const g = groupInfo(state.o, pos);
@@ -74,7 +74,6 @@ function grpOf(state: Pick<IState, 'o' | 'sleep' | 'turn' | 'current' | 'over'>,
 }
 const maxFor = (state: IState, pos: number) => (state.sleep ? sleepMaxSteps(state, pos) : maxStepsFor(state, pos));
 const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(state, m) : applyMove(state, m));
-const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
 const TIME_KEY = 'totem.incastro.time.v1';
@@ -92,6 +91,9 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 type Fmt = 'bo3' | 'single';
 const FMT_KEY = 'totem.incastro.fmt.v1';
 const PIE_KEY = 'totem.incastro.pie.v1';
+/** Regole: il gioco con gli effetti (predefinito) oppure la variante di prova «Due giri» (laps.ts). */
+type Rules = 'effects' | 'laps';
+const RULES_KEY = 'totem.incastro.rules.v1';
 export interface Series {
   fmt: Fmt;
   wins: [number, number];
@@ -153,8 +155,9 @@ export function IncastroScreen() {
   });
   /** Tempo per turno della serie in corso (ms, 0 = libero). */
   const [seriesTime, setSeriesTime] = useState(0);
-  /** La regola della torta. */
-  const pie = pieChoice;
+  const [rules, setRules] = useState<Rules>(() => (!boot && readJSON<string>(RULES_KEY, 'effects') === 'laps' ? 'laps' : 'effects'));
+  /** La regola della torta (non nei Due giri: il totem parte sempre allineato). */
+  const pie = pieChoice && rules !== 'laps';
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -194,7 +197,8 @@ export function IncastroScreen() {
     } else {
       setPre(null);
       const forced = testStart(); // (solo per i test)
-      setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, true)));
+      if (rules === 'laps') setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
+      else setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, true)));
     }
   };
   /** Nuova serie (o partita singola). */
@@ -209,6 +213,7 @@ export function IncastroScreen() {
     writeJSON(FMT_KEY, fmt);
     writeJSON(HEIGHT_KEY, height);
     writeJSON(PIE_KEY, pieChoice);
+    writeJSON(RULES_KEY, rules);
     beginGame(sr);
   };
   const nextGame = () => {
@@ -218,7 +223,7 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot) return;
+    if (!series.done || opp >= 4 || boot || rules === 'laps') return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -269,8 +274,16 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              {`Totem casuale · prima mossa: ${firstMoveText(height)}.`}
+              {rules === 'laps' ? 'Totem allineato sul Fuoco · due giri · prima mossa libera.' : `Totem casuale · prima mossa: ${firstMoveText(height)}.`}
             </p>
+            <div className="mlbl" style={{ margin: 0 }}>Regole</div>
+            <div className="mtokens" role="radiogroup" aria-label="Regole">
+              {([['effects', 'Con gli effetti'], ['laps', 'Due giri (prova)']] as const).map(([r, name]) => (
+                <button key={r} type="button" role="radio" aria-checked={rules === r} className={`mtoken wide ${rules === r ? 'on' : ''}`} onClick={() => setRules(r)} data-testid={`rules-${r}`}>
+                  {name}
+                </button>
+              ))}
+            </div>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
               {OPPONENTS.map((o, k) => (
@@ -315,7 +328,7 @@ export function IncastroScreen() {
                 Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
               </p>
             )}
-            <>
+            {rules !== 'laps' && <>
                 <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
                 <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
                   {([[false, 'A sorte'], [true, 'Regola della torta']] as const).map(([v, name]) => (
@@ -325,10 +338,16 @@ export function IncastroScreen() {
                   ))}
                 </div>
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
-            </>
+            </>}
+            {rules === 'laps' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="laps-hint">
+                Ogni testa deve fare due giri. Il totem parte allineato sul Fuoco: finché una testa è ancora lì, ogni mossa gira una sola testa (da 1 a 5 scatti) e nessuna può superare il Fuoco. Poi si gioca come sempre, ma due teste si allineano solo se sono allo stesso giro: al primo giro i colori sono un po' spenti, al secondo sono pieni. La base si ferma davanti al Fuoco a fine primo giro e poi riparte. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, partite di prova (senza punti).
+              </p>
+            ) : (
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
               Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: due rotazioni di fila su due teste diverse, ognuna fino al suo allineamento, ma si può inseguire solo una testa che sta sopra (se la prima completa il totem vinci subito). Un solo effetto per animale.
             </p>
+            )}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
@@ -769,7 +788,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
   // in apertura non ci sono legami: le teste ruotano da sole (gli allineamenti diventano legami solo quando l'apertura finisce)
-  const locked = game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
+  const locked = isLaps(game) ? (closing ? game.o.map(() => true) : stateLocks(view)) : game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
@@ -847,6 +866,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (chaseAvailable && canChaseAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
+      if (isLaps(game)) {
+        const who = withArticle(nameAt(game, pos));
+        setNotice(g.anchored ? `${who.replace(/^./, (c) => c.toUpperCase())} ha finito i due giri: non si muove più.` : `In apertura nessuna testa può superare il Fuoco: ${who} è già a un passo.`);
+        return;
+      }
       setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
@@ -930,7 +954,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   if (replay) return <Replay initial={initial ?? game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
   return (
-    <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
+    <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-laps={game.sleep?.laps?.join(',')}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -991,7 +1015,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || chaseOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
-              range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
+              range(1, max).find((st) => (game.sleep ? rotationFinishes(game, sel, st) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
             body = (
               <SpiritRing
                 head={api.blockRect(info.lo)}
@@ -1048,11 +1072,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep && !isLaps(game) ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
-                zz: game.sleep ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
+                zz: game.sleep && !isLaps(game) ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
                 ch: game.sleep?.chase ? (game.sleep.chaseUsed![1] ? 'used' : 'ready') : undefined,
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,

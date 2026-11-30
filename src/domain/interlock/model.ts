@@ -96,6 +96,11 @@ export interface SleepState {
    * Versione torneo 2, Paura: dopo lo spostamento la testa `pos` è bloccata e non gira per tutta la mossa dell'avversario; si sblocca quando tocca di nuovo a chi l'ha spaventata (`owner`).
    */
   frightened?: { pos: number; owner: 0 | 1 }[];
+  /**
+   * Variante «Due giri» (laps.ts): giri completati da ciascuna testa (0, 1 oppure 2 = arrivata). Con questa variante non ci sono effetti:
+   * il totem parte allineato, l'apertura gira una testa alla volta, poi si gioca il classico su due giri.
+   */
+  laps?: number[];
 }
 
 export interface IState {

@@ -201,3 +201,47 @@ export function ragedImage(im: HTMLImageElement, k = 0.5): CanvasImageSource {
   }
   return c;
 }
+
+const lapTone = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+
+/**
+ * Variante «Due giri»: `first` = primo giro, colori un po' desaturati (senza scurire né raffreddare, per non confondersi con il Sonno);
+ * `arrived` = testa arrivata dopo il secondo giro, una lieve tinta calda. Il secondo giro in corso usa lo sprite normale.
+ * Si calcola una volta sola per immagine; l'alfa non cambia.
+ */
+export function lapImage(im: HTMLImageElement, tone: 'first' | 'arrived'): CanvasImageSource {
+  if (typeof document === 'undefined') return im;
+  let byTone = lapTone.get(im);
+  if (!byTone) lapTone.set(im, (byTone = new Map()));
+  let c = byTone.get(tone);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const cx = c.getContext('2d');
+    if (!cx) return im;
+    cx.drawImage(im, 0, 0);
+    try {
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        if (tone === 'first') {
+          const g = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+          const m = 0.55; // quanto si spegne il colore verso il grigio
+          px[i] = px[i] * (1 - m) + g * m;
+          px[i + 1] = px[i + 1] * (1 - m) + g * m;
+          px[i + 2] = px[i + 2] * (1 - m) + g * m;
+        } else {
+          px[i] = Math.min(255, px[i] * 1.06 + 12);
+          px[i + 1] = Math.min(255, px[i + 1] * 1.03 + 6);
+          px[i + 2] *= 0.9;
+        }
+      }
+      cx.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    byTone.set(tone, c);
+  }
+  return c;
+}

@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupInfo, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, stateLocks } from '../../domain/interlock/sleep';
+import { lapsMoveValue, lapsSolve, progressOfState } from '../../domain/interlock/laps';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
@@ -26,6 +27,10 @@ const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_
 
 /** Il gruppo che si muove (con o senza Sonno, dove chi dorme può stare in mezzo). */
 function grpOf(st: IState, pos: number) {
+  if (st.sleep?.laps) {
+    const g = groupAt(st, pos);
+    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above } : null;
+  }
   if (st.sleep && inOpening(st)) {
     // apertura della variante da torneo: una testa gira da sola
     const o = st.o;
@@ -70,7 +75,15 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
+      if (initial.sleep?.laps && !e.timeout) {
+        // Due giri: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio)
+        if (n >= 6) vd.push('ok');
+        else {
+          const c = progressOfState(s);
+          const winning = lapsSolve(c).win;
+          vd.push(winning ? (lapsMoveValue(c, e.move).win ? 'win' : 'err') : 'ok');
+        }
+      } else if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
@@ -86,7 +99,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       st.push(s);
     });
     return { states: st, verdicts: vd };
-  }, [initial, final]);
+  }, [initial, final, n]);
 
   const total = final.log.length;
   const [cur, setCur] = useState(total); // si parte dall'ultima mossa: il totem chiuso
@@ -128,7 +141,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
-  const locked = state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const locked = state.sleep?.laps ? stateLocks(state) : state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
