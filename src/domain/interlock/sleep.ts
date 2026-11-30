@@ -212,7 +212,8 @@ export function canChase(state: Pick<IState, 'turn' | 'current' | 'over' | 'slee
 const rotateGroup = (o: readonly number[], g: { lo: number; hi: number }, steps: number): number[] => o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + steps) : v));
 /**
  * Le due azioni dell'Inseguimento con l'inseguitore in `pos`: la sua rotazione fino al primo allineamento (nulla se è fermo, allineato al Fuoco) e i gruppi che possono poi ruotare
- * a loro volta fino al primo allineamento (`seconds`: posizione più bassa di ciascun gruppo; vuoto = la seconda azione è sprecata). `done` = la prima azione completa già il totem.
+ * a loro volta fino al primo allineamento (`seconds`: posizione più bassa di ciascun gruppo; vuoto = la seconda azione è sprecata). **Gerarchia**: l'inseguitore insegue solo chi gli sta
+ * sopra (il più feroce è alla base: l'orso insegue tutti, la testa in cima nessuno). `done` = la prima azione completa già il totem.
  */
 export function chaseOptions(state: Pick<IState, 'o' | 'sleep'>, pos: number): { o1: number[]; seconds: number[]; done: boolean } | null {
   const g = sleepGroupInfo(state.o, -1, pos);
@@ -221,7 +222,7 @@ export function chaseOptions(state: Pick<IState, 'o' | 'sleep'>, pos: number): {
   if (o1.every((x) => x === 0)) return { o1, seconds: [], done: true };
   const mine = sleepGroupInfo(o1, -1, pos)!;
   const seconds = awakeGroups(o1, -1)
-    .filter((h) => h.lo !== mine.lo && !h.anchored && h.max >= 1)
+    .filter((h) => h.lo !== mine.lo && h.lo > pos && !h.anchored && h.max >= 1) // gerarchia: l'animale insegue solo chi gli sta sopra
     .map((h) => h.lo);
   return { o1, seconds, done: false };
 }
@@ -619,6 +620,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
       let had = false;
       for (const h of groupsOf(o1)) {
         if (h.lo <= i && i <= h.hi) continue; // il gruppo dell'inseguitore (dopo la sua mossa)
+        if (h.lo < i) continue; // gerarchia: solo chi sta sopra
         had = true;
         cb(nxt(o1.map((v, k) => (k >= h.lo && k <= h.hi ? mod6(v + h.max) : v))), true, { pos: i, steps: -4, to: h.lo });
       }
@@ -850,8 +852,8 @@ function nextOf(st: St, m: IMove): St {
 }
 
 /** Con la Rabbia: tempo massimo (ms) e profondità massima della ricerca del Maestro (gli altri livelli usano `botSleepMoveBase`). */
-const RAGE_BUDGET_MS = [0, 0, 200, 2500] as const;
-const RAGE_MAX_DEPTH = [0, 0, 5, 15] as const;
+const RAGE_BUDGET_MS = [0, 0, 350, 2500] as const;
+const RAGE_MAX_DEPTH = [0, 0, 7, 15] as const;
 
 /**
  * Bot per le partite con la Rabbia (solo il Maestro): approfondimento progressivo con memoria delle posizioni e tetto di tempo. Cerca la vittoria forzata più

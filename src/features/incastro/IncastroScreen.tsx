@@ -327,7 +327,7 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: due rotazioni di fila su due teste diverse, ognuna fino al suo allineamento (se la prima completa il totem vinci subito). Un solo effetto per animale.
+              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: due rotazioni di fila su due teste diverse, ognuna fino al suo allineamento, ma si può inseguire solo una testa che sta sopra (se la prima completa il totem vinci subito). Un solo effetto per animale.
             </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
@@ -398,7 +398,7 @@ export interface RemotePlay {
 export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0 }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
-  /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
+  /** Gli animali dalla base alla cima: il gufo sta sempre in cima. */
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);
   /** Nome dell'animale che sta in `pos` (con la Paura gli animali cambiano posto). */
@@ -1108,7 +1108,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <div className="sleepstat chstat" data-testid="chase-status" role="status" data-phase={ui.chaseTo == null ? 'who' : ui.chaseTo === -1 ? 'waste' : 'ready'}>
             <b>Insegui</b>{' '}
             {ui.chaseTo == null
-              ? 'Tocca la testa che scappa (illuminate): poi vedrai subito il risultato di tutte e due le rotazioni.'
+              ? 'Tocca la testa che scappa, tra quelle illuminate sopra l'inseguitore: poi vedrai subito il risultato di tutte e due le rotazioni.'
               : ui.chaseTo === -1
                 ? 'Nessun’altra testa può allinearsi: la seconda azione è sprecata. Tocca «Conferma» per fare solo la prima, oppure annulla.'
                 : 'Anteprima delle due rotazioni, ognuna fino al suo allineamento. Tocca «Conferma», oppure un’altra testa per cambiare.'}

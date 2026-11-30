@@ -128,7 +128,7 @@ describe('Nim a incastro', () => {
     expect(first / N).toBeLessThan(0.63);
   });
 
-  it('totem da 3 a 6 blocchi: partenze valide, aquila in cima, prima mossa giusta per ogni altezza', () => {
+  it('totem da 3 a 6 blocchi: partenze valide, gufo in cima, prima mossa giusta per ogni altezza', () => {
     for (const n of HEIGHTS) {
       for (let seed = 1; seed <= 40; seed++) {
         const o = randomStart(seed, n);
@@ -142,9 +142,9 @@ describe('Nim a incastro', () => {
       }
     }
     expect(HEIGHTS.map(firstMoveSteps)).toEqual([1, 1, 1, 1]);
-    expect(totemFor(3)).toEqual(['puma', 'owl', 'eagle']);
-    expect(totemFor(6).at(-1)).toBe('eagle');
-    for (const n of HEIGHTS) expect(totemFor(n).at(-1)).toBe('eagle');
+    expect(totemFor(3)).toEqual(['puma', 'eagle', 'owl']);
+    expect(totemFor(6).at(-1)).toBe('owl');
+    for (const n of HEIGHTS) expect(totemFor(n).at(-1)).toBe('owl');
   });
 
   it('con meno blocchi le partite finiscono e il solutore regge (3, 4 e 5 blocchi)', () => {

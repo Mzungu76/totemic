@@ -73,6 +73,21 @@ describe('Inseguimento (doppio allineamento)', () => {
     for (const mv of waste) expect(applySleepMove(g, mv).over).toBe(false);
   });
 
+  it('gerarchia: l\'inseguitore insegue solo chi gli sta sopra; la testa in cima non può inseguire nessuno', () => {
+    const g = game([3, 1, 4, 2]);
+    for (const m of chaseMoves(g)) if (m.to !== -1) expect(m.to).toBeGreaterThan(m.pos);
+    for (let p = 0; p < 4; p++) {
+      const opt = chaseOptions(g, p);
+      if (opt) for (const t of opt.seconds) expect(t).toBeGreaterThan(p);
+    }
+    // la cima (posizione 3) non ha nessuno sopra di sé: se insegue, la seconda azione è sempre sprecata
+    for (const m of chaseMoves(g).filter((x) => x.pos === 3)) expect(m.to).toBe(-1);
+    // dalla base si può inseguire chiunque stia sopra
+    const base = game([0, 2, 4, 1].map((v, i) => (i === 0 ? 5 : v)));
+    const fromBase = chaseOptions(base, 0);
+    if (fromBase) for (const t of fromBase.seconds) expect(t).toBeGreaterThan(0);
+  });
+
   it('un animale che ha già ricevuto un effetto non può essere inseguitore; una volta per giocatore', () => {
     let g = game([3, 1, 4, 2]);
     const m = chaseMoves(g)[0];

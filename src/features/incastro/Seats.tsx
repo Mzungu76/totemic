@@ -20,7 +20,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
   ],
   chase: [
     "Una volta a testa, al posto di girare, puoi fare due rotazioni di fila, su due teste diverse. Tocca la testa che insegue, poi la pietra «Insegui», poi la testa che scappa (evidenziata), e conferma.",
-    "Ogni rotazione va fino al primo allineamento: si chiude un collegamento per ciascuna. Se la prima completa il totem, vinci subito. Solo la testa che insegue riceve l'effetto.",
+    "Ogni rotazione va fino al primo allineamento: si chiude un collegamento per ciascuna. Se la prima completa il totem, vinci subito. Solo la testa che insegue riceve l'effetto. Chi insegue può scegliere solo una testa che gli sta sopra: l'orso insegue tutti, il gufo in cima nessuno.",
     "Se nessun'altra testa può allinearsi la seconda azione è sprecata, ma la mossa si fa lo stesso. Ogni animale può ricevere un solo effetto per partita.",
   ],
   fear: [
