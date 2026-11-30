@@ -375,7 +375,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
               for (const [lo2, hi2] of gs1) {
                 if (lo2 === mine[0]) continue;
                 const m2 = roomS(o1, lo2, hi2);
-                for (let s2 = Math.max(1, 5 - s1); s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
+                for (let s2 = Math.max(1, Number(process.env.STANDING_MIN ?? 5) - s1); s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
               }
             }
           }
