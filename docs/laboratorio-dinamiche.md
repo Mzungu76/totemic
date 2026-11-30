@@ -748,3 +748,17 @@ Idea: le mosse normali possono solo chiudere collegamenti, quindi il conto alla 
 | + Inseguimento **d** (scappa 1–5, se allineato) | 45% | 35,8 | 100 / 99 | 12,8 | **36%** | **14** / 53 / 33% | 48% | 15,7 |
 
 Lettura: tutte e tre le varianti tengono l'equilibrio (45–46%) e la profondità, cosa che la regola base non faceva, e allungano la partita giocata (14,7–15,7 mezzi turni contro 12,4). **d** è la più vicina all'obiettivo: i mezzi turni con ≤2 aperti scendono da 46% a 36%, l'ultimo errore decisivo a ≤2 aperti si dimezza (26% → 14%) e le decisioni si spostano a ≥4 aperti (23% → 33%), con meno scelte di **c** (12,8 contro 19,9). **b** è la più leggera (11,3 scelte) e allunga di più la partita perfetta (51,6), ma sposta meno il finale. Resta il limite: con un solo uso a testa il finale a due aperti non sparisce (36%).
+
+#### Inseguimento sempre disponibile, senza effetto (29/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=K|S5`, `STANDING_MIN`)
+Non è più un effetto monouso: è una mossa sempre possibile a condizione. **K** = più gruppi **non allineati con la stessa direzione** (anche più di 2) ruotano insieme dello stesso numero di scatti. **S5** = due rotazioni normali su due gruppi diversi (prima l'inseguitore, poi l'inseguito) purché la **somma degli scatti sia almeno 5** (varianti con soglia 4, 6 e 7).
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| + K (stessa direzione) | 43% | 33,8 | 100 / 97 | 9,0 | 48% | 28 / 48 / 24% | 36% | 12,1 |
+| + S, somma ≥ 7 | 37% | 25,3 | 98 / 91 | 10,4 | 43% | 19 / 55 / 25% | 36% | 10,6 |
+| + S, somma ≥ 6 | 33% | 24,2 | 97 / 84 | 12,8 | 40% | 13 / 60 / 28% | 35% | 9,5 |
+| + S, somma ≥ 5 | 27% | 19,0 | 94 / 66 | 18,0 | 29% | 3 / 70 / 27% | 38% | 9,3 |
+| + S, somma ≥ 4 | 22% | 25,7 | 94 / 87 | 24,1 | 24% | 0 / 76 / 24% | 43% | 9,2 |
+
+Lettura: **K non cambia nulla** (anzi il finale a ≤2 aperti sale al 48%): ruotare insieme gruppi separati con la stessa direzione fa le stesse cose delle mosse normali. **S sposta davvero il finale**: più bassa è la soglia, meno tempo a ≤2 aperti (da 46% a 24%) e gli errori decisivi si spostano a 3 aperti (fino al 76%): è l'obiettivo. Il prezzo: partita più corta (24–25 mezzi turni perfetti contro 36), profondità che cala (84–91 a orizzonte 20, 66 con soglia 5), scelte per turno da 10 a 24, e il secondo giocatore avvantaggiato con gioco perfetto (22–37%; le partenze si possono riequilibrare scegliendole dalle tabelle come già si fa).
