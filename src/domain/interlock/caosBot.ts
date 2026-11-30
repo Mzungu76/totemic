@@ -65,9 +65,7 @@ export function botCaosMove(state: IState, level: number, rand: () => number): I
   let bestN = Infinity;
   for (const m of all) {
     const n = applyMove(state, m);
-    const ord = !inCaos(n);
     const replies = movesFor(n).filter((r) => isWinningMove(n, r)).length;
-    void ord;
     if (replies < bestN) {
       bestN = replies;
       best = [m];

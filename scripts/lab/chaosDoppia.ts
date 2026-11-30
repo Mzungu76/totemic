@@ -12,7 +12,6 @@ if (!heights.length) heights.push(3, 4, 5, 6);
 
 function run(n: number, doppia: boolean) {
   const memo = new Map<string, boolean>();
-  let doublesUsed = 0;
   let doublesDecisive = 0;
   const key = (o: number[], ord: boolean) => o.join('') + (ord ? 'o' : 'c');
   /** true = chi muove vince. */
@@ -56,13 +55,11 @@ function run(n: number, doppia: boolean) {
   const first = win(start, false);
   // quante posizioni dell'Ordine hanno una doppia vincente (e nessuna mossa semplice vincente)
   let ordStates = 0;
-  let withDouble = 0;
   for (const [k, v] of memo) {
     if (!k.endsWith('o')) continue;
     ordStates++;
     void v;
   }
-  void doublesUsed; void withDouble;
   return { first, ordStates, doublesDecisive };
 }
 
