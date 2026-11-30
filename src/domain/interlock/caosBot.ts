@@ -3,7 +3,7 @@
  * che non può chiudere). Valgono sia con il Caos (partenza allineata) sia da un totem casuale.
  * Gli stati sono pochi (6^n × fase × bonus): la ricerca esatta è istantanea fino a 6 teste.
  */
-import { applyMove, CAOS_MAX, caosMoves, createsLock, inCaos, isFinished, legalMoves, movesFor, turnGroup, closingMove, doubleMoves, type IMove, type IState, type Rules } from './model';
+import { applyMove, CAOS_MAX, caosMoves, createsLock, isBisRules, inCaos, isFinished, legalMoves, movesFor, turnGroup, closingMove, doubleMoves, type IMove, type IState, type Rules } from './model';
 
 const enc = (o: readonly number[]): number => {
   let c = 0;
@@ -60,17 +60,19 @@ function rawMoves(p: Pos, rules: Rules): Raw[] {
   }
   if (bonus) {
     // seconda mossa: non può chiudere; oppure si termina il turno
-    out.push({ finish: false, same: false, o, ord: true, bonus: false });
+    const seconds: Raw[] = [];
     for (const m of legalMoves(o)) {
       const q = turnGroup(o, m);
-      if (!isFinished(q)) out.push({ finish: false, same: false, o: q, ord: true, bonus: false });
+      if (!isFinished(q)) seconds.push({ finish: false, same: false, o: q, ord: true, bonus: false });
     }
+    if (rules !== 'bisobb' || !seconds.length) out.push({ finish: false, same: false, o, ord: true, bonus: false });
+    out.push(...seconds);
     return out;
   }
   for (const m of legalMoves(o)) {
     const q = turnGroup(o, m);
     if (isFinished(q) || (rules === 'caccia' && canClose(q, rules))) out.push({ finish: true, same: false, o: q, ord: true, bonus: false });
-    else if (rules === 'bis' && createsLock(o, q)) out.push({ finish: false, same: true, o: q, ord: true, bonus: true });
+    else if (isBisRules(rules) && createsLock(o, q)) out.push({ finish: false, same: true, o: q, ord: true, bonus: true });
     else out.push({ finish: false, same: false, o: q, ord: true, bonus: false });
   }
   return out;
@@ -126,7 +128,7 @@ export function caosWinningMoves(state: IState): IMove[] {
 
 const lm = new Map<number, boolean>();
 const lkey = (kind: number, d: number, p: Pos, rules: Rules): number =>
-  ((((kind * 64 + d) * 2 + (rules === 'bis' ? 1 : 0)) * 4 + (p.ord ? 2 : 0) + (p.bonus ? 1 : 0)) * 6 ** p.o.length + enc(p.o)) * 8 + (p.o.length - 3);
+  ((((kind * 64 + d) * 3 + (rules === 'caccia' ? 0 : rules === 'bis' ? 1 : 2)) * 4 + (p.ord ? 2 : 0) + (p.bonus ? 1 : 0)) * 6 ** p.o.length + enc(p.o)) * 8 + (p.o.length - 3);
 /** Chi muove può forzare la vittoria entro `d` mezzi turni (il suo è il primo)? */
 function winsWithin(p: Pos, d: number, rules: Rules): boolean {
   if (d <= 0) return false;

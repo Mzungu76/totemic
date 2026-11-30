@@ -15,7 +15,7 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false, chase = false): IState => ({
+export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false, chase = false, multi = false): IState => ({
   ...g,
   sleep: {
     sleeper: -1,
@@ -27,6 +27,7 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
     ...(fear ? { fear: true, fearUsed: [false, false] as [boolean, boolean], perm: g.o.map((_, i) => i) } : {}),
     ...(v2 ? { v2: true } : {}),
     ...(chase ? { chase: true, chaseUsed: [false, false] as [boolean, boolean] } : {}),
+    ...(multi ? { multi: true } : {}),
   },
 });
 export const isFearMove = (m: IMove): boolean => m.steps === -2;
@@ -409,7 +410,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
   }
   if (m.steps === -1) {
     if (m.pos < 0 || m.pos >= state.o.length || !canRageAnimal(state, m.pos)) throw new Error(`Rabbia non permessa: ${JSON.stringify(m)}`);
-    const rageUsed: [boolean, boolean] = me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
+    const rageUsed: [boolean, boolean] = sl.multi ? sl.rageUsed! : me === 0 ? [true, sl.rageUsed![1]] : [sl.rageUsed![0], true];
     const fxList = sl.fx ?? sl.slept.map(() => 'z' as const);
     if (sl.v2) {
       // versione torneo 2: si arrabbiano la testa e un vicino a scelta (`to`); i due non possono chiudere collegamenti nella mossa dell'avversario
@@ -443,7 +444,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
   }
   if (m.steps === 0) {
     if (m.pos < 0 || m.pos >= state.o.length || !canSleepAnimal(state, m.pos)) throw new Error(`Sonno non permesso: ${JSON.stringify(m)}`);
-    const used: [boolean, boolean] = me === 0 ? [true, sl.used[1]] : [sl.used[0], true];
+    const used: [boolean, boolean] = sl.multi ? sl.used : me === 0 ? [true, sl.used[1]] : [sl.used[0], true];
     return finish({
       ...state,
       current: other,
@@ -522,12 +523,14 @@ interface St {
   cz?: 1;
   cM?: 0 | 1;
   cO?: 0 | 1;
+  /** «Sonno e Rabbia» ripetibili: 1 = nessun limite d'uso per giocatore (i flag di uso restano sempre a 0). */
+  mu?: 1;
   /** Mossa che allinea tutto mentre un animale dorme: il totem si completa al suo risveglio, quindi vince chi l'ha addormentato (chi ha mosso perde). */
   lw?: 0 | 1;
 }
 
 /** Il flag della versione torneo 2 si porta dietro in ogni stato successivo. */
-const V2F = (st: St): { v2?: 1; cz?: 1; cM?: 0 | 1; cO?: 0 | 1 } => ({ ...(st.v2 ? { v2: 1 as const } : {}), ...(st.cz ? { cz: 1 as const, cM: st.cO ?? 0, cO: st.cM ?? 0 } : {}) });
+const V2F = (st: St): { v2?: 1; cz?: 1; cM?: 0 | 1; cO?: 0 | 1; mu?: 1 } => ({ ...(st.mu ? { mu: 1 as const } : {}), ...(st.v2 ? { v2: 1 as const } : {}), ...(st.cz ? { cz: 1 as const, cM: st.cO ?? 0, cO: st.cM ?? 0 } : {}) });
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
 function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
@@ -550,7 +553,12 @@ function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: numb
   if (sl >= 0 && sl < n - 1) scan(sl + 1, n, false);
 }
 
+/** Con gli effetti ripetibili i flag di uso non si impostano mai: negli stati successivi restano a 0. */
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
+  if (!st.mu) return succRaw(st, canSleepNow, cb);
+  succRaw(st, canSleepNow, (n, isSleep, mv) => cb({ ...n, uM: 0, uO: 0, rM: 0, rO: 0, mu: 1 }, isSleep, mv));
+}
+function succRaw(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
   const canSleepHere = canSleepNow && !st.uM && st.sl < 0 && st.an < 0;
   const canRageHere = canSleepNow && st.rg === 1 && !st.rM && st.sl < 0 && st.an < 0;
   // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
@@ -633,7 +641,7 @@ const keyOf = (st: St): number => {
   const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
   const k5 = k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
   const k6 = st.cz ? k5 * 4 + 1 + (st.cM ?? 0) * 2 + (st.cO ?? 0) : k5 * 4;
-  return st.v2 ? ((k6 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k6 * 2;
+  return (st.v2 ? ((k6 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k6 * 2) * 2 + (st.mu ? 1 : 0);
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -692,7 +700,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.chase ? { cz: 1 as const, cM: sl.chaseUsed![state.current] ? (1 as const) : (0 as const), cO: sl.chaseUsed![state.current === 0 ? 1 : 0] ? (1 as const) : (0 as const) } : {}), ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.chase ? { cz: 1 as const, cM: sl.chaseUsed![state.current] ? (1 as const) : (0 as const), cO: sl.chaseUsed![state.current === 0 ? 1 : 0] ? (1 as const) : (0 as const) } : {}), ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.multi ? { mu: 1 as const } : {}) };
 }
 
 /** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */

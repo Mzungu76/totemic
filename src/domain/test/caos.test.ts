@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyMove, createCaosGame, createsLock, SKIP_STEPS, DOUBLE_FAIL, doubleMoves, inCaos, isFinished, movesFor, maxStepsFor, closingMove, legalMoves, turnGroup, type IState } from '../interlock/model';
 import { botCaosMove, caosMustWin, caosWinningMoves, variantMustWin } from '../interlock/caosBot';
 
-const ordine = (o: number[], current: 0 | 1 = 0, rules: 'caccia' | 'bis' = 'caccia'): IState => ({ o, current, turn: 20, over: false, winner: -1, log: [], caos: { open: o.map(() => 1) }, rules });
+const ordine = (o: number[], current: 0 | 1 = 0, rules: 'caccia' | 'bis' | 'bisobb' = 'caccia'): IState => ({ o, current, turn: 20, over: false, winner: -1, log: [], caos: { open: o.map(() => 1) }, rules });
 
 describe('Caos e Ordine con doppia mossa di chiusura', () => {
   it('parte tutto allineato al Fuoco; in Caos ogni testa gira da sola, al massimo 5 scatti dal Fuoco', () => {
@@ -167,7 +167,7 @@ describe('Tabelle delle partenze di Caccia e Bis', () => {
   });
   it('a lungo andare chi inizia vince circa metà delle partenze equilibrate', async () => {
     const { startFavorsFirstVariant, balancedStartVariant } = await import('../interlock/model');
-    for (const rules of ['caccia', 'bis'] as const) {
+    for (const rules of ['caccia', 'bis', 'bisobb'] as const) {
       let first = 0;
       for (let i = 0; i < 400; i++) if (startFavorsFirstVariant(balancedStartVariant(i * 7919 + 13, 5, rules), rules)) first++;
       expect(first).toBeGreaterThan(140);
@@ -181,7 +181,7 @@ describe('Caccia e Bis: i bot giocano partite complete', () => {
     const { balancedStartVariant, createGameFrom } = await import('../interlock/model');
     let seed = 5;
     const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-    for (const rules of ['caccia', 'bis'] as const) {
+    for (const rules of ['caccia', 'bis', 'bisobb'] as const) {
       for (const caos of [false, true]) {
         for (let i = 0; i < 6; i++) {
           let g = caos ? createCaosGame(4, (i % 2) as 0 | 1, rules) : createGameFrom(balancedStartVariant(i * 31 + 7, 4 + (i % 2), rules), (i % 2) as 0 | 1, rules);
@@ -196,5 +196,39 @@ describe('Caccia e Bis: i bot giocano partite complete', () => {
         }
       }
     }
+  });
+});
+
+describe('Bis obbligatorio', () => {
+  it('la seconda mossa è obbligatoria se esiste una mossa che non chiude; si può terminare il turno solo se non ce ne sono', () => {
+    let seen = 0;
+    let noSecond = 0;
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 6; c++) for (let d = 0; d < 6; d++) {
+      const s = ordine([a, b, c, d], 0, 'bisobb');
+      if (isFinished(s.o)) continue;
+      for (const m of movesFor(s)) {
+        const q = turnGroup(s.o, m);
+        if (isFinished(q) || !createsLock(s.o, q)) continue;
+        const n = applyMove(s, m);
+        expect(n.bonus).toBe(true);
+        const opts = movesFor(n);
+        const seconds = opts.filter((x) => x.steps !== SKIP_STEPS);
+        if (seconds.length) {
+          seen++;
+          expect(opts.some((x) => x.steps === SKIP_STEPS)).toBe(false);
+          expect(() => applyMove(n, { pos: -1, steps: SKIP_STEPS })).toThrow();
+        } else {
+          noSecond++;
+          expect(opts).toEqual([{ pos: -1, steps: SKIP_STEPS }]);
+          expect(applyMove(n, { pos: -1, steps: SKIP_STEPS }).current).toBe(1);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(noSecond).toBeGreaterThanOrEqual(0);
+  });
+  it('dal Caos vince lo stesso esito del laboratorio (primo a 4 e 6, secondo a 3 e 5)', () => {
+    const z = (n: number) => new Array(n).fill(0);
+    expect([3, 4, 5, 6].map((n) => variantMustWin({ o: z(n), ord: false, bonus: false }, 'bisobb'))).toEqual([false, true, false, true]);
   });
 });

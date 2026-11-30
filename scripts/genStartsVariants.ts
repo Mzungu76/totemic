@@ -9,7 +9,7 @@ import { variantStartWins } from '../src/domain/interlock/caosBot';
 
 const toB64 = (bits: Uint8Array) => Buffer.from(bits).toString('base64');
 const lines: string[] = [];
-for (const rules of ['caccia', 'bis'] as Rules[]) {
+for (const rules of ['caccia', 'bis', 'bisobb'] as Rules[]) {
   lines.push(`  ${rules}: {`);
   for (const n of [4, 5, 6]) {
     const size = 6 ** n;

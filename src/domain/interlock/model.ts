@@ -47,6 +47,8 @@ export interface SleepState {
   sleeper: number;
   /** Mosse ancora da giocare mentre dorme (si risveglia a inizio turno di chi l'ha addormentato: dura la sola mossa dell'avversario). */
   left: number;
+  /** «Sonno e Rabbia» ripetibili: nessun limite d'uso per giocatore (restano i limiti: un solo effetto per animale, per partita, da chiunque, e uno alla volta). `used` e `rageUsed` non si impostano mai. */
+  multi?: boolean;
   /** used[giocatore]: ha già usato il suo sonno (uno per giocatore, per partita). */
   used: [boolean, boolean];
   /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
@@ -120,14 +122,17 @@ export interface IState {
   caos?: { open: number[] };
   /**
    * Varianti senza effetti: 'caccia' = la doppia mossa che chiude il totem (sempre disponibile nell'Ordine, mai suggerita);
-   * 'bis' = se la tua mossa crea un allineamento puoi muovere ancora, ma la seconda mossa non può chiudere il totem e il turno finisce comunque.
+   * 'bis' = se la tua mossa crea un allineamento puoi muovere ancora, ma la seconda mossa non può chiudere il totem e il turno finisce comunque;
+   * 'bisobb' = come 'bis', ma la seconda mossa è obbligatoria (se ne esiste una che non chiude il totem).
    */
   rules?: Rules;
   /** 'bis': chi deve muovere ha appena creato un allineamento e può giocare una seconda mossa (facoltativa: si può terminare il turno). */
   bonus?: boolean;
 }
 
-export type Rules = 'caccia' | 'bis';
+export type Rules = 'caccia' | 'bis' | 'bisobb';
+/** Le due versioni del Bis: seconda mossa facoltativa ('bis') oppure obbligatoria se esiste una mossa valida ('bisobb'). */
+export const isBisRules = (r?: Rules): boolean => r === 'bis' || r === 'bisobb';
 
 /** Estremi del gruppo che contiene `pos` e scatti a ciascun vicino. */
 export function groupInfo(o: readonly number[], pos: number): { lo: number; hi: number; below: number; above: number; max: number; anchored: boolean } {
@@ -218,7 +223,11 @@ export function movesFor(state: MovesCtx): IMove[] {
     for (let p = 0; p < state.o.length; p++) for (let k = 1; k <= CAOS_MAX - state.caos.open[p]; k++) out.push({ pos: p, steps: k });
     return out;
   }
-  if (state.bonus) return [...legalMoves(state.o).filter((m) => !isFinished(turnGroup(state.o, m))), { pos: -1, steps: SKIP_STEPS }];
+  if (state.bonus) {
+    const seconds = legalMoves(state.o).filter((m) => !isFinished(turnGroup(state.o, m)));
+    // seconda mossa obbligatoria: si può terminare il turno solo se non ce ne sono
+    return state.rules === 'bisobb' && seconds.length ? seconds : [...seconds, { pos: -1, steps: SKIP_STEPS }];
+  }
   return classicMoves(state);
 }
 
@@ -290,7 +299,7 @@ export function applyMove(state: IState, m: IMove): IState {
   const keep = { ...(state.rules ? { rules: state.rules } : {}) };
   if (isSkipMove(m)) {
     // mossa bis: si termina il turno senza giocare la seconda mossa
-    if (!state.bonus) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
+    if (!state.bonus || (state.rules === 'bisobb' && movesFor(state).some((x) => !isSkipMove(x)))) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
     return {
       o: state.o,
       current: state.current === 0 ? 1 : 0,
@@ -341,7 +350,7 @@ export function applyMove(state: IState, m: IMove): IState {
     done = true;
   }
   // «Bis»: una mossa che crea un allineamento (e non è la seconda) dà diritto a una seconda mossa
-  const bonus = state.rules === 'bis' && !state.bonus && !done && createsLock(state.o, o);
+  const bonus = isBisRules(state.rules) && !state.bonus && !done && createsLock(state.o, o);
   return {
     o,
     current: done || bonus ? state.current : state.current === 0 ? 1 : 0,
