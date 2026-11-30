@@ -549,6 +549,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
               if (b >= alo && b <= ahi) continue; // deve essere un'altra testa
               const [blo, bhi] = runOf2(o1, b);
               if (mode2 === '1' && b !== blo) continue; // un solo rappresentante per gruppo (nelle varianti che aprono collegamenti conta ogni testa)
+              if (process.env.HIER === '1' && bhi <= a) continue; // gerarchia: l'inseguitore (testa `a`) può inseguire solo chi gli sta sopra
               if (mode2 === 'a') {
                 // DOPPIO ALLINEAMENTO: tutte e due le rotazioni devono chiudere un collegamento (ognuna si ferma esattamente su un allineamento)
                 const cl = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
