@@ -812,3 +812,14 @@ Lettura: il budget «al più» sposta il finale solo con 6 scatti (31% a ≤2 ap
 | **A1 obbligatoria**: dal secondo turno si devono muovere due gruppi | 76% | 0% | 15,0 | 84 / 51 | 15,8 | 46% | 15 / 59 / 27% | 9,1 |
 
 Lettura: i **passi di uno scatto** allungano molto la partita (19–21 mezzi turni giocati) e riducono le scelte (4–6 per turno) ma non toccano il finale a due aperti (45–50%). Le teste singole e le due direzioni permettono di tornare indietro: con gioco perfetto nessuno perde (**patta nel 100%**). Con **un solo allineamento per turno** il finale non si sposta (46–47%) e la partita si accorcia (9–10 mezzi turni giocati), la profondità crolla (68 / 51) e il primo giocatore domina (93% / 76%; l'asimmetria viene dal fatto che chi inizia arriva per primo ai turni con due teste). Conclusione di questa serie: nessuna regola con più azioni per turno sposta il finale senza accorciare la partita; le regole che permettono di tornare indietro non finiscono.
+
+#### Inseguimento come inteso dall'autore: due teste a scelta, rotazioni libere, inseguito sopra (30/11/2026, 4 teste, Sonno + Rabbia + Inseguimento; `INSEG2=f`)
+Regola: l'inseguitore (la testa su cui si accende l'effetto, che è l'unica a riceverlo) e un inseguito **tra le teste che gli stanno sopra** ruotano **da soli** di 1–5 scatti ciascuna, a piacere: possono staccare allineamenti e crearne di nuovi, anche chiudere il totem. Se l'inseguitore è in cima ruota solo lui. Monouso per giocatore, mai alla prima mossa, un effetto alla volta (la rotazione è libera ma l'effetto si usa una volta: la partita finisce).
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco di prima) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| + Inseguimento «doppio allineamento» con gerarchia (prima implementazione) | 39% | 32,7 | 97 / 92 | 10,0 | 40% | 17 / 52 / 31% | 40% | 12,3 |
+| **+ Inseguimento come inteso (rotazioni libere)** | **44%** | **33,1** | **100 / 100** | 29,0 | **38%** | 17 / 60 / 23% | **52%** | **14,9** |
+
+Lettura: equilibrio e profondità intatti, partita più lunga (14,9 mezzi turni giocati) e decisa più tardi (52%), tempo a due aperti più basso (38%), con l'ultimo errore decisivo che si sposta a tre aperti (60%). Costo: 29 mosse per turno in media nello spazio di ricerca (molte equivalenti), che per chi gioca si riducono a tre scelte guidate dall'interfaccia (testa che insegue, testa inseguita, scatti di ciascuna). Per i bot il solutore è molto più pesante: tabelle delle partenze e taratura da rifare.

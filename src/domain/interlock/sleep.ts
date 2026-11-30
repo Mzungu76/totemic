@@ -202,38 +202,21 @@ export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
 /** Può quella testa essere spostata (c'è almeno una destinazione valida)? */
 export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves(state, pos).some((m) => m.steps === -2);
 
-// ───────────────────────────── Inseguimento («doppio allineamento») ─────────────────────────────
+// ───────────────────────────── Inseguimento ─────────────────────────────
 
 /** Si può accendere l'Inseguimento adesso? (Una volta per giocatore; mai alla prima mossa; un solo effetto alla volta.) */
 export function canChase(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
   return !!s?.chase && !state.over && state.turn > 0 && !s.chaseUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
-const rotateGroup = (o: readonly number[], g: { lo: number; hi: number }, steps: number): number[] => o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + steps) : v));
-/**
- * Le due azioni dell'Inseguimento con l'inseguitore in `pos`: la sua rotazione fino al primo allineamento (nulla se è fermo, allineato al Fuoco) e i gruppi che possono poi ruotare
- * a loro volta fino al primo allineamento (`seconds`: posizione più bassa di ciascun gruppo; vuoto = la seconda azione è sprecata). **Gerarchia**: l'inseguitore insegue solo chi gli sta
- * sopra (il più feroce è alla base: l'orso insegue tutti, la testa in cima nessuno). `done` = la prima azione completa già il totem.
- */
-export function chaseOptions(state: Pick<IState, 'o' | 'sleep'>, pos: number): { o1: number[]; seconds: number[]; done: boolean } | null {
-  const g = sleepGroupInfo(state.o, -1, pos);
-  if (!g || g.anchored || g.max < 1) return null;
-  const o1 = rotateGroup(state.o, g, g.max);
-  if (o1.every((x) => x === 0)) return { o1, seconds: [], done: true };
-  const mine = sleepGroupInfo(o1, -1, pos)!;
-  const seconds = awakeGroups(o1, -1)
-    .filter((h) => h.lo !== mine.lo && h.lo > pos && !h.anchored && h.max >= 1) // gerarchia: l'animale insegue solo chi gli sta sopra
-    .map((h) => h.lo);
-  return { o1, seconds, done: false };
+/** Questa testa può essere l'inseguitore (non ha già ricevuto un effetto)? Ruota da sola, quindi non conta se è allineata. */
+export const canChaseAnimal = (state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean => canChase(state) && pos >= 0 && pos < state.o.length && !state.sleep!.slept.includes(pos);
+/** Le teste che l'inseguitore in `pos` può inseguire: quelle che gli stanno sopra (gerarchia: l'orso insegue tutti, la testa in cima nessuno). */
+export const chaseTargets = (state: Pick<IState, 'o'>, pos: number): number[] => Array.from({ length: Math.max(0, state.o.length - pos - 1) }, (_, k) => pos + 1 + k);
+/** Gli orientamenti dopo l'Inseguimento: l'inseguitore ruota di `r[0]` scatti, l'inseguito (se c'è) di `r[1]`, ognuno da solo. */
+export function chaseApply(o: readonly number[], pos: number, to: number, r: readonly [number, number]): number[] {
+  return o.map((v, i) => (i === pos ? mod6(v + r[0]) : to >= 0 && i === to ? mod6(v + r[1]) : v));
 }
-/** Stato dopo l'Inseguimento: la seconda rotazione (se c'è) fino al primo allineamento. */
-function chaseResult(o1: readonly number[], second: number): number[] {
-  if (second < 0) return [...o1];
-  const h = sleepGroupInfo(o1, -1, second)!;
-  return rotateGroup(o1, h, h.max);
-}
-/** Questa testa può essere l'inseguitore (ha un gruppo che può ruotare e non ha già ricevuto un effetto)? */
-export const canChaseAnimal = (state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean => canChase(state) && !state.sleep!.slept.includes(pos) && chaseOptions(state, pos) !== null;
 
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
@@ -249,9 +232,11 @@ function sleepActions(state: MoveCtx): IMove[] {
   if (canChase(state)) {
     for (let i = 0; i < state.o.length; i++) {
       if (!canChaseAnimal(state, i)) continue;
-      const opt = chaseOptions(state, i)!;
-      if (!opt.seconds.length) out.push({ pos: i, steps: -4, to: -1 });
-      else for (const to of opt.seconds) out.push({ pos: i, steps: -4, to });
+      const targets = chaseTargets(state, i);
+      for (let k1 = 1; k1 <= 5; k1++) {
+        if (!targets.length) out.push({ pos: i, steps: -4, to: -1, r: [k1, 0] });
+        else for (const to of targets) for (let k2 = 1; k2 <= 5; k2++) out.push({ pos: i, steps: -4, to, r: [k1, k2] });
+      }
     }
   }
   out.push(...fearMoves(state));
@@ -404,10 +389,12 @@ export function applySleepMove(state: IState, m: IMove): IState {
   }
   if (m.steps === -4) {
     if (!canChaseAnimal(state, m.pos)) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
-    const opt = chaseOptions(state, m.pos)!;
+    const targets = chaseTargets(state, m.pos);
     const second = m.to ?? -1;
-    if (second >= 0 ? !opt.seconds.includes(second) : opt.seconds.length > 0) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
-    const o = chaseResult(opt.o1, second);
+    const r = m.r;
+    const okSteps = (x: number | undefined) => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 5;
+    if (!r || !okSteps(r[0]) || (second >= 0 ? !targets.includes(second) || !okSteps(r[1]) : targets.length > 0)) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
+    const o = chaseApply(state.o, m.pos, second, r);
     const done = o.every((x) => x === 0);
     const chaseUsed: [boolean, boolean] = me === 0 ? [true, sl.chaseUsed![1]] : [sl.chaseUsed![0], true];
     return finish({
@@ -417,7 +404,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
       over: done,
       winner: done ? me : -1,
       sleep: { ...sl, chaseUsed, slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'c'] },
-      log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: second }, gluedBelow: false, gluedAbove: false, chase: { first: m.pos, second } }],
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: second, r: [r[0], second >= 0 ? r[1] : 0] }, gluedBelow: false, gluedAbove: false, chase: { first: m.pos, second, r: [r[0], second >= 0 ? r[1] : 0] } }],
     });
   }
   if (m.steps === -1) {
@@ -602,29 +589,19 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM }, true, { pos: i, steps: -1 });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) }, true, { pos: i, steps: -1 });
   }
   if (st.cz && canSleepNow && !st.cM && st.sl < 0 && st.an < 0) {
-    // Inseguimento: la testa i ruota fino al primo allineamento, poi un altro gruppo ruota a sua volta fino al primo allineamento (se non c'è, la seconda azione è sprecata)
+    // Inseguimento: l'inseguitore i e un inseguito j > i (o nessuno se i è in cima) ruotano da soli di 1–5 scatti a piacere
     const n = st.o.length;
-    const groupsOf = (x: number[]) => { const gl: { lo: number; hi: number; max: number }[] = []; eachMovable(x, -1, (lo, hi, max) => gl.push({ lo, hi, max })); return gl; };
-    const g0 = groupsOf(st.o);
     for (let i = 0; i < n; i++) {
       if (st.sm & (1 << i)) continue;
-      const g = g0.find((h) => h.lo <= i && i <= h.hi);
-      if (!g) continue; // fermo (allineato al Fuoco)
-      const o1 = st.o.map((v, k) => (k >= g.lo && k <= g.hi ? mod6(v + g.max) : v));
       const nxt = (o2: number[]): St => ({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...(st.v2 ? { v2: 1 as const } : {}), cz: 1, cM: st.cO ?? 0, cO: 1 });
       any = true;
-      if (allZero(o1)) { cb(nxt(o1), true, { pos: i, steps: -4, to: -1 }); continue; }
-      let had = false;
-      for (const h of groupsOf(o1)) {
-        if (h.lo <= i && i <= h.hi) continue; // il gruppo dell'inseguitore (dopo la sua mossa)
-        if (h.lo < i) continue; // gerarchia: solo chi sta sopra
-        had = true;
-        cb(nxt(o1.map((v, k) => (k >= h.lo && k <= h.hi ? mod6(v + h.max) : v))), true, { pos: i, steps: -4, to: h.lo });
+      for (let k1 = 1; k1 <= 5; k1++) {
+        if (i === n - 1) { cb(nxt(st.o.map((v, k) => (k === i ? mod6(v + k1) : v))), true, { pos: i, steps: -4, to: -1, r: [k1, 0] }); continue; }
+        for (let j = i + 1; j < n; j++) for (let k2 = 1; k2 <= 5; k2++) cb(nxt(st.o.map((v, k) => (k === i ? mod6(v + k1) : k === j ? mod6(v + k2) : v))), true, { pos: i, steps: -4, to: j, r: [k1, k2] });
       }
-      if (!had) cb(nxt(o1), true, { pos: i, steps: -4, to: -1 });
     }
   }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
@@ -734,7 +711,7 @@ const TIMEOUT = Symbol('timeout');
 let deadline = Infinity;
 let nodes = 0;
 const tick = () => {
-  if ((++nodes & 511) === 0 && Date.now() > deadline) throw TIMEOUT;
+  if ((++nodes & 31) === 0 && Date.now() > deadline) throw TIMEOUT;
 };
 const fMemo = new Map<number, boolean>();
 const lMemo = new Map<number, boolean>();
@@ -802,14 +779,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   const st = stOf(state);
   let depth: number = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
   if (depth >= 99 && st.rg && state.o.length >= 5) depth = RAGE_MAESTRO_DEPTH;
-  const evalNext = (m: IMove) => {
-    let res: St | null = null;
-    succ(st, true, (n, _s, mv) => {
-      if (mv.pos === m.pos && mv.steps === m.steps && mv.to === m.to) res = n;
-    });
-    return res as unknown as St;
-  };
-  const next = all.map((m) => ({ m, n: evalNext(m) }));
+  const next = nextList(st, all);
   const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (depth >= 99) {
@@ -843,13 +813,16 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
 }
 
 /** Stato successivo a una mossa (per la ricerca). */
-function nextOf(st: St, m: IMove): St {
-  let res: St | null = null;
+/** Tutte le mosse legali con lo stato risultante, in un solo passaggio del generatore. */
+function nextList(st: St, all: IMove[]): { m: IMove; n: St }[] {
+  const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''},${m.r?.[0] ?? ''},${m.r?.[1] ?? ''}`;
+  const map = new Map<string, St>();
   succ(st, true, (n, _s, mv) => {
-    if (mv.pos === m.pos && mv.steps === m.steps && mv.to === m.to) res = n;
+    map.set(key(mv), n);
   });
-  return res as unknown as St;
+  return all.map((m) => ({ m, n: map.get(key(m)) as St }));
 }
+
 
 /** Con la Rabbia: tempo massimo (ms) e profondità massima della ricerca del Maestro (gli altri livelli usano `botSleepMoveBase`). */
 const RAGE_BUDGET_MS = [0, 0, 350, 5000] as const;
@@ -864,7 +837,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
   const all = sleepMoves(state);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
-  const next = all.map((m) => ({ m, n: nextOf(st, m) }));
+  const next = nextList(st, all);
   const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (fMemo.size + lMemo.size > 4_000_000) {
@@ -944,7 +917,7 @@ function botSleepMoveFor(state: IState, level: number, rand: () => number): IMov
 export function horizonVerdict(state: IState, played: IMove, depth: number): 'win' | 'err' | 'ok' {
   const st = stOf(state);
   const all = sleepMoves(state);
-  const info = all.map((m) => ({ m, n: nextOf(st, m) }));
+  const info = nextList(st, all);
   deadline = Infinity;
   const winning = info.filter((x) => (allZero(x.n.o) && !x.n.lw) || settles(x.n, depth));
   const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps && a.to === b.to;

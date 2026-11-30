@@ -538,6 +538,14 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
         for (let a = 0; a < N; a++) {
           if (mode === 'tipiAnimale' && (f >> (20 + a)) & 1) continue;
           const nx = R3 * (mode === 'tipiAnimale' ? f2 | (1 << (20 + a)) : f2);
+          if (mode2 === 'f') {
+            // INSEGUIMENTO COME INTESO: l'inseguitore a e un inseguito b > a ruotano DA SOLI di 1–5 scatti a piacere (staccano e creano allineamenti); se a è in cima ruota solo lui
+            for (let k1 = 1; k1 <= 5; k1++) {
+              if (a === N - 1) { out.push({ o: o.map((v, i) => (i === a ? mod6(v + k1) : v)), x: nx, s: 0 }); continue; }
+              for (let b = a + 1; b < N; b++) for (let k2 = 1; k2 <= 5; k2++) out.push({ o: o.map((v, i) => (i === a ? mod6(v + k1) : i === b ? mod6(v + k2) : v)), x: nx, s: 0 });
+            }
+            continue;
+          }
           const [lo, hi] = runOf2(o, a);
           const m1 = room(o, lo, hi);
           for (let sc = 1; sc <= m1; sc++) {

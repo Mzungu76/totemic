@@ -50,6 +50,10 @@ interface Props {
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
+  /** Solo le pietre degli scatti: niente area su cui tenere premuto e niente colonna degli effetti (Inseguimento: un anello per ciascuna delle due teste). */
+  bare?: boolean;
+  /** Identificativo dell'anello nei test (di solito «ring»). */
+  ringId?: string;
   /** Paura in corso: niente anello né pietre degli scatti, solo la colonna in basso con «Conferma» e «annulla»; non c'è un gruppo su cui tenere premuto. */
   dockOnly?: boolean;
 }
@@ -79,7 +83,7 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, chase, fear, stageHeight, dockTop = 200, dockOnly = false }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, chase, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, ringId }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
   const armed = fear?.chosen ? fear.ready : chase?.chosen ? chase.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
@@ -232,7 +236,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   }
 
   return (
-    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : 'ring'} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-chase={chase ? (chase.chosen ? (chase.ready ? 'armed' : 'choosing') : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : (ringId ?? 'ring')} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-chase={chase ? (chase.chosen ? (chase.ready ? 'armed' : 'choosing') : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
         <polygon className="ring__orbit" points={hexPoints(1)} strokeLinejoin="round" />
         <polygon className="ring__orbit ring__orbit--out" points={hexPoints(1.1)} strokeLinejoin="round" />
@@ -241,7 +245,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         {holding && <ellipse key="charge" className="ring__charge" cx={hx} cy={hy} rx={hrx} ry={hry} pathLength={1} style={{ animationDuration: `${holdMs}ms` }} />}
       </svg>
 
-      {!watch && (
+      {!watch && !bare && (
         <div
           className="ring__hold"
           data-testid="ring-hold"
@@ -336,7 +340,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         );
       })}
 
-      {dockBlock}
+      {!bare && dockBlock}
     </div>
   );
 }
