@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createCaosGame, DOUBLE_FAIL, doubleMoves, inCaos, isFinished, movesFor, maxStepsFor, closingMove, legalMoves, turnGroup, type IState } from '../interlock/model';
-import { botCaosMove, caosMustWin, caosWinningMoves } from '../interlock/caosBot';
+import { applyMove, createCaosGame, createsLock, SKIP_STEPS, DOUBLE_FAIL, doubleMoves, inCaos, isFinished, movesFor, maxStepsFor, closingMove, legalMoves, turnGroup, type IState } from '../interlock/model';
+import { botCaosMove, caosMustWin, caosWinningMoves, variantMustWin } from '../interlock/caosBot';
 
-const ordine = (o: number[], current: 0 | 1 = 0): IState => ({ o, current, turn: 20, over: false, winner: -1, log: [], caos: { open: o.map(() => 1) } });
+const ordine = (o: number[], current: 0 | 1 = 0, rules: 'caccia' | 'bis' = 'caccia'): IState => ({ o, current, turn: 20, over: false, winner: -1, log: [], caos: { open: o.map(() => 1) }, rules });
 
 describe('Caos e Ordine con doppia mossa di chiusura', () => {
   it('parte tutto allineato al Fuoco; in Caos ogni testa gira da sola, al massimo 5 scatti dal Fuoco', () => {
@@ -68,7 +68,7 @@ describe('Caos e Ordine con doppia mossa di chiusura', () => {
     }
   });
   it('senza la modalità (classico) la doppia mossa non c\'è', () => {
-    const s = { ...ordine([1, 1, 4]), caos: undefined } as IState;
+    const s = { ...ordine([1, 1, 4]), caos: undefined, rules: undefined } as IState;
     for (const m of movesFor(s)) {
       const plain = turnGroup(s.o, m);
       if (!isFinished(plain)) expect(applyMove(s, m).over).toBe(false);
@@ -106,5 +106,44 @@ describe('Caos e Ordine con doppia mossa di chiusura', () => {
       const n = applyMove(g, m);
       expect(caosMustWin(n.o, !inCaos(n))).toBe(false);
     }
+  });
+
+  it('Bis: una mossa che allinea dà una seconda mossa facoltativa che non può chiudere; il turno poi passa comunque', () => {
+    let seen = 0;
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 6; c++) {
+      const s = ordine([a, b, c], 0, 'bis');
+      if (isFinished(s.o)) continue;
+      for (const m of movesFor(s)) {
+        const q = turnGroup(s.o, m);
+        const n = applyMove(s, m);
+        if (isFinished(q)) { expect(n.over).toBe(true); continue; }
+        if (createsLock(s.o, q)) {
+          seen++;
+          expect(n.current).toBe(0); // muove ancora lo stesso
+          expect(n.bonus).toBe(true);
+          const opts = movesFor(n);
+          expect(opts.some((x) => x.steps === SKIP_STEPS)).toBe(true);
+          expect(opts.every((x) => x.steps === SKIP_STEPS || !isFinished(turnGroup(n.o, x)))).toBe(true);
+          const skipped = applyMove(n, { pos: -1, steps: SKIP_STEPS });
+          expect(skipped.current).toBe(1);
+          expect(skipped.bonus).toBeFalsy();
+          for (const x of opts.filter((y) => y.steps !== SKIP_STEPS)) {
+            const second = applyMove(n, x);
+            expect(second.current).toBe(1); // il turno finisce comunque, anche se allinea
+            expect(second.bonus).toBeFalsy();
+          }
+          for (const x of legalMoves(n.o).filter((y) => isFinished(turnGroup(n.o, y)))) expect(() => applyMove(n, x)).toThrow(DOUBLE_FAIL);
+        } else {
+          expect(n.current).toBe(1);
+          expect(n.bonus).toBeFalsy();
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('solutore del Bis e della Caccia dal Caos: coincide con il laboratorio', () => {
+    const z = (n: number) => new Array(n).fill(0);
+    expect([3, 4, 5, 6].map((n) => variantMustWin({ o: z(n), ord: false, bonus: false }, 'caccia'))).toEqual([false, true, true, true]);
+    expect([3, 4, 5, 6].map((n) => variantMustWin({ o: z(n), ord: false, bonus: false }, 'bis'))).toEqual([false, true, true, true]);
   });
 });

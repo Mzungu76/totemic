@@ -110,14 +110,23 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number } }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number }; bonus?: boolean }[];
   sleep?: SleepState;
   /**
    * Modalità «Caos e Ordine» (senza effetti): `open[pos]` = scatti già fatti dalla testa in `pos` a partire dal Fuoco (0..5; in Caos non torna mai a 0).
    * Finché una testa è a 0 si è in Caos (ogni testa gira da sola); poi inizia l'Ordine (regole classiche + doppia mossa di chiusura).
    */
   caos?: { open: number[] };
+  /**
+   * Varianti senza effetti: 'caccia' = la doppia mossa che chiude il totem (sempre disponibile nell'Ordine, mai suggerita);
+   * 'bis' = se la tua mossa crea un allineamento puoi muovere ancora, ma la seconda mossa non può chiudere il totem e il turno finisce comunque.
+   */
+  rules?: Rules;
+  /** 'bis': chi deve muovere ha appena creato un allineamento e può giocare una seconda mossa (facoltativa: si può terminare il turno). */
+  bonus?: boolean;
 }
+
+export type Rules = 'caccia' | 'bis';
 
 /** Estremi del gruppo che contiene `pos` e scatti a ciascun vicino. */
 export function groupInfo(o: readonly number[], pos: number): { lo: number; hi: number; below: number; above: number; max: number; anchored: boolean } {
@@ -168,8 +177,8 @@ export function createGame(seed: number, starter?: 0 | 1, blocks: number = MAX_B
 }
 
 /** Una partita da un totem scelto (regola della torta, puzzle): `starter` è chi muove per primo. */
-export function createGameFrom(o: readonly number[], starter: 0 | 1): IState {
-  return { o: [...o], current: starter, turn: 0, over: false, winner: -1, log: [] };
+export function createGameFrom(o: readonly number[], starter: 0 | 1, rules?: Rules): IState {
+  return { o: [...o], current: starter, turn: 0, over: false, winner: -1, log: [], ...(rules ? { rules } : {}) };
 }
 
 /** Giro massimo di una testa in Caos: 5 scatti dal Fuoco (con 6 tornerebbe a 0°, cosa che in Caos non è mai permessa). */
@@ -190,25 +199,37 @@ function classicMoves(state: Pick<IState, 'o' | 'turn'>): IMove[] {
   return state.turn === 0 ? all.filter((m) => m.steps <= firstMoveSteps(state.o.length)) : all;
 }
 
-/** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto; in Caos ogni testa gira da sola). */
-export function movesFor(state: Pick<IState, 'o' | 'turn'> & Partial<Pick<IState, 'caos' | 'over'>>): IMove[] {
+/** La mossa bis: si termina il turno senza giocare la seconda mossa. */
+export const SKIP_STEPS = -8;
+export const isSkipMove = (m: IMove): boolean => m.steps === SKIP_STEPS;
+/** La mossa ha creato un nuovo allineamento (anche con il Fuoco)? */
+export function createsLock(before: readonly number[], after: readonly number[]): boolean {
+  const a = locksFromOrientations(before);
+  return locksFromOrientations(after).some((v, i) => v && !a[i]);
+}
+
+type MovesCtx = Pick<IState, 'o' | 'turn'> & Partial<Pick<IState, 'caos' | 'over' | 'bonus' | 'rules'>>;
+
+/** Mosse permesse in questo momento della partita (la prima è limitata a un solo scatto; in Caos ogni testa gira da sola; con la mossa bis la seconda non chiude e si può terminare il turno). */
+export function movesFor(state: MovesCtx): IMove[] {
   if (state.caos && inCaos({ caos: state.caos, over: !!state.over })) {
     const out: IMove[] = [];
     for (let p = 0; p < state.o.length; p++) for (let k = 1; k <= CAOS_MAX - state.caos.open[p]; k++) out.push({ pos: p, steps: k });
     return out;
   }
+  if (state.bonus) return [...legalMoves(state.o).filter((m) => !isFinished(turnGroup(state.o, m))), { pos: -1, steps: SKIP_STEPS }];
   return classicMoves(state);
 }
 
 /** Massimo di scatti per il gruppo che contiene `pos` in questo momento della partita. */
-export function maxStepsFor(state: Pick<IState, 'o' | 'turn'> & Partial<Pick<IState, 'caos' | 'over'>>, pos: number): number {
+export function maxStepsFor(state: MovesCtx, pos: number): number {
   if (state.caos && inCaos({ caos: state.caos, over: !!state.over })) return CAOS_MAX - state.caos.open[pos];
   const g = groupInfo(state.o, pos);
   return state.turn === 0 ? Math.min(g.max, firstMoveSteps(state.o.length)) : g.max;
 }
 
 /** Gruppo che si muove: in Caos una testa sola, altrimenti il gruppo incollato. */
-export function groupFor(state: Pick<IState, 'o' | 'turn'> & Partial<Pick<IState, 'caos' | 'over'>>, pos: number) {
+export function groupFor(state: MovesCtx, pos: number) {
   if (state.caos && inCaos({ caos: state.caos, over: !!state.over })) return caosGroupInfo(state.o, pos, maxStepsFor(state, pos));
   return groupInfo(state.o, pos);
 }
@@ -225,8 +246,8 @@ export function closingMove(o: readonly number[]): IMove | null {
 export const DOUBLE_FAIL = 'Azione non possibile';
 
 /** Tutte le doppie mosse che chiudono il totem da qui (solo nell'Ordine di «Caos e Ordine»). Servono ai bot e a «Rivedi»: l'app non le suggerisce mai. */
-export function doubleMoves(state: Pick<IState, 'o' | 'turn' | 'caos' | 'over'>): IMove[] {
-  if (!state.caos || inCaos({ caos: state.caos, over: !!state.over }) || state.over) return [];
+export function doubleMoves(state: Pick<IState, 'o' | 'turn' | 'over'> & Partial<Pick<IState, 'caos' | 'rules'>>): IMove[] {
+  if (state.rules !== 'caccia' || (state.caos && inCaos({ caos: state.caos, over: !!state.over })) || state.over) return [];
   const out: IMove[] = [];
   for (const m of classicMoves(state)) {
     const q = turnGroup(state.o, m);
@@ -240,8 +261,8 @@ export function doubleMoves(state: Pick<IState, 'o' | 'turn' | 'caos' | 'over'>)
 export const caosMoves = (state: IState): IMove[] => [...movesFor(state), ...doubleMoves(state)];
 
 /** Nuova partita «Caos e Ordine»: il totem parte tutto allineato al Fuoco. */
-export function createCaosGame(blocks: number, starter: 0 | 1): IState {
-  return { o: new Array(blocks).fill(0), current: starter, turn: 0, over: false, winner: -1, log: [], caos: { open: new Array(blocks).fill(0) } };
+export function createCaosGame(blocks: number, starter: 0 | 1, rules: Rules = 'caccia'): IState {
+  return { o: new Array(blocks).fill(0), current: starter, turn: 0, over: false, winner: -1, log: [], caos: { open: new Array(blocks).fill(0) }, rules };
 }
 
 /** Mossa speciale: il tempo del turno è scaduto e il turno passa all'avversario senza muovere. */
@@ -256,6 +277,7 @@ export function passTurn(state: IState): IState {
     ...state,
     current: me === 0 ? 1 : 0,
     turn: state.turn + 1,
+    bonus: undefined,
     ...(sl ? { sleep: { ...sl, sleeper: -1, left: 0, ...(sl.rage ? { angry: -1 } : {}), angryAll: undefined, frightened: undefined } } : {}),
     log: [...state.log, { player: me, move: { pos: -1, steps: PASS_STEPS }, gluedBelow: false, gluedAbove: false, timeout: true }],
   };
@@ -264,6 +286,21 @@ export function passTurn(state: IState): IState {
 export function applyMove(state: IState, m: IMove): IState {
   if (isPassMove(m)) return passTurn(state);
   if (state.over) throw new Error('Partita finita');
+  const keep = { ...(state.rules ? { rules: state.rules } : {}) };
+  if (isSkipMove(m)) {
+    // mossa bis: si termina il turno senza giocare la seconda mossa
+    if (!state.bonus) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
+    return {
+      o: state.o,
+      current: state.current === 0 ? 1 : 0,
+      turn: state.turn + 1,
+      over: false,
+      winner: -1,
+      log: [...state.log, { player: state.current, move: { pos: -1, steps: SKIP_STEPS }, gluedBelow: false, gluedAbove: false, bonus: true }],
+      ...(state.caos ? { caos: state.caos } : {}),
+      ...keep,
+    };
+  }
   if (state.caos && inCaos(state)) {
     // Caos: una testa gira da sola, da 1 scatto fino al giro massimo; nessun incollaggio e nessun Makoka
     if (m.pos < 0 || m.pos >= state.o.length || m.steps < 1 || m.steps > maxStepsFor(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
@@ -278,19 +315,22 @@ export function applyMove(state: IState, m: IMove): IState {
       winner: -1,
       log: [...state.log, { player: state.current, move: { pos: m.pos, steps: m.steps }, gluedBelow: false, gluedAbove: false }],
       caos: { open },
+      ...keep,
     };
   }
   const g = groupInfo(state.o, m.pos);
   if (g.anchored || m.steps < 1 || m.steps > maxStepsFor(state, m.pos)) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
   let o = turnGroup(state.o, { pos: g.lo, steps: m.steps });
   let done = isFinished(o);
+  // mossa bis: la seconda mossa non può chiudere il totem
+  if (state.bonus && done) throw new Error(DOUBLE_FAIL);
   const locksAfter = locksFromOrientations(o);
   const locksBefore = locksFromOrientations(state.o);
   const gluedBelow = locksAfter[g.lo] && !locksBefore[g.lo];
   const gluedAbove = g.hi < state.o.length - 1 && locksAfter[g.hi + 1] && !locksBefore[g.hi + 1];
-  // «Caos e Ordine»: doppia mossa esplicita. La seconda rotazione si fa dopo la prima (con i gruppi ricalcolati) e conta solo se chiude il totem
+  // «Caccia»: doppia mossa esplicita. La seconda rotazione si fa dopo la prima (con i gruppi ricalcolati) e conta solo se chiude il totem
   let double: { pos: number; steps: number } | undefined;
-  if (state.caos && m.then && !done) {
+  if (state.rules === 'caccia' && m.then && !done) {
     const g2 = groupInfo(o, m.then.pos);
     if (g2.anchored || m.then.steps < 1 || m.then.steps > g2.max) throw new Error(DOUBLE_FAIL);
     const o2 = turnGroup(o, { pos: g2.lo, steps: m.then.steps });
@@ -299,14 +339,18 @@ export function applyMove(state: IState, m: IMove): IState {
     o = o2;
     done = true;
   }
+  // «Bis»: una mossa che crea un allineamento (e non è la seconda) dà diritto a una seconda mossa
+  const bonus = state.rules === 'bis' && !state.bonus && !done && createsLock(state.o, o);
   return {
     o,
-    current: done ? state.current : state.current === 0 ? 1 : 0,
+    current: done || bonus ? state.current : state.current === 0 ? 1 : 0,
     turn: state.turn + 1,
     over: done,
     winner: done ? state.current : -1,
-    log: [...state.log, { player: state.current, move: { pos: g.lo, steps: m.steps, ...(double ? { then: double } : {}) }, gluedBelow, gluedAbove, ...(double ? { double } : {}) }],
+    log: [...state.log, { player: state.current, move: { pos: g.lo, steps: m.steps, ...(double ? { then: double } : {}) }, gluedBelow, gluedAbove, ...(double ? { double } : {}), ...(state.bonus ? { bonus: true } : {}) }],
+    ...(bonus ? { bonus: true } : {}),
     ...(state.caos ? { caos: state.caos } : {}),
+    ...keep,
   };
 }
 

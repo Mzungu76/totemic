@@ -9,7 +9,7 @@ import { isFinished, isValidStart, legalMoves, turnGroup } from '../../src/domai
 const heights = process.argv.slice(2).map(Number);
 if (!heights.length) heights.push(3, 4, 5);
 
-function solver(n: number, doppia: boolean) {
+function solver(doppia: boolean) {
   const memo = new Map<number, boolean>();
   const enc = (o: number[]) => o.reduce((c, v, i) => c + v * 6 ** i, 0);
   /** true = chi muove vince (Ordine). */
@@ -37,7 +37,8 @@ function solver(n: number, doppia: boolean) {
   return win;
 }
 function caos(n: number, doppia: boolean) {
-  const w = solver(n, doppia);
+  // (n: altezza)
+  const w = solver(doppia);
   const memo = new Map<string, boolean>();
   const win = (o: number[], ord: boolean): boolean => {
     if (ord) return w(o);
@@ -56,7 +57,7 @@ function caos(n: number, doppia: boolean) {
 }
 for (const n of heights) {
   for (const doppia of [false, true]) {
-    const w = solver(n, doppia);
+    const w = solver(doppia);
     let valid = 0, firstWins = 0;
     const o = new Array(n).fill(0);
     const total = 6 ** n;
