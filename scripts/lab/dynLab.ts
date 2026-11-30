@@ -365,6 +365,22 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             const mx = Math.min(...sel.map(([lo, hi]) => roomS(o, lo, hi)));
             for (let sc = 1; sc <= mx; sc++) { let o2 = o; for (const [lo, hi] of sel) o2 = rot(o2, lo, hi, sc); rots.push({ o2, s: 0 }); }
           }
+        } else if (process.env.STANDING === 'C') {
+          // C = condizione VISIVA: la testa A «insegue» la testa B quando i loro volti sono a distanza d (in rotazioni di 60°) con d in CHASE_D (es. «1», «3», «13»):
+          // A ruota di d scatti (rotazione normale, quindi senza oltrepassare allineamenti) fino a guardare dove guarda B; poi B «scappa»: ruota da sola di 1–5 scatti,
+          // libera (può spezzare o creare allineamenti, anche chiudere il totem).
+          const D = (process.env.CHASE_D ?? '1').split('').map(Number);
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let b = 0; b < N; b++) {
+              if (b === sl || (b >= lo && b <= hi)) continue;
+              const d = mod6(o[b] - o[lo]);
+              if (!D.includes(d) || d > m1) continue;
+              const o1 = rot(o, lo, hi, d);
+              if (allZero(o1)) { rots.push({ o2: o1, s: 0 }); continue; }
+              for (let sc = 1; sc <= 5; sc++) rots.push({ o2: o1.map((v, i) => (i === b ? mod6(v + sc) : v)), s: 0 });
+            }
+          }
         } else {
           for (const [lo, hi] of gs) {
             const m1 = roomS(o, lo, hi);
