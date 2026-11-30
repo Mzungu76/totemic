@@ -412,6 +412,15 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
               if (roomOf(o1, lo2, hi2) >= 1) push(rot(o1, lo2, hi2, 1));
             }
           }
+        } else if (process.env.STANDING === 'D') {
+          // D = DUE DIREZIONI: oltre alla rotazione in avanti (oraria) un gruppo può ruotare all'indietro (antioraria) di 1..scatti fino al primo allineamento in quella direzione.
+          for (const [lo, hi] of gs) {
+            if (lo === 0 && o[0] === 0) continue; // il gruppo allineato al Fuoco resta fermo
+            const bel = lo === 0 ? mod6(0 - o[0]) : lo - 1 === sl ? 99 : mod6(o[lo - 1] - o[lo]);
+            const abv = hi < N - 1 ? (hi + 1 === sl ? 99 : mod6(o[hi + 1] - o[hi])) : 99;
+            const back = Math.min(bel >= 99 ? 99 : 6 - bel, abv >= 99 ? 99 : 6 - abv, 5);
+            for (let sc = 1; sc <= back; sc++) rots.push({ o2: rot(o, lo, hi, 6 - sc), s: 0 });
+          }
         } else if (process.env.STANDING === 'V') {
           // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
           // possono muoversi nello stesso turno: prima A (inseguitore), poi B (inseguito), ognuno con la sua rotazione normale (senza oltrepassare allineamenti). Niente conti di scatti.
