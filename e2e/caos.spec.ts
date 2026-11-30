@@ -129,8 +129,11 @@ test('Caos e Ordine: la doppia mossa non è mai suggerita; con due cerchi vince 
   await page.getByTestId('hit-3').click();
   await expect(page.getByTestId('ring-dbl-a')).toBeVisible();
   await expect(page.getByTestId('ring-dbl-b')).toBeVisible();
+  await expect(page.getByTestId('hunt-badge-1')).toContainText('1');
+  await expect(page.getByTestId('hunt-badge-2')).toContainText('2');
   await page.getByTestId('ring-dbl-b').getByTestId('stone-1').click({ force: true });
-  await page.getByTestId('ring-dbl-b').getByTestId('stone-1').click({ force: true });
+  await page.screenshot({ path: 'test-results/caccia.png' });
+  await page.getByTestId('hunt-go').click();
   await expect(page.getByText('Azione non possibile.')).toBeVisible();
   await page.getByRole('button', { name: 'Ok' }).click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,1,2');
@@ -139,7 +142,8 @@ test('Caos e Ordine: la doppia mossa non è mai suggerita; con due cerchi vince 
   await page.getByTestId('hit-2').click();
   await page.getByTestId('hit-3').click();
   await page.getByTestId('ring-dbl-b').getByTestId('stone-4').click({ force: true });
-  await page.getByTestId('ring-dbl-b').getByTestId('stone-4').click({ force: true });
+  await page.getByTestId('hunt-go').click();
+  await expect(page.getByTestId('caption')).toContainText('lancia la caccia');
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'true', { timeout: 8000 });
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,0,0');
 });

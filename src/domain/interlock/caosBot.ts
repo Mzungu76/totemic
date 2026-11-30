@@ -50,7 +50,7 @@ export function caosWinningMoves(state: IState): IMove[] {
 }
 
 /** Probabilità di giocare la mossa migliore, per livello (Facile, Medio, Difficile, Maestro); il Maestro ha una piccola svista. */
-const SHARP = [0, 0.5, 0.85, 0.96] as const;
+const SHARP = [0.2, 0.7, 0.92, 0.985] as const;
 
 /** Probabilità di accorgersi della doppia mossa che chiude (come per un giocatore: i livelli bassi spesso non la vedono). */
 const DOUBLE_SEEN = [0.15, 0.5, 0.9, 1] as const;
@@ -66,16 +66,17 @@ export function botCaosMove(state: IState, level: number, rand: () => number): I
   if (rand() >= SHARP[Math.min(level, SHARP.length - 1)]) return pick(all);
   const good = all.filter((m) => isWinningMove(state, m));
   if (good.length) return pick(good);
-  // posizione persa: la mossa che lascia all'avversario meno risposte vincenti (più occasioni di sbagliare)
+  // posizione persa: si gioca la mossa che lascia all'avversario la quota più bassa di risposte vincenti (più occasioni di sbagliare)
   let best: IMove[] = [];
-  let bestN = Infinity;
+  let bestQ = Infinity;
   for (const m of all) {
     const n = applyMove(state, m);
-    const replies = movesFor(n).filter((r) => isWinningMove(n, r)).length;
-    if (replies < bestN) {
-      bestN = replies;
+    const replies = caosMoves(n);
+    const q = replies.length ? replies.filter((r) => isWinningMove(n, r)).length / replies.length : 1;
+    if (q < bestQ - 1e-9) {
+      bestQ = q;
       best = [m];
-    } else if (replies === bestN) best.push(m);
+    } else if (Math.abs(q - bestQ) <= 1e-9) best.push(m);
   }
   return pick(best);
 }
