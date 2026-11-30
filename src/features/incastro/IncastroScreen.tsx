@@ -289,14 +289,19 @@ export function IncastroScreen() {
               <br />
               {mode === 'caos' ? 'Il totem parte allineato al Fuoco.' : `Totem casuale · prima mossa: ${firstMoveText(height)}.`}
             </p>
-            <div className="mlbl" style={{ margin: 0 }}>Gioco</div>
-            <div className="mtokens" role="radiogroup" aria-label="Gioco">
-              {([['effetti', 'Con gli effetti'], ['caos', 'Caos e Ordine']] as const).map(([v, name]) => (
+            <div className="mlbl" style={{ margin: 0 }}>Caos e Ordine</div>
+            <div className="mtokens" role="radiogroup" aria-label="Caos e Ordine">
+              {([['effetti', 'Disattivato'], ['caos', 'Attivato']] as const).map(([v, name]) => (
                 <button key={v} type="button" role="radio" aria-checked={mode === v} className={`mtoken wide ${mode === v ? 'on' : ''}`} onClick={() => setMode(v)} data-testid={`mode-${v}`}>
                   {name}
                 </button>
               ))}
             </div>
+            {mode === 'effetti' && (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="mode-off-hint">
+                Disattivato: si gioca come al solito, con un totem casuale equilibrato per chi inizia.
+              </p>
+            )}
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
               {OPPONENTS.map((o, k) => (
