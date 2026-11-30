@@ -135,7 +135,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
-    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} si allinea${entry.chase!.second >= 0 ? `, poi ${nm(entry.chase!.second)} scappa e si allinea` : '; la seconda azione è sprecata'}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;

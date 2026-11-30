@@ -34,6 +34,8 @@ export interface IMove {
   steps: number;
   /** Inseguimento (steps = −4): posizione del secondo gruppo che ruota (−1 = nessuno: la seconda azione è sprecata). Variante Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). */
   to?: number;
+  /** Inseguimento (steps = −4): gli scatti scelti per l'inseguitore e per l'inseguito (1–5 ciascuno; il secondo è ignorato se `to` = −1). */
+  r?: [number, number];
 }
 
 /** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
@@ -67,8 +69,9 @@ export interface SleepState {
    */
   fear?: boolean;
   /**
-   * Inseguimento («doppio allineamento»): una volta per giocatore, al posto della mossa, due rotazioni consecutive su due gruppi diversi, ognuna fino al primo allineamento
-   * (si chiude un collegamento per ciascuna). Solo l'inseguitore (la testa su cui si accende l'effetto) riceve l'effetto. Se la seconda non è possibile la mossa si fa lo stesso ma è sprecata.
+   * Inseguimento: una volta per giocatore, al posto della mossa, due rotazioni a scelta su due teste. Si sceglie l'inseguitore (la testa su cui si accende l'effetto, che è l'unica a riceverlo)
+   * e poi un inseguito tra le teste che gli stanno sopra; ognuna ruota da sola di 1–5 scatti a piacere (può staccare allineamenti e crearne di nuovi, anche chiudere il totem).
+   * Se sopra l'inseguitore non c'è nessuna testa, ruota solo lui.
    */
   chase?: boolean;
   /** chaseUsed[giocatore]: ha già usato il suo Inseguimento. */
@@ -105,7 +108,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean }[];
   sleep?: SleepState;
 }
 

@@ -169,21 +169,21 @@ export class MatchCore {
     return { ok: true };
   }
 
-  move(seat: number, seq: number, pos: number, steps: number, to?: number): Result {
+  move(seat: number, seq: number, pos: number, steps: number, to?: number, r?: [number, number]): Result {
     const d = this.data;
     if (d.phase !== 'playing' || !d.game) return fail('stale', 'Non si sta giocando una partita.');
-    if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to))) return fail('illegal', 'Mossa non valida.');
+    if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to)) || (r !== undefined && !(Array.isArray(r) && r.length === 2 && r.every((x) => Number.isInteger(x))))) return fail('illegal', 'Mossa non valida.');
     if (seq !== d.game.moves.length) return fail('stale', 'La mossa arriva fuori tempo.');
     const state = replay(d.game);
     if (state.over) return fail('stale', 'La partita è finita.');
     if (state.current !== seat) return fail('not-your-turn', 'Non tocca a te.');
     let next: IState;
     try {
-      next = d.game.sleep ? applySleepMove(state, { pos, steps, ...(to !== undefined ? { to } : {}) }) : applyMove(state, { pos, steps });
+      next = d.game.sleep ? applySleepMove(state, { pos, steps, ...(to !== undefined ? { to } : {}), ...(r !== undefined ? { r } : {}) }) : applyMove(state, { pos, steps });
     } catch {
       return fail('illegal', 'Mossa illegale.');
     }
-    d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}) });
+    d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}), ...(r !== undefined ? { r } : {}) });
     if (next.over) {
       const w = next.winner as 0 | 1;
       d.series.wins[w]++;
