@@ -786,3 +786,16 @@ Lettura: con una mossa sempre disponibile e senza costo, **o il gioco non finisc
 | Sonno + Rabbia + Inseguimento d (tre effetti) | 45% | 35,8 | 100 / 99 | 12,8 | 36% | 14 / 53 / 33% | 48% | 15,7 |
 
 Con la regola `d` l'Inseguimento al posto della Rabbia tiene equilibrio, lunghezza e profondità del gioco attuale (a differenza della regola base, che li rovinava), con due soli effetti; sposta il finale meno dei tre effetti (≤2 aperti 41% contro 36%).
+
+#### Budget di scatti per turno (29/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=B`, `BUDGET`, `HEADS`, `EXACT`)
+Oltre alla mossa normale (un gruppo), si possono muovere due (o tre) gruppi diversi nello stesso turno, ognuno con la sua rotazione normale (senza oltrepassare allineamenti), purché la somma degli scatti sia al più il budget (o esattamente il budget con `EXACT=1`).
+
+| budget | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 12,4 |
+| ≤ 5 scatti, due teste | 17% | 17,1 | 90 / 56 | 24,9 | 42% | 16 / 58 / 26% | 8,9 |
+| ≤ 6 scatti, due teste | 18% | 19,5 | 90 / 67 | 28,5 | 31% | 12 / 65 / 22% | 8,9 |
+| esattamente 6, due teste | 36% | 26,1 | 99 / 86 | 10,9 | 46% | 23 / 52 / 25% | 10,5 |
+| ≤ 6 scatti, fino a tre teste | 10% | 14,4 | 79 / 55 | 42,5 | 37% | 12 / 55 / 33% | 6,9 |
+
+Lettura: il budget «al più» sposta il finale solo con 6 scatti (31% a ≤2 aperti), ma dimezza la partita (17–19 mezzi turni perfetti, 8,9 giocati), la profondità crolla (90 / 56–67), le scelte per turno sono 25–28 (42 con tre teste) e il secondo giocatore vince con gioco perfetto l'82–90% delle partenze. «Esattamente 6» è più leggero (10,9 scelte) ma non sposta il finale (46%). Non consigliato: ogni regola che dà più azioni per turno accelera il conto alla rovescia.
