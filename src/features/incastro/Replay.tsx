@@ -81,7 +81,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       }
       else {
         const winning = mustWinAt(s);
-        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps && !!m.then === !!e.move.then);
         // la prima mossa ha il limite di uno scatto: non la si giudica come errore
         vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
       }

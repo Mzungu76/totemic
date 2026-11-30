@@ -36,6 +36,8 @@ export interface IMove {
   to?: number;
   /** Inseguimento (steps = −4): gli scatti scelti per l'inseguitore e per l'inseguito (1–5 ciascuno; il secondo è ignorato se `to` = −1). */
   r?: [number, number];
+  /** «Caos e Ordine»: doppia mossa. Dopo la rotazione `pos`/`steps` se ne gioca una seconda, di seguito, che deve chiudere il totem (altrimenti l'azione non è possibile). */
+  then?: { pos: number; steps: number };
 }
 
 /** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
@@ -212,13 +214,30 @@ export function groupFor(state: Pick<IState, 'o' | 'turn'> & Partial<Pick<IState
 }
 
 /**
- * Doppia mossa di chiusura (solo «Caos e Ordine», nell'Ordine): dopo la sua mossa chi gioca può muovere ancora, di seguito, se la seconda
- * mossa classica chiude il totem. Restituisce una mossa che chiude da `o` (se esiste).
+ * Una mossa classica che chiude il totem da `o` (se esiste): serve al solutore e ai bot per la doppia mossa di chiusura.
  */
 export function closingMove(o: readonly number[]): IMove | null {
   for (const m of legalMoves(o)) if (isFinished(turnGroup(o, m))) return m;
   return null;
 }
+
+/** Messaggio dell'errore quando la doppia mossa non chiude il totem: l'azione non è possibile e la partita resta com'era. */
+export const DOUBLE_FAIL = 'Azione non possibile';
+
+/** Tutte le doppie mosse che chiudono il totem da qui (solo nell'Ordine di «Caos e Ordine»). Servono ai bot e a «Rivedi»: l'app non le suggerisce mai. */
+export function doubleMoves(state: Pick<IState, 'o' | 'turn' | 'caos' | 'over'>): IMove[] {
+  if (!state.caos || inCaos({ caos: state.caos, over: !!state.over }) || state.over) return [];
+  const out: IMove[] = [];
+  for (const m of classicMoves(state)) {
+    const q = turnGroup(state.o, m);
+    if (isFinished(q)) continue;
+    for (const c of legalMoves(q)) if (isFinished(turnGroup(q, c))) out.push({ pos: m.pos, steps: m.steps, then: { pos: c.pos, steps: c.steps } });
+  }
+  return out;
+}
+
+/** Mosse semplici più le doppie che chiudono. */
+export const caosMoves = (state: IState): IMove[] => [...movesFor(state), ...doubleMoves(state)];
 
 /** Nuova partita «Caos e Ordine»: il totem parte tutto allineato al Fuoco. */
 export function createCaosGame(blocks: number, starter: 0 | 1): IState {
@@ -269,15 +288,16 @@ export function applyMove(state: IState, m: IMove): IState {
   const locksBefore = locksFromOrientations(state.o);
   const gluedBelow = locksAfter[g.lo] && !locksBefore[g.lo];
   const gluedAbove = g.hi < state.o.length - 1 && locksAfter[g.hi + 1] && !locksBefore[g.hi + 1];
-  // «Caos e Ordine»: se una seconda mossa classica chiude il totem, chi gioca la fa di seguito (doppia mossa) e vince
+  // «Caos e Ordine»: doppia mossa esplicita. La seconda rotazione si fa dopo la prima (con i gruppi ricalcolati) e conta solo se chiude il totem
   let double: { pos: number; steps: number } | undefined;
-  if (state.caos && !done) {
-    const c = closingMove(o);
-    if (c) {
-      double = { pos: groupInfo(o, c.pos).lo, steps: c.steps };
-      o = turnGroup(o, c);
-      done = true;
-    }
+  if (state.caos && m.then && !done) {
+    const g2 = groupInfo(o, m.then.pos);
+    if (g2.anchored || m.then.steps < 1 || m.then.steps > g2.max) throw new Error(DOUBLE_FAIL);
+    const o2 = turnGroup(o, { pos: g2.lo, steps: m.then.steps });
+    if (!isFinished(o2)) throw new Error(DOUBLE_FAIL);
+    double = { pos: g2.lo, steps: m.then.steps };
+    o = o2;
+    done = true;
   }
   return {
     o,
@@ -285,7 +305,7 @@ export function applyMove(state: IState, m: IMove): IState {
     turn: state.turn + 1,
     over: done,
     winner: done ? state.current : -1,
-    log: [...state.log, { player: state.current, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(double ? { double } : {}) }],
+    log: [...state.log, { player: state.current, move: { pos: g.lo, steps: m.steps, ...(double ? { then: double } : {}) }, gluedBelow, gluedAbove, ...(double ? { double } : {}) }],
     ...(state.caos ? { caos: state.caos } : {}),
   };
 }

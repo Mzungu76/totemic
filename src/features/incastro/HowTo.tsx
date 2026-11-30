@@ -271,7 +271,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <ul>
             <li>Nessun effetto. Il totem parte tutto allineato al Fuoco. Inizia a sorte la prima partita, poi chi ha perso.</li>
             <li>CAOS: a turno si ruota una testa da sola, da 1 a 5 scatti, senza tornare mai al Fuoco (una testa mossa non va mai a 0°). Le teste mai mosse sono grigie; due teste allineate non si incollano. Il Caos finisce quando tutte hanno lasciato il Fuoco.</li>
-            <li>ORDINE: si gioca il classico (gruppi incollati, rotazione fino al primo allineamento). In più, la doppia mossa: se dopo la tua mossa una seconda mossa classica chiude il totem, la giochi di seguito e vinci.</li>
+            <li>ORDINE: si gioca il classico (gruppi incollati, rotazione fino al primo allineamento). In più c'è una possibilità da scoprire da soli: con un cerchio aperto, tocca un'altra testa e se ne apre un secondo; scegli gli scatti di tutte e due e conferma. Le due rotazioni si fanno di seguito, ma contano solo se insieme chiudono il totem; altrimenti l'azione non è possibile e tutto resta com'era.</li>
           </ul>
         </details>
 

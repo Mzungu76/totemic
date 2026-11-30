@@ -2,7 +2,7 @@
  * Solutore e bot di «Caos e Ordine» (senza effetti, con la doppia mossa di chiusura nell'Ordine).
  * Gli stati sono pochi (6^n × 2 fasi): la ricerca esatta è istantanea fino a 6 teste.
  */
-import { applyMove, CAOS_MAX, closingMove, inCaos, isFinished, legalMoves, movesFor, turnGroup, type IMove, type IState } from './model';
+import { applyMove, CAOS_MAX, caosMoves, closingMove, doubleMoves, inCaos, isFinished, legalMoves, movesFor, turnGroup, type IMove, type IState } from './model';
 
 const memo = new Map<string, boolean>();
 
@@ -46,17 +46,23 @@ function isWinningMove(state: IState, m: IMove): boolean {
 
 /** Mosse vincenti da qui (per il bot e per «Rivedi»). */
 export function caosWinningMoves(state: IState): IMove[] {
-  return movesFor(state).filter((m) => isWinningMove(state, m));
+  return caosMoves(state).filter((m) => isWinningMove(state, m));
 }
 
 /** Probabilità di giocare la mossa migliore, per livello (Facile, Medio, Difficile, Maestro); il Maestro ha una piccola svista. */
 const SHARP = [0, 0.5, 0.85, 0.96] as const;
 
+/** Probabilità di accorgersi della doppia mossa che chiude (come per un giocatore: i livelli bassi spesso non la vedono). */
+const DOUBLE_SEEN = [0.15, 0.5, 0.9, 1] as const;
+
 export function botCaosMove(state: IState, level: number, rand: () => number): IMove {
-  const all = movesFor(state);
+  const singles = movesFor(state);
+  const doubles = doubleMoves(state);
+  const seen = doubles.length > 0 && rand() < DOUBLE_SEEN[Math.min(level, DOUBLE_SEEN.length - 1)];
+  const all = seen ? [...singles, ...doubles] : singles;
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const wins = all.filter((m) => applyMove(state, m).over);
-  if (wins.length) return pick(wins); // chiudere il totem si vede sempre
+  if (wins.length) return pick(wins); // chiudere il totem con una mossa o con la doppia vista si vede sempre
   if (rand() >= SHARP[Math.min(level, SHARP.length - 1)]) return pick(all);
   const good = all.filter((m) => isWinningMove(state, m));
   if (good.length) return pick(good);

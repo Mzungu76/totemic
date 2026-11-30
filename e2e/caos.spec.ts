@@ -105,3 +105,41 @@ test('Caos e Ordine: la partita contro un bot arriva alla fine', async ({ page }
   }
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'true', { timeout: 20_000 });
 });
+
+test('Caos e Ordine: la doppia mossa non è mai suggerita; con due cerchi vince solo se la seconda chiude, altrimenti «Azione non possibile»', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretStart', '0,1,2'); // già nell'Ordine: 0,1,2 ha la doppia 1 scatto sulla testa 2, poi 4 scatti sulla 3
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('mode-caos').click();
+  await page.getByTestId('opp-4').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,1,2');
+  await expect(page.getByTestId('phase-title')).toHaveCount(0);
+  await expect(page.getByTestId('opening-banner')).toHaveCount(0);
+  await expect(page.getByTestId('opening-end')).toHaveCount(0);
+  // seconda azione sbagliata: tutto annullato, il turno resta
+  await page.getByTestId('hit-2').click();
+  await expect(page.getByTestId('ring')).toBeVisible();
+  await page.getByTestId('hit-3').click();
+  await expect(page.getByTestId('ring-dbl-a')).toBeVisible();
+  await expect(page.getByTestId('ring-dbl-b')).toBeVisible();
+  await page.getByTestId('ring-dbl-b').getByTestId('stone-1').click({ force: true });
+  await page.getByTestId('ring-dbl-b').getByTestId('stone-1').click({ force: true });
+  await expect(page.getByText('Azione non possibile.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ok' }).click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,1,2');
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-turn', '2');
+  // doppia giusta: 1 scatto alla testa 2 (si allinea con la 3), poi 4 scatti: il gruppo torna al Fuoco
+  await page.getByTestId('hit-2').click();
+  await page.getByTestId('hit-3').click();
+  await page.getByTestId('ring-dbl-b').getByTestId('stone-4').click({ force: true });
+  await page.getByTestId('ring-dbl-b').getByTestId('stone-4').click({ force: true });
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'true', { timeout: 8000 });
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,0,0');
+});

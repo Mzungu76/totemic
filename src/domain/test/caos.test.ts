@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createCaosGame, inCaos, isFinished, movesFor, maxStepsFor, closingMove, legalMoves, turnGroup, type IState } from '../interlock/model';
+import { applyMove, createCaosGame, DOUBLE_FAIL, doubleMoves, inCaos, isFinished, movesFor, maxStepsFor, closingMove, legalMoves, turnGroup, type IState } from '../interlock/model';
 import { botCaosMove, caosMustWin, caosWinningMoves } from '../interlock/caosBot';
 
 const ordine = (o: number[], current: 0 | 1 = 0): IState => ({ o, current, turn: 20, over: false, winner: -1, log: [], caos: { open: o.map(() => 1) } });
@@ -27,26 +27,45 @@ describe('Caos e Ordine con doppia mossa di chiusura', () => {
     // ora è l'Ordine: le due teste a 2° sono un gruppo
     expect(legalMoves(g.o).length).toBeGreaterThan(0);
   });
-  it('la doppia mossa: se dopo la mossa se ne può fare una seconda che chiude, si gioca di seguito e si vince', () => {
+  it('la doppia mossa è esplicita: una mossa semplice non si completa mai da sola, la doppia vince solo se la seconda chiude', () => {
     let seen = 0;
+    let failed = 0;
     for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 6; c++) {
       const s = ordine([a, b, c]);
       if (isFinished(s.o)) continue;
       for (const m of movesFor(s)) {
         const plain = turnGroup(s.o, m);
-        const n = applyMove(s, m);
-        if (!isFinished(plain) && closingMove(plain)) {
-          seen++;
-          expect(n.over).toBe(true);
-          expect(n.winner).toBe(0);
-          expect(n.o).toEqual([0, 0, 0]);
-          expect(n.log.at(-1)!.double).toBeTruthy();
-        } else if (!isFinished(plain)) {
-          expect(n.over).toBe(false);
+        const n = applyMove(s, m); // senza `then`: niente doppia automatica
+        expect(n.over).toBe(isFinished(plain));
+        if (!isFinished(plain)) {
+          const c1 = closingMove(plain);
+          if (c1) {
+            const d = applyMove(s, { ...m, then: { pos: c1.pos, steps: c1.steps } });
+            seen++;
+            expect(d.over).toBe(true);
+            expect(d.winner).toBe(0);
+            expect(d.o).toEqual([0, 0, 0]);
+            expect(d.log.at(-1)!.double).toBeTruthy();
+            expect(d.log.at(-1)!.move.then).toBeTruthy();
+          } else {
+            // seconda azione che non chiude: l'azione non è possibile
+            for (const m2 of legalMoves(plain)) {
+              expect(() => applyMove(s, { ...m, then: { pos: m2.pos, steps: m2.steps } })).toThrow(DOUBLE_FAIL);
+              failed++;
+            }
+          }
         }
       }
     }
     expect(seen).toBeGreaterThan(0);
+    expect(failed).toBeGreaterThan(0);
+  });
+  it('doubleMoves elenca solo doppie che chiudono, e solo nell\'Ordine', () => {
+    expect(doubleMoves(createCaosGame(3, 0))).toEqual([]);
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 6; c++) {
+      const s = ordine([a, b, c]);
+      for (const m of doubleMoves(s)) expect(applyMove(s, m).over).toBe(true);
+    }
   });
   it('senza la modalità (classico) la doppia mossa non c\'è', () => {
     const s = { ...ordine([1, 1, 4]), caos: undefined } as IState;

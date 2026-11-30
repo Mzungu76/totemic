@@ -198,7 +198,9 @@ export function IncastroScreen() {
     if (seriesMode.current === 'caos') {
       // Caos e Ordine: il totem parte allineato al Fuoco, niente totem casuale e niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
-      setGame(createCaosGame(height, (sr.loser ?? (s % 2)) as 0 | 1));
+      const forced = testStart(); // (solo per i test: un Ordine già iniziato da questa posizione)
+      const base = createCaosGame(forced ? forced.length : height, (sr.loser ?? (s % 2)) as 0 | 1);
+      setGame(forced ? { ...base, o: forced, turn: 2, caos: { open: forced.map(() => 1) } } : base);
     } else if (pie) {
       // chi prepara il totem alterna a ogni partita: la prima la prepara il giocatore (posto 0)
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
@@ -354,7 +356,7 @@ export function IncastroScreen() {
             )}
             {mode === 'caos' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="caos-hint">
-                Nessun effetto. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti, mai di nuovo a 0°) finché tutte hanno lasciato il Fuoco. ORDINE: si gioca il classico, ma se dopo la tua mossa una seconda mossa chiude il totem, la giochi di seguito e vinci. Inizia a sorte la prima partita, poi chi ha perso.
+                Nessun effetto. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti, mai di nuovo a 0°) finché tutte hanno lasciato il Fuoco. ORDINE: si gioca il classico; con un cerchio aperto puoi toccare un'altra testa e muovere due teste di seguito, ma solo se insieme chiudono il totem. Inizia a sorte la prima partita, poi chi ha perso.
               </p>
             ) : height > 3 ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
@@ -479,7 +481,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'chase' | 'fear'; chasing?: boolean; chaseHead?: number | null; chaseTo?: number | null; chaseR1?: number | null; chaseR2?: number | null; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  type Ui = { dbl?: number | null; dblR2?: number | null; turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'chase' | 'fear'; chasing?: boolean; chaseHead?: number | null; chaseTo?: number | null; chaseR1?: number | null; chaseR2?: number | null; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -841,7 +843,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Inseguimento: l'inseguitore e l'inseguito (se già scelto) si colorano, tutte le altre teste diventano grigie. */
   const chaseLit: number[] | null = ui.chasing && ui.chaseHead != null ? [ui.chaseHead, ...(ui.chaseTo != null && ui.chaseTo >= 0 ? [ui.chaseTo] : [])] : null;
   const fearLit = ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null;
-  const lit: number[] | null = chaseLit ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
+  const lit: number[] | null = chaseLit ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? (ui.dbl != null ? [...active.members, ui.dbl] : active.members) : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'chase' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.chasing ? 'chase' : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
@@ -894,6 +896,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       setNotice(`${nameAt(game, pos)} dorme: non gira e non conta per gli allineamenti.`);
       return;
     }
+    // Caos e Ordine, nell'Ordine: con un cerchio aperto, toccare un'altra testa apre anche il suo (doppia mossa). Sempre possibile: l'app non suggerisce mai nulla.
+    if (game.caos && !inCaos(game) && sel !== null && ui.tap !== null) {
+      const first = grpOf(game, sel);
+      if (first && !first.members.includes(pos)) {
+        patch(ui.dbl === pos ? { dbl: null, dblR2: null } : { dbl: pos, dblR2: null });
+        return;
+      }
+    }
     const g = grpOf(game, pos);
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
@@ -906,7 +916,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, chasing: false, chaseHead: null, chaseTo: null, chaseR1: null, chaseR2: null });
+  const cancel = () => patch({ dbl: null, dblR2: null, sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, chasing: false, chaseHead: null, chaseTo: null, chaseR1: null, chaseR2: null });
   const pickChase = () => {
     if (tapPos === null || !canChaseAnimal(game, tapPos)) return;
     const targets = chaseTargets(game, tapPos);
@@ -945,7 +955,24 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
   };
-  const confirm = () => (ui.chasing ? confirmChase() : ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
+  const confirmDouble = () => {
+    if (sel === null || ui.steps === null || ui.dbl == null || ui.dblR2 == null) {
+      setNotice('Scegli gli scatti di tutte e due le teste.');
+      return;
+    }
+    const m: IMove = { pos: sel, steps: ui.steps, then: { pos: ui.dbl, steps: ui.dblR2 } };
+    try {
+      applyMove(game, m);
+    } catch {
+      // la seconda azione non chiude il totem: non è possibile, il totem resta com'era a inizio turno
+      cancel();
+      setNotice('Azione non possibile.');
+      return;
+    }
+    patch({ dbl: null, dblR2: null, sel: null, steps: null, tap: null });
+    commit(game, m);
+  };
+  const confirm = () => (ui.dbl != null ? confirmDouble() : ui.chasing ? confirmChase() : ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (remote) {
@@ -1061,10 +1088,38 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
+          } else if (ui.dbl != null && sel !== null && myTurn && info) {
+            // doppia mossa (Caos e Ordine): due cerchi, uno per testa. Toccando la pietra già scelta del secondo cerchio si conferma; se la seconda azione non chiude il totem, l'azione non è possibile.
+            const dblRing = (head: number, steps: number | null, onPickSteps: (k: number) => void, id: string, max: number, below: number, above: number) => (
+              <SpiritRing
+                key={id}
+                bare
+                ringId={id}
+                head={api.blockRect(head)}
+                group={api.blockRect(head)}
+                stageWidth={api.width}
+                stageHeight={api.height}
+                max={max}
+                facing={game.o[head] * 60 - api.yaw}
+                steps={steps}
+                below={below}
+                above={above}
+                holdMs={0}
+                onPick={onPickSteps}
+                onConfirm={confirm}
+              />
+            );
+            body = (
+              <>
+                {dblRing(info.lo, ui.steps, pick, 'ring-dbl-a', info.anchored ? 0 : maxFor(game, sel), info.below, info.above !== Infinity ? info.above : 0)}
+                {dblRing(ui.dbl, ui.dblR2 ?? null, (k) => patch({ dblR2: k }), 'ring-dbl-b', 5, 0, 0)}
+                <SpiritRing dockOnly head={api.blockRect(0)} group={api.blockRect(0)} stageWidth={api.width} max={0} facing={0} steps={null} below={0} above={0} holdMs={0} onPick={pick} onCancel={cancel} onConfirm={confirm} />
+              </>
+            );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || chaseOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
-              range(1, max).find((st) => (game.caos ? applyMove(game, { pos: sel, steps: st }).over : game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
+              range(1, max).find((st) => (game.caos ? false : game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
             body = (
               <SpiritRing
                 head={api.blockRect(info.lo)}
@@ -1211,7 +1266,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {!intro && !game.over && game.caos && openEnd !== null && openEnd === game.turn && !inCaos(game) && (
           <div className="minfo__msg" data-testid="opening-end" role="status">
-            <b>Inizia l'Ordine</b> · il Caos è finito: da ora le teste allineate restano incollate. Se dopo la tua mossa una seconda mossa chiude il totem, la giochi di seguito e vinci.
+            <b>Inizia l'Ordine</b> · il Caos è finito: da ora le teste allineate restano incollate.
           </div>
         )}
         {statusKind === 'sleep' && (
@@ -1263,7 +1318,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
       {notice && (
-        <Modal title="Gruppo fermo" onClose={() => setNotice(null)}>
+        <Modal title={notice === 'Azione non possibile.' ? 'Azione non possibile' : 'Gruppo fermo'} onClose={() => setNotice(null)}>
           <p>{notice}</p>
           <MButton tone="pri" onClick={() => setNotice(null)}>Ok</MButton>
         </Modal>
