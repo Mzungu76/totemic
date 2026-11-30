@@ -143,9 +143,9 @@ export class MatchClient {
     }
   }
 
-  move(pos: number, steps: number): void {
+  move(pos: number, steps: number, to?: number): void {
     const seq = this.st.view?.game?.moves.length ?? 0;
-    this.sendRaw({ t: 'move', seq, pos, steps });
+    this.sendRaw({ t: 'move', seq, pos, steps, ...(to !== undefined ? { to } : {}) });
   }
 
   /** Regola della torta: consegna il totem preparato. */
