@@ -779,7 +779,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
   const st = stOf(state);
   let depth: number = BOT_DEPTH[Math.min(level, BOT_DEPTH.length - 1)];
   if (depth >= 99 && st.rg && state.o.length >= 5) depth = RAGE_MAESTRO_DEPTH;
-  const next = nextList(st);
+  const next = nextList(st, all);
   const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (depth >= 99) {
@@ -814,12 +814,13 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
 
 /** Stato successivo a una mossa (per la ricerca). */
 /** Tutte le mosse legali con lo stato risultante, in un solo passaggio del generatore. */
-function nextList(st: St): { m: IMove; n: St }[] {
-  const out: { m: IMove; n: St }[] = [];
+function nextList(st: St, all: IMove[]): { m: IMove; n: St }[] {
+  const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''},${m.r?.[0] ?? ''},${m.r?.[1] ?? ''}`;
+  const map = new Map<string, St>();
   succ(st, true, (n, _s, mv) => {
-    out.push({ m: mv, n });
+    map.set(key(mv), n);
   });
-  return out;
+  return all.map((m) => ({ m, n: map.get(key(m)) as St }));
 }
 
 
@@ -833,9 +834,10 @@ const RAGE_MAX_DEPTH = [0, 0, 7, 19] as const;
  * (invece di andare a caso). Il sonno e la rabbia si usano quando servono (vittoria forzata o unica via sicura), di rado per varietà.
  */
 function botRageMove(state: IState, level: number, rand: () => number): IMove {
+  const all = sleepMoves(state);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
-  const next = nextList(st);
+  const next = nextList(st, all);
   const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
   if (fMemo.size + lMemo.size > 4_000_000) {
@@ -914,7 +916,8 @@ function botSleepMoveFor(state: IState, level: number, rand: () => number): IMov
  */
 export function horizonVerdict(state: IState, played: IMove, depth: number): 'win' | 'err' | 'ok' {
   const st = stOf(state);
-  const info = nextList(st);
+  const all = sleepMoves(state);
+  const info = nextList(st, all);
   deadline = Infinity;
   const winning = info.filter((x) => (allZero(x.n.o) && !x.n.lw) || settles(x.n, depth));
   const same = (a: IMove, b: IMove) => a.pos === b.pos && a.steps === b.steps && a.to === b.to;
