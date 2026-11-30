@@ -13,6 +13,7 @@
  */
 import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
+import { lapsBotMove, lapsFinished, lapsGroupAt, lapsLocks, lapsMoves, lapsOpening, lapsRotate, progressOfState, splitProgress, type LapsGroup } from './laps';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
 export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false, chase = false): IState => ({
@@ -29,6 +30,33 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
     ...(chase ? { chase: true, chaseUsed: [false, false] as [boolean, boolean] } : {}),
   },
 });
+/**
+ * Partita «Due giri» (laps.ts): totem tutto allineato sul Fuoco, nessun effetto (il Sonno risulta già usato da entrambi, così nessuna
+ * pietra degli effetti compare), giri a zero.
+ */
+export const withLaps = (g: IState): IState => ({
+  ...g,
+  o: g.o.map(() => 0),
+  sleep: { sleeper: -1, left: 0, used: [true, true], slept: [], laps: g.o.map(() => 0) },
+});
+/** È una partita «Due giri»? */
+export const isLaps = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.laps;
+/** Gruppo che contiene `pos`, per la schermata: con i Due giri i gruppi dipendono anche dai giri. */
+export function groupAt(state: Pick<IState, 'o' | 'sleep'>, pos: number): AwakeGroup | LapsGroup | null {
+  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos);
+  return sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
+}
+/** Collari da disegnare per lo stato (Due giri: secondo l'avanzamento; altrimenti come `sleepLocked`). */
+export function stateLocks(state: Pick<IState, 'o' | 'sleep'>): boolean[] {
+  if (state.sleep?.laps) return lapsLocks(progressOfState(state));
+  return sleepLocked(state.o, state.sleep?.sleeper ?? -1);
+}
+/** La rotazione del gruppo `pos` di `steps` scatti completa il totem? */
+export function rotationFinishes(state: Pick<IState, 'o' | 'sleep'>, pos: number, steps: number): boolean {
+  if (state.sleep?.laps) return lapsFinished(lapsRotate(progressOfState(state), pos, steps));
+  const g = sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
+  return !!g && state.o.every((x, i) => (g.members.includes(i) ? (x + steps) % 6 : x) === 0);
+}
 export const isFearMove = (m: IMove): boolean => m.steps === -2;
 /** Animale (indice di partenza) che sta ora in `pos`. */
 export const animalAt = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.perm?.[pos] ?? pos;
@@ -152,6 +180,7 @@ function openingMoves(state: MoveCtx): IMove[] {
 /** La testa in `pos` è impaurita e quindi bloccata (versione torneo 2: dopo la Paura non gira per tutta la mossa dell'avversario)? */
 export const frightenedAt = (state: Pick<IState, 'sleep'>, pos: number): { pos: number; owner: 0 | 1 } | undefined => state.sleep?.frightened?.find((f) => f.pos === pos);
 function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
+  if (state.sleep?.laps) return lapsMoves(progressOfState(state));
   if (inOpening(state)) return openingMoves(state);
   const out: IMove[] = [];
   const all: IMove[] = [];
@@ -249,6 +278,7 @@ function fireRuleBinds(state: MoveCtx): boolean {
 
 /** Massimo di scatti del gruppo che contiene `pos` in questo momento (prima mossa: un solo scatto). */
 export function sleepMaxSteps(state: MoveCtx, pos: number): number {
+  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos)?.max ?? 0;
   if (inOpening(state)) return openingMoves(state).reduce((b, m) => (m.pos === pos && m.steps > b ? m.steps : b), 0);
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (g && state.sleep?.v2) return rotationMoves(state, false).reduce((b, m) => (m.pos === g.lo && m.steps > b ? m.steps : b), 0);
@@ -341,12 +371,39 @@ function rotated(o: readonly number[], members: readonly number[], steps: number
 }
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
+/** Mossa di una partita «Due giri»: rotazione del gruppo (in apertura, di una testa sola). */
+function applyLapsMove(state: IState, sl: SleepState, m: IMove): IState {
+  const c = progressOfState(state);
+  const g = lapsGroupAt(c, m.pos);
+  if (!g || g.anchored || m.steps < 1 || m.steps > g.max) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
+  const opening = lapsOpening(c);
+  const next = lapsRotate(c, g.lo, m.steps);
+  const { o, laps } = splitProgress(next);
+  const done = lapsFinished(next);
+  const nowOpening = lapsOpening(next);
+  // allineamenti creati dalla mossa (in apertura non ce ne sono): col vicino sotto o, per la base, col Fuoco a fine giro
+  const v = next[g.lo];
+  const gluedBelow = !opening && !nowOpening && (g.lo === 0 ? v % 6 === 0 : next[g.lo - 1] === v);
+  const gluedAbove = !opening && !nowOpening && g.hi < c.length - 1 && next[g.hi + 1] === v;
+  const me = state.current;
+  return {
+    o,
+    current: done ? me : me === 0 ? 1 : 0,
+    turn: state.turn + 1,
+    over: done,
+    winner: done ? me : -1,
+    sleep: { ...sl, laps },
+    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove }],
+  };
+}
+
 export function applySleepMove(state: IState, m: IMove): IState {
   if (isPassMove(m)) return passTurn(state);
   // la testa impaurita (versione torneo 2) resta bloccata solo per la mossa dell'avversario: dopo ogni mossa si sblocca
   const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
   if (!sl) throw new Error('Partita senza Sonno');
   if (state.over) throw new Error('Partita finita');
+  if (sl.laps) return applyLapsMove(state, sl, m);
   const me = state.current;
   const other: 0 | 1 = me === 0 ? 1 : 0;
   const finish = (next0: IState): IState => {
@@ -896,6 +953,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  if (state.sleep?.laps) return lapsBotMove(progressOfState(state), level, rand, state.turn);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);
 }
