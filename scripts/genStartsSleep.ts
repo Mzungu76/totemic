@@ -1,5 +1,5 @@
 /**
- * Come genStarts.ts, ma con Sonno e Rabbia (il gioco): per ogni altezza e ogni totem valido, chi inizia vince con gioco perfetto (prima mossa di
+ * Come genStarts.ts, ma con Sonno, Rabbia e Inseguimento (il gioco): per ogni altezza e ogni totem valido, chi inizia vince con gioco perfetto (prima mossa di
  * un solo scatto) e se la partita è «già decisa» in pochi mezzi turni. Serve a scegliere partenze equilibrate senza calcolare nulla al volo.
  * Si rigenera con: NODE_OPTIONS=--max-old-space-size=8000 npx tsx scripts/genStartsSleep.ts  (un test ne controlla un campione).
  */
@@ -41,7 +41,7 @@ for (const n of (process.env.GEN_HEIGHTS ?? '3,4').split(',').map(Number)) { // 
 }
 writeFileSync(
   new URL('../src/domain/interlock/startClassesSleep.ts', import.meta.url),
-  `/** GENERATO da scripts/genStartsSleep.ts: non modificare a mano. Come startClasses.ts ma per le regole di Sonno e Rabbia (3–4 teste). Per ogni altezza, due insiemi di bit indicizzati dal totem (somma di o[i]·6^i). */
+  `/** GENERATO da scripts/genStartsSleep.ts: non modificare a mano. Come startClasses.ts ma per le regole di Sonno, Rabbia e Inseguimento. Per ogni altezza, due insiemi di bit indicizzati dal totem (somma di o[i]·6^i). */
 export const quickPliesSleep = (blocks: number): number => Math.floor(1.5 * blocks);
 /** first: chi inizia vince (con la prima mossa di un solo scatto); quick: la partita è decisa in pochi mezzi turni. */
 export const START_CLASSES_SLEEP: Record<number, { first: string; quick: string }> = {

@@ -164,8 +164,8 @@ export function IncastroScreen() {
   const pieNames = [profile.nick, opp < 4 ? BOT_CHARS[opp].name : GUEST.name];
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
-  /** Il gioco: Classico con Sonno e Rabbia (una volta a testa, al posto di girare). */
-  const mk = (g: IState): IState => withSleep(g, false, true, false);
+  /** Il gioco: Classico con Sonno, Rabbia e Inseguimento (una volta a testa, al posto di girare). */
+  const mk = (g: IState): IState => withSleep(g, false, true, false, false, true);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
