@@ -344,6 +344,43 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
       const out: Mv[] = [];
       const rots: { o2: number[]; s: number }[] = [];
       sleepRot(o, type === 0 ? an : -1, noCap, (o2, sc) => rots.push({ o2, s: sc }));
+      if (process.env.STANDING) {
+        // Inseguimento SEMPRE disponibile (nessun effetto), a condizione: K = più gruppi non allineati con la STESSA direzione ruotano insieme dello stesso numero di scatti;
+        // S5 = due rotazioni normali su due gruppi diversi (prima l'inseguitore, poi l'inseguito) purché la somma degli scatti sia almeno 5.
+        const sl = type === 0 ? an : -1;
+        const runsOf = (o2: number[]) => { const g: [number, number][] = []; let i = 0; while (i < N) { if (i === sl) { i++; continue; } let j = i; while (j + 1 < N && j + 1 !== sl && o2[j + 1] === o2[i]) j++; g.push([i, j]); i = j + 1; } return g; };
+        const roomS = (o2: number[], lo: number, hi: number) => {
+          if (lo === 0 && o2[0] === 0) return 0;
+          const below = lo === 0 ? mod6(0 - o2[0]) : lo - 1 === sl ? 99 : mod6(o2[lo - 1] - o2[lo]);
+          const above = hi < N - 1 ? (hi + 1 === sl ? 99 : mod6(o2[hi + 1] - o2[hi])) : 99;
+          return Math.min(below, above, 5);
+        };
+        const rot = (o2: number[], lo: number, hi: number, sc: number) => o2.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
+        const gs = runsOf(o);
+        if (process.env.STANDING === 'K') {
+          for (let m = 1; m < 1 << gs.length; m++) {
+            const sel = gs.filter((_, i) => (m >> i) & 1);
+            if (sel.length < 2) continue;
+            if (!sel.every(([lo]) => o[lo] === o[sel[0][0]])) continue;
+            const mx = Math.min(...sel.map(([lo, hi]) => roomS(o, lo, hi)));
+            for (let sc = 1; sc <= mx; sc++) { let o2 = o; for (const [lo, hi] of sel) o2 = rot(o2, lo, hi, sc); rots.push({ o2, s: 0 }); }
+          }
+        } else {
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let s1 = 1; s1 <= m1; s1++) {
+              const o1 = rot(o, lo, hi, s1);
+              const gs1 = runsOf(o1);
+              const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+              for (const [lo2, hi2] of gs1) {
+                if (lo2 === mine[0]) continue;
+                const m2 = roomS(o1, lo2, hi2);
+                for (let s2 = Math.max(1, 5 - s1); s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
+              }
+            }
+          }
+        }
+      }
       let ok = rots;
       if (type === 1) {
         ok = rots.filter(({ o2 }) => ![an, an + 1].some((l) => l < N && !linkEq(o, l) && linkEq(o2, l)));
