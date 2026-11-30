@@ -275,6 +275,15 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
+        <details className="howto__more" data-testid="incastro-bis-rules">
+          <summary>Bis (altra variante, senza effetti)</summary>
+          <ul>
+            <li>Si gioca il classico. Se la tua mossa crea un allineamento (con un'altra testa o con il Fuoco) e non chiude il totem, puoi muovere ancora, una sola volta: la seconda mossa è una normale mossa classica ma non può chiudere il totem, e il turno finisce comunque, anche se allinea.</li>
+            <li>La seconda mossa è facoltativa: «Fine turno» la salta. Per fare Makoka serve una mossa sola.</li>
+            <li>Come per la Caccia, «Caos e Ordine» si può attivare o no: disattivato, si parte da un totem casuale equilibrato (da 4 teste).</li>
+          </ul>
+        </details>
+
         <details className="howto__more" data-testid="incastro-strategy">
           <summary>Strategia</summary>
           <ul>
