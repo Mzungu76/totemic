@@ -356,7 +356,7 @@ export function IncastroScreen() {
             )}
             {mode === 'caos' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="caos-hint">
-                Nessun effetto. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti, mai di nuovo a 0°) finché tutte hanno lasciato il Fuoco. ORDINE: si gioca il classico; con un cerchio aperto puoi toccare un'altra testa e muovere due teste di seguito, ma solo se insieme chiudono il totem. Inizia a sorte la prima partita, poi chi ha perso.
+                Nessun effetto. CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti, mai di nuovo a 0°) finché tutte hanno lasciato il Fuoco. ORDINE: si gioca il classico; c'è la Caccia: con un cerchio aperto tocchi un'altra testa e premi «Caccia» per muovere due teste una dopo l'altra, ma solo se insieme chiudono il totem. Inizia a sorte la prima partita, poi chi ha perso.
               </p>
             ) : height > 3 ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
@@ -544,7 +544,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const t = setTimeout(() => showPhaseTitle('chaos'), 0);
     return () => clearTimeout(t);
   }, [intro, puzzle, game0, showPhaseTitle]);
-  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && (!remote || game.current === 0);
+  /** La Caccia (doppia mossa) è in corso: prima gira la testa 1, poi la 2. */
+  const [hunting, setHunting] = useState(false);
+  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -701,15 +703,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(nameAt(state, ev.broke))} che dorme si spezza.` : '';
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
-        const dbl = ev.double ? ` Poi, di seguito, gira ${withArticle(nameAt(state, ev.double.pos))} di ${steps(ev.double.steps)}: il totem è completo!` : '';
-        setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        const dbl = ev.double ? ` Poi (2) gira ${withArticle(nameAt(state, ev.double.pos))} di ${steps(ev.double.steps)}: la caccia riesce e il totem è completo!` : '';
+        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
         if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        const animMs = stepMs === 0 ? 0 : Math.min(3000, (ev.double?.steps ?? m.steps) * stepMs) + 80;
         const wasAngry = state.sleep?.angry ?? -1;
         if (wasAngry >= 0) {
           setLinger({ pos: wasAngry, key: next.turn });
@@ -753,6 +755,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     [announce],
   );
 
+  /** La Caccia si risolve a vista: prima gira la testa 1, una pausa, poi la testa 2 (e il totem si chiude). */
+  const playHunt = useCallback(
+    (state: IState, m: IMove) => {
+      const first = applyMove(state, { pos: m.pos, steps: m.steps });
+      const who = names[state.current];
+      setHunting(true);
+      setOppGlow(null);
+      setCaption({ text: `${who} lancia la caccia: prima gira ${withArticle(nameAt(state, m.pos))} (1) di ${steps(m.steps)}…`, key: state.turn });
+      setGame({ ...state, o: first.o });
+      const wait = stepMs === 0 ? 120 : Math.min(3000, m.steps * stepMs) + Math.max(450, 1100 * k);
+      timers.current.push(
+        setTimeout(() => {
+          setHunting(false);
+          commit(state, m);
+        }, wait),
+      );
+    },
+    [names, nameAt, stepMs, k, commit],
+  );
+
   // partita online: gli stati arrivano dal server (le mie mosse tornano indietro come quelle dell'avversario)
   const gameRef = useRef(game);
   useEffect(() => {
@@ -772,7 +794,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // tempo per turno (solo partite locali): scade → il turno passa all'avversario
   const limitMs = remote || puzzle ? 0 : limit;
-  const clockPaused = intro || !!phaseTitle || game.over || closing || replay || limitMs === 0;
+  const clockPaused = intro || !!phaseTitle || hunting || game.over || closing || replay || limitMs === 0;
   const deadline = useRef(0);
   const [leftMs, setLeftMs] = useState(limitMs);
   useEffect(() => {
@@ -808,7 +830,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || phaseTitle) return;
+    if (!botTurn || intro || phaseTitle || hunting) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
@@ -821,13 +843,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       }
       if (cancelled) return;
       setUi({ turn: game.turn, sel: null, steps: null, intent: m, tap: null, sleepPick: null });
-      timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
+      timers.current.push(setTimeout(() => (m.then ? playHunt(game, m) : commit(game, m)), base * 2.2));
     }, base * 2.4);
     return () => {
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, phaseTitle, game, opp, seed, commit, base]);
+  }, [botTurn, intro, phaseTitle, hunting, game, opp, seed, commit, playHunt, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
@@ -957,7 +979,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const confirmDouble = () => {
     if (sel === null || ui.steps === null || ui.dbl == null || ui.dblR2 == null) {
-      setNotice('Scegli gli scatti di tutte e due le teste.');
+      setNotice('Scegli gli scatti della testa 1 e della testa 2, poi lancia la caccia.');
       return;
     }
     const m: IMove = { pos: sel, steps: ui.steps, then: { pos: ui.dbl, steps: ui.dblR2 } };
@@ -970,7 +992,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     patch({ dbl: null, dblR2: null, sel: null, steps: null, tap: null });
-    commit(game, m);
+    playHunt(game, m);
   };
   const confirm = () => (ui.dbl != null ? confirmDouble() : ui.chasing ? confirmChase() : ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
@@ -1114,6 +1136,20 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 {dblRing(info.lo, ui.steps, pick, 'ring-dbl-a', info.anchored ? 0 : maxFor(game, sel), info.below, info.above !== Infinity ? info.above : 0)}
                 {dblRing(ui.dbl, ui.dblR2 ?? null, (k) => patch({ dblR2: k }), 'ring-dbl-b', 5, 0, 0)}
                 <SpiritRing dockOnly head={api.blockRect(0)} group={api.blockRect(0)} stageWidth={api.width} max={0} facing={0} steps={null} below={0} above={0} holdMs={0} onPick={pick} onCancel={cancel} onConfirm={confirm} />
+                {[info.lo, ui.dbl].map((h, i) => {
+                  const r = api.blockRect(h);
+                  return (
+                    <i key={`hb${i}`} className="hunt-badge" data-testid={`hunt-badge-${i + 1}`} aria-label={i === 0 ? 'Si muove per prima' : 'Si muove per seconda'} style={{ left: 2, top: r.top + r.height * 0.5 - 20 }}>
+                      <b>{i + 1}</b>
+                      <small>{i === 0 ? 'prima' : 'poi'}</small>
+                    </i>
+                  );
+                })}
+                <div className="hunt-bar">
+                  <button type="button" className="hunt-go" data-testid="hunt-go" onClick={confirm}>
+                    Caccia
+                  </button>
+                </div>
               </>
             );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || chaseOffered || fearOffered)))) {

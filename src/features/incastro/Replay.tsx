@@ -152,8 +152,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(nameAt(before, entry.broke))} che dorme si spezza.` : '';
     const wake = entry.wakeWin ? ` ${withArticle(nameAt(before, before.sleep!.sleeper)).replace(/^./, (c) => c.toUpperCase())} dormiva: al risveglio il totem è completo e vince ${seats[entry.player === 0 ? 1 : 0].name}.` : '';
-    const dbl = entry.double ? ` Poi, di seguito, gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: il totem è completo!` : '';
-    return `${who} gira ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
+    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
