@@ -29,7 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, awakeGroups, canChase, canChaseAnimal, chaseOptions, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepGroupInfo, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { Seats } from './Seats';
@@ -327,7 +327,7 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Un solo effetto per animale.
+              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: due rotazioni di fila su due teste diverse, ognuna fino al suo allineamento (se la prima completa il totem vinci subito). Un solo effetto per animale.
             </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
@@ -443,19 +443,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'chase' | 'fear'; chasing?: boolean; chaseHead?: number | null; chaseTo?: number | null; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   /** Paura: durante la scelta si vede subito l'anteprima del totem con la testa nel posto scelto (le altre scivolano); a conferma lo stato è già questo. */
   const view: IState = useMemo(() => {
+    if (ui.chasing && ui.chaseHead != null && ui.chaseTo != null) {
+      try {
+        return applySleepMove(game, { pos: ui.chaseHead, steps: -4, to: ui.chaseTo });
+      } catch {
+        return game;
+      }
+    }
     if (!ui.fearing || ui.fearHead == null || ui.fearTo == null) return game;
     try {
       return applySleepMove(game, { pos: ui.fearHead, steps: -2, to: ui.fearTo });
     } catch {
       return game;
     }
-  }, [game, ui.fearing, ui.fearHead, ui.fearTo]);
+  }, [game, ui.chasing, ui.chaseHead, ui.chaseTo, ui.fearing, ui.fearHead, ui.fearTo]);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
   const shown = phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : view.o;
@@ -579,6 +586,24 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         );
         timers.current.push(setTimeout(() => setShowEnd(true), hold + closeMs + Math.max(150, 3000 * k)));
         timers.current.push(setTimeout(() => setFx([]), hold + closeMs + 4200));
+      } else if (state && next.log.at(-1)?.chase !== undefined) {
+        // Inseguimento: due rotazioni di fila, ognuna fino al suo allineamento (sostituisce la rotazione)
+        const ev = next.log.at(-1)!;
+        const who = names[ev.player];
+        const { first, second } = ev.chase!;
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+        const body = second >= 0 ? `${cap1(withArticle(nameAt(state, first)))} insegue e si allinea, poi ${withArticle(nameAt(state, second))} scappa e si allinea` : `${cap1(withArticle(nameAt(state, first)))} si allinea; nessun’altra testa può farlo: la seconda azione è sprecata`;
+        setCaption({ text: `${who} insegue: ${body}.${next.over ? ' Il totem è completo!' : ''}${skip}`, key: next.turn });
+        setOppGlow(null);
+        setFx([{ id: `${next.turn}-chase`, pos: first, kind: 'touch' }, ...(second >= 0 ? [{ id: `${next.turn}-chase2`, pos: second, kind: 'touch' as const }] : [])]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => setFx([]), 1200);
+        if (next.over) {
+          onGameOver(next.winner as 0 | 1);
+          timers.current.push(setTimeout(() => setCelebrate(true), 300));
+          timers.current.push(setTimeout(() => setShowEnd(true), 300 + Math.max(150, 3000 * k)));
+        }
       } else if (state && next.log.at(-1)?.rage !== undefined) {
         // Rabbia: un animale si arrabbia (sostituisce la rotazione)
         const ev = next.log.at(-1)!;
@@ -752,11 +777,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
+  const chaseOpt = ui.chasing && ui.chaseHead != null ? chaseOptions(game, ui.chaseHead) : null;
+  /** Inseguimento: l'inseguitore e, finché non si sceglie, tutti i gruppi che possono scappare (poi solo quello scelto). */
+  const chaseLit: number[] | null =
+    ui.chasing && chaseOpt && ui.chaseHead != null
+      ? [
+          ...(sleepGroupInfo(game.o, -1, ui.chaseHead)?.members ?? [ui.chaseHead]),
+          ...awakeGroups(chaseOpt.o1, -1)
+            .filter((h) => (ui.chaseTo == null ? chaseOpt.seconds.includes(h.lo) : h.lo === ui.chaseTo))
+            .flatMap((h) => h.members),
+        ]
+      : null;
   const fearLit = ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null;
-  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined ? [ui.intent!.to] : [])] : null);
+  const lit: number[] | null = chaseLit ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
-  const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
+  const statusKind: 'fear' | 'chase' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.chasing ? 'chase' : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null), [angles, posF, order, view, linger, ui.fearing, ui.fearHead, ui.fearTo]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
@@ -766,11 +802,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const rageAvailable = !!game.sleep?.rage && myTurn && canRage(game);
   const rageOffered = rageAvailable && (ui.tap ?? sel) !== null && canRageAnimal(game, (ui.tap ?? sel) as number);
   /** Variante Paura: la pietra «Paura» compare se è ancora disponibile e quell'animale può essere spostato. */
+  /** Inseguimento: la pietra «Insegui» compare se è ancora disponibile e quell'animale può essere l'inseguitore. */
+  const chaseAvailable = !!game.sleep?.chase && myTurn && canChase(game);
+  const chaseOffered = chaseAvailable && tapPos !== null && canChaseAnimal(game, tapPos);
   const fearAvailable = !!game.sleep?.fear && myTurn && canFear(game);
   const fearOffered = fearAvailable && tapPos !== null && canFearAnimal(game, tapPos);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
+    if (ui.chasing) {
+      // Inseguimento: l'inseguitore è già scelto; si tocca la testa che scappa (la seconda azione), tra quelle illuminate
+      if (!chaseOpt) return;
+      if (ui.chaseTo === -1) {
+        setNotice('Nessun’altra testa può allinearsi: la seconda azione è sprecata. Tocca «Conferma» oppure annulla.');
+        return;
+      }
+      const grp = awakeGroups(chaseOpt.o1, -1).find((h) => h.members.includes(pos));
+      if (grp && chaseOpt.seconds.includes(grp.lo)) patch({ chaseTo: grp.lo });
+      else setNotice('Questa testa non può scappare: toccane una illuminata (non quella che insegue).');
+      return;
+    }
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
@@ -795,7 +846,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const g = grpOf(game, pos);
     if (!g) return;
     const max = g.anchored ? 0 : maxFor(game, pos);
-    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
+    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (chaseAvailable && canChaseAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
       return;
     }
@@ -804,7 +855,24 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, chasing: false, chaseHead: null, chaseTo: null });
+  const pickChase = () => {
+    if (tapPos === null) return;
+    const o = chaseOptions(game, tapPos);
+    if (!o) return;
+    patch({ steps: null, sleepPick: null, chasing: true, chaseHead: tapPos, chaseTo: o.seconds.length === 0 ? -1 : o.seconds.length === 1 ? o.seconds[0] : null });
+  };
+  const confirmChase = () => {
+    if (!ui.chasing || ui.chaseHead == null) return;
+    if (ui.chaseTo == null) {
+      setNotice('Tocca la testa che scappa: sono illuminate.');
+      return;
+    }
+    const m: IMove = { pos: ui.chaseHead, steps: -4, to: ui.chaseTo };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, chasing: false, chaseHead: null, chaseTo: null });
+    if (remote) remote.send(m);
+    else commit(game, m);
+  };
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
   const confirmFear = () => {
     if (!ui.fearing) return;
@@ -827,7 +895,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
   };
-  const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
+  const confirm = () => (ui.chasing ? confirmChase() : ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (remote) {
@@ -876,10 +944,30 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         effects={fx}
         intro={phase === 'drop' ? k : 0}
         victory={game.over && celebrate}
-        halo={ui.fearing ? null : info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
+        halo={ui.fearing || ui.chasing ? null : info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
           let body = null;
-          if (ui.fearing && myTurn) {
+          if (ui.chasing && myTurn) {
+            // Inseguimento: niente anello; in basso la pietra «Insegui» (scegli la testa che scappa → conferma) e «annulla»
+            body = (
+              <SpiritRing
+                dockOnly
+                head={api.blockRect(0)}
+                group={api.blockRect(0)}
+                stageWidth={api.width}
+                max={0}
+                facing={0}
+                steps={null}
+                below={0}
+                above={0}
+                holdMs={0}
+                onPick={pick}
+                onCancel={cancel}
+                onConfirm={confirm}
+                chase={{ chosen: true, ready: ui.chaseTo != null, name: '', label: ui.chaseTo == null ? 'Chi?' : 'Conferma', onPick: () => undefined }}
+              />
+            );
+          } else if (ui.fearing && myTurn) {
             // Paura: niente anello; in basso la pietra «Paura» (scegli la testa → scegli il posto → conferma) e «annulla»
             const phaseLabel = ui.fearHead == null ? 'Testa?' : ui.fearTo == null ? 'Dove?' : 'Conferma';
             body = (
@@ -900,7 +988,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
-          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
+          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || chaseOffered || fearOffered)))) {
             const max = info.anchored ? 0 : maxFor(game, sel);
             const win =
               range(1, max).find((st) => (game.sleep ? allZero(game.o.map((x, i) => (info.members.includes(i) ? (x + st) % 6 : x))) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
@@ -923,6 +1011,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onConfirm={confirm}
                 sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
                 rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
+                chase={chaseOffered ? { chosen: false, ready: false, name: withArticle(nameAt(game, tapPos as number)), onPick: pickChase } : undefined}
                 fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
               />
             );
@@ -959,12 +1048,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
                 zz: game.sleep ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
+                ch: game.sleep?.chase ? (game.sleep.chaseUsed![1] ? 'used' : 'ready') : undefined,
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
@@ -1012,6 +1102,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <div className="sleepstat festat" data-testid="fear-status-v2" role="status">
             <b>Paura</b>{' '}
             {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non gira per questa mossa`).join('; ')}.
+          </div>
+        )}
+        {statusKind === 'chase' && (
+          <div className="sleepstat chstat" data-testid="chase-status" role="status" data-phase={ui.chaseTo == null ? 'who' : ui.chaseTo === -1 ? 'waste' : 'ready'}>
+            <b>Insegui</b>{' '}
+            {ui.chaseTo == null
+              ? 'Tocca la testa che scappa (illuminate): poi vedrai subito il risultato di tutte e due le rotazioni.'
+              : ui.chaseTo === -1
+                ? 'Nessun’altra testa può allinearsi: la seconda azione è sprecata. Tocca «Conferma» per fare solo la prima, oppure annulla.'
+                : 'Anteprima delle due rotazioni, ognuna fino al suo allineamento. Tocca «Conferma», oppure un’altra testa per cambiare.'}
           </div>
         )}
         {statusKind === 'fear' && (
