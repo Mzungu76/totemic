@@ -147,3 +147,31 @@ describe('Caos e Ordine con doppia mossa di chiusura', () => {
     expect([3, 4, 5, 6].map((n) => variantMustWin({ o: z(n), ord: false, bonus: false }, 'bis'))).toEqual([false, true, true, true]);
   });
 });
+
+describe('Tabelle delle partenze di Caccia e Bis', () => {
+  it('coincidono con il solutore su un campione e le partenze equilibrate sono valide', async () => {
+    const { startFavorsFirstVariant, balancedStartVariant, isValidStart } = await import('../interlock/model');
+    const { variantStartWins } = await import('../interlock/caosBot');
+    let seed = 99;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+    for (const rules of ['caccia', 'bis'] as const) {
+      for (const n of [4, 5]) {
+        for (let i = 0; i < 25; i++) {
+          const o = balancedStartVariant(Math.floor(rnd() * 2 ** 32), n, rules);
+          expect(o).toHaveLength(n);
+          expect(isValidStart(o)).toBe(true);
+          expect(startFavorsFirstVariant(o, rules)).toBe(variantStartWins(o, rules));
+        }
+      }
+    }
+  });
+  it('a lungo andare chi inizia vince circa metà delle partenze equilibrate', async () => {
+    const { startFavorsFirstVariant, balancedStartVariant } = await import('../interlock/model');
+    for (const rules of ['caccia', 'bis'] as const) {
+      let first = 0;
+      for (let i = 0; i < 400; i++) if (startFavorsFirstVariant(balancedStartVariant(i * 7919 + 13, 5, rules), rules)) first++;
+      expect(first).toBeGreaterThan(140);
+      expect(first).toBeLessThan(260);
+    }
+  });
+});

@@ -103,6 +103,12 @@ const posOf = (state: Pick<IState, 'o' | 'caos' | 'bonus' | 'over'>): Pos => ({ 
 /** Chi deve muovere vince con gioco perfetto in questo stato? */
 export const stateMustWin = (state: IState): boolean => variantMustWin(posOf(state), rulesOf(state));
 
+/** Da questo totem, con la prima mossa di un solo scatto, chi inizia vince con gioco perfetto? (serve alle tabelle delle partenze) */
+export function variantStartWins(o: readonly number[], rules: Rules): boolean {
+  const g: IState = { o: [...o], current: 0, turn: 0, over: false, winner: -1, log: [], rules };
+  return caosMoves(g).some((m) => isWinningMove(g, m));
+}
+
 /** La mossa porta alla vittoria di chi la gioca (anche con la doppia o la seconda mossa)? */
 function isWinningMove(state: IState, m: IMove): boolean {
   const n = applyMove(state, m);

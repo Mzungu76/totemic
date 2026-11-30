@@ -21,6 +21,7 @@ import { allLocked, groupBounds, isAnchoredBounds, locksFromOrientations, stepsT
 import { mod6 } from '../model/orientation';
 import { START_CLASSES } from './startClasses';
 import { START_CLASSES_SLEEP } from './startClassesSleep';
+import { START_FIRST_VARIANT } from './startClassesVariants';
 
 /** Altezze permesse del totem (numero di blocchi). */
 export const HEIGHTS = [3, 4, 5, 6] as const;
@@ -527,6 +528,26 @@ export function balancedStart(seed: number, blocks: number = MAX_BLOCKS, sleep =
     if (!isValidStart(o)) continue;
     const c = startCode(o);
     if (bit(cls.quick, c) || bit(cls.first, c) !== wantFirst) continue;
+    return o;
+  }
+  return randomStart(seed, blocks);
+}
+
+/** Chi inizia vince con gioco perfetto da questo totem, nelle varianti Caccia e Bis? (da tabella; null fuori dalle altezze 4–6) */
+export const startFavorsFirstVariant = (o: readonly number[], rules: Rules): boolean | null => {
+  const t = START_FIRST_VARIANT[rules][o.length];
+  return t ? bit(t, startCode(o)) : null;
+};
+/** Totem di partenza equilibrato per le varianti Caccia e Bis: come `balancedStart`, con le loro tabelle. */
+export function balancedStartVariant(seed: number, blocks: number, rules: Rules): number[] {
+  const t = START_FIRST_VARIANT[rules][blocks];
+  if (!t) return randomStart(seed, blocks);
+  const rng = createRng(seed >>> 0);
+  const wantFirst = rng.next() < 0.5;
+  for (let i = 0; i < 20_000; i++) {
+    const o = Array.from({ length: blocks }, () => rng.int(6));
+    if (!isValidStart(o)) continue;
+    if (bit(t, startCode(o)) !== wantFirst) continue;
     return o;
   }
   return randomStart(seed, blocks);
