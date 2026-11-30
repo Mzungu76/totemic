@@ -386,6 +386,12 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
                 const abv = b < N - 1 ? (b + 1 === sl ? 99 : mod6(o1[b + 1] - o1[b]) || 6) : 99;
                 mb = Math.min(bel, abv, 5);
               }
+              // CHASE_NET=1: la fuga è libera (1–5 scatti, può passare sugli allineamenti) ma la mossa doppia deve far AVANZARE il totem: più collegamenti chiusi di prima (altrimenti il gioco può girare in tondo)
+              const closedN = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+              if (process.env.CHASE_NET === '1') {
+                for (let sc = 1; sc <= 5; sc++) { const o2 = o1.map((v, i) => (i === b ? mod6(v + sc) : v)); if (closedN(o2) > closedN(o)) rots.push({ o2, s: 0 }); }
+                continue;
+              }
               for (let sc = 1; sc <= mb; sc++) rots.push({ o2: o1.map((v, i) => (i === b ? mod6(v + sc) : v)), s: 0 });
             }
           }
