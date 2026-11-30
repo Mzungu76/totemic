@@ -711,7 +711,7 @@ const TIMEOUT = Symbol('timeout');
 let deadline = Infinity;
 let nodes = 0;
 const tick = () => {
-  if ((++nodes & 511) === 0 && Date.now() > deadline) throw TIMEOUT;
+  if ((++nodes & 31) === 0 && Date.now() > deadline) throw TIMEOUT;
 };
 const fMemo = new Map<number, boolean>();
 const lMemo = new Map<number, boolean>();
