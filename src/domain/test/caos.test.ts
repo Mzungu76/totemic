@@ -175,3 +175,26 @@ describe('Tabelle delle partenze di Caccia e Bis', () => {
     }
   });
 });
+
+describe('Caccia e Bis: i bot giocano partite complete', () => {
+  it('da totem casuale equilibrato e dal Caos: sempre mosse legali, le partite finiscono', async () => {
+    const { balancedStartVariant, createGameFrom } = await import('../interlock/model');
+    let seed = 5;
+    const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+    for (const rules of ['caccia', 'bis'] as const) {
+      for (const caos of [false, true]) {
+        for (let i = 0; i < 6; i++) {
+          let g = caos ? createCaosGame(4, (i % 2) as 0 | 1, rules) : createGameFrom(balancedStartVariant(i * 31 + 7, 4 + (i % 2), rules), (i % 2) as 0 | 1, rules);
+          let guard = 0;
+          while (!g.over && guard++ < 400) {
+            const m = botCaosMove(g, i % 4, rand);
+            const legal = [...movesFor(g), ...doubleMoves(g)];
+            expect(legal.some((x) => x.pos === m.pos && x.steps === m.steps && x.then?.pos === m.then?.pos && x.then?.steps === m.then?.steps)).toBe(true);
+            g = applyMove(g, m);
+          }
+          expect(g.over).toBe(true);
+        }
+      }
+    }
+  });
+});

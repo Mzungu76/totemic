@@ -53,7 +53,7 @@ test('Caos e Ordine: titolo CAOS, teste grigie finché non si muovono, passaggio
   await prepare(page);
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('mode-caos').click();
+  await page.getByTestId('rules-caccia').click();
   await page.getByTestId('opp-4').click(); // due persone sullo stesso telefono
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();
@@ -90,7 +90,7 @@ test('Caos e Ordine: la partita contro un bot arriva alla fine', async ({ page }
   await page.addInitScript(() => localStorage.setItem('totem.secretBotDelay', '30'));
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('mode-caos').click();
+  await page.getByTestId('rules-caccia').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();
@@ -114,7 +114,7 @@ test('Caos e Ordine: la doppia mossa non è mai suggerita; con due cerchi vince 
   });
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('mode-caos').click();
+  await page.getByTestId('rules-caccia').click();
   await page.getByTestId('opp-4').click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId('incastro-start').click();
@@ -146,4 +146,51 @@ test('Caos e Ordine: la doppia mossa non è mai suggerita; con due cerchi vince 
   await expect(page.getByTestId('caption')).toContainText('lancia la caccia');
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-over', 'true', { timeout: 8000 });
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '0,0,0');
+});
+
+test('Caccia con Caos e Ordine disattivato: totem casuale equilibrato, niente Caos, da 4 teste', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('rules-caccia').click();
+  await page.getByTestId('caos-off').click();
+  await expect(page.getByTestId('mode-off-hint')).toBeVisible();
+  await expect(page.getByTestId('height-3')).toHaveCount(0); // senza Caos la variante parte da 4 teste
+  await page.getByTestId('opp-4').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('phase-title')).toHaveCount(0);
+  await expect(page.getByTestId('opening-banner')).toHaveCount(0);
+  const o = (await page.getByTestId('incastro').getAttribute('data-o'))!.split(',').map(Number);
+  expect(o).toHaveLength(4);
+  expect(o.some((v) => v !== 0)).toBe(true);
+  await expect(page.getByTestId('first-rule')).toBeVisible(); // la prima mossa è di un solo scatto
+});
+
+test('Bis: una mossa che allinea dà una seconda mossa; si può terminare il turno', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretStart', '1,2,4,5'); // già nell'Ordine: la base (1) con un solo scatto si allinea con la testa 2
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('rules-bis').click();
+  await page.getByTestId('caos-on').click();
+  await page.getByTestId('opp-4').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  await expect(page.getByTestId('bis-banner')).toHaveCount(0);
+  const who = await page.getByTestId('incastro').getAttribute('data-current');
+  await page.getByTestId('hit-1').click();
+  await expect(page.getByTestId('ring')).toBeVisible();
+  await hold(page);
+  await expect(page.getByTestId('bis-banner')).toBeVisible();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', who!); // muove ancora lo stesso
+  await page.getByTestId('bis-end').click();
+  await expect(page.getByTestId('bis-banner')).toHaveCount(0);
+  await expect(page.getByTestId('incastro')).not.toHaveAttribute('data-current', who!);
 });

@@ -6,8 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, groupFor, inCaos, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { caosMustWin, caosWinningMoves } from '../../domain/interlock/caosBot';
+import { applyMove, SKIP_STEPS, groupFor, inCaos, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
+import { caosWinningMoves, stateMustWin } from '../../domain/interlock/caosBot';
 import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
@@ -40,10 +40,10 @@ function grpOf(st: IState, pos: number) {
   return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above };
 }
 const maxOf = (st: IState, pos: number) => (st.sleep ? sleepMaxSteps(st, pos) : maxStepsFor(st, pos));
-const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : st.caos ? caosMustWin(st.o, !inCaos(st)) : mustWin(st.o));
+const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : st.rules ? stateMustWin(st) : mustWin(st.o));
 const stepOn = (st: IState, m: IMove) => (st.sleep ? applySleepMove(st, m) : applyMove(st, m));
 const winningAt = (st: IState): IMove[] =>
-  st.caos
+  st.rules
     ? caosWinningMoves(st)
     : st.sleep
     ? sleepMoves(st).filter((m) => {
@@ -117,7 +117,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const skipMove = entry?.move.steps === SKIP_STEPS;
+  const info = before && entry && !timeoutMove && !skipMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -139,6 +140,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
     if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (skipMove) return `${who} termina il turno.`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;
