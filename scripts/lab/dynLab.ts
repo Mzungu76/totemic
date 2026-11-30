@@ -365,6 +365,25 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             const mx = Math.min(...sel.map(([lo, hi]) => roomS(o, lo, hi)));
             for (let sc = 1; sc <= mx; sc++) { let o2 = o; for (const [lo, hi] of sel) o2 = rot(o2, lo, hi, sc); rots.push({ o2, s: 0 }); }
           }
+        } else if (process.env.STANDING === 'B') {
+          // B = BUDGET di scatti per turno: oltre alla mossa normale (un gruppo), si possono muovere due (o tre con HEADS=3) gruppi diversi nello stesso turno, ognuno con la sua rotazione normale
+          // (senza oltrepassare allineamenti), purché la somma degli scatti sia al più BUDGET (con EXACT=1: esattamente BUDGET).
+          const BUD = Number(process.env.BUDGET ?? 6), MAXH = Number(process.env.HEADS ?? 2), EXACT = process.env.EXACT === '1';
+          const seen = new Set<string>(rots.map((r) => r.o2.join('')));
+          const expand = (cur: number[], moved: Set<number>, used: number, depth: number) => {
+            for (const [lo, hi] of runsOf(cur)) {
+              if ([...moved].some((m) => m >= lo && m <= hi)) continue; // una testa già mossa in questo turno non si muove di nuovo
+              const mx = Math.min(roomS(cur, lo, hi), BUD - used);
+              for (let sc = 1; sc <= mx; sc++) {
+                const nxt = rot(cur, lo, hi, sc);
+                const nm = new Set(moved); for (let i = lo; i <= hi; i++) nm.add(i);
+                const tot = used + sc;
+                if (depth >= 2 && (!EXACT || tot === BUD)) { const k = nxt.join(''); if (!seen.has(k)) { seen.add(k); rots.push({ o2: nxt, s: 0 }); } }
+                if (depth < MAXH) expand(nxt, nm, tot, depth + 1);
+              }
+            }
+          };
+          expand(o, new Set<number>(), 0, 1);
         } else if (process.env.STANDING === 'V') {
           // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
           // possono muoversi nello stesso turno: prima A (inseguitore), poi B (inseguito), ognuno con la sua rotazione normale (senza oltrepassare allineamenti). Niente conti di scatti.
