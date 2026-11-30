@@ -128,7 +128,7 @@ export class MatchCore {
     const d = this.data;
     d.ready = [false, false];
     const blocks = d.config.height;
-    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks, true); // partenze equilibrate per le regole con il Sonno
+    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks, blocks > 3); // partenze equilibrate per le regole con gli effetti (da 4 teste; a 3 si gioca senza effetti)
     if (d.series.game === 1) d.series.firstPrep = rand() < 0.5 ? 0 : 1;
     if (d.config.pie) {
       d.game = null;
@@ -138,7 +138,7 @@ export class MatchCore {
     }
     const starter: 0 | 1 = d.series.game === 1 || d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    d.game = { o, starter, blocks, moves: [], sleep: true, full: true };
+    d.game = { o, starter, blocks, moves: [], ...(blocks > 3 ? { sleep: true, full: true } : {}) };
     d.pending = null;
     d.phase = 'playing';
   }
@@ -163,7 +163,7 @@ export class MatchCore {
     if (typeof first !== 'boolean') return fail('bad-message', 'Scelta non valida.');
     const starter: 0 | 1 = first ? (seat as 0 | 1) : d.pending.preparer;
     d.gameId++;
-    d.game = { o: d.pending.o, starter, blocks: d.config.height, moves: [], sleep: true, full: true };
+    d.game = { o: d.pending.o, starter, blocks: d.config.height, moves: [], ...(d.config.height > 3 ? { sleep: true, full: true } : {}) };
     d.pending = null;
     d.phase = 'playing';
     return { ok: true };

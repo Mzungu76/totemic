@@ -134,7 +134,7 @@ export function IncastroScreen() {
   }, []);
   const [bootSeed] = useState(() => (Math.random() * 2 ** 32) >>> 0);
   const [opp, setOpp] = useState<number>(() => (boot ? 0 : Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1)))));
-  const [game, setGame] = useState<IState | null>(() => (boot ? withSleep(createGame(bootSeed, undefined, 3, true)) : null));
+  const [game, setGame] = useState<IState | null>(() => (boot ? createGame(bootSeed, undefined, 3, false) : null));
   const [seed, setSeed] = useState(() => (boot ? bootSeed : 0));
   const [gameId, setGameId] = useState(boot ? 1 : 0);
   const [height, setHeight] = useState<number>(() => {
@@ -165,13 +165,14 @@ export function IncastroScreen() {
   const pieFaces = [PLAYER_FACES[profile.face].src, opp < 4 ? BOT_CHARS[opp].src : GUEST.src];
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
   /** Il gioco: Classico con Sonno, Rabbia e Inseguimento (una volta a testa, al posto di girare). */
-  const mk = (g: IState): IState => withSleep(g, false, true, false, false, true);
+  /** A 3 teste si gioca senza effetti (il classico puro: con l'Inseguimento il secondo giocatore vincerebbe sempre); da 4 teste ci sono Sonno, Rabbia e Inseguimento. */
+  const mk = (g: IState): IState => (g.o.length > 3 ? withSleep(g, false, true, false, false, true) : g);
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
     if (!pre || pre.stage !== 'choose' || opp >= 4 || pre.preparer !== 0) return;
     const rng = createRng((seed ^ 0x9e3779b1) >>> 0);
-    const good = startFavorsFirst(pre.o, true) ?? sleepStartingPlayerWins(pre.o); // con il Sonno gli esiti sono diversi dal Classico (tabella: nessun calcolo)
+    const good = startFavorsFirst(pre.o, pre.o.length > 3) ?? sleepStartingPlayerWins(pre.o); // con il Sonno gli esiti sono diversi dal Classico (tabella: nessun calcolo)
     const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
     const o = pre.o;
     const t = setTimeout(() => {
@@ -190,11 +191,11 @@ export function IncastroScreen() {
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
       const botPrepares = opp < 4 && preparer === 1;
       setGame(null);
-      setPre({ o: balancedStart(s, height, true), preparer, stage: botPrepares ? 'choose' : 'prep' });
+      setPre({ o: balancedStart(s, height, height > 3), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
       const forced = testStart(); // (solo per i test)
-      setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, true)));
+      setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, height > 3)));
     }
   };
   /** Nuova serie (o partita singola). */
@@ -326,9 +327,15 @@ export function IncastroScreen() {
                 </div>
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
-            <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
-              Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: scegli una testa che insegue e una che sta sopra, poi decidi le due rotazioni, a piacere (possono staccare allineamenti e crearne di nuovi). Un solo effetto per animale.
-            </p>
+            {height > 3 ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
+                Una volta a testa puoi addormentare un animale al posto di girare (ogni animale una sola volta per partita): per la mossa dell'avversario è come se non ci fosse. Una volta a testa puoi anche far arrabbiare un animale al posto di girare: se è allineato (con una testa o con il Fuoco) si stacca di uno scatto, e per la mossa dell'avversario non può allinearsi con nessuno. Una volta a testa puoi inseguire: scegli una testa che insegue e una che sta sopra, poi decidi le due rotazioni, a piacere (possono staccare allineamenti e crearne di nuovi). Un solo effetto per animale.
+              </p>
+            ) : (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
+                A 3 teste si gioca senza effetti: solo rotazioni, il classico.
+              </p>
+            )}
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
             </MButton>
@@ -905,7 +912,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     turn: 'Tocca la pietra con le frecce ↻ per girare. Ciano e arancione allineano.',
     opp: 'Ora gioca l’avversario.',
     numbers: 'Le pietre colorate dicono dove ti allinei: ciano ▼ col blocco sotto, arancione ▲ col blocco sopra.',
-    goal: 'Allinea tutte le teste e fai MAKOKA! Una volta puoi anche addormentare un animale: tocca una testa e poi la pietra Zz. Buona partita.',
+    goal: 'Allinea tutte le teste e fai MAKOKA! Buona partita!',
   };
 
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);

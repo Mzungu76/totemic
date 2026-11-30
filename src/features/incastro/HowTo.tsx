@@ -239,7 +239,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </details>
 
         <details className="howto__more" open data-testid="incastro-sleep-rules">
-          <summary>Il Sonno</summary>
+          <summary>Il Sonno (da 4 teste: a 3 teste non ci sono effetti)</summary>
           <ul>
             <li>Una volta a testa, al posto di girare, puoi addormentare un animale, anche allineato (ma ogni animale si addormenta una sola volta per partita, da chiunque): tocca la sua testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare).</li>
             <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
