@@ -384,6 +384,34 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             }
           };
           expand(o, new Set<number>(), 0, 1);
+        } else if (process.env.STANDING === 'U') {
+          // U = passi UNITARI: la mossa normale (un gruppo, fino al primo allineamento) è sostituita da rotazioni di UNO scatto. UNIT=1: un solo gruppo; UNIT=12: uno o due gruppi diversi, ognuno di uno scatto;
+          // UNIT=H12: una o due TESTE singole (si staccano dal gruppo), ognuna di uno scatto, senza oltrepassare allineamenti.
+          rots.length = 0;
+          const seenU = new Set<string>();
+          const push = (o2: number[]) => { const k = o2.join(''); if (!seenU.has(k)) { seenU.add(k); rots.push({ o2, s: 0 }); } };
+          const U = process.env.UNIT ?? '1';
+          const units: [number, number][] = U.startsWith('H') ? o.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : gs;
+          const roomOf = (x: number[], lo: number, hi: number) => {
+            if (U.startsWith('H')) {
+              const bel = lo === 0 ? mod6(0 - x[0]) || 6 : lo - 1 === sl ? 99 : mod6(x[lo - 1] - x[lo]) || 6;
+              const abv = lo < N - 1 ? (lo + 1 === sl ? 99 : mod6(x[lo + 1] - x[lo]) || 6) : 99;
+              return Math.min(bel, abv, 5);
+            }
+            return roomS(x, lo, hi);
+          };
+          for (const [lo, hi] of units) {
+            if (roomOf(o, lo, hi) < 1) continue;
+            const o1 = rot(o, lo, hi, 1);
+            push(o1);
+            if (U === '1') continue;
+            const units1: [number, number][] = U.startsWith('H') ? o1.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : runsOf(o1);
+            for (const [lo2, hi2] of units1) {
+              if (U.startsWith('H') ? lo2 === lo : (lo2 <= lo && lo <= hi2) || (lo <= lo2 && lo2 <= hi)) continue;
+              if (U.startsWith('H') ? false : runsOf(o1).some(([a1, b1]) => a1 <= lo && lo <= b1 && a1 <= lo2 && lo2 <= b1)) continue;
+              if (roomOf(o1, lo2, hi2) >= 1) push(rot(o1, lo2, hi2, 1));
+            }
+          }
         } else if (process.env.STANDING === 'V') {
           // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
           // possono muoversi nello stesso turno: prima A (inseguitore), poi B (inseguito), ognuno con la sua rotazione normale (senza oltrepassare allineamenti). Niente conti di scatti.
