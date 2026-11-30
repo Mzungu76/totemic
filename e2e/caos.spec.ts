@@ -194,3 +194,50 @@ test('Bis: una mossa che allinea dà una seconda mossa; si può terminare il tur
   await expect(page.getByTestId('bis-banner')).toHaveCount(0);
   await expect(page.getByTestId('incastro')).not.toHaveAttribute('data-current', who!);
 });
+
+test('Bis obbligatorio: dopo un allineamento la seconda mossa è obbligatoria, niente «Fine turno»', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretStart', '1,2,4,5');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('rules-bisobb').click();
+  await page.getByTestId('caos-on').click();
+  await page.getByTestId('opp-4').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  const who = await page.getByTestId('incastro').getAttribute('data-current');
+  await page.getByTestId('hit-1').click();
+  await hold(page);
+  await expect(page.getByTestId('bis-banner')).toContainText('devi muovere ancora');
+  await expect(page.getByTestId('bis-end')).toHaveCount(0);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-current', who!);
+  // la seconda mossa: una testa qualsiasi che si può girare
+  expect(await turnSomething(page)).toBe(true);
+  await expect(page.getByTestId('bis-banner')).toHaveCount(0);
+  await expect(page.getByTestId('incastro')).not.toHaveAttribute('data-current', who!);
+});
+
+test('Sonno e Rabbia ripetibili: si gioca sempre con la regola della torta, da 4 teste', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretBotDelay', '40');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('rules-sr').click();
+  await expect(page.getByTestId('sr-hint')).toBeVisible();
+  await expect(page.getByTestId('pie-on')).toHaveCount(0);
+  await expect(page.getByTestId('caos-on')).toHaveCount(0); // con gli effetti il totem è sempre casuale
+  await expect(page.getByTestId('height-3')).toHaveCount(0);
+  await page.getByTestId('opp-1').click();
+  await page.getByTestId('fmt-single').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('pie-prep')).toBeVisible();
+  await page.getByTestId('pie-ready').click();
+  await expect(page.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+});

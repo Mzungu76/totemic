@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { createRng } from '../../domain/model/rng';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, botMoveFor, balancedStartVariant, startFavorsFirstVariant, SKIP_STEPS, createCaosGame, inCaos, caosLeft, groupFor, balancedStart, startFavorsFirst, createGameFrom, movesFor, createGame, firstMoveSteps, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
+import { applyMove, botMoveFor, randomStart, isSkipMove, movesFor as movesForState, type Rules, balancedStartVariant, startFavorsFirstVariant, SKIP_STEPS, createCaosGame, inCaos, caosLeft, groupFor, balancedStart, startFavorsFirst, createGameFrom, movesFor, createGame, firstMoveSteps, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { Modal } from '../../components/Modal';
@@ -96,8 +96,9 @@ const FMT_KEY = 'totem.incastro.fmt.v1';
 const MODE_KEY = 'totem.incastro.mode.v1';
 const RULES_KEY = 'totem.incastro.rules.v1';
 const CAOS_KEY = 'totem.incastro.caos.v1';
-/** Regole: 'effetti' (Classico con Sonno, Rabbia e Inseguimento), 'caccia' (la doppia mossa che chiude) o 'bis' (seconda mossa dopo un allineamento). Caccia e Bis si giocano con o senza Caos e Ordine. */
-type GameRules = 'effetti' | 'caccia' | 'bis';
+/** Regole: 'effetti' (Classico con Sonno, Rabbia e Inseguimento), 'sr' (Sonno e Rabbia ripetibili), 'caccia' (la doppia mossa che chiude), 'bis' (seconda mossa facoltativa dopo un allineamento) o 'bisobb' (obbligatoria). Caccia e Bis si giocano con o senza Caos e Ordine. */
+type GameRules = 'effetti' | 'sr' | 'caccia' | 'bis' | 'bisobb';
+const isVariantRules = (r: GameRules): r is Rules => r === 'caccia' || r === 'bis' || r === 'bisobb';
 /** Quanto resta sullo schermo il titolo «Caos» / «Ordine». */
 const PHASE_TITLE_MS = 1700;
 const PIE_KEY = 'totem.incastro.pie.v1';
@@ -154,15 +155,15 @@ export function IncastroScreen() {
   const [rules, setRules] = useState<GameRules>(() => {
     if (boot) return 'effetti';
     const r = readJSON<string>(RULES_KEY, '');
-    if (r === 'effetti' || r === 'caccia' || r === 'bis') return r;
+    if (r === 'effetti' || r === 'sr' || r === 'caccia' || r === 'bis' || r === 'bisobb') return r;
     return readJSON<string>(MODE_KEY, 'effetti') === 'caos' ? 'caccia' : 'effetti'; // (vecchia scelta «Caos e Ordine attivato»)
   });
   /** Caos e Ordine attivo (solo per Caccia e Bis; con gli effetti il totem è sempre casuale). */
   const [caosOn, setCaosOn] = useState<boolean>(() => boot || readJSON<boolean>(CAOS_KEY, true) !== false);
-  const variant = rules !== 'effetti';
+  const variant = isVariantRules(rules);
   const useCaos = variant && caosOn;
   /** Altezza minima: la Bis e le varianti da totem casuale partono da 4 teste (a 3 non c'è equilibrio possibile). */
-  const minHeight = variant && !(useCaos && rules === 'caccia') ? 4 : 3;
+  const minHeight = rules === 'sr' || (variant && !(useCaos && rules === 'caccia')) ? 4 : 3;
   const heightEff = Math.max(minHeight, height);
   /** Regole e Caos della serie in corso (fissati quando si preme «Gioca»). */
   const seriesRules = useRef<GameRules>('effetti');
@@ -180,7 +181,8 @@ export function IncastroScreen() {
   /** Tempo per turno della serie in corso (ms, 0 = libero). */
   const [seriesTime, setSeriesTime] = useState(0);
   /** La regola della torta. */
-  const pie = pieChoice && !useCaos;
+  /** Sonno e Rabbia ripetibili non ha tabelle di partenze: si gioca sempre con la regola della torta. */
+  const pie = (pieChoice || rules === 'sr') && !useCaos;
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -192,13 +194,19 @@ export function IncastroScreen() {
   const botBase = testNumber('totem.secretBotDelay') ?? 1000;
   /** Il gioco: Classico con Sonno, Rabbia e Inseguimento (una volta a testa, al posto di girare). */
   /** A 3 teste si gioca senza effetti (il classico puro: con l'Inseguimento il secondo giocatore vincerebbe sempre); da 4 teste ci sono Sonno, Rabbia e Inseguimento. */
-  const mk = (g: IState): IState => (seriesRules.current !== 'effetti' ? { ...g, rules: seriesRules.current } : g.o.length > 3 ? withSleep(g, false, true, false, false, true) : g);
+  const mk = (g: IState): IState => {
+    const r = seriesRules.current;
+    if (isVariantRules(r)) return { ...g, rules: r };
+    if (r === 'sr') return withSleep(g, false, true, false, false, false, true);
+    return g.o.length > 3 ? withSleep(g, false, true, false, false, true) : g;
+  };
 
   // il bot che deve scegliere chi inizia ci pensa un po', poi sceglie (i livelli bassi sbagliano più spesso)
   useEffect(() => {
     if (!pre || pre.stage !== 'choose' || opp >= 4 || pre.preparer !== 0) return;
     const rng = createRng((seed ^ 0x9e3779b1) >>> 0);
-    const good = seriesRules.current !== 'effetti' ? (startFavorsFirstVariant(pre.o, seriesRules.current) ?? true) : (startFavorsFirst(pre.o, pre.o.length > 3) ?? sleepStartingPlayerWins(pre.o)); // con il Sonno gli esiti sono diversi dal Classico (tabella: nessun calcolo)
+    const sr = seriesRules.current;
+    const good = isVariantRules(sr) ? (startFavorsFirstVariant(pre.o, sr) ?? true) : sr === 'sr' ? rng.next() < 0.5 : (startFavorsFirst(pre.o, pre.o.length > 3) ?? sleepStartingPlayerWins(pre.o)); // con il Sonno gli esiti sono diversi dal Classico (tabella: nessun calcolo)
     const first = rng.next() < [0.5, 0.65, 0.85, 1][Math.min(3, opp)] ? good : !good;
     const o = pre.o;
     const t = setTimeout(() => {
@@ -214,7 +222,7 @@ export function IncastroScreen() {
     setGameId((n) => n + 1);
     const h = seriesHeight.current;
     const rl = seriesRules.current;
-    if (rl !== 'effetti' && seriesCaos.current) {
+    if (isVariantRules(rl) && seriesCaos.current) {
       // Caos e Ordine: il totem parte allineato al Fuoco, niente totem casuale e niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
       const forced = testStart(); // (solo per i test: un Ordine già iniziato da questa posizione)
@@ -225,11 +233,11 @@ export function IncastroScreen() {
       const preparer = ((sr.game - 1) % 2) as 0 | 1;
       const botPrepares = opp < 4 && preparer === 1;
       setGame(null);
-      setPre({ o: rl !== 'effetti' ? balancedStartVariant(s, h, rl) : balancedStart(s, h, h > 3), preparer, stage: botPrepares ? 'choose' : 'prep' });
+      setPre({ o: isVariantRules(rl) ? balancedStartVariant(s, h, rl) : rl === 'sr' ? randomStart(s, h) : balancedStart(s, h, h > 3), preparer, stage: botPrepares ? 'choose' : 'prep' });
     } else {
       setPre(null);
       const forced = testStart(); // (solo per i test)
-      if (rl !== 'effetti') setGame(mk(forced ? createGameFrom(forced, 1) : createGameFrom(balancedStartVariant(s, h, rl), (sr.loser ?? (s % 2)) as 0 | 1)));
+      if (isVariantRules(rl)) setGame(mk(forced ? createGameFrom(forced, 1) : createGameFrom(balancedStartVariant(s, h, rl), (sr.loser ?? (s % 2)) as 0 | 1)));
       else setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, h, h > 3)));
     }
   };
@@ -313,8 +321,8 @@ export function IncastroScreen() {
               {useCaos ? 'Il totem parte allineato al Fuoco.' : `Totem casuale · prima mossa: ${firstMoveText(heightEff)}.`}
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
-            <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['effetti', 'Con gli effetti'], ['caccia', 'Caccia'], ['bis', 'Bis']] as const).map(([v, name]) => (
+            <div className="mtokens" role="radiogroup" aria-label="Regole" style={{ flexWrap: 'wrap' }}>
+              {([['effetti', 'Con gli effetti'], ['sr', 'Sonno e Rabbia'], ['caccia', 'Caccia'], ['bis', 'Bis'], ['bisobb', 'Bis obbligatorio']] as const).map(([v, name]) => (
                 <button key={v} type="button" role="radio" aria-checked={rules === v} className={`mtoken wide ${rules === v ? 'on' : ''}`} onClick={() => setRules(v)} data-testid={`rules-${v}`}>
                   {name}
                 </button>
@@ -381,7 +389,7 @@ export function IncastroScreen() {
                 Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
               </p>
             )}
-            {!useCaos && (
+            {!useCaos && rules !== 'sr' && (
             <>
                 <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
                 <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
@@ -398,8 +406,14 @@ export function IncastroScreen() {
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="caos-hint">
                 {rules === 'caccia'
                   ? "Nessun effetto. Si gioca il classico; c'è la Caccia: con un cerchio aperto tocchi un'altra testa e premi «Caccia» per muovere due teste una dopo l'altra, ma solo se insieme chiudono il totem."
-                  : "Nessun effetto. Si gioca il classico; se la tua mossa crea un allineamento puoi muovere ancora (o terminare il turno): la seconda mossa non può chiudere il totem e il turno finisce comunque."}
+                  : rules === 'bis'
+                    ? "Nessun effetto. Si gioca il classico; se la tua mossa crea un allineamento puoi muovere ancora (o terminare il turno): la seconda mossa non può chiudere il totem e il turno finisce comunque."
+                    : "Nessun effetto. Si gioca il classico; se la tua mossa crea un allineamento devi muovere ancora (se c'è una mossa che non chiude il totem): la seconda mossa non può chiudere e il turno finisce comunque."}
                 {useCaos ? ' CAOS: a turno si ruota una testa da sola (da 1 a 5 scatti, mai di nuovo a 0°) finché tutte hanno lasciato il Fuoco, poi ORDINE. Inizia a sorte la prima partita, poi chi ha perso.' : ''}
+              </p>
+            ) : rules === 'sr' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sr-hint">
+                Sonno e Rabbia, senza Inseguimento, quante volte vuoi: al posto di girare puoi addormentare o far arrabbiare un animale, ma ogni animale riceve un solo effetto in tutta la partita (da chiunque) e un effetto alla volta. Si gioca con la regola della torta: uno prepara il totem, l'altro sceglie chi inizia.
               </p>
             ) : heightEff > 3 ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="sleep-hint">
@@ -1252,7 +1266,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <>
               {spot}
               {body}
-              {game.bonus && myTurn && !game.over && (
+              {game.bonus && myTurn && !game.over && movesForState(game).some(isSkipMove) && (
                 <div className="hunt-bar" style={{ bottom: 118 }}>
                   <button type="button" className="hunt-go" data-testid="bis-end" onClick={() => commit(game, { pos: -1, steps: SKIP_STEPS })}>
                     Fine turno
@@ -1363,7 +1377,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {!intro && !game.over && game.bonus && (
           <div className="minfo__msg" data-testid="bis-banner" role="status">
-            <b>Mossa bis</b> · hai creato un allineamento: puoi muovere ancora (la seconda mossa non può chiudere il totem e il turno finisce comunque).
+            <b>Mossa bis</b> · hai creato un allineamento: {game.rules === 'bisobb' && movesForState(game).some((m) => !isSkipMove(m)) ? 'devi muovere ancora' : 'puoi muovere ancora'} (la seconda mossa non può chiudere il totem e il turno finisce comunque).
           </div>
         )}
         {!intro && !game.over && game.caos && inCaos(game) && (

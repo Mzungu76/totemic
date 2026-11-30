@@ -275,11 +275,19 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
+        <details className="howto__more" data-testid="incastro-sr-rules">
+          <summary>Sonno e Rabbia ripetibili (altra variante)</summary>
+          <ul>
+            <li>Valgono solo il Sonno e la Rabbia (niente Inseguimento), ma puoi usarli quante volte vuoi, al posto di girare, mai alla prima mossa.</li>
+            <li>Ogni animale riceve un solo effetto in tutta la partita, da chiunque, e un effetto alla volta. Si gioca con la regola della torta, da 4 teste.</li>
+          </ul>
+        </details>
+
         <details className="howto__more" data-testid="incastro-bis-rules">
           <summary>Bis (altra variante, senza effetti)</summary>
           <ul>
             <li>Si gioca il classico. Se la tua mossa crea un allineamento (con un'altra testa o con il Fuoco) e non chiude il totem, puoi muovere ancora, una sola volta: la seconda mossa è una normale mossa classica ma non può chiudere il totem, e il turno finisce comunque, anche se allinea.</li>
-            <li>La seconda mossa è facoltativa: «Fine turno» la salta. Per fare Makoka serve una mossa sola.</li>
+            <li>Nel Bis la seconda mossa è facoltativa: «Fine turno» la salta. Nel Bis obbligatorio devi giocarla (se esiste una mossa che non chiude il totem). Per fare Makoka serve sempre una mossa sola.</li>
             <li>Come per la Caccia, «Caos e Ordine» si può attivare o no: disattivato, si parte da un totem casuale equilibrato (da 4 teste).</li>
           </ul>
         </details>

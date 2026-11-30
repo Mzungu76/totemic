@@ -23,7 +23,7 @@ for (const [hi, lo] of pairs) {
     const hiSeat = (i % 2) as 0 | 1;
     const levels = hiSeat === 0 ? [hi, lo] : [lo, hi];
     const rng = createRng(1000 + i);
-    let g = withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, true, false, false, true);
+    let g = process.env.MULTI ? withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, true, false, false, false, true) : withSleep(createGameFrom(randomStart(5000 + i, heads), ((i >> 1) % 2) as 0 | 1), false, true, false, false, true);
     let guard = 0;
     while (!g.over && guard++ < 300) {
       const t = performance.now();
