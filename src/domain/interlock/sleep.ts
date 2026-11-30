@@ -852,8 +852,8 @@ function nextOf(st: St, m: IMove): St {
 }
 
 /** Con la Rabbia: tempo massimo (ms) e profondità massima della ricerca del Maestro (gli altri livelli usano `botSleepMoveBase`). */
-const RAGE_BUDGET_MS = [0, 0, 350, 2500] as const;
-const RAGE_MAX_DEPTH = [0, 0, 7, 15] as const;
+const RAGE_BUDGET_MS = [0, 0, 350, 5000] as const;
+const RAGE_MAX_DEPTH = [0, 0, 7, 19] as const;
 
 /**
  * Bot per le partite con la Rabbia (solo il Maestro): approfondimento progressivo con memoria delle posizioni e tetto di tempo. Cerca la vittoria forzata più
@@ -932,7 +932,7 @@ function botSleepMoveFor(state: IState, level: number, rand: () => number): IMov
   // ricerca con approfondimento e tetto di tempo (fino a 13 mezzi turni in 1,8 s)
   // con la Rabbia anche il Difficile cerca con approfondimento (fino a 7 mezzi turni in 350 ms): a mezzi turni fissi la scala dei livelli si appiattiva
   if (state.sleep?.rage && level === 2) return botRageMove(state, level, rand);
-  if (state.o.length >= 5 && level >= 3) return botRageMove(state, level, rand);
+  if (state.o.length >= 4 && level >= 3) return botRageMove(state, level, rand);
   return botSleepMoveBase(state, level, rand);
 }
 

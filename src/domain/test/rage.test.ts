@@ -158,7 +158,7 @@ describe('Rabbia (variante di prova)', () => {
     const t2 = Date.now();
     const m2 = botSleepMove(mid, 3, () => 0.5);
     expect(sleepMoves(mid)).toContainEqual(m2);
-    expect(Date.now() - t2).toBeLessThan(4000);
+    expect(Date.now() - t2).toBeLessThan(8000);
     expect(Date.now() - t).toBeLessThan(6000);
   });
 
