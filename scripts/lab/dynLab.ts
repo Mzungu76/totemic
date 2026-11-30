@@ -365,6 +365,24 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             const mx = Math.min(...sel.map(([lo, hi]) => roomS(o, lo, hi)));
             for (let sc = 1; sc <= mx; sc++) { let o2 = o; for (const [lo, hi] of sel) o2 = rot(o2, lo, hi, sc); rots.push({ o2, s: 0 }); }
           }
+        } else if (process.env.STANDING === 'V') {
+          // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
+          // possono muoversi nello stesso turno: prima A (inseguitore), poi B (inseguito), ognuno con la sua rotazione normale (senza oltrepassare allineamenti). Niente conti di scatti.
+          const D = (process.env.CHASE_D ?? '1').split('').map(Number);
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let s1 = 1; s1 <= m1; s1++) {
+              const o1 = rot(o, lo, hi, s1);
+              const gs1 = runsOf(o1);
+              const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+              for (const [lo2, hi2] of gs1) {
+                if (lo2 === mine[0]) continue;
+                if (!D.includes(mod6(o[lo2] - o[lo]))) continue; // la condizione guarda le facce PRIMA di muovere
+                const m2 = roomS(o1, lo2, hi2);
+                for (let s2 = 1; s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
+              }
+            }
+          }
         } else if (process.env.STANDING === 'C') {
           // C = condizione VISIVA: la testa A «insegue» la testa B quando i loro volti sono a distanza d (in rotazioni di 60°) con d in CHASE_D (es. «1», «3», «13»):
           // A ruota di d scatti (rotazione normale, quindi senza oltrepassare allineamenti) fino a guardare dove guarda B; poi B «scappa»: ruota da sola di 1–5 scatti,
