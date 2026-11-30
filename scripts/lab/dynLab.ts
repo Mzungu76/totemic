@@ -389,7 +389,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
           // UNIT=H12: una o due TESTE singole (si staccano dal gruppo), ognuna di uno scatto, senza oltrepassare allineamenti.
           rots.length = 0;
           const seenU = new Set<string>();
-          const push = (o2: number[]) => { const k = o2.join(''); if (!seenU.has(k)) { seenU.add(k); rots.push({ o2, s: 0 }); } };
+          const push = (o2: number[], sflag = 0) => { const k = o2.join(''); if (!seenU.has(k)) { seenU.add(k); rots.push({ o2, s: sflag }); } };
           const U = process.env.UNIT ?? '1';
           const units: [number, number][] = U.startsWith('H') ? o.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : gs;
           const roomOf = (x: number[], lo: number, hi: number) => {
@@ -403,7 +403,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
           for (const [lo, hi] of units) {
             if (roomOf(o, lo, hi) < 1) continue;
             const o1 = rot(o, lo, hi, 1);
-            push(o1);
+            push(o1, 1); // la prima mossa della partita è una di queste (un gruppo, uno scatto)
             if (U === '1') continue;
             const units1: [number, number][] = U.startsWith('H') ? o1.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : runsOf(o1);
             for (const [lo2, hi2] of units1) {
@@ -420,6 +420,34 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
             const abv = hi < N - 1 ? (hi + 1 === sl ? 99 : mod6(o[hi + 1] - o[hi])) : 99;
             const back = Math.min(bel >= 99 ? 99 : 6 - bel, abv >= 99 ? 99 : 6 - abv, 5);
             for (let sc = 1; sc <= back; sc++) rots.push({ o2: rot(o, lo, hi, 6 - sc), s: 0 });
+          }
+        } else if (process.env.STANDING === 'A1') {
+          // A1 = primo turno di ciascun giocatore: una sola testa (gruppo); dal secondo turno si possono muovere DUE gruppi (rotazioni normali) ma al più UNA delle due può chiudere un allineamento.
+          // MANDATORY=1: dal secondo turno si devono muovere due gruppi (se si può). Il conteggio dei turni è nei bit 27 e 28 di f (mossa 1 fatta, mossa 2 fatta).
+          if ((f >> 28) & 1) {
+            const closedA = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+            const dbl: { o2: number[]; s: number }[] = [];
+            const seenA = new Set<string>();
+            for (const [lo, hi] of gs) {
+              const m1 = roomS(o, lo, hi);
+              for (let s1 = 1; s1 <= m1; s1++) {
+                const o1 = rot(o, lo, hi, s1);
+                const c1 = closedA(o1) > closedA(o);
+                const gs1 = runsOf(o1);
+                const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+                for (const [lo2, hi2] of gs1) {
+                  if (lo2 === mine[0]) continue;
+                  const m2 = roomS(o1, lo2, hi2);
+                  for (let s2 = 1; s2 <= m2; s2++) {
+                    const o2 = rot(o1, lo2, hi2, s2);
+                    if (c1 && closedA(o2) > closedA(o1)) continue; // un solo allineamento
+                    const k = o2.join(''); if (!seenA.has(k)) { seenA.add(k); dbl.push({ o2, s: 0 }); }
+                  }
+                }
+              }
+            }
+            if (process.env.MANDATORY === '1' && dbl.length) rots.length = 0;
+            for (const d of dbl) rots.push(d);
           }
         } else if (process.env.STANDING === 'V') {
           // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
@@ -576,6 +604,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
           out.push({ o: o2, x: (tp === 'P' || tp === 'X' || tp === 'Z' ? 0 : 1 + STT[tp] * N + a) + R3 * (mode === 'animale' ? f | (1 << a) : mode === 'tipiAnimale' ? swapF(f | (1 << (2 * t)) | (1 << (20 + a))) : swapF(mode === 'tipi' ? f | (1 << (2 * t)) : f | 0b0101010101)), s: process.env.FIRSTSPECIAL ? 1 : 0 });
         }
       }
+      if (process.env.STANDING === 'A1') for (const m of out) { const ff = Math.floor(m.x / R3); const nf2 = ((ff >> 27) & 1) ? ff | (1 << 28) : ff | (1 << 27); m.x = R3 * nf2 + (m.x % R3); }
       return out;
     },
   };
