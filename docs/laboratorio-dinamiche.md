@@ -799,3 +799,16 @@ Oltre alla mossa normale (un gruppo), si possono muovere due (o tre) gruppi dive
 | ≤ 6 scatti, fino a tre teste | 10% | 14,4 | 79 / 55 | 42,5 | 37% | 12 / 55 / 33% | 6,9 |
 
 Lettura: il budget «al più» sposta il finale solo con 6 scatti (31% a ≤2 aperti), ma dimezza la partita (17–19 mezzi turni perfetti, 8,9 giocati), la profondità crolla (90 / 56–67), le scelte per turno sono 25–28 (42 con tre teste) e il secondo giocatore vince con gioco perfetto l'82–90% delle partenze. «Esattamente 6» è più leggero (10,9 scelte) ma non sposta il finale (46%). Non consigliato: ogni regola che dà più azioni per turno accelera il conto alla rovescia.
+
+#### Passi unitari, due direzioni, un solo allineamento (30/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=U|D|A1`)
+| variante | chi inizia vince | patte | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 0% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 12,4 |
+| **U1**: un gruppo, un solo scatto | 66% | 0% | 56,7 | 100 / 100 | 3,9 | 45% | 20 / 54 / 27% | 21,1 |
+| **U12**: uno o due gruppi, uno scatto ciascuno | 50% | 0% | 34,2 | 100 / 99 | 6,5 | 50% | 33 / 48 / 19% | 18,9 |
+| **H12**: una o due teste singole (si staccano), uno scatto | 0% | **100%** | — | — | — | — | — | — |
+| **D**: rotazione in entrambe le direzioni | 0% | **100%** | — | — | — | — | — | — |
+| **A1 opzionale**: primo turno una testa; dal secondo si possono muovere due gruppi ma al più uno si allinea | 93% | 0% | 19,5 | 97 / 68 | 18,9 | 47% | 22 / 56 / 22% | 9,8 |
+| **A1 obbligatoria**: dal secondo turno si devono muovere due gruppi | 76% | 0% | 15,0 | 84 / 51 | 15,8 | 46% | 15 / 59 / 27% | 9,1 |
+
+Lettura: i **passi di uno scatto** allungano molto la partita (19–21 mezzi turni giocati) e riducono le scelte (4–6 per turno) ma non toccano il finale a due aperti (45–50%). Le teste singole e le due direzioni permettono di tornare indietro: con gioco perfetto nessuno perde (**patta nel 100%**). Con **un solo allineamento per turno** il finale non si sposta (46–47%) e la partita si accorcia (9–10 mezzi turni giocati), la profondità crolla (68 / 51) e il primo giocatore domina (93% / 76%; l'asimmetria viene dal fatto che chi inizia arriva per primo ai turni con due teste). Conclusione di questa serie: nessuna regola con più azioni per turno sposta il finale senza accorciare la partita; le regole che permettono di tornare indietro non finiscono.
