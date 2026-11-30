@@ -543,12 +543,18 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
           for (let sc = 1; sc <= m1; sc++) {
             const o1 = o.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
             if (allZero(o1)) { out.push({ o: o1, x: nx, s: 0 }); continue; }
+            if (mode2 === 'a') { const cl0 = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; }; if (cl0(o1) <= cl0(o)) continue; }
             const [alo, ahi] = runOf2(o1, a);
             for (let b = 0; b < N; b++) {
               if (b >= alo && b <= ahi) continue; // deve essere un'altra testa
               const [blo, bhi] = runOf2(o1, b);
               if (mode2 === '1' && b !== blo) continue; // un solo rappresentante per gruppo (nelle varianti che aprono collegamenti conta ogni testa)
-              if (mode2 === '1') {
+              if (mode2 === 'a') {
+                // DOPPIO ALLINEAMENTO: tutte e due le rotazioni devono chiudere un collegamento (ognuna si ferma esattamente su un allineamento)
+                const cl = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+                const m2a = room(o1, blo, bhi);
+                for (let sc2 = 1; sc2 <= m2a; sc2++) { const oo = o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)); if (cl(oo) > cl(o1)) out.push({ o: oo, x: nx, s: 0 }); }
+              } else if (mode2 === '1') {
                 const m2 = room(o1, blo, bhi);
                 for (let sc2 = 1; sc2 <= m2; sc2++) out.push({ o: o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)), x: nx, s: 0 });
               } else {
