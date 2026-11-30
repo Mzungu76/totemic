@@ -1108,7 +1108,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <div className="sleepstat chstat" data-testid="chase-status" role="status" data-phase={ui.chaseTo == null ? 'who' : ui.chaseTo === -1 ? 'waste' : 'ready'}>
             <b>Insegui</b>{' '}
             {ui.chaseTo == null
-              ? 'Tocca la testa che scappa, tra quelle illuminate sopra l'inseguitore: poi vedrai subito il risultato di tutte e due le rotazioni.'
+              ? 'Tocca la testa che scappa, tra quelle illuminate sopra l’inseguitore: poi vedrai subito il risultato di tutte e due le rotazioni.'
               : ui.chaseTo === -1
                 ? 'Nessun’altra testa può allinearsi: la seconda azione è sprecata. Tocca «Conferma» per fare solo la prima, oppure annulla.'
                 : 'Anteprima delle due rotazioni, ognuna fino al suo allineamento. Tocca «Conferma», oppure un’altra testa per cambiare.'}
