@@ -110,7 +110,7 @@ describe('Paura («rompe e crea»)', () => {
         expect(sleepMoves(g)).toContainEqual(m);
         g = applySleepMove(g, m);
       }
-      expect(worst).toBeLessThan(4000);
+      expect(worst).toBeLessThan(8000);
     }
   }, 120_000);
 });

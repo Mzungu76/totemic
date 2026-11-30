@@ -100,7 +100,7 @@ export class MatchDO extends DurableObject<Env> {
 
     if (att.seat === undefined) return this.reply(ws, { t: 'error', code: 'not-joined', message: 'Non sei seduto a questo tavolo.' });
     if (msg.t === 'move') {
-      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps);
+      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps, msg.to);
       if (!r.ok) {
         this.reply(ws, { t: 'error', code: r.code, message: r.message });
         // chi è rimasto indietro riceve lo stato corrente

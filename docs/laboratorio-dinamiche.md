@@ -724,3 +724,91 @@ errore è fatale, quindi questa misura dice «le soluzioni sono diverse», non q
 - **Modificatore scelto dal perdente** della partita precedente nel meglio di tre (scelta, non caso).
 - **Pesante + Fuoco per ultimo** insieme, e le partenze equilibrate per Max 3.
 - Ricontrollare «Il Fuoco per ultimo» con il Makoka del giorno e con la torta.
+
+### Inseguimento con la regola dell'autore (29/11/2026) — `mask-SAI`, `mask-SI` con `INSEG2=1` (`scripts/lab/dynLab.ts`)
+Regola: effetto monouso per giocatore, al posto della mossa (mai alla prima), un solo effetto alla volta (nessuno dorme o è arrabbiato). Due rotazioni complete con le regole normali su due teste diverse: **prima l'inseguitore** (la testa su cui si accende l'effetto: è l'unica che riceve l'effetto), **poi l'inseguito** (un'altra testa, fuori dal gruppo dell'inseguitore dopo la sua mossa). Nessuna delle due può dormire; ognuna può chiudere il totem. Modello semplificato come le altre righe (ogni effetto una volta per giocatore, ogni animale un solo effetto). **4 teste** (a 5 la versione con tre effetti esaurisce la memoria della macchina, anche con 7 GB), 1000 partenze valide, 334 partite simulate × 2.
+
+| azioni | stati | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo con ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 276 mila | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26% / 51% / 23% | 38% | 12,4 |
+| **Sonno + Rabbia + Inseguimento** | 783 mila | 40% | 33,6 | 97 / 92 | 18,2 | 42% | 17% / 57% / 26% | 44% | 11,7 |
+| Sonno + Inseguimento (al posto della Rabbia) | 190 mila | 41% | 24,2 | 91 / 77 | 31,8 | 34% | 2% / 58% / 40% | 40% | 7,6 |
+
+Lettura: l'esperto delle regole vecchie vince solo il 3% (la conoscenza non si trasferisce). Come terzo effetto sposta un po' le decisioni dal finale (l'ultimo errore decisivo a ≤2 aperti scende dal 26% al 17%, a 3 aperti sale dal 51% al 57%) e li fa decidere più tardi (44% contro 38%), ma i mezzi turni con ≤2 aperti calano solo da 46% a 42%: un uso a testa non basta a spostare il finale a tre aperti. Costo: scelte per turno più che doppie (18,2), profondità un po' più bassa (97 / 92), secondo giocatore avvantaggiato (40%), partenze da ricalcolare. Al posto della Rabbia sposta molto di più (≤2 aperti 34%, errori decisivi a ≤2 quasi spariti) ma accorcia la partita a 24 mezzi turni perfetti (7,6 giocati), la profondità crolla (91 / 77) e le scelte arrivano a 31,8: troppo.
+
+#### Varianti dell'Inseguimento che aprono collegamenti (29/11/2026, 4 teste, Sonno + Rabbia + Inseguimento; `INSEG2=b|c|d`)
+Idea: le mosse normali possono solo chiudere collegamenti, quindi il conto alla rovescia scende sempre verso i due aperti; un effetto che **riapre** collegamenti lo contrasta direttamente. L'inseguitore gira come nella regola dell'autore; l'**inseguito scappa**: ruota da solo (si stacca dal suo gruppo e dal Fuoco) e **non può chiudere nessun collegamento**. **b** = scappa di 1 scatto; **c** = di 1–5 scatti; **d** = come c ma solo se è allineato (con un vicino o con il Fuoco).
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| + Inseguimento (regola base) | 40% | 33,6 | 97 / 92 | 18,2 | 42% | 17 / 57 / 26% | 44% | 11,7 |
+| + Inseguimento **b** (scappa 1 scatto) | 46% | **51,6** | 100 / 99 | 11,3 | 41% | 22 / 55 / 22% | 49% | 14,7 |
+| + Inseguimento **c** (scappa 1–5) | 46% | 35,4 | 100 / 97 | 19,9 | 40% | 19 / 56 / 26% | 52% | 14,7 |
+| + Inseguimento **d** (scappa 1–5, se allineato) | 45% | 35,8 | 100 / 99 | 12,8 | **36%** | **14** / 53 / 33% | 48% | 15,7 |
+
+Lettura: tutte e tre le varianti tengono l'equilibrio (45–46%) e la profondità, cosa che la regola base non faceva, e allungano la partita giocata (14,7–15,7 mezzi turni contro 12,4). **d** è la più vicina all'obiettivo: i mezzi turni con ≤2 aperti scendono da 46% a 36%, l'ultimo errore decisivo a ≤2 aperti si dimezza (26% → 14%) e le decisioni si spostano a ≥4 aperti (23% → 33%), con meno scelte di **c** (12,8 contro 19,9). **b** è la più leggera (11,3 scelte) e allunga di più la partita perfetta (51,6), ma sposta meno il finale. Resta il limite: con un solo uso a testa il finale a due aperti non sparisce (36%).
+
+#### Inseguimento sempre disponibile, senza effetto (29/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=K|S5`, `STANDING_MIN`)
+Non è più un effetto monouso: è una mossa sempre possibile a condizione. **K** = più gruppi **non allineati con la stessa direzione** (anche più di 2) ruotano insieme dello stesso numero di scatti. **S5** = due rotazioni normali su due gruppi diversi (prima l'inseguitore, poi l'inseguito) purché la **somma degli scatti sia almeno 5** (varianti con soglia 4, 6 e 7).
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| + K (stessa direzione) | 43% | 33,8 | 100 / 97 | 9,0 | 48% | 28 / 48 / 24% | 36% | 12,1 |
+| + S, somma ≥ 7 | 37% | 25,3 | 98 / 91 | 10,4 | 43% | 19 / 55 / 25% | 36% | 10,6 |
+| + S, somma ≥ 6 | 33% | 24,2 | 97 / 84 | 12,8 | 40% | 13 / 60 / 28% | 35% | 9,5 |
+| + S, somma ≥ 5 | 27% | 19,0 | 94 / 66 | 18,0 | 29% | 3 / 70 / 27% | 38% | 9,3 |
+| + S, somma ≥ 4 | 22% | 25,7 | 94 / 87 | 24,1 | 24% | 0 / 76 / 24% | 43% | 9,2 |
+
+Lettura: **K non cambia nulla** (anzi il finale a ≤2 aperti sale al 48%): ruotare insieme gruppi separati con la stessa direzione fa le stesse cose delle mosse normali. **S sposta davvero il finale**: più bassa è la soglia, meno tempo a ≤2 aperti (da 46% a 24%) e gli errori decisivi si spostano a 3 aperti (fino al 76%): è l'obiettivo. Il prezzo: partita più corta (24–25 mezzi turni perfetti contro 36), profondità che cala (84–91 a orizzonte 20, 66 con soglia 5), scelte per turno da 10 a 24, e il secondo giocatore avvantaggiato con gioco perfetto (22–37%; le partenze si possono riequilibrare scegliendole dalle tabelle come già si fa).
+
+#### Inseguimento con condizione visiva, sempre disponibile (29/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=V|C`, `CHASE_D`, `CHASE_FREE`, `CHASE_NET`)
+Condizione visiva = la distanza tra i volti (in rotazioni di 60°) di due teste: 1, 2, 3 oppure 1 o 3. Nessun conto di scatti.
+
+| variante | chi inizia vince | patte | mezzi turni (perfetto) | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti |
+|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 0% | 36,3 | 46% | 26 / 51 / 23% |
+| **C**: A insegue B (volti a distanza 1, 3 o 1–3), B scappa libera di 1–5 scatti | 0% | 96–100% | — | — | — |
+| **C2**: come C, ma B si ferma al primo allineamento | 0% | 91–100% | — | — | — |
+| **C3**: come C, ma la mossa doppia deve chiudere più collegamenti di prima (distanza 1 / 3 / 1–3 / qualsiasi) | 42 / 42 / 38 / 29% | 0% | 35,1 / 33,7 / 33,3 / 28,0 | **52 / 49 / 52 / 59%** | 34 / 33 / 34 / 41 % a ≤2 |
+| **V**: due rotazioni normali se i volti sono a distanza 1 / 2 / 3 / 1–3 | 36 / 32 / 33 / 29% | 0% | 35,9 / 30,3 / 29,3 / 26,6 | 49 / 48 / 46 / 49% | 31 / 31 / 23 / 25 % a ≤2 |
+
+Lettura: con una mossa sempre disponibile e senza costo, **o il gioco non finisce più** (se l'inseguito può riaprire collegamenti: con gioco perfetto nessuno perde, patta) **o la mossa accelera il finale** (se deve far avanzare il totem, il finale a ≤2 aperti sale). Le condizioni sulle facce, con due rotazioni normali, non spostano nulla (46–49% contro 46%) e sbilanciano a favore del secondo. Funzionava solo la soglia sul **numero di scatti** (somma ≥ 5 o 6), che però è un conto.
+
+**Inseguimento `d` come effetto al posto di uno dei due** (INSEG2=d, l'inseguito si stacca e scappa di 1–5 scatti senza chiudere collegamenti, solo se è allineato):
+
+| azioni | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | partita decisa a | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 38% | 12,4 |
+| **Sonno + Inseguimento d** (al posto della Rabbia) | 44% | 35,1 | 100 / 97 | 13,8 | 41% | 18 / 50 / 32% | 43% | 13,3 |
+| Rabbia + Inseguimento d (al posto del Sonno) | 47% | 31,5 | 100 / 96 | 14,3 | 38% | 16 / 46 / 38% | 39% | 12,4 |
+| Sonno + Rabbia + Inseguimento d (tre effetti) | 45% | 35,8 | 100 / 99 | 12,8 | 36% | 14 / 53 / 33% | 48% | 15,7 |
+
+Con la regola `d` l'Inseguimento al posto della Rabbia tiene equilibrio, lunghezza e profondità del gioco attuale (a differenza della regola base, che li rovinava), con due soli effetti; sposta il finale meno dei tre effetti (≤2 aperti 41% contro 36%).
+
+#### Budget di scatti per turno (29/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=B`, `BUDGET`, `HEADS`, `EXACT`)
+Oltre alla mossa normale (un gruppo), si possono muovere due (o tre) gruppi diversi nello stesso turno, ognuno con la sua rotazione normale (senza oltrepassare allineamenti), purché la somma degli scatti sia al più il budget (o esattamente il budget con `EXACT=1`).
+
+| budget | chi inizia vince | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 12,4 |
+| ≤ 5 scatti, due teste | 17% | 17,1 | 90 / 56 | 24,9 | 42% | 16 / 58 / 26% | 8,9 |
+| ≤ 6 scatti, due teste | 18% | 19,5 | 90 / 67 | 28,5 | 31% | 12 / 65 / 22% | 8,9 |
+| esattamente 6, due teste | 36% | 26,1 | 99 / 86 | 10,9 | 46% | 23 / 52 / 25% | 10,5 |
+| ≤ 6 scatti, fino a tre teste | 10% | 14,4 | 79 / 55 | 42,5 | 37% | 12 / 55 / 33% | 6,9 |
+
+Lettura: il budget «al più» sposta il finale solo con 6 scatti (31% a ≤2 aperti), ma dimezza la partita (17–19 mezzi turni perfetti, 8,9 giocati), la profondità crolla (90 / 56–67), le scelte per turno sono 25–28 (42 con tre teste) e il secondo giocatore vince con gioco perfetto l'82–90% delle partenze. «Esattamente 6» è più leggero (10,9 scelte) ma non sposta il finale (46%). Non consigliato: ogni regola che dà più azioni per turno accelera il conto alla rovescia.
+
+#### Passi unitari, due direzioni, un solo allineamento (30/11/2026, 4 teste, Sonno + Rabbia come ora; `STANDING=U|D|A1`)
+| variante | chi inizia vince | patte | mezzi turni (perfetto) | perfetto contro orizzonte 12 / 20 | mosse per turno | mezzi turni con ≤2 aperti | ultimo errore decisivo a ≤2 / 3 / ≥4 aperti | mezzi turni giocati |
+|---|---|---|---|---|---|---|---|---|
+| Sonno + Rabbia (il gioco) | 46% | 0% | 36,3 | 100 / 97 | 8,6 | 46% | 26 / 51 / 23% | 12,4 |
+| **U1**: un gruppo, un solo scatto | 66% | 0% | 56,7 | 100 / 100 | 3,9 | 45% | 20 / 54 / 27% | 21,1 |
+| **U12**: uno o due gruppi, uno scatto ciascuno | 50% | 0% | 34,2 | 100 / 99 | 6,5 | 50% | 33 / 48 / 19% | 18,9 |
+| **H12**: una o due teste singole (si staccano), uno scatto | 0% | **100%** | — | — | — | — | — | — |
+| **D**: rotazione in entrambe le direzioni | 0% | **100%** | — | — | — | — | — | — |
+| **A1 opzionale**: primo turno una testa; dal secondo si possono muovere due gruppi ma al più uno si allinea | 93% | 0% | 19,5 | 97 / 68 | 18,9 | 47% | 22 / 56 / 22% | 9,8 |
+| **A1 obbligatoria**: dal secondo turno si devono muovere due gruppi | 76% | 0% | 15,0 | 84 / 51 | 15,8 | 46% | 15 / 59 / 27% | 9,1 |
+
+Lettura: i **passi di uno scatto** allungano molto la partita (19–21 mezzi turni giocati) e riducono le scelte (4–6 per turno) ma non toccano il finale a due aperti (45–50%). Le teste singole e le due direzioni permettono di tornare indietro: con gioco perfetto nessuno perde (**patta nel 100%**). Con **un solo allineamento per turno** il finale non si sposta (46–47%) e la partita si accorcia (9–10 mezzi turni giocati), la profondità crolla (68 / 51) e il primo giocatore domina (93% / 76%; l'asimmetria viene dal fatto che chi inizia arriva per primo ai turni con due teste). Conclusione di questa serie: nessuna regola con più azioni per turno sposta il finale senza accorciare la partita; le regole che permettono di tornare indietro non finiscono.

@@ -234,7 +234,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con il gufo in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>
           </ul>
         </details>
 
@@ -246,6 +246,23 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Chi dorme è come se non ci fosse: non gira e non conta. Le teste si allineano con quella sotto di loro; la testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma non fare un giro intero (al massimo 5 scatti). Quando si sveglia i legami si ricalcolano: un legame con lui può essersi rotto.</li>
             <li>Il totem è finito quando tutte le teste sono allineate, anche se una dorme. Se l'animale che dorme non è allineato, nessuno può finire: puoi usarlo per impedire all'avversario di vincere.</li>
             <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia). La prima mossa della partita non può essere un sonno.</li>
+          </ul>
+        </details>
+
+        <details className="howto__more" data-testid="incastro-rage-rules">
+          <summary>La Rabbia</summary>
+          <ul>
+            <li>Una volta a testa, al posto di girare, puoi far arrabbiare un animale: tocca la sua testa e poi la pietra «Grr». Se è allineato (con una testa o con il Fuoco) si stacca subito di uno scatto.</li>
+            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma. Chi non ha nessuna mossa legale perde.</li>
+          </ul>
+        </details>
+
+        <details className="howto__more" data-testid="incastro-chase-rules">
+          <summary>L'Inseguimento</summary>
+          <ul>
+            <li>Una volta a testa, al posto di girare, puoi fare due rotazioni di fila su due teste diverse: tocca la testa che insegue, la pietra «Insegui» e poi la testa che scappa, tra quelle illuminate.</li>
+            <li>Ogni rotazione va fino al primo allineamento, quindi chiude un collegamento. Se la prima completa il totem, vinci subito. Se nessun'altra testa può allinearsi la seconda azione è sprecata, ma la mossa si fa lo stesso.</li>
+            <li>Gerarchia: l'orso insegue tutti, il bisonte tutti tranne l'orso, e così via; si insegue solo chi sta sopra, quindi il gufo in cima non può inseguire nessuno. Solo la testa che insegue riceve l'effetto.</li>
           </ul>
         </details>
 

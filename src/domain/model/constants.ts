@@ -25,10 +25,10 @@ export const NUM_LINKS = NUM_BLOCKS;
 
 export const ANIMAL_IDS = ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma'] as const;
 
-/** Il totem del gioco, dalla base alla cima: l'aquila sta sempre in cima. */
-export const TOTEM_ORDER = ['bear', 'bison', 'wolf', 'puma', 'owl', 'eagle'] as const;
+/** Il totem del gioco, dalla base alla cima, dal più feroce al meno feroce: il gufo sta sempre in cima (l'Inseguimento va dal basso verso l'alto: ognuno insegue solo chi gli sta sopra). */
+export const TOTEM_ORDER = ['bear', 'bison', 'wolf', 'puma', 'eagle', 'owl'] as const;
 
-/** Il totem di `n` blocchi (3–6): gli ultimi `n` dell'ordine, quindi l'aquila resta sempre in cima. */
+/** Il totem di `n` blocchi (3–6): gli ultimi `n` dell'ordine, quindi il gufo resta sempre in cima. */
 export const totemFor = (n: number): readonly (typeof TOTEM_ORDER)[number][] => TOTEM_ORDER.slice(TOTEM_ORDER.length - n);
 
 export const ANIMAL_NAMES_IT: Record<(typeof ANIMAL_IDS)[number], string> = {

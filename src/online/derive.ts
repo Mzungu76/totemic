@@ -22,7 +22,7 @@ export function derive(view: MatchView, mySeat: number): Derived | null {
   const g = view.game;
   const base = createGameFrom(g.o, flip(g.starter, mySeat));
   // con il Sonno gli indici dei giocatori sono quelli del mio punto di vista (io = 0): i conteggi dei sonni usati seguono
-  const initial = g.sleep ? withSleep(base) : base;
+  const initial = g.full ? withSleep(base, false, true, false, false, true) : g.sleep ? withSleep(base) : base;
   let state = initial;
   for (const m of g.moves) state = g.sleep ? applySleepMove(state, m) : applyMove(state, m);
   const w = view.series.wins;

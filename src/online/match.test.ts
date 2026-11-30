@@ -268,3 +268,15 @@ function sleepRotation(s: ReturnType<typeof replay>) {
   return mv;
 }
 
+
+describe('online: Sonno, Rabbia e Inseguimento (protocollo 5)', () => {
+  it('le partite nuove hanno tutti gli effetti; l\'Inseguimento viaggia con la posizione della seconda testa', () => {
+    const base = replay({ o: [0, 2, 2, 4], starter: 0, blocks: 4, moves: [], sleep: true, full: true });
+    expect(base.sleep).toMatchObject({ rage: true, chase: true });
+    const old = replay({ o: [0, 2, 2, 4], starter: 0, blocks: 4, moves: [], sleep: true });
+    expect(old.sleep!.chase).toBeUndefined();
+    // la mossa passa dal motore con `to`: dopo la prima mossa si può inseguire
+    const g = replay({ o: [0, 2, 2, 4], starter: 0, blocks: 4, moves: [{ pos: 3, steps: 1 }], sleep: true, full: true });
+    expect(g.current).toBe(1);
+  });
+});

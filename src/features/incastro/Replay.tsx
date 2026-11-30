@@ -110,10 +110,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const entry = cur > 0 ? final.log[cur - 1] : null;
   const before = cur > 0 ? states[cur - 1] : null;
   const timeoutMove = !!entry?.timeout;
+  const chaseMove = entry?.chase !== undefined;
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !timeoutMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -134,6 +135,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
+    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} si allinea${entry.chase!.second >= 0 ? `, poi ${nm(entry.chase!.second)} scappa e si allinea` : '; la seconda azione è sprecata'}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;
@@ -160,7 +162,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
+        selected={info ? info.members : chaseMove ? [entry!.chase!.first, ...(entry!.chase!.second >= 0 ? [entry!.chase!.second] : [])] : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}
@@ -192,7 +194,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
       </div>
       <div className="minfo">
-        <Seats seats={seats} active={mover} v2={!!initial.sleep?.v2} />
+        <Seats seats={seats} active={mover} />
       </div>
 
       <div className="rscrub" data-testid="replay-bar">

@@ -344,6 +344,175 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
       const out: Mv[] = [];
       const rots: { o2: number[]; s: number }[] = [];
       sleepRot(o, type === 0 ? an : -1, noCap, (o2, sc) => rots.push({ o2, s: sc }));
+      if (process.env.STANDING) {
+        // Inseguimento SEMPRE disponibile (nessun effetto), a condizione: K = più gruppi non allineati con la STESSA direzione ruotano insieme dello stesso numero di scatti;
+        // S5 = due rotazioni normali su due gruppi diversi (prima l'inseguitore, poi l'inseguito) purché la somma degli scatti sia almeno 5.
+        const sl = type === 0 ? an : -1;
+        const runsOf = (o2: number[]) => { const g: [number, number][] = []; let i = 0; while (i < N) { if (i === sl) { i++; continue; } let j = i; while (j + 1 < N && j + 1 !== sl && o2[j + 1] === o2[i]) j++; g.push([i, j]); i = j + 1; } return g; };
+        const roomS = (o2: number[], lo: number, hi: number) => {
+          if (lo === 0 && o2[0] === 0) return 0;
+          const below = lo === 0 ? mod6(0 - o2[0]) : lo - 1 === sl ? 99 : mod6(o2[lo - 1] - o2[lo]);
+          const above = hi < N - 1 ? (hi + 1 === sl ? 99 : mod6(o2[hi + 1] - o2[hi])) : 99;
+          return Math.min(below, above, 5);
+        };
+        const rot = (o2: number[], lo: number, hi: number, sc: number) => o2.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
+        const gs = runsOf(o);
+        if (process.env.STANDING === 'K') {
+          for (let m = 1; m < 1 << gs.length; m++) {
+            const sel = gs.filter((_, i) => (m >> i) & 1);
+            if (sel.length < 2) continue;
+            if (!sel.every(([lo]) => o[lo] === o[sel[0][0]])) continue;
+            const mx = Math.min(...sel.map(([lo, hi]) => roomS(o, lo, hi)));
+            for (let sc = 1; sc <= mx; sc++) { let o2 = o; for (const [lo, hi] of sel) o2 = rot(o2, lo, hi, sc); rots.push({ o2, s: 0 }); }
+          }
+        } else if (process.env.STANDING === 'B') {
+          // B = BUDGET di scatti per turno: oltre alla mossa normale (un gruppo), si possono muovere due (o tre con HEADS=3) gruppi diversi nello stesso turno, ognuno con la sua rotazione normale
+          // (senza oltrepassare allineamenti), purché la somma degli scatti sia al più BUDGET (con EXACT=1: esattamente BUDGET).
+          const BUD = Number(process.env.BUDGET ?? 6), MAXH = Number(process.env.HEADS ?? 2), EXACT = process.env.EXACT === '1';
+          const seen = new Set<string>(rots.map((r) => r.o2.join('')));
+          const expand = (cur: number[], moved: Set<number>, used: number, depth: number) => {
+            for (const [lo, hi] of runsOf(cur)) {
+              if ([...moved].some((m) => m >= lo && m <= hi)) continue; // una testa già mossa in questo turno non si muove di nuovo
+              const mx = Math.min(roomS(cur, lo, hi), BUD - used);
+              for (let sc = 1; sc <= mx; sc++) {
+                const nxt = rot(cur, lo, hi, sc);
+                const nm = new Set(moved); for (let i = lo; i <= hi; i++) nm.add(i);
+                const tot = used + sc;
+                if (depth >= 2 && (!EXACT || tot === BUD)) { const k = nxt.join(''); if (!seen.has(k)) { seen.add(k); rots.push({ o2: nxt, s: 0 }); } }
+                if (depth < MAXH) expand(nxt, nm, tot, depth + 1);
+              }
+            }
+          };
+          expand(o, new Set<number>(), 0, 1);
+        } else if (process.env.STANDING === 'U') {
+          // U = passi UNITARI: la mossa normale (un gruppo, fino al primo allineamento) è sostituita da rotazioni di UNO scatto. UNIT=1: un solo gruppo; UNIT=12: uno o due gruppi diversi, ognuno di uno scatto;
+          // UNIT=H12: una o due TESTE singole (si staccano dal gruppo), ognuna di uno scatto, senza oltrepassare allineamenti.
+          rots.length = 0;
+          const seenU = new Set<string>();
+          const push = (o2: number[], sflag = 0) => { const k = o2.join(''); if (!seenU.has(k)) { seenU.add(k); rots.push({ o2, s: sflag }); } };
+          const U = process.env.UNIT ?? '1';
+          const units: [number, number][] = U.startsWith('H') ? o.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : gs;
+          const roomOf = (x: number[], lo: number, hi: number) => {
+            if (U.startsWith('H')) {
+              const bel = lo === 0 ? mod6(0 - x[0]) || 6 : lo - 1 === sl ? 99 : mod6(x[lo - 1] - x[lo]) || 6;
+              const abv = lo < N - 1 ? (lo + 1 === sl ? 99 : mod6(x[lo + 1] - x[lo]) || 6) : 99;
+              return Math.min(bel, abv, 5);
+            }
+            return roomS(x, lo, hi);
+          };
+          for (const [lo, hi] of units) {
+            if (roomOf(o, lo, hi) < 1) continue;
+            const o1 = rot(o, lo, hi, 1);
+            push(o1, 1); // la prima mossa della partita è una di queste (un gruppo, uno scatto)
+            if (U === '1') continue;
+            const units1: [number, number][] = U.startsWith('H') ? o1.map((_, i) => [i, i] as [number, number]).filter(([i]) => i !== sl) : runsOf(o1);
+            for (const [lo2, hi2] of units1) {
+              if (U.startsWith('H') ? lo2 === lo : (lo2 <= lo && lo <= hi2) || (lo <= lo2 && lo2 <= hi)) continue;
+              if (U.startsWith('H') ? false : runsOf(o1).some(([a1, b1]) => a1 <= lo && lo <= b1 && a1 <= lo2 && lo2 <= b1)) continue;
+              if (roomOf(o1, lo2, hi2) >= 1) push(rot(o1, lo2, hi2, 1));
+            }
+          }
+        } else if (process.env.STANDING === 'D') {
+          // D = DUE DIREZIONI: oltre alla rotazione in avanti (oraria) un gruppo può ruotare all'indietro (antioraria) di 1..scatti fino al primo allineamento in quella direzione.
+          for (const [lo, hi] of gs) {
+            if (lo === 0 && o[0] === 0) continue; // il gruppo allineato al Fuoco resta fermo
+            const bel = lo === 0 ? mod6(0 - o[0]) : lo - 1 === sl ? 99 : mod6(o[lo - 1] - o[lo]);
+            const abv = hi < N - 1 ? (hi + 1 === sl ? 99 : mod6(o[hi + 1] - o[hi])) : 99;
+            const back = Math.min(bel >= 99 ? 99 : 6 - bel, abv >= 99 ? 99 : 6 - abv, 5);
+            for (let sc = 1; sc <= back; sc++) rots.push({ o2: rot(o, lo, hi, 6 - sc), s: 0 });
+          }
+        } else if (process.env.STANDING === 'A1') {
+          // A1 = primo turno di ciascun giocatore: una sola testa (gruppo); dal secondo turno si possono muovere DUE gruppi (rotazioni normali) ma al più UNA delle due può chiudere un allineamento.
+          // MANDATORY=1: dal secondo turno si devono muovere due gruppi (se si può). Il conteggio dei turni è nei bit 27 e 28 di f (mossa 1 fatta, mossa 2 fatta).
+          if ((f >> 28) & 1) {
+            const closedA = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+            const dbl: { o2: number[]; s: number }[] = [];
+            const seenA = new Set<string>();
+            for (const [lo, hi] of gs) {
+              const m1 = roomS(o, lo, hi);
+              for (let s1 = 1; s1 <= m1; s1++) {
+                const o1 = rot(o, lo, hi, s1);
+                const c1 = closedA(o1) > closedA(o);
+                const gs1 = runsOf(o1);
+                const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+                for (const [lo2, hi2] of gs1) {
+                  if (lo2 === mine[0]) continue;
+                  const m2 = roomS(o1, lo2, hi2);
+                  for (let s2 = 1; s2 <= m2; s2++) {
+                    const o2 = rot(o1, lo2, hi2, s2);
+                    if (c1 && closedA(o2) > closedA(o1)) continue; // un solo allineamento
+                    const k = o2.join(''); if (!seenA.has(k)) { seenA.add(k); dbl.push({ o2, s: 0 }); }
+                  }
+                }
+              }
+            }
+            if (process.env.MANDATORY === '1' && dbl.length) rots.length = 0;
+            for (const d of dbl) rots.push(d);
+          }
+        } else if (process.env.STANDING === 'V') {
+          // V = condizione VISIVA con due rotazioni normali: due gruppi A e B i cui volti sono a distanza d (in rotazioni di 60°, d = orientamento di B − orientamento di A, d in CHASE_D)
+          // possono muoversi nello stesso turno: prima A (inseguitore), poi B (inseguito), ognuno con la sua rotazione normale (senza oltrepassare allineamenti). Niente conti di scatti.
+          const D = (process.env.CHASE_D ?? '1').split('').map(Number);
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let s1 = 1; s1 <= m1; s1++) {
+              const o1 = rot(o, lo, hi, s1);
+              const gs1 = runsOf(o1);
+              const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+              for (const [lo2, hi2] of gs1) {
+                if (lo2 === mine[0]) continue;
+                if (!D.includes(mod6(o[lo2] - o[lo]))) continue; // la condizione guarda le facce PRIMA di muovere
+                const m2 = roomS(o1, lo2, hi2);
+                for (let s2 = 1; s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
+              }
+            }
+          }
+        } else if (process.env.STANDING === 'C') {
+          // C = condizione VISIVA: la testa A «insegue» la testa B quando i loro volti sono a distanza d (in rotazioni di 60°) con d in CHASE_D (es. «1», «3», «13»):
+          // A ruota di d scatti (rotazione normale, quindi senza oltrepassare allineamenti) fino a guardare dove guarda B; poi B «scappa»: ruota da sola di 1–5 scatti,
+          // libera (può spezzare o creare allineamenti, anche chiudere il totem).
+          const D = (process.env.CHASE_D ?? '1').split('').map(Number);
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let b = 0; b < N; b++) {
+              if (b === sl || (b >= lo && b <= hi)) continue;
+              const d = mod6(o[b] - o[lo]);
+              if (!D.includes(d) || d > m1) continue;
+              const o1 = rot(o, lo, hi, d);
+              if (allZero(o1)) { rots.push({ o2: o1, s: 0 }); continue; }
+              // B scappa: libera con STANDING=C (può passare sopra gli allineamenti: il gioco non finisce più, patta); con C2 ruota da sola di 1..scatti fino al primo allineamento
+              // (come ogni rotazione), quindi può staccarsi dal suo gruppo (spezza) e fermarsi su un allineamento (crea), ma non oltrepassarlo
+              let mb = 5;
+              if (process.env.CHASE_FREE !== '1') {
+                const bel = b === 0 ? mod6(0 - o1[0]) || 6 : b - 1 === sl ? 99 : mod6(o1[b - 1] - o1[b]) || 6;
+                const abv = b < N - 1 ? (b + 1 === sl ? 99 : mod6(o1[b + 1] - o1[b]) || 6) : 99;
+                mb = Math.min(bel, abv, 5);
+              }
+              // CHASE_NET=1: la fuga è libera (1–5 scatti, può passare sugli allineamenti) ma la mossa doppia deve far AVANZARE il totem: più collegamenti chiusi di prima (altrimenti il gioco può girare in tondo)
+              const closedN = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+              if (process.env.CHASE_NET === '1') {
+                for (let sc = 1; sc <= 5; sc++) { const o2 = o1.map((v, i) => (i === b ? mod6(v + sc) : v)); if (closedN(o2) > closedN(o)) rots.push({ o2, s: 0 }); }
+                continue;
+              }
+              for (let sc = 1; sc <= mb; sc++) rots.push({ o2: o1.map((v, i) => (i === b ? mod6(v + sc) : v)), s: 0 });
+            }
+          }
+        } else {
+          for (const [lo, hi] of gs) {
+            const m1 = roomS(o, lo, hi);
+            for (let s1 = 1; s1 <= m1; s1++) {
+              const o1 = rot(o, lo, hi, s1);
+              const gs1 = runsOf(o1);
+              const mine = gs1.find(([a1, b1]) => a1 <= lo && lo <= b1)!;
+              for (const [lo2, hi2] of gs1) {
+                if (lo2 === mine[0]) continue;
+                const m2 = roomS(o1, lo2, hi2);
+                for (let s2 = Math.max(1, Number(process.env.STANDING_MIN ?? 5) - s1); s2 <= m2; s2++) rots.push({ o2: rot(o1, lo2, hi2, s2), s: 0 });
+              }
+            }
+          }
+        }
+      }
       let ok = rots;
       if (type === 1) {
         ok = rots.filter(({ o2 }) => ![an, an + 1].some((l) => l < N && !linkEq(o, l) && linkEq(o2, l)));
@@ -353,7 +522,57 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
         if (!ok.length) ok = rots;
       }
       for (const r of ok) out.push({ o: r.o2, x: R3 * nf, s: r.s });
-      if (st === 0 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
+      const mode2 = process.env.INSEG2 ?? '1';
+      if (st === 0 && process.env.INSEG2 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
+        // Inseguimento (regola dell'autore, 29/11): due rotazioni complete con le regole normali, su due teste diverse. Prima l'INSEGUITORE (la testa su cui si accende l'effetto,
+        // che riceve l'effetto), poi l'INSEGUITO (un'altra testa, fuori dal gruppo dell'inseguitore dopo la sua mossa). Nessuna delle due può dormire (un solo effetto alla volta).
+        // Ognuna delle due rotazioni può chiudere il totem (se la prima lo chiude la partita finisce).
+        const runOf2 = (o2: number[], i: number) => { let lo = i, hi = i; while (lo > 0 && o2[lo - 1] === o2[i]) lo--; while (hi < N - 1 && o2[hi + 1] === o2[i]) hi++; return [lo, hi] as const; };
+        const room = (o2: number[], lo: number, hi: number) => {
+          if (lo === 0 && o2[0] === 0) return 0; // ancorato al Fuoco
+          const below = lo === 0 ? mod6(0 - o2[0]) : mod6(o2[lo - 1] - o2[lo]);
+          const above = hi < N - 1 ? mod6(o2[hi + 1] - o2[hi]) : 99;
+          return Math.min(below, above, 5);
+        };
+        const f2 = swapF(f | (1 << (2 * T.I)));
+        for (let a = 0; a < N; a++) {
+          if (mode === 'tipiAnimale' && (f >> (20 + a)) & 1) continue;
+          const nx = R3 * (mode === 'tipiAnimale' ? f2 | (1 << (20 + a)) : f2);
+          const [lo, hi] = runOf2(o, a);
+          const m1 = room(o, lo, hi);
+          for (let sc = 1; sc <= m1; sc++) {
+            const o1 = o.map((v, i) => (i >= lo && i <= hi ? mod6(v + sc) : v));
+            if (allZero(o1)) { out.push({ o: o1, x: nx, s: 0 }); continue; }
+            if (mode2 === 'a') { const cl0 = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; }; if (cl0(o1) <= cl0(o)) continue; }
+            const [alo, ahi] = runOf2(o1, a);
+            for (let b = 0; b < N; b++) {
+              if (b >= alo && b <= ahi) continue; // deve essere un'altra testa
+              const [blo, bhi] = runOf2(o1, b);
+              if (mode2 === '1' && b !== blo) continue; // un solo rappresentante per gruppo (nelle varianti che aprono collegamenti conta ogni testa)
+              if (process.env.HIER === '1' && bhi <= a) continue; // gerarchia: l'inseguitore (testa `a`) può inseguire solo chi gli sta sopra
+              if (mode2 === 'a') {
+                // DOPPIO ALLINEAMENTO: tutte e due le rotazioni devono chiudere un collegamento (ognuna si ferma esattamente su un allineamento)
+                const cl = (x: number[]) => { let c = 0; for (let l = 0; l < N; l++) if (linkEq(x, l)) c++; return c; };
+                const m2a = room(o1, blo, bhi);
+                for (let sc2 = 1; sc2 <= m2a; sc2++) { const oo = o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)); if (cl(oo) > cl(o1)) out.push({ o: oo, x: nx, s: 0 }); }
+              } else if (mode2 === '1') {
+                const m2 = room(o1, blo, bhi);
+                for (let sc2 = 1; sc2 <= m2; sc2++) out.push({ o: o1.map((v, i) => (i >= blo && i <= bhi ? mod6(v + sc2) : v)), x: nx, s: 0 });
+              } else {
+                // varianti che APRONO collegamenti: l'inseguito scappa da solo (si stacca dal suo gruppo e dal Fuoco) e non può chiudere nessun collegamento
+                //  b = scappa di uno scatto; c = scappa di 1–5 scatti; d = come c ma solo se è allineato (con un vicino o con il Fuoco)
+                const aligned = linkEq(o1, b) || (b + 1 < N && linkEq(o1, b + 1));
+                if (mode2 === 'd' && !aligned) continue;
+                for (let sc2 = 1; sc2 <= (mode2 === 'b' ? 1 : 5); sc2++) {
+                  const o2 = o1.map((v, i) => (i === b ? mod6(v + sc2) : v));
+                  if ([b, b + 1].some((l) => l < N && !linkEq(o1, l) && linkEq(o2, l))) continue;
+                  out.push({ o: o2, x: nx, s: 0 });
+                }
+              }
+            }
+          }
+        }
+      } else if (st === 0 && types.includes('I') && !((f >> (2 * T.I)) & 1)) {
         // Inseguimento: il primo animale gira di almeno 1 (regole normali); poi un altro animale (il suo gruppo) gira in avanti fino ad avere la stessa direzione, saltando gli allineamenti
         const runOf = (o2: number[], i: number) => { let lo = i, hi = i; while (lo > 0 && o2[lo - 1] === o2[i]) lo--; while (hi < N - 1 && o2[hi + 1] === o2[i]) hi++; return [lo, hi] as const; };
         const f2 = swapF(f | (1 << (2 * T.I)));
@@ -392,6 +611,7 @@ function specialVariant(name: string, desc: string, types: ('S' | 'A' | 'R' | 'P
           out.push({ o: o2, x: (tp === 'P' || tp === 'X' || tp === 'Z' ? 0 : 1 + STT[tp] * N + a) + R3 * (mode === 'animale' ? f | (1 << a) : mode === 'tipiAnimale' ? swapF(f | (1 << (2 * t)) | (1 << (20 + a))) : swapF(mode === 'tipi' ? f | (1 << (2 * t)) : f | 0b0101010101)), s: process.env.FIRSTSPECIAL ? 1 : 0 });
         }
       }
+      if (process.env.STANDING === 'A1') for (const m of out) { const ff = Math.floor(m.x / R3); const nf2 = ((ff >> 27) & 1) ? ff | (1 << 28) : ff | (1 << 27); m.x = R3 * nf2 + (m.x % R3); }
       return out;
     },
   };

@@ -1,5 +1,7 @@
 # Passaggio di consegne (stato al 27/11/2026)
 
+> **30/11/2026**: il gioco ha **tre effetti** (Sonno, Rabbia, Inseguimento con gerarchia degli animali), gufo in cima, online allineato (protocollo 5). Vedi l'ultima sezione di `docs/versioni.md`.
+>
 > **Decisione finale 29/11/2026**: il gioco è il **Classico con Sonno e Rabbia**, unico, con Elo solo sul meglio di tre. Tolte dall'app tutte le altre varianti (Caos/Ordine, Torneo 2, Paura, Fuoco per ultimo). Vedi l'ultima sezione di `docs/versioni.md`. Il codice delle regole di Paura, Fuoco per ultimo, Caos/Ordine e Torneo 2 resta nel motore (`sleep.ts`, `model.ts`) senza nessun punto d'ingresso: da potare in un secondo momento.
 >
 > **Aggiornamento sera 29/11/2026**: Caos/Ordine annunciati con titolo, suoni e teste grigie; Torneo 2 rifatta; tempo per turno (locale); facce di paura; musica. Vedi `docs/versioni.md`, sezione «Revisione del 29/11/2026 (sera)».

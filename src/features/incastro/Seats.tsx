@@ -6,7 +6,7 @@ import { Face } from '../profile/profile';
 import { MButton } from './ui';
 
 /** Spiegazione breve di ogni effetto, mostrata toccando l'icona accanto al giocatore. */
-type Kind = 'sleep' | 'rage' | 'fear';
+type Kind = 'sleep' | 'rage' | 'fear' | 'chase';
 const EFFECT_HELP: Record<Kind, string[]> = {
   sleep: [
     'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
@@ -18,31 +18,18 @@ const EFFECT_HELP: Record<Kind, string[]> = {
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
     'Ogni animale può ricevere un solo effetto per partita.',
   ],
+  chase: [
+    "Una volta a testa, al posto di girare, puoi fare due rotazioni di fila, su due teste diverse. Tocca la testa che insegue, poi la pietra «Insegui», poi la testa che scappa (evidenziata), e conferma.",
+    "Ogni rotazione va fino al primo allineamento: si chiude un collegamento per ciascuna. Se la prima completa il totem, vinci subito. Solo la testa che insegue riceve l'effetto. Chi insegue può scegliere solo una testa che gli sta sopra: l'orso insegue tutti, il gufo in cima nessuno.",
+    "Se nessun'altra testa può allinearsi la seconda azione è sprecata, ma la mossa si fa lo stesso. Ogni animale può ricevere un solo effetto per partita.",
+  ],
   fear: [
     "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
     "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere e creare allineamenti.",
     "L'effetto finisce subito: resta solo lo spostamento. Ogni animale può ricevere un solo effetto per partita.",
   ],
 };
-/** Versione torneo 2: effetti contemporanei, Rabbia di gruppo e Paura che allinea. */
-const EFFECT_HELP_V2: Record<Kind, string[]> = {
-  sleep: [
-    'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
-    "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
-    'Ogni animale può ricevere un solo effetto per partita. Mai due effetti insieme.',
-  ],
-  rage: [
-    'Una volta a testa, al posto di girare, puoi far arrabbiare una testa e un suo vicino, a tua scelta. Tocca la testa, poi la pietra «Grr», poi la testa sopra o sotto che si arrabbia con lei. Le due ruotano subito di uno scatto (si staccano dalle teste vicine e dal Fuoco).',
-    "Non si può se, ruotando di uno scatto, le due teste si allineerebbero con una vicina o con il Fuoco. Durante la mossa dell'avversario nessuna delle due può allinearsi con nessuno. Poi si calmano.",
-    'Ogni animale può ricevere un solo effetto per partita.',
-  ],
-  fear: [
-    'Una volta a testa, al posto di girare, puoi far paura a una testa: scappa in verticale dove vuoi (mantiene l\'orientamento) e le altre scivolano. Tocca la testa, la pietra «Paura» e poi il posto.',
-    "Può rompere allineamenti e crearne di nuovi. In più la testa spaventata resta bloccata: durante la mossa dell'avversario non gira.",
-    'Ogni animale può ricevere un solo effetto per partita.',
-  ],
-};
-const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };
+const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'], chase: ['ha ancora l’inseguimento', 'inseguimento già usato'] };
 
 export interface SeatInfo {
   name: string;
@@ -55,13 +42,15 @@ export interface SeatInfo {
   rg?: 'ready' | 'used';
   /** Variante Paura: ha ancora la paura / l'ha già usata. */
   fe?: 'ready' | 'used';
+  /** Inseguimento: ha ancora l'inseguimento / l'ha già usato. */
+  ch?: 'ready' | 'used';
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
-export function Seats({ seats, active, testId, v2 }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string; v2?: boolean }) {
+export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string }) {
   const [info, setInfo] = useState<{ kind: Kind; seat: number } | null>(null);
   const open = (kind: Kind, seat: number) => () => setInfo({ kind, seat });
-  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : seats[info.seat].fe) : undefined;
+  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : info.kind === 'chase' ? seats[info.seat].ch : seats[info.seat].fe) : undefined;
   return (
     <>
     <div className="mseats" data-testid={testId}>
@@ -84,17 +73,23 @@ export function Seats({ seats, active, testId, v2 }: { seats: [SeatInfo, SeatInf
                 <EffectMedal kind="fear" size={24} used={s.fe === 'used'} title={s.fe === 'ready' ? 'Ha ancora la paura' : 'Paura già usata'} />
               </button>
             );
+            const ch = s.ch && (
+              <button type="button" className={`mseat__fx ${s.ch}`} data-testid={`ch-${s.ch}-${i}`} title={s.ch === 'ready' ? 'Ha ancora l’inseguimento' : 'Inseguimento già usato'} aria-label={`Inseguimento: come funziona (${s.ch === 'ready' ? 'ancora disponibile' : 'già usato'})`} onClick={open('chase', i)}>
+                <EffectMedal kind="chase" size={24} used={s.ch === 'used'} title={s.ch === 'ready' ? 'Ha ancora l’inseguimento' : 'Inseguimento già usato'} />
+              </button>
+            );
             // con un solo contrassegno resta accanto al volto; con due vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
             return (
               <>
-                {!s.rg && !s.fe && zz}
+                {!s.rg && !s.fe && !s.ch && zz}
                 <div>
                   <b>{s.name}</b>
                   <small>{s.sub ?? ''}</small>
-                  {(s.rg || s.fe) && (
+                  {(s.rg || s.fe || s.ch) && (
                     <span className="mseat__chips">
                       {zz}
                       {rg}
+                      {ch}
                       {fe}
                     </span>
                   )}
@@ -116,7 +111,7 @@ export function Seats({ seats, active, testId, v2 }: { seats: [SeatInfo, SeatInf
                 {seats[info.seat].name}: {STATE_TXT[info.kind][infoState === 'used' ? 1 : 0]}
               </small>
             </div>
-            {(v2 ? EFFECT_HELP_V2 : EFFECT_HELP)[info.kind].map((t) => (
+            {EFFECT_HELP[info.kind].map((t) => (
               <p key={t} style={{ margin: 0 }}>
                 {t}
               </p>
