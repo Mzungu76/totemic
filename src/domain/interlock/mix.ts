@@ -317,10 +317,11 @@ export function applyMixMove(state: IState, sl: SleepState, m: IMove): IState {
     const done = lapsFinished(c2);
     const passWin = !allPast(c) && allPast(c2);
     const used: [boolean, boolean] = passWin ? (me === 0 ? [false, sl.used[1]] : [sl.used[0], false]) : sl.used;
-    const v = c2[g.lo];
-    const opening = lapsOpening(c2) || lapsOpening(c);
-    const gluedBelow = !opening && (g.lo === 0 ? v === ARRIVAL : g.lo - 1 !== sl.sleeper && mixGlued(c2[g.lo - 1], v));
-    const gluedAbove = !opening && g.hi < n - 1 && g.hi + 1 !== sl.sleeper && mixGlued(c2[g.hi + 1], v);
+    // allineamenti creati dalla mossa = collegamenti che compaiono ai bordi del gruppo (anche con la mossa che chiude l'apertura)
+    const lb = mixLocks(c, sl.sleeper);
+    const la = mixLocks(c2, sl.sleeper);
+    const gluedBelow = la[g.lo] && !lb[g.lo];
+    const gluedAbove = g.hi < n - 1 && la[g.hi + 1] && !lb[g.hi + 1];
     next = {
       o,
       current: done ? me : other,
