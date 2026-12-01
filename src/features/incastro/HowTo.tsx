@@ -1,6 +1,6 @@
 /**
- * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Il regolamento completo
- * (prima mossa, setup da tavolo) sta in fondo, chiuso. Pensato perché un neofita sia pronto a giocare in un minuto.
+ * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Sotto, il regolamento dei Tre giri (il gioco)
+ * e degli effetti. Pensato perché un neofita sia pronto a giocare in un minuto.
  */
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
@@ -10,9 +10,6 @@ import { SacredFireSprite } from '../../rendering/scene/SacredFire';
 import { MButton, MIcon } from './ui';
 
 type Animal = (typeof ANIMAL_IDS)[number];
-
-/** Blocchi già incollati ammessi in partenza: nessuno con 3 blocchi, al più uno con 4, al più due con 5 e 6. */
-const GLUED_OK: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 2 };
 
 /** Una vista (tessera) di una testa dall'atlante: 0 = di fronte, 3 = di profilo a destra, 9 = di profilo a sinistra. */
 function Tile({ animal, tile = 0, width = 128, style }: { animal: Animal; tile?: number; width?: number; style?: CSSProperties }) {
@@ -122,8 +119,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <div className="howto__word" aria-hidden>MAKOKA</div>
         </div>
       }
-      title="Chi allinea tutto il totem fa MAKOKA e vince"
-      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco."
+      title="Chi allinea tutto il totem fa MAKOKA e vince il giro"
+      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco. Chi vince due giri vince la partita."
     />,
     <Slide
       key="s2"
@@ -177,7 +174,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </div>
       }
       title="Teste che guardano dalla stessa parte si allineano"
-      hint="Restano allineate per sempre: da lì in poi girano insieme."
+      hint="Da lì in poi girano insieme (solo la Rabbia può staccarle)."
     />,
     <Slide
       key="s5"
@@ -227,51 +224,56 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </button>
         </div>
 
+        <details className="howto__more" open data-testid="incastro-rounds-rules">
+          <summary>I tre giri</summary>
+          <ul>
+            <li>La partita è al meglio di tre giri: chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita.</li>
+            <li>Ogni giro parte dal totem tutto allineato sul Fuoco. Apertura: finché una testa non si è mai mossa, ogni mossa gira una testa sola (da 1 a 5 scatti); una testa si può girare più volte, ma senza tornare al Fuoco (al massimo 5 scatti in tutto). In apertura non ci sono allineamenti e nessuno può completare il totem.</li>
+            <li>Quando ogni testa si è mossa almeno una volta si gioca il classico: le teste allineate girano insieme, la base allineata al Fuoco non si muove più, ogni rotazione (1–5 scatti) si ferma al primo allineamento.</li>
+            <li>A fine giro il totem torna allineato sul Fuoco e il giro successivo lo inizia chi ha perso. Il primo giro lo inizia la sorte (nel meglio di tre, chi ha perso la partita precedente).</li>
+          </ul>
+        </details>
+
         <details className="howto__more" data-testid="incastro-setup-rules">
           <summary>Altre regole</summary>
           <ul>
-            <li>La prima mossa della partita è di un solo scatto.</li>
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
-            <li>Meglio di tre: vince chi vince due partite; chi perde inizia la successiva.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con il gufo in cima; per ogni testa tira un dado (il 6 vale 0) per gli scatti in senso orario; ritira tutto il totem {GLUED_OK[n] === 0 ? "se ce n'è anche solo uno" : `se sono più di ${GLUED_OK[n] === 1 ? 'uno' : 'due'}`} già allineati; una moneta decide chi inizia.</li>
+            <li>Meglio di tre partite: vince chi vince due partite; chi perde inizia la successiva.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con il gufo in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
           </ul>
         </details>
 
         <details className="howto__more" open data-testid="incastro-sleep-rules">
-          <summary>Il Sonno (da 4 teste: a 3 teste non ci sono effetti)</summary>
+          <summary>Gli effetti: Sonno</summary>
           <ul>
-            <li>Una volta a testa, al posto di girare, puoi addormentare un animale, anche allineato (ma ogni animale si addormenta una sola volta per partita, da chiunque): tocca la sua testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare).</li>
-            <li>Dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno. Finché uno dorme, nessuno può addormentarne un altro.</li>
-            <li>Chi dorme è come se non ci fosse: non gira e non conta. Le teste si allineano con quella sotto di loro; la testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma non fare un giro intero (al massimo 5 scatti). Quando si sveglia i legami si ricalcolano: un legame con lui può essersi rotto.</li>
-            <li>Il totem è finito quando tutte le teste sono allineate, anche se una dorme. Se l'animale che dorme non è allineato, nessuno può finire: puoi usarlo per impedire all'avversario di vincere.</li>
-            <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia). La prima mossa della partita non può essere un sonno.</li>
+            <li>Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita: gli effetti usati non tornano nei giri successivi. Si usano al posto di una mossa, dalla seconda mossa della partita in poi (anche in apertura), uno alla volta; ogni animale riceve al massimo un effetto per giro.</li>
+            <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
+            <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
+            <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince il giro chi l'ha addormentato.</li>
+            <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia).</li>
           </ul>
         </details>
 
         <details className="howto__more" data-testid="incastro-rage-rules">
           <summary>La Rabbia</summary>
           <ul>
-            <li>Una volta a testa, al posto di girare, puoi far arrabbiare un animale: tocca la sua testa e poi la pietra «Grr». Se è allineato (con una testa o con il Fuoco) si stacca subito di uno scatto.</li>
-            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma. Chi non ha nessuna mossa legale perde.</li>
+            <li>Tocca la testa e poi la pietra «Grr». Se è allineata (con una testa o, la base, con il Fuoco) si stacca subito di uno scatto; non si può usare se quello scatto la allineerebbe a qualcos'altro.</li>
+            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde il giro.</li>
+          </ul>
+        </details>
+
+        <details className="howto__more" data-testid="incastro-fear-rules">
+          <summary>La Paura</summary>
+          <ul>
+            <li>Tocca la testa, la pietra «Paura» e poi il posto dove spostarla: la testa cambia posto nel totem e guarda sempre dalla stessa parte, le altre scivolano. La mossa deve cambiare davvero il totem.</li>
           </ul>
         </details>
 
         <details className="howto__more" data-testid="incastro-chase-rules">
-          <summary>L'Inseguimento</summary>
+          <summary>L'Inseguimento (partite online)</summary>
           <ul>
-            <li>Una volta a testa, al posto di girare, puoi far ruotare due teste: tocca la testa che insegue, la pietra «Insegui» (la testa si colora, le altre diventano grigie) e poi una testa che le sta sopra. Su tutte e due compaiono i cerchi degli spiriti.</li>
-            <li>Scegli gli scatti di ciascuna (da 1 a 5): ruotano da sole, a piacere, e possono staccare allineamenti e crearne di nuovi. Se completano il totem, vinci subito.</li>
-            <li>Gerarchia: l'orso insegue tutti, il bisonte tutti tranne l'orso, e così via; si insegue solo chi sta sopra, quindi il gufo in cima non può inseguire nessuno (ruota solo lui). Solo la testa che insegue riceve l'effetto.</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-caos-rules">
-          <summary>Caos e Ordine (l'altro gioco)</summary>
-          <ul>
-            <li>Nessun effetto. Il totem parte tutto allineato al Fuoco. Inizia a sorte la prima partita, poi chi ha perso.</li>
-            <li>CAOS: a turno si ruota una testa da sola, da 1 a 5 scatti, senza tornare mai al Fuoco (una testa mossa non va mai a 0°). Le teste mai mosse sono grigie; due teste allineate non si incollano. Il Caos finisce quando tutte hanno lasciato il Fuoco.</li>
-            <li>ORDINE: si gioca il classico (gruppi incollati, rotazione fino al primo allineamento). In più c'è una possibilità da scoprire da soli: c'è una mossa speciale, la Caccia, da scoprire da soli: con un cerchio aperto tocca un'altra testa e se ne apre un secondo (la 1 si muove per prima, la 2 per seconda); scegli gli scatti di tutte e due e premi «Caccia». Le due rotazioni si fanno una dopo l'altra, ma contano solo se insieme chiudono il totem; altrimenti l'azione non è possibile e tutto resta com'era.</li>
+            <li>Nelle partite online, con il gioco classico, c'è anche l'Inseguimento: una volta a testa, al posto di girare, scegli una testa che insegue e una che le sta sopra, poi gli scatti di ciascuna (da 1 a 5); ruotano da sole e possono creare o staccare allineamenti. Se completano il totem, vinci subito.</li>
           </ul>
         </details>
 
@@ -281,7 +283,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Parti dalla fine: prima di muovere chiediti se l'avversario può allineare tutto il totem con una sola mossa. Se sì, quella mossa perde.</li>
             <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
             <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
-            <li>Con la regola della torta: se prepari il totem, cerca che sia equilibrato (chi inizia vince circa una volta su due); se scegli, valuta per ciascun lato quanti allineamenti restano.</li>
+            <li>Gli effetti valgono per tutta la partita: spenderli tutti nel primo giro può lasciarti senza difese nei giri successivi.</li>
+            <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
             <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
           </ul>
         </details>

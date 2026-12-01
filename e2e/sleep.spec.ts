@@ -174,7 +174,7 @@ test.describe('Variante Sonno', () => {
     await prepare(page, 4);
     await begin(page, 4);
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-sleep-rules')).toContainText('addormentare');
+    await expect(page.getByTestId('incastro-sleep-rules')).toContainText('dorme durante la mossa dell');
     await page.getByTestId('incastro-help-close').click();
   });
 

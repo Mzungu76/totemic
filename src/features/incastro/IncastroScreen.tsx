@@ -1270,7 +1270,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {!intro && game.turn === 0 && !game.over && !ui.intent && !game.caos && (
           <div className="minfo__msg" data-testid="first-rule">
-            Prima mossa della partita: {firstMoveText(n)}.
+            {game.sleep?.rounds ? 'Apertura: si gira una testa sola, da 1 a 5 scatti, senza tornare al Fuoco.' : `Prima mossa della partita: ${firstMoveText(n)}.`}
           </div>
         )}
         {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
