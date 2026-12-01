@@ -227,7 +227,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         <details className="howto__more" open data-testid="incastro-rounds-rules">
           <summary>I tre giri</summary>
           <ul>
-            <li>La partita è al meglio di tre giri: chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita.</li>
+            <li>Tre Lune, la modalità normale: la partita è al meglio di tre giri, chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita. Scintilla: un giro solo.</li>
             <li>Ogni giro parte dal totem tutto allineato sul Fuoco. Apertura: finché una testa non si è mai mossa, ogni mossa gira una testa sola (da 1 a 5 scatti); una testa si può girare più volte, ma senza tornare al Fuoco (al massimo 5 scatti in tutto). In apertura non ci sono allineamenti e nessuno può completare il totem.</li>
             <li>Quando ogni testa si è mossa almeno una volta si gioca il classico: le teste allineate girano insieme, la base allineata al Fuoco non si muove più, ogni rotazione (1–5 scatti) si ferma al primo allineamento.</li>
             <li>A fine giro il totem torna allineato sul Fuoco e il giro successivo lo inizia chi ha perso. Il primo giro lo inizia la sorte (nel meglio di tre, chi ha perso la partita precedente).</li>
@@ -239,7 +239,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <ul>
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
-            <li>Meglio di tre partite: vince chi vince due partite; chi perde inizia la successiva.</li>
+            <li>Due modalità: Tre Lune (al meglio di tre giri, la normale: solo questa vale per la classifica) e Scintilla (un giro solo, chi lo vince vince la partita).</li>
             <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
           </ul>
         </details>

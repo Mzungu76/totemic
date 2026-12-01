@@ -16,7 +16,7 @@ async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single', 
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
-  await page.getByTestId(`fmt-${fmt}`).click();
+  void fmt; // (il formato «meglio di tre» non c'è più: ogni partita è singola)
   if (height) await page.getByTestId(`height-${height}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
@@ -83,7 +83,7 @@ test.describe('Nim a incastro', () => {
     await page.getByTestId('play').click();
     await expect(page.getByTestId('incastro-setup')).toBeVisible();
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
-    await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(2);
+    await expect(page.locator('[data-testid^="mode-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-rules')).toContainText('allinea tutto il totem');
     await expect(page.getByTestId('incastro-rounds-rules')).toContainText('al meglio di tre giri');
@@ -204,37 +204,6 @@ test.describe('Nim a incastro', () => {
     expect(maxSeen).toBeGreaterThan(1);
   });
 
-  test('meglio di tre: serie fino a due partite vinte, chi perde inizia la successiva', async ({ page }) => {
-    await prepare(page);
-    await begin(page, 0, 'bo3');
-    await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
-    let finished = false;
-    for (let g = 0; g < 3 && !finished; g++) {
-      for (let i = 0; i < 60; i++) {
-        await myTurn(page);
-        if (await page.getByTestId('incastro-end').count()) break;
-        if (!(await turnSomething(page))) break;
-      }
-      await expect(page.getByTestId('incastro-end')).toBeVisible();
-      if (await page.getByTestId('next-game').count()) {
-        // serie ancora aperta: punteggio e chi inizia
-        await expect(page.getByTestId('series-score')).toContainText(/Serie [0-2]–[0-2]/);
-        await page.getByTestId('next-game').click();
-        await expect(page.getByTestId('incastro-end')).toHaveCount(0);
-        await expect(page.getByTestId('round-pill')).toContainText(`Partita ${g + 2} di 3`);
-      } else {
-        finished = true;
-        await expect(page.getByTestId('winner')).toContainText('serie');
-        await expect(page.getByTestId('rematch')).toBeVisible();
-      }
-    }
-    expect(finished).toBe(true);
-    // nuova serie: si riparte da 1 a 0 puntini
-    await page.getByTestId('rematch').click();
-    await expect(page.getByTestId('round-pill')).toContainText('Partita 1 di 3');
-    await expect(page.getByTestId('round-pill')).toContainText('0–0');
-  });
-
   test('l\'aquila sta sempre in cima al totem', async ({ page }) => {
     await prepare(page);
     await begin(page, 4);
@@ -302,6 +271,10 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="rules-"]:not([data-testid="rules-hint"])')).toHaveCount(0); // nessuna variante da scegliere
     await expect(page.getByTestId('mode-caos')).toHaveCount(0);
     await expect(page.getByTestId('pie-on')).toHaveCount(0);
+    // due modalità: Tre Lune (la normale) e Scintilla; niente più «meglio di tre»
+    await expect(page.getByTestId('mode-lune')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('mode-scintilla')).toBeVisible();
+    await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(0);
   });
 
   for (const n of [3, 4, 5]) {
@@ -354,7 +327,6 @@ test.describe('Nim a incastro', () => {
     // il nome compare anche in partita
     await page.getByTestId('play').click();
     await page.getByTestId('opp-4').click();
-    await page.getByTestId('fmt-single').click();
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('turn-label')).toContainText('Cuor di Lupo');
   });
@@ -524,7 +496,7 @@ test.describe('turno evidente, luce dell\'avversario e vibrazione', () => {
     }
   });
 
-  test('a fine partita il messaggio è grande: titolo, serie in evidenza e tono diverso se vinci o perdi', async ({ page }) => {
+  test('a fine partita il messaggio è grande: titolo e tono diverso se vinci o perdi', async ({ page }) => {
     await prepare(page);
     await begin(page, 0, 'bo3', 3);
     await ready(page);
@@ -535,6 +507,5 @@ test.describe('turno evidente, luce dell\'avversario e vibrazione', () => {
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.mk-end__who')).toHaveClass(/win|loss/);
-    await expect(page.locator('.mk-end__score')).toContainText('Serie');
   });
 });

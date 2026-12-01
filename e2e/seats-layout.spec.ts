@@ -13,7 +13,6 @@ for (const width of [320, 360, 412]) {
     await page.goto('/');
     await page.getByTestId('play').click();
     await page.getByTestId('opp-2').click(); // Falco Notturno, il nome più lungo
-    await page.getByTestId('fmt-single').click();
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
     if (process.env.SHOTS) await page.screenshot({ path: `test-results/seats-${width}.png` });

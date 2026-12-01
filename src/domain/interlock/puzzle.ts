@@ -5,7 +5,15 @@
  * della settimana: lunedì facile, domenica la più lunga.
  */
 import { createRng } from '../model/rng';
-import { botMove, groupInfo, isFinished, legalMoves, solve, turnGroup, winningMoves, type IMove } from './model';
+import { botMove, createGameFrom, groupInfo, isFinished, legalMoves, solve, turnGroup, winningMoves, type IMove, type IState } from './model';
+import { applySleepMove, sleepMoves, sleepSolve, withSleep } from './sleep';
+
+/** Effetti a disposizione di chi risolve un enigma con effetti (l'avversario non ne ha). */
+export interface PuzzleFx {
+  sleep?: boolean;
+  rage?: boolean;
+  fear?: boolean;
+}
 
 export interface Puzzle {
   /** Numero progressivo (1 = 25 novembre 2026). */
@@ -18,6 +26,11 @@ export interface Puzzle {
   moves: number;
   /** Livello da 1 a 7 (giorno della settimana, lunedì = 1). */
   level: number;
+  /**
+   * Enigma con effetti (dal 2 dicembre 2026, tre giorni a settimana): gli effetti che hai. Con le sole rotazioni non si vince in `moves`
+   * mosse; con gli effetti sì, e la prima mossa giusta è una sola. Si deve vincere entro `moves` mosse: oltre, l'enigma non è risolto.
+   */
+  fx?: PuzzleFx;
 }
 
 const DAY_MS = 86_400_000;
@@ -63,8 +76,88 @@ export function winnerAlignsBoth(o: readonly number[]): boolean {
   });
 }
 
+/** Dal 2 dicembre 2026 martedì, giovedì, venerdì e sabato l'enigma si risolve con gli effetti (i giorni prima restano com'erano). */
+export const FX_FROM = '2026-12-02';
+/** Giorno della settimana UTC → [altezza, effetti] degli enigmi con effetti. */
+const FX_PLAN: Partial<Record<number, [number, PuzzleFx]>> = {
+  2: [4, { sleep: true }], // martedì: Sonno
+  4: [4, { fear: true }], // giovedì: Paura
+  5: [4, { rage: true }], // venerdì: Rabbia
+  6: [4, { sleep: true, fear: true }], // sabato: due effetti
+};
+
+/** Lo stato di partenza di un enigma: tocca a te; con gli effetti li hai solo tu. */
+export function puzzleGame(p: Pick<Puzzle, 'o' | 'fx'>): IState {
+  const g = { ...createGameFrom(p.o, 0), turn: 1 };
+  if (!p.fx) return g;
+  const s = withSleep(g, false, !!p.fx.rage, !!p.fx.fear, false, false);
+  const sl = s.sleep!;
+  return {
+    ...s,
+    sleep: { ...sl, used: [!p.fx.sleep, true], ...(p.fx.rage ? { rageUsed: [false, true] as [boolean, boolean] } : {}), ...(p.fx.fear ? { fearUsed: [false, true] as [boolean, boolean] } : {}) },
+  };
+}
+
+/** Esito della mossa `m` per chi la gioca: vince? in quanti mezzi turni (vittoria più rapida o resistenza più lunga)? */
+function fxValue(s: IState, m: IMove): { win: boolean; plies: number } {
+  const nx = applySleepMove(s, m);
+  if (nx.over) return { win: nx.winner === s.current, plies: 1 };
+  const r = sleepSolve(nx);
+  if (nx.current === s.current) return { win: r.win, plies: r.plies + 2 }; // l'avversario ha saltato il turno
+  return { win: !r.win, plies: r.plies + 1 };
+}
+/** Mezzi turni per vincere dopo la mossa `m` (Infinity se non vince), dal punto di vista di chi la gioca. */
+const fxWinPlies = (s: IState, m: IMove): number => {
+  const v = fxValue(s, m);
+  return v.win ? v.plies : Infinity;
+};
+
+/** Enigma con effetti per quel giorno, se ce n'è uno: 2 o 3 mosse; con le sole rotazioni non si vince così presto. */
+function fxPuzzle(dateKey: string, day: number): Puzzle | null {
+  const plan = FX_PLAN[day];
+  if (!plan || dateKey < FX_FROM) return null;
+  const [blocks, fx] = plan;
+  const rng = createRng(hash(`makoka-fx-${dateKey}`));
+  for (let i = 0; i < 20_000; i++) {
+    const o = Array.from({ length: blocks }, () => rng.int(6));
+    if (isFinished(o) || o[0] === 0) continue;
+    const s = puzzleGame({ o, fx });
+    const v = sleepSolve(s);
+    if (!v.win) continue;
+    const moves = (v.plies + 1) / 2;
+    if (moves < 2 || moves > 3) continue;
+    const cl = solve(o);
+    if (cl.win && (cl.plies + 1) / 2 <= moves) continue; // senza effetti si vincerebbe altrettanto presto
+    if (sleepMoves(s).filter((m) => fxWinPlies(s, m) <= v.plies).length !== 1) continue;
+    const p: Puzzle = { id: puzzleNumber(dateKey), dateKey, o, blocks, moves, level: day === 0 ? 7 : day, fx };
+    // la soluzione deve usare davvero un effetto (non basta la minaccia)
+    if (!fxPuzzleSolution(p).some((m, k) => k % 2 === 0 && m.steps <= 0)) continue;
+    return p;
+  }
+  return null;
+}
+
+/** La linea di gioco perfetta di un enigma con effetti: le tue mosse (la vittoria più rapida) e la difesa più lunga dell'avversario. */
+export function fxPuzzleSolution(p: Pick<Puzzle, 'o' | 'fx'>): IMove[] {
+  const out: IMove[] = [];
+  let s = puzzleGame(p);
+  for (let guard = 0; guard < 60 && !s.over; guard++) {
+    // chi vince chiude il prima possibile, chi perde resiste il più a lungo possibile
+    const score = (m: IMove) => {
+      const v = fxValue(s, m);
+      return v.win ? 1000 - v.plies : v.plies;
+    };
+    const m = sleepMoves(s).reduce((a, b) => (score(b) > score(a) ? b : a));
+    out.push(m);
+    s = applySleepMove(s, m);
+  }
+  return out;
+}
+
 export function puzzleFor(dateKey: string): Puzzle {
   const day = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
+  const fxp = fxPuzzle(dateKey, day);
+  if (fxp) return fxp;
   const [blocks, moves] = PLAN[day];
   const rng = createRng(hash(`makoka-${dateKey}`));
   for (let i = 0; i < 50_000; i++) {

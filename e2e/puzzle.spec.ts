@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isFinished, legalMoves, solve, turnGroup } from '../src/domain/interlock/model';
-import { dateKeyOf, puzzleFor } from '../src/domain/interlock/puzzle';
+import { puzzleFor } from '../src/domain/interlock/puzzle';
 
-async function open(page: Page) {
+/** I test girano in un giorno fisso con l'enigma classico (lunedì 7 dicembre 2026); gli enigmi con gli effetti hanno il loro test. */
+const DAY = '2026-12-07';
+
+async function open(page: Page, day = DAY) {
+  await page.clock.setFixedTime(new Date(`${day}T10:00:00Z`));
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretBotDelay', '40');
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
@@ -26,7 +30,7 @@ async function myTurn(page: Page) {
 
 test('Makoka del giorno: si mostra l\'obiettivo, si risolve con le mosse giuste e compaiono le stelle', async ({ page }) => {
   await open(page);
-  const p = puzzleFor(dateKeyOf());
+  const p = puzzleFor(DAY);
   await expect(page.getByTestId('puzzle-goal')).toContainText(String(p.moves));
   await page.getByTestId('puzzle-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();
@@ -126,4 +130,26 @@ test('Makoka del giorno: uscire a metà del tentativo ufficiale vale come fallit
   await expect(page.getByTestId('incastro')).toBeVisible();
   await page.reload(); // l'indirizzo resta quello del Makoka del giorno
   await expect(page.getByTestId('puzzle-failed')).toBeVisible({ timeout: 15_000 });
+});
+
+test('Makoka del giorno con gli effetti: si dice quali effetti hai e, finite le mosse senza vincere, l\'enigma non è risolto', async ({ page }) => {
+  const day = '2026-12-03'; // giovedì: la Paura
+  const p = puzzleFor(day);
+  expect(p.fx).toEqual({ fear: true });
+  await open(page, day);
+  await expect(page.getByTestId('puzzle-fx')).toContainText('la Paura');
+  await expect(page.getByTestId('puzzle-goal')).toContainText(String(p.moves));
+  await page.getByTestId('puzzle-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
+  await expect(page.getByTestId('fe-ready-0')).toBeVisible(); // la Paura è tua
+  // si gioca senza effetti: una rotazione qualsiasi a ogni turno, finché finiscono le mosse
+  for (let i = 0; i < p.moves + 2 && !(await page.getByTestId('incastro-end').count()); i++) {
+    await myTurn(page);
+    if (await page.getByTestId('incastro-end').count()) break;
+    const o = await orientations(page);
+    const m = legalMoves(o)[0];
+    await playMove(page, m.pos, m.steps);
+  }
+  await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('winner')).toContainText('Non ci se');
 });

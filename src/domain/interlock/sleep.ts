@@ -33,9 +33,9 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
  * Partita «Tre giri»: totem allineato al Fuoco con l'apertura a teste singole, gioco classico con Sonno, Rabbia e Paura (uno ciascuno per
  * tutta la partita), al meglio di tre giri.
  */
-export const withRounds = (g: IState): IState => {
+export const withRounds = (g: IState, target = 2): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, true, true, false, false);
-  return { ...base, sleep: { ...base.sleep!, open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1 } } };
+  return { ...base, sleep: { ...base.sleep!, open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
 /** È una partita «Tre giri»? */
 export const isRounds = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.rounds;
@@ -403,7 +403,7 @@ function afterRound(next: IState): IState {
   const pts: [number, number] = w === 0 ? [sl.rounds!.pts[0] + 1, sl.rounds!.pts[1]] : [sl.rounds!.pts[0], sl.rounds!.pts[1] + 1];
   const last = next.log[next.log.length - 1];
   const log = [...next.log.slice(0, -1), { ...last, lapWin: w, lapPts: pts }];
-  if (pts[w] >= 2) return { ...next, log, sleep: { ...sl, rounds: { pts, lap: sl.rounds!.lap } } };
+  if (pts[w] >= (sl.rounds!.target ?? 2)) return { ...next, log, sleep: { ...sl, rounds: { ...sl.rounds!, pts } } };
   const starter = roundStarter(w);
   return {
     o: next.o.map(() => 0),
@@ -412,7 +412,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}) },
   };
 }
 

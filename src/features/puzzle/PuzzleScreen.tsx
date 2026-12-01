@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
-import { applyMove, createGameFrom } from '../../domain/interlock/model';
-import { dateKeyOf, puzzleFor, puzzleSolution, starsFor, type Puzzle } from '../../domain/interlock/puzzle';
+import { applyMove } from '../../domain/interlock/model';
+import { dateKeyOf, fxPuzzleSolution, puzzleFor, puzzleGame, puzzleSolution, starsFor, type Puzzle } from '../../domain/interlock/puzzle';
+import { applySleepMove } from '../../domain/interlock/sleep';
 import { Play, type PuzzleCtx } from '../incastro/IncastroScreen';
 import { Replay } from '../incastro/Replay';
 import { renderShareCard } from './shareCard';
@@ -21,6 +22,12 @@ import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, type 
 
 const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 'esperta'];
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
+
+/** «il Sonno», «il Sonno e la Paura», «la Rabbia»… */
+function fxNames(fx: NonNullable<Puzzle['fx']>): string {
+  const names = [fx.sleep && 'il Sonno', fx.rage && 'la Rabbia', fx.fear && 'la Paura'].filter(Boolean) as string[];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? '';
+}
 
 export function PuzzleScreen() {
   const { go, settings, toast } = useApp();
@@ -108,8 +115,12 @@ export function PuzzleScreen() {
     void navigator.clipboard?.writeText(text).then(() => toast('Risultato copiato'), () => toast('Non riesco a copiare'));
   }, [puzzle, result, days, toast]);
 
-  const game0 = useMemo(() => (puzzle ? { ...createGameFrom(puzzle.o, 0), turn: 1 } : null), [puzzle]);
-  const solution = useMemo(() => (puzzle && game0 ? puzzleSolution(puzzle.o).reduce(applyMove, game0) : null), [puzzle, game0]);
+  const game0 = useMemo(() => (puzzle ? puzzleGame(puzzle) : null), [puzzle]);
+  // la soluzione si calcola solo quando serve (con gli effetti il solutore impiega qualche istante)
+  const solution = useMemo(
+    () => (solutionOpen && puzzle && game0 ? (puzzle.fx ? fxPuzzleSolution(puzzle).reduce(applySleepMove, game0) : puzzleSolution(puzzle.o).reduce(applyMove, game0)) : null),
+    [solutionOpen, puzzle, game0],
+  );
 
   const solutionView =
     solutionOpen && game0 && solution ? (
@@ -131,6 +142,7 @@ export function PuzzleScreen() {
   if (puzzle && run && game0) {
     const ctx: PuzzleCtx = {
       moves: puzzle.moves,
+      strict: !!puzzle.fx,
       practice: run.kind === 'practice',
       result,
       onFinish: finish,
@@ -188,7 +200,13 @@ export function PuzzleScreen() {
               <h1 className="pz__goal" data-testid="puzzle-goal">
                 Allinea il totem in <b>{puzzle.moves}</b> {puzzle.moves === 1 ? 'mossa' : 'mosse'}
               </h1>
-              <p className="pz__sub">Tocca a te. Il Maestro gioca alla perfezione: se sbagli, ti punisce.</p>
+              {puzzle.fx ? (
+                <p className="pz__sub" data-testid="puzzle-fx">
+                  Enigma con effetti: hai {fxNames(puzzle.fx)}, il Maestro nessuno. Con le sole rotazioni non ce la fai: vinci entro {puzzle.moves} mosse o l'enigma non è risolto.
+                </p>
+              ) : (
+                <p className="pz__sub">Tocca a te. Il Maestro gioca alla perfezione: se sbagli, ti punisce.</p>
+              )}
               <div className="pz__level" aria-label={`Livello ${LEVELS[puzzle.level - 1]}`}>
                 {Array.from({ length: 7 }, (_, i) => (
                   <i key={i} className={i < puzzle.level ? 'on' : ''} />

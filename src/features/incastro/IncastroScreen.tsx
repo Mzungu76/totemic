@@ -95,7 +95,10 @@ const firstMoveText = (n: number) => (firstMoveSteps(n) === 1 ? 'un solo scatto'
 
 /** Formato: meglio di tre partite (chi ne vince due) oppure partita singola. */
 type Fmt = 'bo3' | 'single';
-const FMT_KEY = 'totem.incastro.fmt.v1';
+/** Modalità: Tre Lune (la normale, al meglio di tre giri, l'unica che vale per la classifica) o Scintilla (un giro solo, allenamento). */
+type Mode = 'lune' | 'scintilla';
+const MODE_KEY = 'totem.incastro.mode.v2';
+export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
 /** Quanto resta sullo schermo il titolo «Caos» / «Ordine». */
 const PHASE_TITLE_MS = 1700;
 export interface Series {
@@ -158,8 +161,10 @@ export function IncastroScreen() {
     const h = readJSON<number>(HEIGHT_KEY, MAX_BLOCKS);
     return (HEIGHTS as readonly number[]).includes(h) ? h : MAX_BLOCKS;
   });
-  const [fmt, setFmt] = useState<Fmt>(() => (boot || readJSON<string>(FMT_KEY, 'bo3') === 'single' ? 'single' : 'bo3'));
-  const [series, setSeries] = useState<Series>(() => NEW_SERIES(boot ? 'single' : 'bo3'));
+  const [mode, setMode] = useState<Mode>(() => (readJSON<string>(MODE_KEY, 'lune') === 'scintilla' ? 'scintilla' : 'lune'));
+  /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
+  const seriesMode = useRef<Mode>('lune');
+  const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
   /** Tempo per turno (secondi, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
     if (boot) return 0;
@@ -187,20 +192,21 @@ export function IncastroScreen() {
       setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, height > 3)));
       return;
     }
-    // Tre giri: gioco classico con Sonno, Rabbia e Paura, al meglio di tre giri dal totem allineato con l'apertura a teste singole
-    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false));
+    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): gioco classico con Sonno, Rabbia e Paura dal totem allineato con l'apertura
+    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
-    const sr = NEW_SERIES(fmt);
+    const sr = NEW_SERIES('single');
+    seriesMode.current = mode;
     seriesStamp.current = Date.now();
     setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? timeLimit * 1000)); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
     writeJSON(OPP_KEY, nextOpp);
-    writeJSON(FMT_KEY, fmt);
+    writeJSON(MODE_KEY, mode);
     writeJSON(HEIGHT_KEY, height);
     beginGame(sr);
   };
@@ -211,8 +217,9 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot) return;
-    const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
+    // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
+    if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || testClassic()) return;
+    const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
@@ -238,7 +245,7 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              Al meglio di tre giri · totem allineato sul Fuoco · Sonno, Rabbia e Paura.
+              Totem allineato sul Fuoco · Sonno, Rabbia e Paura · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -263,11 +270,16 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Formato</div>
-            <div className="mtokens" role="radiogroup" aria-label="Formato">
-              {([['bo3', 'Meglio di tre'], ['single', 'Partita singola']] as const).map(([f, name]) => (
-                <button key={f} type="button" role="radio" aria-checked={fmt === f} className={`mtoken wide ${fmt === f ? 'on' : ''}`} onClick={() => setFmt(f)} data-testid={`fmt-${f}`}>
-                  {name}
+            <div className="mlbl" style={{ margin: 0 }}>Modalità</div>
+            <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Modalità">
+              {([['lune', 'al meglio di tre giri · vale per la classifica'], ['scintilla', 'un giro solo · partita veloce, senza punti']] as const).map(([m, sub]) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} className={`mtoken wide mmode ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)} data-testid={`mode-${m}`} style={{ borderRadius: 16 }}>
+                  <span className="mopp">
+                    <span>
+                      <b>{MODE_NAME[m]}</b>
+                      <small>{sub}</small>
+                    </span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -285,7 +297,7 @@ export function IncastroScreen() {
               </p>
             )}
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rules-hint">
-              Al meglio di tre giri: chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita. Ogni giro parte dal totem allineato sul Fuoco: finché una testa non si è mai mossa si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita, da usare al posto di una mossa. Il giro successivo lo inizia chi ha perso.
+              {mode === 'lune' ? 'Tre Lune: al meglio di tre giri. Chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita; il giro successivo lo inizia chi ha perso.' : 'Scintilla: un giro solo, chi completa il totem vince la partita. Non vale per la classifica.'} Ogni giro parte dal totem allineato sul Fuoco: finché una testa non si è mai mossa si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita, da usare al posto di una mossa.
             </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
@@ -329,6 +341,8 @@ export interface PlayProps {
 export interface PuzzleCtx {
   /** Mosse che bastano a chi gioca bene. */
   moves: number;
+  /** Enigma con effetti: si deve vincere entro `moves` mosse, oltre l'enigma non è risolto. */
+  strict?: boolean;
   /** Allenamento (dopo il tentativo ufficiale): non viene salvato e non dà stelle. */
   practice: boolean;
   /** Esito dell'ultimo tentativo (null finché non finisce). */
@@ -468,6 +482,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [intro, puzzle, game0, showPhaseTitle]);
   /** La Caccia (doppia mossa) è in corso: prima gira la testa 1, poi la 2. */
   const [hunting, setHunting] = useState(false);
+  /** Makoka del giorno: l'enigma è finito (si avvisa una volta sola, qualunque sia la mossa che lo chiude). */
+  const puzzleDone = useRef(false);
   /** Mix: chi chiude il primo giro vince il Sonno; il popup compare a rotazione finita e ferma il gioco finché non si chiude. */
   /** Tre giri: popup di fine giro (a rotazione finita); ferma il gioco finché non si chiude. */
   const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean } | null>(null);
@@ -659,7 +675,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         }, animMs);
         if (next.over) {
           onGameOver(next.winner as 0 | 1);
-          puzzle?.onFinish(next.winner === 0, next.log.filter((e) => e.player === 0).length);
           timers.current.push(setTimeout(() => setCelebrate(true), animMs));
           timers.current.push(setTimeout(() => setShowEnd(true), animMs + Math.max(150, 3000 * k)));
         }
@@ -681,7 +696,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         timers.current.push(setTimeout(() => setLapPop((p) => (p?.key === key ? { ...p, shown: true } : p)), animMs + Math.max(400, 900 * k)));
       }
     },
-    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n, showPhaseTitle],
+    [names, onGameOver, k, order, stepMs, nameAt, n, showPhaseTitle],
   );
 
   const commit = useCallback(
@@ -765,6 +780,29 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }, 250);
     return () => clearInterval(id);
   }, [clockPaused, limitMs, game.turn]);
+
+  // Makoka del giorno: a partita finita si comunica l'esito; negli enigmi con effetti, finite le mosse senza vincere, l'enigma non è risolto
+  useEffect(() => {
+    if (!puzzle || puzzleDone.current) return;
+    const used = game.log.filter((e) => e.player === 0).length;
+    if (game.over) {
+      puzzleDone.current = true;
+      puzzle.onFinish(game.winner === 0, used);
+      return;
+    }
+    if (puzzle.strict && game.current === 0 && used >= puzzle.moves) {
+      puzzleDone.current = true;
+      const g = game;
+      timers.current.push(
+        setTimeout(() => {
+          puzzle.onFinish(false, used);
+          setCaption({ text: `Mosse finite: in ${puzzle.moves} mosse il totem non è completo.`, key: g.turn });
+          setGame({ ...g, over: true, winner: 1 });
+        }, 0),
+      );
+      timers.current.push(setTimeout(() => setShowEnd(true), 700));
+    }
+  }, [game, puzzle]);
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
@@ -1159,7 +1197,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       <div className="mtop">
         <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
-          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : game.sleep?.rounds ? `Giro ${game.sleep.rounds.lap} di 3 · ${game.sleep.rounds.pts[0]}–${game.sleep.rounds.pts[1]}` : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
+          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : game.sleep?.rounds ? (game.sleep.rounds.target === 1 ? 'Scintilla' : `Tre Lune · giro ${game.sleep.rounds.lap} · ${game.sleep.rounds.pts[0]}–${game.sleep.rounds.pts[1]}`) : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
         </span>
         <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
