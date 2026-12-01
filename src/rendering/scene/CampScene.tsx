@@ -167,7 +167,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       sx,
       yawDeg,
       yawRef,
-      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, frightened: b.frightened, dim: b.dim, lap: b.lap })),
+      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, frightened: b.frightened, dim: b.dim, lapPending: b.lapPending })),
       selected: selList,
       effects: effects ?? [],
       intro,

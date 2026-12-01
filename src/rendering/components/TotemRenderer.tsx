@@ -47,8 +47,8 @@ export interface RenderBlock {
   dim?: boolean;
   /** Effetto che l'animale ha ricevuto in questa partita (resta segnato vicino al muso anche dopo che è passato). */
   effect?: 'sleep' | 'rage' | 'fear' | 'chase' | null;
-  /** Variante «Due giri»: primo giro (un po' desaturato) o arrivata; assente = secondo giro. */
-  lap?: 'first' | 'arrived';
+  /** Variante «Due giri»: la testa non ha ancora fatto uno scatto oltre il Fuoco (colori un po' desaturati). */
+  lapPending?: boolean;
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */
