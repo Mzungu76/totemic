@@ -79,8 +79,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     let s = initial;
     final.log.forEach((e, i) => {
       if (initial.sleep?.laps && !e.timeout) {
-        // Due giri: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio)
-        if (n >= 6) vd.push('ok');
+        // Due giri: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio); Mix: nessun giudizio
+        if (n >= 6 || initial.sleep.mix) vd.push('ok');
         else {
           const c = progressOfState(s);
           const winning = lapsSolve(c).win;

@@ -29,7 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, isLaps, rotationFinishes, stateLocks, withLaps, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
@@ -98,7 +98,7 @@ type GameMode = 'effetti' | 'caos';
 const PHASE_TITLE_MS = 1700;
 const PIE_KEY = 'totem.incastro.pie.v1';
 /** Regole: il gioco con gli effetti (predefinito) oppure la variante di prova «Due giri» (laps.ts). */
-type Rules = 'effects' | 'laps';
+type Rules = 'effects' | 'laps' | 'mix';
 const RULES_KEY = 'totem.incastro.rules.v1';
 export interface Series {
   fmt: Fmt;
@@ -164,9 +164,15 @@ export function IncastroScreen() {
   });
   /** Tempo per turno della serie in corso (ms, 0 = libero). */
   const [seriesTime, setSeriesTime] = useState(0);
-  const [rules, setRules] = useState<Rules>(() => (!boot && readJSON<string>(RULES_KEY, 'effects') === 'laps' ? 'laps' : 'effects'));
+  const [rules, setRules] = useState<Rules>(() => {
+    const r = boot ? 'effects' : readJSON<string>(RULES_KEY, 'effects');
+    return r === 'laps' || r === 'mix' ? r : 'effects';
+  });
+  /** Il Mix si gioca da 4 a 6 teste. */
+  const minHeight = rules === 'mix' ? 4 : 3;
+  const gameHeight = Math.max(minHeight, height);
   /** La regola della torta (non in Caos e Ordine né nei Due giri: il totem parte sempre allineato). */
-  const pie = pieChoice && mode === 'effetti' && rules !== 'laps';
+  const pie = pieChoice && mode === 'effetti' && rules === 'effects';
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
   const [pre, setPre] = useState<{ o: number[]; preparer: 0 | 1; stage: 'prep' | 'choose' } | null>(null);
   const [help, setHelp] = useState(false);
@@ -202,6 +208,10 @@ export function IncastroScreen() {
       // Due giri (prova): il totem parte allineato sul Fuoco, niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
       setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
+    } else if (rules === 'mix') {
+      // Mix (prova): come i Due giri; chi porta l'ultima testa oltre il Fuoco vince il Sonno
+      setPre(null);
+      setGame(withMix(createGame(s, sr.loser ?? undefined, gameHeight, false)));
     } else if (seriesMode.current === 'caos') {
       // Caos e Ordine: il totem parte allineato al Fuoco, niente totem casuale e niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
@@ -244,7 +254,7 @@ export function IncastroScreen() {
   };
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
-    if (!series.done || opp >= 4 || boot || rules === 'laps') return;
+    if (!series.done || opp >= 4 || boot || rules !== 'effects') return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], series.fmt === 'bo3', dateKeyOf());
     if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -295,18 +305,18 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              {rules === 'laps' ? 'Totem allineato sul Fuoco · due giri · prima mossa libera.' : mode === 'caos' ? 'Il totem parte allineato al Fuoco.' : `Totem casuale · prima mossa: ${firstMoveText(height)}.`}
+              {rules !== 'effects' ? 'Totem allineato sul Fuoco · due giri · prima mossa libera.' : mode === 'caos' ? 'Il totem parte allineato al Fuoco.' : `Totem casuale · prima mossa: ${firstMoveText(height)}.`}
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)']] as const).map(([r, name]) => (
+              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)']] as const).map(([r, name]) => (
                 <button key={r} type="button" role="radio" aria-checked={rules === r} className={`mtoken wide ${rules === r ? 'on' : ''}`} onClick={() => setRules(r)} data-testid={`rules-${r}`}>
                   {name}
                 </button>
               ))}
             </div>
-            {rules !== 'laps' && <div className="mlbl" style={{ margin: 0 }}>Caos e Ordine</div>}
-            {rules !== 'laps' && (
+            {rules === 'effects' && <div className="mlbl" style={{ margin: 0 }}>Caos e Ordine</div>}
+            {rules === 'effects' && (
             <div className="mtokens" role="radiogroup" aria-label="Caos e Ordine">
               {([['effetti', 'Disattivato'], ['caos', 'Attivato']] as const).map(([v, name]) => (
                 <button key={v} type="button" role="radio" aria-checked={mode === v} className={`mtoken wide ${mode === v ? 'on' : ''}`} onClick={() => setMode(v)} data-testid={`mode-${v}`}>
@@ -315,7 +325,7 @@ export function IncastroScreen() {
               ))}
             </div>
             )}
-            {rules !== 'laps' && mode === 'effetti' && (
+            {rules === 'effects' && mode === 'effetti' && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="mode-off-hint">
                 Disattivato: si gioca come al solito, con un totem casuale equilibrato per chi inizia.
               </p>
@@ -336,8 +346,8 @@ export function IncastroScreen() {
             </div>
             <div className="mlbl" style={{ margin: 0 }}>Altezza del totem</div>
             <div className="mtokens" role="radiogroup" aria-label="Altezza del totem">
-              {HEIGHTS.map((h) => (
-                <button key={h} type="button" role="radio" aria-checked={height === h} className={`mtoken mmode ${height === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`height-${h}`} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
+              {HEIGHTS.filter((h) => h >= minHeight).map((h) => (
+                <button key={h} type="button" role="radio" aria-checked={gameHeight === h} className={`mtoken mmode ${gameHeight === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`height-${h}`} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
                   <b>{h}</b>
                   <small>{HEIGHT_LABEL[h]}</small>
                 </button>
@@ -364,7 +374,7 @@ export function IncastroScreen() {
                 Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
               </p>
             )}
-            {mode === 'effetti' && rules !== 'laps' && (
+            {mode === 'effetti' && rules === 'effects' && (
             <>
                 <div className="mlbl" style={{ margin: 0 }}>Chi inizia</div>
                 <div className="mtokens" role="radiogroup" aria-label="Chi inizia">
@@ -377,7 +387,11 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             )}
-            {rules === 'laps' ? (
+            {rules === 'mix' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="mix-hint">
+                Come i Due giri: il totem parte allineato sul Fuoco e ogni testa deve fare due giri; le teste si colorano al primo scatto oltre il Fuoco. Al primo passaggio una testa sola supera il Fuoco senza fermarsi (anche la base); un gruppo di teste allineate invece si ferma davanti al Fuoco e lì si scioglie: ogni testa riparte da sola. Chi porta l'ultima testa oltre il Fuoco vince il Sonno: una volta, al posto di girare, addormenta un animale, che per la mossa dell'avversario è come se non ci fosse. Vince chi porta l'ultima testa alla fine del secondo giro (vale anche con un animale addormentato). Da 4 a 6 teste, partite di prova (senza punti).
+              </p>
+            ) : rules === 'laps' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="laps-hint">
                 Ogni testa deve fare due giri. Il totem parte allineato sul Fuoco: finché una testa è ancora lì, ogni mossa gira una sola testa (da 1 a 5 scatti) e nessuna può superare il Fuoco. Poi si gioca come sempre, ma due teste si allineano solo se sono allo stesso giro. Le teste partono con i colori un po' spenti e tornano a colori pieni al primo scatto oltre il Fuoco (ferme davanti al Fuoco restano spente). La base si ferma davanti al Fuoco a fine primo giro e poi riparte. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, partite di prova (senza punti).
               </p>
@@ -731,7 +745,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
         const dbl = ev.double ? ` Poi (2) gira ${withArticle(nameAt(state, ev.double.pos))} di ${steps(ev.double.steps)}: la caccia riesce e il totem è completo!` : '';
-        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${ev.passWin ? ' È l’ultima testa a passare il Fuoco: vince il Sonno!' : ''}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -1244,11 +1258,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep && !isLaps(game) ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: game.sleep && (!isLaps(game) || (isMix(game) && game.sleep.won === 0)) ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
-                zz: game.sleep && !isLaps(game) ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
+                zz: game.sleep && (!isLaps(game) || (isMix(game) && game.sleep.won === 1)) ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
                 ch: game.sleep?.chase ? (game.sleep.chaseUsed![1] ? 'used' : 'ready') : undefined,
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
