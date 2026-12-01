@@ -356,7 +356,7 @@ export interface RemotePlay {
 export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0 }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
-  /** Gli animali dalla base alla cima: il gufo sta sempre in cima. */
+  /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);
   /** Nome dell'animale che sta in `pos` (con la Paura gli animali cambiano posto). */
