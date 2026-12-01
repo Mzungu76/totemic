@@ -332,3 +332,17 @@ Ora l'effetto parte per ogni collegamento che compare ai bordi del gruppo mosso,
 
 ## L'aquila torna in cima (01/12/2026)
 Il totem torna all'ordine originale, dalla base alla cima: orso, bisonte, lupo, puma, gufo, **aquila** (`TOTEM_ORDER` in `constants.ts`). Con meno teste si tolgono quelle in basso, quindi l'aquila resta sempre in cima. Nell'Inseguimento (online) l'aquila in cima non insegue nessuno. Testi e test aggiornati.
+
+## Modalità Tre Lune e Scintilla; Makoka del giorno con gli effetti (01/12/2026)
+- **Modalità** al posto del formato (il «meglio di tre partite» non c'è più):
+  - **Tre Lune**, la normale: al meglio di tre giri. È l'unica che dà punti e classifica.
+  - **Scintilla**: un giro solo, chi lo vince vince la partita; senza punti.
+
+  Nel codice: `withRounds(g, target)` (`rounds.target` = 1 per Scintilla) e la scelta `mode-lune` / `mode-scintilla` (`totem.incastro.mode.v2`).
+- **Makoka del giorno con gli effetti**, dal 2 dicembre 2026:
+  - quali giorni: martedì Sonno, giovedì Paura, venerdì Rabbia, sabato Sonno e Paura (4 teste); gli altri giorni restano classici;
+  - l'enigma è «vinci in 2–3 mosse»: con le sole rotazioni non si vince così presto, la prima mossa giusta è una sola e la soluzione usa davvero un effetto;
+  - finite le mosse senza vincere, l'enigma non è risolto (`PuzzleCtx.strict`).
+
+  Generatore in `puzzle.ts` (`FX_PLAN`, `puzzleGame`, `fxPuzzleSolution`), con il solutore esatto del gioco con effetti (pochi millisecondi; il primo enigma del sabato circa 2 s). Con tre effetti insieme il calcolo arrivava a 4,5 s, per questo il sabato ne ha due.
+- Sintesi completa della sessione: `docs/sintesi-2026-12-01.md`.

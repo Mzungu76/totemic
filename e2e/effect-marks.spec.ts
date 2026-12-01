@@ -16,7 +16,6 @@ async function begin(page: Page, opp: number, height = 4) {
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId(`opp-${opp}`).click();
-  await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${height}`).click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();

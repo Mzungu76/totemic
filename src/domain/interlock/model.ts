@@ -104,9 +104,10 @@ export interface SleepState {
   /**
    * Variante «Tre giri» (sleep.ts, `withRounds`): la partita è al meglio di tre giri del gioco classico, ognuno dal totem allineato con
    * l'apertura a teste singole; chi completa il totem vince il giro (un punto); vince la partita chi arriva a 2. Gli effetti (Sonno, Rabbia,
-   * Paura, uno ciascuno) valgono per tutta la partita. `pts` = punti, `lap` = giro in corso (1..3).
+   * Paura, uno ciascuno) valgono per tutta la partita. `pts` = punti, `lap` = giro in corso (1..3), `target` = punti per vincere la
+   * partita (2 = Tre Lune, la modalità normale; 1 = Scintilla, un giro solo; assente = 2).
    */
-  rounds?: { pts: [number, number]; lap: number };
+  rounds?: { pts: [number, number]; lap: number; target?: number };
 }
 
 export interface IState {

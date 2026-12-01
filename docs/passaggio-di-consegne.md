@@ -1,5 +1,7 @@
 # Passaggio di consegne (stato al 27/11/2026)
 
+> **01/12/2026: il gioco locale è «Tre giri» (modalità Tre Lune e Scintilla), aquila in cima, Makoka del giorno con gli effetti. Leggere prima `docs/sintesi-2026-12-01.md`: sostituisce le decisioni qui sotto dove sono in contrasto.**
+>
 > **30/11/2026**: il gioco ha **tre effetti** (Sonno, Rabbia, Inseguimento con gerarchia degli animali), gufo in cima, online allineato (protocollo 5). Vedi l'ultima sezione di `docs/versioni.md`.
 >
 > **Decisione finale 29/11/2026**: il gioco è il **Classico con Sonno e Rabbia**, unico, con Elo solo sul meglio di tre. Tolte dall'app tutte le altre varianti (Caos/Ordine, Torneo 2, Paura, Fuoco per ultimo). Vedi l'ultima sezione di `docs/versioni.md`. Il codice delle regole di Paura, Fuoco per ultimo, Caos/Ordine e Torneo 2 resta nel motore (`sleep.ts`, `model.ts`) senza nessun punto d'ingresso: da potare in un secondo momento.

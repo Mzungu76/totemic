@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves, winningMoves } from '../interlock/model';
-import { dateKeyOf, NO_OBVIOUS_FROM, puzzleFor, puzzleNumber, puzzleSolution, starsFor, winnerAlignsBoth, winningFirstMoves } from '../interlock/puzzle';
+import { dateKeyOf, fxPuzzleSolution, NO_OBVIOUS_FROM, puzzleFor, puzzleGame, puzzleNumber, puzzleSolution, starsFor, winnerAlignsBoth, winningFirstMoves } from '../interlock/puzzle';
+import { applySleepMove, sleepSolve } from '../interlock/sleep';
 
 describe('solve', () => {
   it('è coerente con mustWin e conta i mezzi turni', () => {
@@ -97,8 +98,43 @@ describe('niente mossa vincente ovvia', () => {
       const key = new Date(Date.UTC(2026, 10, 28 + d)).toISOString().slice(0, 10);
       const p = puzzleFor(key);
       expect(key >= NO_OBVIOUS_FROM).toBe(true);
+      if (p.fx) continue; // gli enigmi con gli effetti hanno le loro regole (sotto)
       expect(winnerAlignsBoth(p.o), key).toBe(false);
       expect(winningFirstMoves(p.o), key).toBe(1);
     }
+  });
+});
+
+describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
+  it('martedì, giovedì, venerdì e sabato: si vince in 2–3 mosse solo usando gli effetti, con una sola prima mossa giusta', () => {
+    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08'];
+    for (const key of days) {
+      const p = puzzleFor(key);
+      expect(p.fx).toBeTruthy();
+      expect(p.moves).toBeGreaterThanOrEqual(2);
+      expect(p.moves).toBeLessThanOrEqual(3);
+      const s = puzzleGame(p);
+      const v = sleepSolve(s);
+      expect(v.win).toBe(true);
+      expect((v.plies + 1) / 2).toBe(p.moves);
+      // con le sole rotazioni non si vince così presto
+      const cl = solve(p.o);
+      expect(cl.win && (cl.plies + 1) / 2 <= p.moves).toBe(false);
+      // la linea perfetta usa un effetto e finisce con il Makoka entro le mosse dell'enigma
+      const line = fxPuzzleSolution(p);
+      expect(line.some((m, k) => k % 2 === 0 && m.steps <= 0)).toBe(true);
+      const end = line.reduce(applySleepMove, s);
+      expect(end.over).toBe(true);
+      expect(end.winner).toBe(0);
+      expect(end.log.filter((e) => e.player === 0).length).toBe(p.moves);
+    }
+  }, 120_000);
+
+  it('i giorni passati restano com’erano (nessun effetto prima del 2 dicembre) e gli altri giorni sono classici', () => {
+    expect(puzzleFor('2026-11-24').fx).toBeUndefined();
+    expect(puzzleFor('2026-12-01').fx).toBeUndefined(); // martedì, ma prima del 2 dicembre
+    expect(puzzleFor('2026-12-07').fx).toBeUndefined(); // lunedì
+    expect(puzzleFor('2026-12-06').fx).toBeUndefined(); // domenica
+    expect(puzzleFor('2026-12-05').fx).toEqual({ sleep: true, fear: true }); // sabato: due effetti
   });
 });

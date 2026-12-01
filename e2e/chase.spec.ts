@@ -51,7 +51,6 @@ test('Inseguimento: terza medaglia, pietra «Insegui», scelta della testa che s
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId('opp-4').click(); // due persone sullo stesso telefono
-  await page.getByTestId('fmt-single').click();
   await page.getByTestId('height-4').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
