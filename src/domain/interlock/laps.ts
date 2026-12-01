@@ -151,47 +151,32 @@ export const clearLapsMemo = (): void => tables.clear();
 
 // ───────────────────────────── Bot ─────────────────────────────
 
-/** Chi muove forza la vittoria entro `d` mezzi turni? */
-function forced(c: readonly number[], d: number): boolean {
-  if (d <= 0) return false;
-  for (const m of lapsMoves(c)) {
-    const next = lapsRotate(c, m.pos, m.steps);
-    if (lapsFinished(next) || forcedLoss(next, d - 1)) return true;
-  }
-  return false;
-}
-function forcedLoss(c: readonly number[], d: number): boolean {
-  if (d <= 0) return false;
-  const ms = lapsMoves(c);
-  return ms.length > 0 && ms.every((m) => {
-    const next = lapsRotate(c, m.pos, m.steps);
-    return !lapsFinished(next) && forced(next, d - 1);
-  });
-}
+/**
+ * Livelli dei bot (Facile, Medio, Difficile, Maestro): tutti usano il solutore esatto, ma a ogni mossa sbagliano con questa probabilità.
+ * L'errore è «plausibile»: una mossa a caso tra quelle che non lasciano all'avversario il totem da completare subito.
+ */
+export const LAPS_BOT_ERRORS = [0.7, 0.35, 0.15, 0.04] as const;
 
-/** Profondità di ricerca dei livelli Facile, Medio, Difficile (il Maestro usa il solutore esatto). */
-const DEPTH = [1, 3, 5] as const;
-/** Il Maestro sbaglia ogni tanto (come nel gioco con gli effetti): in quel caso gioca la mossa del Difficile. */
-export const LAPS_MAESTRO_SLIP = 0.04;
-
+/** Mossa del bot (livelli 0–3). Chiude sempre il totem se può; se la posizione è persa resiste il più a lungo possibile. */
 export function lapsBotMove(c: readonly number[], level: number, rand: () => number, turn = 1): IMove {
   const moves = lapsMoves(c);
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
   const finishing = moves.filter((m) => lapsFinished(lapsRotate(c, m.pos, m.steps)));
   if (finishing.length) return pick(finishing);
-  if (level >= 3 && !(turn > 0 && rand() < LAPS_MAESTRO_SLIP)) {
-    const vals = moves.map((m) => lapsMoveValue(c, m));
-    const win = moves.filter((_, i) => vals[i].win);
-    if (win.length) return pick(win);
-    const far = Math.max(...vals.map((v) => v.plies));
-    return pick(moves.filter((_, i) => vals[i].plies === far));
+  const err = LAPS_BOT_ERRORS[Math.max(0, Math.min(level, 3))];
+  if (!(level >= 3 && turn === 0) && rand() < err) {
+    const gives = (m: IMove) => {
+      const next = lapsRotate(c, m.pos, m.steps);
+      return lapsMoves(next).some((r) => lapsFinished(lapsRotate(next, r.pos, r.steps)));
+    };
+    const plausible = moves.filter((m) => !gives(m));
+    return pick(plausible.length ? plausible : moves);
   }
-  const d = DEPTH[Math.min(level, 2)];
-  if (d <= 1) return pick(moves);
-  const winning = moves.filter((m) => forcedLoss(lapsRotate(c, m.pos, m.steps), d - 1));
-  if (winning.length) return pick(winning);
-  const safe = moves.filter((m) => !forced(lapsRotate(c, m.pos, m.steps), d - 1));
-  return pick(safe.length ? safe : moves);
+  const vals = moves.map((m) => lapsMoveValue(c, m));
+  const win = moves.filter((_, i) => vals[i].win);
+  if (win.length) return pick(win);
+  const far = Math.max(...vals.map((v) => v.plies));
+  return pick(moves.filter((_, i) => vals[i].plies === far));
 }
 
 /** Avanzamento dallo stato di una partita «Due giri». */
