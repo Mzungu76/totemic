@@ -102,30 +102,11 @@ export interface SleepState {
    */
   frightened?: { pos: number; owner: 0 | 1 }[];
   /**
-   * Variante «Due giri» (laps.ts): giri completati da ciascuna testa (0, 1 oppure 2 = arrivata). Con questa variante non ci sono effetti:
-   * il totem parte allineato, l'apertura gira una testa alla volta, poi si gioca il classico su due giri.
-   */
-  laps?: number[];
-  /** Variante «Mix» (mix.ts): Due giri + passaggio con Sonno (il Sonno lo vince chi porta l’ultima testa sul Fuoco o oltre). */
-  mix?: boolean;
-  /** Variante «Speed» (laps.ts con `speed`): scatti senza limite, nel primo giro tutte le teste si fermano al Fuoco. */
-  speed?: boolean;
-  /** Variante «Speed con effetti» (speedfx.ts): Sonno per tutti dal secondo giro, premio a chi chiude il primo giro. */
-  sfx?: boolean;
-  /** Speed con effetti: il primo giro è chiuso (gli effetti si possono usare). */
-  closed?: boolean;
-  /** Speed con effetti: chi ha appena chiuso il primo giro e deve scegliere il premio (tenere il Sonno o prendere l'Inseguimento). */
-  pick?: 0 | 1;
-  /** Speed con effetti: chi ha scambiato il Sonno con l'Inseguimento. */
-  swapped?: [boolean, boolean];
-  /**
    * Variante «Tre giri» (sleep.ts, `withRounds`): la partita è al meglio di tre giri del gioco classico, ognuno dal totem allineato con
    * l'apertura a teste singole; chi completa il totem vince il giro (un punto); vince la partita chi arriva a 2. Gli effetti (Sonno, Rabbia,
    * Paura, uno ciascuno) valgono per tutta la partita. `pts` = punti, `lap` = giro in corso (1..3).
    */
   rounds?: { pts: [number, number]; lap: number };
-  /** Mix: chi ha vinto il passaggio (e quindi il Sonno). */
-  won?: 0 | 1;
 }
 
 export interface IState {
@@ -135,7 +116,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number }; passWin?: boolean; closeLap?: boolean; pick?: 'sleep' | 'chase'; lapWin?: 0 | 1; lapPts?: [number, number] }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number }; lapWin?: 0 | 1; lapPts?: [number, number] }[];
   sleep?: SleepState;
   /**
    * Modalità «Caos e Ordine» (senza effetti): `open[pos]` = scatti già fatti dalla testa in `pos` a partire dal Fuoco (0..5; in Caos non torna mai a 0).

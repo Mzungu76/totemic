@@ -8,6 +8,7 @@ for (const width of [320, 360, 412]) {
       localStorage.setItem('totem.secretSeed', '4');
       localStorage.setItem('totem.secretBotDelay', '40');
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
     });
     await page.goto('/');
     await page.getByTestId('play').click();

@@ -6,6 +6,7 @@ async function prepare(page: Page, seed = 4) {
       localStorage.setItem('totem.secretSeed', String(s));
       localStorage.setItem('totem.secretBotDelay', '40');
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
     },
     [seed],
   );

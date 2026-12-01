@@ -6,6 +6,7 @@ async function prepare(page: Page, seed = 4) {
       localStorage.setItem('totem.secretSeed', String(s));
       localStorage.setItem('totem.secretBotDelay', '40');
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
     },
     [seed],
   );
@@ -66,7 +67,6 @@ test.describe('Variante Sonno', () => {
     await page.goto('/');
     await page.getByTestId('play').click();
     await expect(page.getByTestId('sleep-on')).toHaveCount(0); // niente più variante da scegliere
-    await expect(page.getByTestId('sleep-hint')).toContainText('addormentare');
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('incastro')).toBeVisible();
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
@@ -174,7 +174,7 @@ test.describe('Variante Sonno', () => {
     await prepare(page, 4);
     await begin(page, 4);
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-sleep-rules')).toContainText('addormentare');
+    await expect(page.getByTestId('incastro-sleep-rules')).toContainText('dorme durante la mossa dell');
     await page.getByTestId('incastro-help-close').click();
   });
 
