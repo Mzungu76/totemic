@@ -6,6 +6,7 @@ test('tempo per turno: se scade il turno passa all\'avversario', async ({ page }
     localStorage.setItem('totem.secretBotDelay', '40');
     localStorage.setItem('totem.secretTimeMs', '2500'); // solo per i test: 2,5 secondi invece di 30
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
   });
   await page.goto('/');
   await page.getByTestId('play').click();
@@ -28,6 +29,7 @@ test('tempo per turno: se scade il turno passa all\'avversario', async ({ page }
 test('tempo per turno libero: nessun orologio', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
   });
   await page.goto('/');
   await page.getByTestId('play').click();

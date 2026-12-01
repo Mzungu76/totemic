@@ -7,6 +7,7 @@ test('Rabbia: senza mosse legali si perde, prima lo si spiega, poi il totem si c
     localStorage.setItem('totem.secretBotDelay', '400');
     localStorage.setItem('totem.secretStart', '0,3,3,3');
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
   });
   await page.goto('/');
   await page.getByTestId('play').click();

@@ -6,6 +6,7 @@ async function prepare(page: Page, seed = 5) {
       localStorage.setItem('totem.secretSeed', String(s));
       localStorage.setItem('totem.secretBotDelay', '40');
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
     },
     [seed],
   );
@@ -289,20 +290,18 @@ test.describe('Nim a incastro', () => {
     expect(t.glue).toBeDefined(); // almeno un incastro ha avuto il suo effetto
   });
 
-  test('altezza del totem: 3, 4, 5 o 6 blocchi, con l\'aquila sempre in cima', async ({ page }) => {
+  test('il gioco: Tre giri, da 4 a 6 teste (il totem intero è il predefinito)', async ({ page }) => {
     await prepare(page, 4);
+    await page.addInitScript(() => localStorage.removeItem('totem.secretClassic'));
     await page.goto('/');
     await page.getByTestId('play').click();
-    await expect(page.locator('[data-testid^="height-"]')).toHaveCount(4);
-    await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true'); // il totem intero è il predefinito
-    await page.getByTestId('height-3').click();
-    await expect(page.getByTestId('height-3')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
-    await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-setup-rules')).toContainText('anche solo uno'); // a 3 blocchi nessuna coppia già allineata
-    await page.getByTestId('incastro-help-close').click();
-    await page.getByTestId('height-5').click();
-    await expect(page.getByTestId('incastro-setup')).toContainText('un solo scatto');
+    await expect(page.locator('[data-testid^="height-"]')).toHaveCount(3);
+    await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('rules-hint')).toBeVisible();
+    await expect(page.getByTestId('rules-hint')).toContainText('tre giri');
+    await expect(page.locator('[data-testid^="rules-"]:not([data-testid="rules-hint"])')).toHaveCount(0); // nessuna variante da scegliere
+    await expect(page.getByTestId('mode-caos')).toHaveCount(0);
+    await expect(page.getByTestId('pie-on')).toHaveCount(0);
   });
 
   for (const n of [3, 4, 5]) {
@@ -502,6 +501,7 @@ test.describe('turno evidente, luce dell\'avversario e vibrazione', () => {
           localStorage.setItem('totem.secretSeed', '5');
           localStorage.setItem('totem.secretBotDelay', '40');
           localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'normal', tutorialSeen: true, vibration: vib }));
+          localStorage.setItem('totem.secretClassic', '1'); // gioco classico (gli effetti si provano qui)
           (window as unknown as { __vib: unknown[] }).__vib = [];
           Object.defineProperty(navigator, 'vibrate', { value: (pat: unknown) => ((window as unknown as { __vib: unknown[] }).__vib.push(pat), true), configurable: true });
         },

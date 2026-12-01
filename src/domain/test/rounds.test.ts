@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, inOpening, isRounds, sleepMoves, withRounds } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canSleep, groupAt, inOpening, isRounds, sleepMoves, stateLocks, withRounds } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (n: number, starter: 0 | 1 = 0): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter));
@@ -68,4 +68,38 @@ describe('Tre giri', () => {
       expect(s.sleep!.rounds!.pts[s.winner as 0 | 1]).toBe(2);
     }
   }, 120_000);
+
+  it('effetti degli allineamenti: partono per ogni collegamento che compare ai bordi del gruppo (anche alla fine dell’apertura)', () => {
+    const rng = createRng(3);
+    let checked = 0;
+    for (let k = 0; k < 120; k++) {
+      let s = withRounds(createGameFrom([1, 1, 1, 1, 1], (k % 2) as 0 | 1));
+      let guard = 0;
+      while (!s.over && guard++ < 600) {
+        const all = sleepMoves(s);
+        const rots = all.filter((m) => m.steps > 0);
+        const m = rots.length && rng.next() < 0.9 ? rots[Math.floor(rng.next() * rots.length)] : all[Math.floor(rng.next() * all.length)];
+        const g = m.steps > 0 ? (inOpening(s) ? { lo: m.pos, hi: m.pos } : groupAt(s, m.pos)) : null;
+        const lb = stateLocks(s);
+        const n = applySleepMove(s, m);
+        const ev = n.log.at(-1)!;
+        if (g && ev.lapWin === undefined && !n.over && ev.skipped === undefined) {
+          const la = stateLocks(n);
+          expect(ev.gluedBelow).toBe(la[g.lo] && !lb[g.lo]);
+          expect(ev.gluedAbove).toBe(g.hi + 1 < la.length && la[g.hi + 1] && !lb[g.hi + 1]);
+          checked++;
+        }
+        s = n;
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
+  }, 120_000);
+
+  it('la mossa che chiude l’apertura e allinea due teste fa partire l’effetto', () => {
+    const g = game(5);
+    const s: IState = { ...g, o: [5, 0, 2, 5, 4], turn: 6, sleep: { ...g.sleep!, open: [5, 0, 2, 5, 4] } };
+    const n = applySleepMove(s, { pos: 1, steps: 2 }); // l'ultima testa lascia il Fuoco e si allinea a quella sopra (2)
+    expect(inOpening(n)).toBe(false);
+    expect(n.log.at(-1)!.gluedAbove).toBe(true);
+  });
 });

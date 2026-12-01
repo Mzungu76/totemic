@@ -13,9 +13,6 @@
  */
 import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
-import { LAP_STEPS, lapsBotMove, lapsFinished, lapsGroupAt, lapsLocks, lapsMoves, lapsRotate, progressOfState, splitProgress, type LapsGroup } from './laps';
-import { applyMixMove, mixBotMove, mixGroupAt, mixGroups, mixLocks, mixRotate, mixStOf } from './mix';
-import { applySfxMove, sfxBotMove, sfxChaseTargets, sfxGroupAt, sfxGroups, sfxLocks, sfxMoves } from './speedfx';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
 export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false, chase = false): IState => ({
@@ -33,22 +30,6 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
   },
 });
 /**
- * Partita «Due giri» (laps.ts): totem tutto allineato sul Fuoco, nessun effetto (il Sonno risulta già usato da entrambi, così nessuna
- * pietra degli effetti compare), giri a zero.
- */
-export const withLaps = (g: IState): IState => ({
-  ...g,
-  o: g.o.map(() => 0),
-  sleep: { sleeper: -1, left: 0, used: [true, true], slept: [], laps: g.o.map(() => 0) },
-});
-/** Partita «Speed» (laps.ts con `speed`): come i Due giri, scatti senza limite, nel primo giro tutte le teste si fermano al Fuoco. */
-export const withSpeed = (g: IState): IState => {
-  const l = withLaps(g);
-  return { ...l, sleep: { ...l.sleep!, speed: true } };
-};
-/** È una partita «Speed»? */
-export const isSpeed = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.speed;
-/**
  * Partita «Tre giri»: totem allineato al Fuoco con l'apertura a teste singole, gioco classico con Sonno, Rabbia e Paura (uno ciascuno per
  * tutta la partita), al meglio di tre giri.
  */
@@ -58,41 +39,17 @@ export const withRounds = (g: IState): IState => {
 };
 /** È una partita «Tre giri»? */
 export const isRounds = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.rounds;
-/** Partita «Speed con effetti» (speedfx.ts): Speed, Sonno per tutti dal secondo giro, Inseguimento come premio per chi chiude il primo. */
-export const withSpeedFx = (g: IState): IState => {
-  const l = withLaps(g);
-  return { ...l, sleep: { ...l.sleep!, speed: true, sfx: true, used: [false, false], chase: true, chaseUsed: [true, true], swapped: [false, false] } };
-};
-/** È una partita «Speed con effetti»? */
-export const isSpeedFx = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.sfx;
-/** Partita «Mix» (mix.ts): come i Due giri, ma il Sonno lo vince chi porta l'ultima testa oltre il Fuoco (all'inizio nessuno ce l'ha). */
-export const withMix = (g: IState): IState => {
-  const l = withLaps(g);
-  return { ...l, sleep: { ...l.sleep!, mix: true } };
-};
-/** È una partita «Mix»? */
-export const isMix = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.mix;
-/** È una partita «Due giri» (o Mix, che ne usa i giri)? */
-export const isLaps = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.laps;
-/** Gruppo che contiene `pos`, per la schermata: con i Due giri i gruppi dipendono anche dai giri. */
-export function groupAt(state: Pick<IState, 'o' | 'sleep'>, pos: number): AwakeGroup | LapsGroup | null {
-  if (state.sleep?.sfx) return sfxGroupAt(progressOfState(state), state.sleep.sleeper, pos);
-  if (state.sleep?.mix) return mixGroupAt(progressOfState(state), state.sleep.sleeper, pos);
-  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos, !!state.sleep.speed);
+/** Gruppo che contiene `pos`, per la schermata. */
+export function groupAt(state: Pick<IState, 'o' | 'sleep'>, pos: number): AwakeGroup | null {
   return sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
 }
-/** Collari da disegnare per lo stato (Due giri: secondo l'avanzamento; altrimenti come `sleepLocked`). */
-export function stateLocks(state: Pick<IState, 'o' | 'sleep'>): boolean[] {
-  if (state.sleep?.sfx) return sfxLocks(progressOfState(state), state.sleep.sleeper);
-  if (state.sleep?.mix) return mixLocks(progressOfState(state), state.sleep.sleeper);
-  if (state.sleep?.laps) return lapsLocks(progressOfState(state), !!state.sleep.speed);
+/** Collari da disegnare per lo stato (in apertura nessuno; altrimenti come `sleepLocked`). */
+export function stateLocks(state: Pick<IState, 'o' | 'sleep' | 'over'>): boolean[] {
+  if (inOpening(state)) return state.o.map(() => false);
   return sleepLocked(state.o, state.sleep?.sleeper ?? -1);
 }
 /** La rotazione del gruppo `pos` di `steps` scatti completa il totem? */
 export function rotationFinishes(state: Pick<IState, 'o' | 'sleep'>, pos: number, steps: number): boolean {
-  if (state.sleep?.sfx) return lapsFinished(mixRotate(progressOfState(state), state.sleep.sleeper, pos, steps, true));
-  if (state.sleep?.mix) return lapsFinished(mixRotate(progressOfState(state), state.sleep.sleeper, pos, steps));
-  if (state.sleep?.laps) return lapsFinished(lapsRotate(progressOfState(state), pos, steps, !!state.sleep.speed));
   const g = sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
   return !!g && state.o.every((x, i) => (g.members.includes(i) ? (x + steps) % 6 : x) === 0);
 }
@@ -219,9 +176,6 @@ function openingMoves(state: MoveCtx): IMove[] {
 /** La testa in `pos` è impaurita e quindi bloccata (versione torneo 2: dopo la Paura non gira per tutta la mossa dell'avversario)? */
 export const frightenedAt = (state: Pick<IState, 'sleep'>, pos: number): { pos: number; owner: 0 | 1 } | undefined => state.sleep?.frightened?.find((f) => f.pos === pos);
 function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
-  if (state.sleep?.sfx) return sfxGroups(progressOfState(state), state.sleep.sleeper).flatMap((g) => Array.from({ length: g.max }, (_, k) => ({ pos: g.lo, steps: k + 1 })));
-  if (state.sleep?.mix) return mixGroups(progressOfState(state), state.sleep.sleeper).flatMap((g) => Array.from({ length: g.max }, (_, k) => ({ pos: g.lo, steps: k + 1 })));
-  if (state.sleep?.laps) return lapsMoves(progressOfState(state), !!state.sleep.speed);
   if (inOpening(state)) return openingMoves(state);
   const out: IMove[] = [];
   const all: IMove[] = [];
@@ -277,14 +231,14 @@ export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves
 /** Si può accendere l'Inseguimento adesso? (Una volta per giocatore; mai alla prima mossa; un solo effetto alla volta.) */
 export function canChase(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s?.chase && !state.over && state.turn > 0 && !s.chaseUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0 && (!s.sfx || (!!s.closed && s.pick === undefined));
+  return !!s?.chase && !state.over && state.turn > 0 && !s.chaseUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0
 }
 /** Questa testa può essere l'inseguitore (non ha già ricevuto un effetto)? Ruota da sola, quindi non conta se è allineata. */
 export const canChaseAnimal = (state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean =>
-  canChase(state) && pos >= 0 && pos < state.o.length && (state.sleep!.sfx ? progressOfState(state)[pos] < 12 : !state.sleep!.slept.includes(pos));
+  canChase(state) && pos >= 0 && pos < state.o.length && !state.sleep!.slept.includes(pos);
 /** Le teste che l'inseguitore in `pos` può inseguire: quelle che gli stanno sopra (gerarchia: l'orso insegue tutti, la testa in cima nessuno). */
 export const chaseTargets = (state: Pick<IState, 'o'> & Partial<Pick<IState, 'sleep'>>, pos: number): number[] =>
-  state.sleep?.sfx ? sfxChaseTargets(progressOfState(state as Pick<IState, 'o' | 'sleep'>), pos) : Array.from({ length: Math.max(0, state.o.length - pos - 1) }, (_, k) => pos + 1 + k);
+  Array.from({ length: Math.max(0, state.o.length - pos - 1) }, (_, k) => pos + 1 + k);
 /** Gli orientamenti dopo l'Inseguimento: l'inseguitore ruota di `r[0]` scatti, l'inseguito (se c'è) di `r[1]`, ognuno da solo. */
 export function chaseApply(o: readonly number[], pos: number, to: number, r: readonly [number, number]): number[] {
   return o.map((v, i) => (i === pos ? mod6(v + r[0]) : to >= 0 && i === to ? mod6(v + r[1]) : v));
@@ -321,9 +275,6 @@ function fireRuleBinds(state: MoveCtx): boolean {
 
 /** Massimo di scatti del gruppo che contiene `pos` in questo momento (prima mossa: un solo scatto). */
 export function sleepMaxSteps(state: MoveCtx, pos: number): number {
-  if (state.sleep?.sfx) return state.sleep.pick !== undefined ? 0 : sfxGroupAt(progressOfState(state), state.sleep.sleeper, pos)?.max ?? 0;
-  if (state.sleep?.mix) return mixGroupAt(progressOfState(state), state.sleep.sleeper, pos)?.max ?? 0;
-  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos, !!state.sleep.speed)?.max ?? 0;
   if (inOpening(state)) return openingMoves(state).reduce((b, m) => (m.pos === pos && m.steps > b ? m.steps : b), 0);
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (g && state.sleep?.v2) return rotationMoves(state, false).reduce((b, m) => (m.pos === g.lo && m.steps > b ? m.steps : b), 0);
@@ -352,7 +303,7 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0 && (!s.sfx || (!!s.closed && s.pick === undefined));
+  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0
 }
 
 /** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
@@ -402,11 +353,10 @@ const isAlignedAt = (o: readonly number[], i: number, wall = -1): boolean => (i 
 
 /** Può addormentare proprio quell'animale? Ogni animale si addormenta una sola volta per partita, da chiunque. */
 export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean {
-  return canSleep(state) && (!!state.sleep!.sfx || !state.sleep!.slept.includes(pos));
+  return canSleep(state) && !state.sleep!.slept.includes(pos);
 }
 
 export function sleepMoves(state: MoveCtx): IMove[] {
-  if (state.sleep?.sfx) return sfxMoves(state as IState);
   return [...rotationMoves(state, fireRuleBinds(state)), ...sleepActions(state)];
 }
 
@@ -417,40 +367,31 @@ function rotated(o: readonly number[], members: readonly number[], steps: number
 }
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
-/** Mossa di una partita «Due giri»: rotazione del gruppo (in apertura, di una testa sola). */
-function applyLapsMove(state: IState, sl: SleepState, m: IMove): IState {
-  const c = progressOfState(state);
-  const speed = !!sl.speed;
-  const g = lapsGroupAt(c, m.pos, speed);
-  if (!g || g.anchored || m.steps < 1 || m.steps > g.max) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
-  const next = lapsRotate(c, g.lo, m.steps, speed);
-  const { o, laps } = splitProgress(next);
-  const done = lapsFinished(next);
-  // allineamenti creati dalla mossa = collegamenti che compaiono ai bordi del gruppo, anche con la mossa che chiude l'apertura;
-  // in più la base che si ferma davanti al Fuoco a fine primo giro (sosta, non legame) fa partire l'effetto del Fuoco
-  const lb = lapsLocks(c, speed);
-  const la = lapsLocks(next, speed);
-  const gluedBelow = (la[g.lo] && !lb[g.lo]) || (g.lo === 0 && next[0] === LAP_STEPS);
-  const gluedAbove = g.hi < c.length - 1 && la[g.hi + 1] && !lb[g.hi + 1];
-  const me = state.current;
-  return {
-    o,
-    current: done ? me : me === 0 ? 1 : 0,
-    turn: state.turn + 1,
-    over: done,
-    winner: done ? me : -1,
-    sleep: { ...sl, laps },
-    log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove }],
-  };
-}
-
 /**
  * Applica una mossa. Nella variante «Tre giri» un giro vinto non chiude la partita (finché nessuno ha 2 punti): il totem torna allineato
  * al Fuoco, riparte l'apertura e il giro successivo lo inizia `roundStarter`.
  */
 export function applySleepMove(state: IState, m: IMove): IState {
-  const next = applySleepMoveCore(state, m);
+  let next = applySleepMoveCore(state, m);
+  if (state.sleep?.rounds && m.steps > 0 && !next.over) next = withGlueEffects(state, next, m);
   return next.over && next.sleep?.rounds ? afterRound(next) : next;
+}
+
+/**
+ * Tre giri: gli effetti degli allineamenti (onda di luce sul giunto, Fuoco) partono per ogni collegamento che compare ai bordi del gruppo
+ * mosso, come i collari. Così valgono anche per la mossa che chiude l'apertura (prima nessun effetto) e per l'allineamento con un animale
+ * che dormiva e si sveglia dopo la mossa.
+ */
+function withGlueEffects(state: IState, next: IState, m: IMove): IState {
+  const g = inOpening(state) ? { lo: m.pos, hi: m.pos } : sleepGroupInfo(state.o, state.sleep!.sleeper, m.pos);
+  if (!g) return next;
+  const lb = stateLocks(state);
+  const la = stateLocks(next);
+  const gluedBelow = la[g.lo] && !lb[g.lo];
+  const gluedAbove = g.hi < la.length - 1 && la[g.hi + 1] && !lb[g.hi + 1];
+  const last = next.log[next.log.length - 1];
+  if (last.gluedBelow === gluedBelow && last.gluedAbove === gluedAbove) return next;
+  return { ...next, log: [...next.log.slice(0, -1), { ...last, gluedBelow, gluedAbove }] };
 }
 
 /** Tre giri: chi inizia il giro successivo, dato chi ha vinto quello appena finito. Misure: vedi `docs/versioni.md` («Tre giri»). */
@@ -481,9 +422,6 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
   const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
   if (!sl) throw new Error('Partita senza Sonno');
   if (state.over) throw new Error('Partita finita');
-  if (sl.sfx) return applySfxMove(state, sl, m);
-  if (sl.mix) return applyMixMove(state, sl, m);
-  if (sl.laps) return applyLapsMove(state, sl, m);
   const me = state.current;
   const other: 0 | 1 = me === 0 ? 1 : 0;
   const finish = (next0: IState): IState => {
@@ -1033,9 +971,6 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
-  if (state.sleep?.sfx) return sfxBotMove(state, level, rand);
-  if (state.sleep?.mix) return mixBotMove(mixStOf(state), level, rand, state.turn);
-  if (state.sleep?.laps) return lapsBotMove(progressOfState(state), level, rand, state.turn, !!state.sleep.speed);
   if (state.sleep?.rounds && inOpening(state)) return roundsOpeningBot(state, level, rand);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);

@@ -15,7 +15,6 @@ async function prepare(page: Page, seed = 4, start?: string) {
 async function start(page: Page, opp: string, h: number) {
   await page.goto('/');
   await page.getByTestId('play').click();
-  await page.getByTestId('rules-rounds').click();
   await page.getByTestId(opp).click();
   await page.getByTestId('fmt-single').click();
   await page.getByTestId(`height-${h}`).click();
@@ -30,8 +29,7 @@ test.describe('Variante «Tre giri»', () => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
-    await page.getByTestId('rules-rounds').click();
-    await expect(page.getByTestId('rounds-hint')).toContainText('tre giri');
+    await expect(page.getByTestId('rules-hint')).toContainText('tre giri');
     await expect(page.getByTestId('height-3')).toHaveCount(0);
     const board = await start(page, 'opp-4', 5);
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');

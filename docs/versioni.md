@@ -313,3 +313,19 @@ Settima scelta **Regole**: «Tre giri (prova)», da 4 a 6 teste. Motore in `src/
   - A fine giro c'è un popup con il punteggio e chi inizia il giro successivo («Ok»; si chiude da solo se il giro l'ha vinto il bot), più il lampo del Fuoco.
   - In apertura il tocco su una testa apre il suo cerchio (prima l'interfaccia usava le regole classiche e diceva «allineato al Fuoco»); niente collari; un avviso spiega la testa che ha già fatto il giro massimo.
   - «Rivedi» scrive chi vince ogni giro.
+
+## Il gioco è «Tre giri» (01/12/2026)
+**Le partite locali (contro i bot e in due sullo stesso telefono) sono solo «Tre giri».** Il menu Regole non c'è più. Sono stati eliminati, codice compreso:
+- il «Gioco attuale» locale, con il totem casuale e la regola della torta (`PieStages` non è più usata);
+- Caos e Ordine nel menu (il motore di Caos resta in `model.ts`/`caosBot.ts`, non raggiungibile dal menu);
+- le varianti di prova Due giri, Mix, Speed e Speed con effetti (`laps.ts`, `mix.ts`, `speedfx.ts` e i loro test).
+
+Online, tutorial e Makoka del giorno restano sul gioco classico come prima. Gli effetti (Sonno, Rabbia, Paura, Inseguimento, popup del premio `RewardPopup`) restano tutti nel codice. Per i test automatici degli effetti sul gioco classico c'è l'aggancio `localStorage totem.secretClassic = 1`. L'altezza va da 4 a 6 teste (gli effetti valgono da 4).
+
+Con Tre giri come gioco principale le serie contro i bot danno di nuovo punti (prima, come variante di prova, no).
+
+**Effetti degli allineamenti nei Tre giri.** Mancavano in due casi:
+- la mossa che chiude l'apertura (l'ultima testa che lascia il Fuoco), in quasi ogni giro (242 casi su 300 partite casuali);
+- l'allineamento con un animale che dormiva e si sveglia dopo la mossa (11 casi).
+
+Ora l'effetto parte per ogni collegamento che compare ai bordi del gruppo mosso, come i collari (`withGlueEffects` in `sleep.ts`; test in `rounds.test.ts`).

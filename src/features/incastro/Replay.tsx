@@ -8,8 +8,7 @@ import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/const
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupFor, inCaos, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
 import { caosMustWin, caosWinningMoves } from '../../domain/interlock/caosBot';
-import { animalAt, applySleepMove, groupAt, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, stateLocks } from '../../domain/interlock/sleep';
-import { lapsMoveValue, lapsSolve, progressOfState } from '../../domain/interlock/laps';
+import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
@@ -28,10 +27,6 @@ const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_
 
 /** Il gruppo che si muove (con o senza Sonno, dove chi dorme può stare in mezzo). */
 function grpOf(st: IState, pos: number) {
-  if (st.sleep?.laps) {
-    const g = groupAt(st, pos);
-    return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above } : null;
-  }
   if (st.sleep && inOpening(st)) {
     // apertura della variante da torneo: una testa gira da sola
     const o = st.o;
@@ -78,16 +73,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (initial.sleep?.laps && !e.timeout) {
-        // Due giri e Speed: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio); Mix: nessun giudizio
-        if (n >= 6 || initial.sleep.mix || initial.sleep.sfx) vd.push('ok'); // Speed con effetti: nessun giudizio
-        else {
-          const c = progressOfState(s);
-          const speed = !!initial.sleep.speed;
-          const winning = lapsSolve(c, speed).win;
-          vd.push(winning ? (lapsMoveValue(c, e.move, speed).win ? 'win' : 'err') : 'ok');
-        }
-      } else if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
+      if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
@@ -103,7 +89,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       st.push(s);
     });
     return { states: st, verdicts: vd };
-  }, [initial, final, n]);
+  }, [initial, final]);
 
   const total = final.log.length;
   const [cur, setCur] = useState(total); // si parte dall'ultima mossa: il totem chiuso
@@ -131,13 +117,12 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const pickMove = entry?.pick !== undefined;
-  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove && !pickMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
   // Speed: il giro intero si vede (memorizzato: un array nuovo a ogni disegno farebbe ripartire l'animazione all'infinito)
-  const oShown = useMemo(() => (closed ? state.o.map(() => 0) : state.sleep?.speed ? progressOfState(state) : state.o), [closed, state]);
+  const oShown = useMemo(() => (closed ? state.o.map(() => 0) : state.o), [closed, state]);
   const permNow = state.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, oShown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
@@ -147,7 +132,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, state.caos && inCaos(state) ? state.o.map((_, p) => p).filter((p) => state.caos!.open[p] > 0) : inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
-  const locked = state.sleep?.laps ? stateLocks(state) : (state.sleep && inOpening(state)) || (state.caos && inCaos(state)) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const locked = (state.sleep && inOpening(state)) || (state.caos && inCaos(state)) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption0 = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
@@ -156,7 +141,6 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const trig = '';
     if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
-    if (pickMove) return `${who} ${entry.pick === 'chase' ? 'scambia il Sonno con l’Inseguimento' : 'tiene il Sonno'}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (fearMove) {
       const f = entry.fear!;
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
@@ -170,7 +154,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(nameAt(before, entry.broke))} che dorme si spezza.` : '';
     const wake = entry.wakeWin ? ` ${withArticle(nameAt(before, before.sleep!.sleeper)).replace(/^./, (c) => c.toUpperCase())} dormiva: al risveglio il totem è completo e vince ${seats[entry.player === 0 ? 1 : 0].name}.` : '';
     const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
-    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.closeLap ? ' Chiude il primo giro e sceglie il premio.' : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   // Tre giri: chi ha vinto il giro e il punteggio
   const caption = entry?.lapWin !== undefined && entry.lapPts ? `${caption0} ${seats[entry.lapWin].name} vince il giro (${entry.lapPts[0]}–${entry.lapPts[1]}).` : caption0;
