@@ -329,3 +329,6 @@ Con Tre giri come gioco principale le serie contro i bot danno di nuovo punti (p
 - l'allineamento con un animale che dormiva e si sveglia dopo la mossa (11 casi).
 
 Ora l'effetto parte per ogni collegamento che compare ai bordi del gruppo mosso, come i collari (`withGlueEffects` in `sleep.ts`; test in `rounds.test.ts`).
+
+## L'aquila torna in cima (01/12/2026)
+Il totem torna all'ordine originale, dalla base alla cima: orso, bisonte, lupo, puma, gufo, **aquila** (`TOTEM_ORDER` in `constants.ts`). Con meno teste si tolgono quelle in basso, quindi l'aquila resta sempre in cima. Nell'Inseguimento (online) l'aquila in cima non insegue nessuno. Testi e test aggiornati.

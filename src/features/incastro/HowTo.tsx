@@ -240,7 +240,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Meglio di tre partite: vince chi vince due partite; chi perde inizia la successiva.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con il gufo in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
           </ul>
         </details>
 

@@ -21,7 +21,7 @@ const EFFECT_HELP: Record<Kind, string[]> = {
   chase: [
     "Una volta a testa, al posto di girare, puoi far ruotare due teste. Tocca la testa che insegue, poi la pietra «Insegui» (le altre diventano grigie), poi una testa che le sta sopra: su tutte e due compaiono i cerchi degli spiriti.",
     "Scegli gli scatti di ciascuna: ruotano da sole, a piacere, e possono staccare allineamenti e crearne di nuovi. Se la mossa completa il totem, vinci. Solo la testa che insegue riceve l'effetto.",
-    "Si può inseguire solo chi sta sopra: l'orso insegue tutti, il gufo in cima nessuno (ruota solo lui). Ogni animale può ricevere un solo effetto per partita.",
+    "Si può inseguire solo chi sta sopra: l'orso insegue tutti, l'aquila in cima nessuno (ruota solo lei). Ogni animale può ricevere un solo effetto per partita.",
   ],
   fear: [
     "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
