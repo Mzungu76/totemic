@@ -106,6 +106,10 @@ export interface SleepState {
    * il totem parte allineato, l'apertura gira una testa alla volta, poi si gioca il classico su due giri.
    */
   laps?: number[];
+  /** Variante «Mix» (mix.ts): Due giri + passaggio con Sonno (il Sonno lo vince chi porta l'ultima testa oltre il Fuoco). */
+  mix?: boolean;
+  /** Mix: chi ha vinto il passaggio (e quindi il Sonno). */
+  won?: 0 | 1;
 }
 
 export interface IState {
@@ -115,7 +119,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number } }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; chase?: { first: number; second: number; r: [number, number] }; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; double?: { pos: number; steps: number }; passWin?: boolean }[];
   sleep?: SleepState;
   /**
    * Modalità «Caos e Ordine» (senza effetti): `open[pos]` = scatti già fatti dalla testa in `pos` a partire dal Fuoco (0..5; in Caos non torna mai a 0).
