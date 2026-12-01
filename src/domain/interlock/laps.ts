@@ -9,6 +9,12 @@
  *   davanti al Fuoco a ogni fine giro (6 e 12) e a 6 può ripartire; ogni testa si ferma all'arrivo (12).
  * - Vince chi porta tutte le teste a 12 (chi allinea l'ultima). La prima mossa è libera (1–5 scatti).
  *
+ * Variante «Speed» (`speed` = true; misure: rapporto di analisi e scratchpad `speed.cpp`): come i Due giri, ma
+ * - nessun limite di scatti per mossa (non più 1–5): un gruppo gira fin dove le regole lo fermano (così in una mossa una testa ferma
+ *   davanti al Fuoco può fare tutto il secondo giro, 6 scatti);
+ * - nel primo giro TUTTE le teste, sole o in blocco, si fermano davanti al Fuoco (avanzamento 6); lì non sono allineate tra loro (il
+ *   blocco si scioglie, come nel Mix) e ognuna riparte da sola, subito, senza aspettare le altre.
+ *
  * Nello stato (`IState`) l'orientamento resta in `o` (0..5) e i giri completati sono in `sleep.laps` (0, 1 oppure 2 = arrivata), così
  * schermata, animazioni e registro funzionano come per le altre partite.
  */
@@ -41,8 +47,11 @@ export interface LapsGroup {
   anchored: boolean;
 }
 
+/** Due teste vicine con lo stesso avanzamento sono allineate (in Speed non davanti al Fuoco, dove i blocchi si sciolgono). */
+const lapsGlued = (a: number, b: number, speed: boolean): boolean => a === b && !(speed && a === LAP_STEPS);
+
 /** Gruppi che si possono scegliere. In apertura ogni testa è un gruppo a sé. */
-export function lapsGroups(c: readonly number[]): LapsGroup[] {
+export function lapsGroups(c: readonly number[], speed = false): LapsGroup[] {
   const n = c.length;
   const out: LapsGroup[] = [];
   if (lapsOpening(c)) {
@@ -55,37 +64,39 @@ export function lapsGroups(c: readonly number[]): LapsGroup[] {
   for (let lo = 0; lo < n; ) {
     const v = c[lo];
     let hi = lo;
-    while (hi + 1 < n && c[hi + 1] === v) hi++;
+    while (hi + 1 < n && lapsGlued(c[hi + 1], v, speed)) hi++;
     const below = lo === 0 ? LAP_STEPS - (v % LAP_STEPS) : c[lo - 1] > v ? c[lo - 1] - v : Infinity;
     const above = hi < n - 1 && c[hi + 1] > v ? c[hi + 1] - v : Infinity;
     const anchored = v === ARRIVAL;
-    const max = anchored ? 0 : Math.min(ARRIVAL - v, below, above, MAX_STEPS);
+    // Speed: nessun limite di scatti, ma nel primo giro ogni testa si ferma davanti al Fuoco
+    const limit = speed ? (v < LAP_STEPS ? LAP_STEPS - v : Infinity) : MAX_STEPS;
+    const max = anchored ? 0 : Math.min(ARRIVAL - v, below, above, limit);
     out.push({ members: Array.from({ length: hi - lo + 1 }, (_, k) => lo + k), lo, hi, below: anchored ? 0 : below, above, max, anchored });
     lo = hi + 1;
   }
   return out;
 }
 
-export const lapsGroupAt = (c: readonly number[], pos: number): LapsGroup | null => lapsGroups(c).find((g) => g.members.includes(pos)) ?? null;
+export const lapsGroupAt = (c: readonly number[], pos: number, speed = false): LapsGroup | null => lapsGroups(c, speed).find((g) => g.members.includes(pos)) ?? null;
 
 /** Mosse legali (la prima mossa è libera). */
-export function lapsMoves(c: readonly number[]): IMove[] {
+export function lapsMoves(c: readonly number[], speed = false): IMove[] {
   const out: IMove[] = [];
-  for (const g of lapsGroups(c)) for (let s = 1; s <= g.max; s++) out.push({ pos: g.lo, steps: s });
+  for (const g of lapsGroups(c, speed)) for (let s = 1; s <= g.max; s++) out.push({ pos: g.lo, steps: s });
   return out;
 }
 
 /** Avanzamento dopo la rotazione del gruppo che contiene `pos` (senza controllare la legalità). */
-export function lapsRotate(c: readonly number[], pos: number, steps: number): number[] {
-  const g = lapsGroupAt(c, pos);
+export function lapsRotate(c: readonly number[], pos: number, steps: number, speed = false): number[] {
+  const g = lapsGroupAt(c, pos, speed);
   if (!g) return [...c];
   return c.map((x, i) => (g.members.includes(i) ? x + steps : x));
 }
 
 /** Collegamenti da disegnare (collari): nessuno in apertura; la base è legata al Fuoco solo quando è arrivata. */
-export function lapsLocks(c: readonly number[]): boolean[] {
+export function lapsLocks(c: readonly number[], speed = false): boolean[] {
   if (lapsOpening(c)) return c.map(() => false);
-  return c.map((x, i) => (i === 0 ? x === ARRIVAL : x === c[i - 1]));
+  return c.map((x, i) => (i === 0 ? x === ARRIVAL : lapsGlued(x, c[i - 1], speed)));
 }
 
 // ───────────────────────────── Solutore esatto ─────────────────────────────
@@ -93,12 +104,13 @@ export function lapsLocks(c: readonly number[]): boolean[] {
 
 const BASE = ARRIVAL + 1;
 const tables = new Map<number, { win: Int8Array; plies: Int16Array }>();
-function tableFor(n: number) {
-  let t = tables.get(n);
+function tableFor(n: number, speed: boolean) {
+  const key = n + (speed ? 100 : 0);
+  let t = tables.get(key);
   if (!t) {
     const size = BASE ** n;
     t = { win: new Int8Array(size).fill(-1), plies: new Int16Array(size) };
-    tables.set(n, t);
+    tables.set(key, t);
   }
   return t;
 }
@@ -115,20 +127,20 @@ export interface LapsValue {
 }
 
 /** Valore esatto per chi deve muovere da `c` (partita non finita). */
-export function lapsSolve(c: readonly number[]): LapsValue {
-  const t = tableFor(c.length);
+export function lapsSolve(c: readonly number[], speed = false): LapsValue {
+  const t = tableFor(c.length, speed);
   const k = codeOf(c);
   if (t.win[k] >= 0) return { win: t.win[k] === 1, plies: t.plies[k] };
   let bestWin = Infinity;
   let worstLoss = 0;
-  for (const g of lapsGroups(c)) {
+  for (const g of lapsGroups(c, speed)) {
     for (let s = 1; s <= g.max; s++) {
       const next = c.map((x, i) => (i >= g.lo && i <= g.hi ? x + s : x));
       if (lapsFinished(next)) {
         bestWin = 1;
         continue;
       }
-      const v = lapsSolve(next);
+      const v = lapsSolve(next, speed);
       if (!v.win) bestWin = Math.min(bestWin, v.plies + 1);
       else worstLoss = Math.max(worstLoss, v.plies + 1);
     }
@@ -140,10 +152,10 @@ export function lapsSolve(c: readonly number[]): LapsValue {
 }
 
 /** Esito, per chi l'ha giocata, di una mossa da `c`. */
-export function lapsMoveValue(c: readonly number[], m: IMove): LapsValue {
-  const next = lapsRotate(c, m.pos, m.steps);
+export function lapsMoveValue(c: readonly number[], m: IMove, speed = false): LapsValue {
+  const next = lapsRotate(c, m.pos, m.steps, speed);
   if (lapsFinished(next)) return { win: true, plies: 1 };
-  const v = lapsSolve(next);
+  const v = lapsSolve(next, speed);
   return { win: !v.win, plies: v.plies + 1 };
 }
 
@@ -158,21 +170,21 @@ export const clearLapsMemo = (): void => tables.clear();
 export const LAPS_BOT_ERRORS = [0.7, 0.35, 0.15, 0.04] as const;
 
 /** Mossa del bot (livelli 0–3). Chiude sempre il totem se può; se la posizione è persa resiste il più a lungo possibile. */
-export function lapsBotMove(c: readonly number[], level: number, rand: () => number, turn = 1): IMove {
-  const moves = lapsMoves(c);
+export function lapsBotMove(c: readonly number[], level: number, rand: () => number, turn = 1, speed = false): IMove {
+  const moves = lapsMoves(c, speed);
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
-  const finishing = moves.filter((m) => lapsFinished(lapsRotate(c, m.pos, m.steps)));
+  const finishing = moves.filter((m) => lapsFinished(lapsRotate(c, m.pos, m.steps, speed)));
   if (finishing.length) return pick(finishing);
   const err = LAPS_BOT_ERRORS[Math.max(0, Math.min(level, 3))];
   if (!(level >= 3 && turn === 0) && rand() < err) {
     const gives = (m: IMove) => {
-      const next = lapsRotate(c, m.pos, m.steps);
-      return lapsMoves(next).some((r) => lapsFinished(lapsRotate(next, r.pos, r.steps)));
+      const next = lapsRotate(c, m.pos, m.steps, speed);
+      return lapsMoves(next, speed).some((r) => lapsFinished(lapsRotate(next, r.pos, r.steps, speed)));
     };
     const plausible = moves.filter((m) => !gives(m));
     return pick(plausible.length ? plausible : moves);
   }
-  const vals = moves.map((m) => lapsMoveValue(c, m));
+  const vals = moves.map((m) => lapsMoveValue(c, m, speed));
   const win = moves.filter((_, i) => vals[i].win);
   if (win.length) return pick(win);
   const far = Math.max(...vals.map((v) => v.plies));

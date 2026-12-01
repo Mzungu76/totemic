@@ -14,7 +14,8 @@ export function useTweenedAngles(order: number[], o: number[], stepMs: number): 
   useEffect(() => {
     cancelAnimationFrame(raf.current);
     const from = cur.current;
-    const delta = target.map((t, h) => (((t - from[h]) % 6) + 6) % 6);
+    // un giro intero (6 scatti, in Speed: le teste arrivano con l'avanzamento 0..12) si vede girare; altrimenti il verso più breve in avanti
+    const delta = target.map((t, h) => (t - from[h] >= 6 ? t - from[h] : (((t - from[h]) % 6) + 6) % 6));
     const maxSteps = Math.max(...delta);
     if (stepMs === 0 || maxSteps < 0.01) {
       cur.current = target;

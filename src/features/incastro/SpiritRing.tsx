@@ -263,14 +263,14 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         />
       )}
 
-      {/* dove guarda ora la testa */}
-      {(() => {
+      {/* dove guarda ora la testa (con 6 scatti possibili, in Speed, lì c'è la pietra del giro intero) */}
+      {max < N && (() => {
         const o = at(0);
         return <i className="ring__origin" aria-hidden style={{ left: o.x - 9, top: o.y - 9, opacity: o.back ? 0.6 : 1 }} />;
       })()}
 
-      {/* una pietra per ogni scatto possibile, nel punto in cui la faccia arriverebbe */}
-      {Array.from({ length: Math.max(0, Math.min(max, N - 1)) }, (_, i) => i + 1).map((k) => {
+      {/* una pietra per ogni scatto possibile, nel punto in cui la faccia arriverebbe (6 = giro intero, solo in Speed) */}
+      {Array.from({ length: Math.max(0, Math.min(max, N)) }, (_, i) => i + 1).map((k) => {
         const p = at(k);
         const kind = k === winning ? 'win' : k === below && k === above ? 'both' : k === below ? 'below' : k === above ? 'above' : 'free';
         const size = p.back ? 34 : 40;
@@ -285,7 +285,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
             disabled={watch}
             data-testid={`stone-${k}`}
             data-kind={kind}
-            aria-label={`${k} ${k === 1 ? 'scatto' : 'scatti'}${kind === 'below' ? ', si allinea al blocco sotto' : kind === 'above' ? ', si allinea al blocco sopra' : kind === 'both' ? ', si allinea sopra e sotto' : ''}`}
+            aria-label={`${k} ${k === 1 ? 'scatto' : 'scatti'}${k === N ? ' (giro intero)' : ''}${kind === 'below' ? ', si allinea al blocco sotto' : kind === 'above' ? ', si allinea al blocco sopra' : kind === 'both' ? ', si allinea sopra e sotto' : ''}`}
             aria-pressed={steps === k}
             onClick={() => (steps === k ? onConfirm?.() : onPick?.(k))}
           >
