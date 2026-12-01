@@ -973,7 +973,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (chaseAvailable && canChaseAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       if (isLaps(game)) {
         const who = withArticle(nameAt(game, pos));
-        setNotice(g.anchored ? `${who.replace(/^./, (c) => c.toUpperCase())} ha finito i due giri: non si muove più.` : `In apertura nessuna testa può superare il Fuoco: ${who} è già a un passo.`);
+        setNotice(g.anchored ? `${who.replace(/^./, (c) => c.toUpperCase())} ha finito i due giri: non si muove più.` : `In apertura nessuna testa può raggiungere il Fuoco: ${who} è già a un passo e potrà ripartire quando tutte le teste avranno lasciato il Fuoco. Muovi un’altra testa.`);
         return;
       }
       setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');

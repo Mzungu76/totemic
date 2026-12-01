@@ -77,6 +77,28 @@ test.describe('Variante «Due giri»', () => {
     await expect(board).toHaveAttribute('data-laps', '0,0,0,0'); // ancora tutte al primo giro
   });
 
+  test('in apertura una testa già a un passo dal Fuoco resta ferma: il messaggio dice perché e cosa fare', async ({ page }) => {
+    await prepare(page, 4);
+    await page.goto('/');
+    await page.getByTestId('play').click();
+    await page.getByTestId('rules-laps').click();
+    await page.getByTestId('opp-4').click();
+    await page.getByTestId('fmt-single').click();
+    await page.getByTestId('height-4').click();
+    await page.getByTestId('incastro-start').click();
+    const board = page.getByTestId('incastro');
+    await expect(board).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+    // il primo giocatore porta la testa in cima a 5 (un passo dal Fuoco)
+    await page.getByTestId('hit-4').click();
+    await page.getByTestId('stone-5').dispatchEvent('click');
+    await hold(page);
+    await expect(board).toHaveAttribute('data-turn', '1');
+    // il secondo prova a muoverla: non si può
+    await page.getByTestId('hit-4').click();
+    await expect(page.getByText('Muovi un’altra testa.')).toBeVisible();
+    await expect(page.getByText(/In apertura nessuna testa può raggiungere il Fuoco: .* è già a un passo e potrà ripartire quando tutte le teste avranno lasciato il Fuoco/)).toBeVisible();
+  });
+
   test('la scelta delle regole resta per la partita successiva', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
