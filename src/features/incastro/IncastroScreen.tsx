@@ -572,8 +572,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [game, ui.chasing, ui.chaseHead, ui.chaseTo, ui.chaseR1, ui.chaseR2, ui.fearing, ui.fearHead, ui.fearTo]);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
-  // in Speed gli angoli seguono l'avanzamento (0..12), così un giro intero in una mossa si vede girare
-  const shown = phase === 'drop' ? view.o.map((x) => (game.caos ? x : (x + 2) % 6)) : closing ? view.o.map(() => 0) : isSpeed(view) ? progressOfState(view) : view.o;
+  // in Speed gli angoli seguono l'avanzamento (0..12), così un giro intero in una mossa si vede girare. Memorizzato: un array nuovo a ogni
+  // disegno farebbe ripartire l'animazione all'infinito (ridisegni continui, l'interfaccia non risponde più)
+  const speedView = isSpeed(view);
+  const shown = useMemo(
+    () => (phase === 'drop' ? view.o.map((x) => (game.caos ? x : (x + 2) % 6)) : closing ? view.o.map(() => 0) : speedView ? progressOfState(view) : view.o),
+    [phase, view, game.caos, closing, speedView],
+  );
   const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
