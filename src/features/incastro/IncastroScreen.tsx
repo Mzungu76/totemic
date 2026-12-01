@@ -379,7 +379,7 @@ export function IncastroScreen() {
             )}
             {rules === 'laps' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="laps-hint">
-                Ogni testa deve fare due giri. Il totem parte allineato sul Fuoco: finché una testa è ancora lì, ogni mossa gira una sola testa (da 1 a 5 scatti) e nessuna può superare il Fuoco. Poi si gioca come sempre, ma due teste si allineano solo se sono allo stesso giro: al primo giro i colori sono un po' spenti, al secondo sono pieni. La base si ferma davanti al Fuoco a fine primo giro e poi riparte. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, partite di prova (senza punti).
+                Ogni testa deve fare due giri. Il totem parte allineato sul Fuoco: finché una testa è ancora lì, ogni mossa gira una sola testa (da 1 a 5 scatti) e nessuna può superare il Fuoco. Poi si gioca come sempre, ma due teste si allineano solo se sono allo stesso giro. Le teste partono con i colori un po' spenti e tornano a colori pieni al primo scatto oltre il Fuoco (ferme davanti al Fuoco restano spente). La base si ferma davanti al Fuoco a fine primo giro e poi riparte. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, partite di prova (senza punti).
               </p>
             ) : mode === 'caos' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="caos-hint">

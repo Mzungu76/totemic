@@ -30,8 +30,8 @@ export interface BlockDraw {
   frightened?: boolean;
   /** Testa «spenta» (grigia): non è quella su cui si sta agendo. */
   dim?: boolean;
-  /** Variante «Due giri»: primo giro (colori un po' desaturati) o arrivata (tinta calda); assente = secondo giro, colori normali. */
-  lap?: 'first' | 'arrived';
+  /** Variante «Due giri»: la testa non ha ancora fatto uno scatto oltre il Fuoco (colori un po' desaturati); dopo = colori normali. */
+  lapPending?: boolean;
 }
 
 export interface DrawParams {
@@ -551,7 +551,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const imRage = rageAtlas ? getImage(rageAtlas.href) : null;
           const fearAtlas = b.frightened && !b.asleep && !b.angry ? BLOCK_FEAR_SPRITES[b.animal] : undefined;
           const imFear = fearAtlas ? getImage(fearAtlas.href) : null;
-          const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? ragedImage(imRage, RAGE_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lap ? lapImage(im0, b.lap) : im0;
+          const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? ragedImage(imRage, RAGE_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;

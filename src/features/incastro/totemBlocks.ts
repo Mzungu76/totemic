@@ -5,15 +5,19 @@ import { angrySet, effectOfAnimal, frightenedAt } from '../../domain/interlock/s
 import type { IState } from '../../domain/interlock/model';
 import type { totemFor } from '../../domain/model/constants';
 
-/** Variante «Due giri»: tono della testa secondo il giro (primo giro un po' desaturato, secondo normale, arrivata con una tinta calda). */
-function lapTone(state: Pick<IState, 'sleep'>, pos: number): { lap?: 'first' | 'arrived' } {
+/**
+ * Variante «Due giri»: la testa parte un po' desaturata e torna a colori normali al primo scatto OLTRE il Fuoco (avanzamento 7 o più).
+ * Ferma davanti al Fuoco a fine primo giro (avanzamento 6) resta desaturata.
+ */
+function lapTone(state: Pick<IState, 'sleep' | 'o'>, pos: number): { lapPending?: boolean } {
   const laps = state.sleep?.laps;
   if (!laps) return {};
-  return laps[pos] === 0 ? { lap: 'first' } : laps[pos] >= 2 ? { lap: 'arrived' } : {};
+  const c = 6 * laps[pos] + state.o[pos];
+  return c <= 6 ? { lapPending: true } : {};
 }
 
 /** `angles` e `posF` sono per animale (indice di partenza): gli orientamenti e le posizioni (anche frazionarie, durante lo scivolamento). */
-export function totemBlocks(state: Pick<IState, 'sleep'>, order: ReturnType<typeof totemFor>, angles: number[], posF: number[], angryOverride = -1, bright: readonly number[] | null = null): RenderBlock[] {
+export function totemBlocks(state: Pick<IState, 'sleep' | 'o'>, order: ReturnType<typeof totemFor>, angles: number[], posF: number[], angryOverride = -1, bright: readonly number[] | null = null): RenderBlock[] {
   const perm = state.sleep?.perm;
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
   // la Rabbia dura finché l'avversario non ha finito la sua mossa: `angryOverride` tiene il volto arrabbiato anche dopo che lo stato l'ha già calmato
