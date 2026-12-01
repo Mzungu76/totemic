@@ -106,8 +106,10 @@ export interface SleepState {
    * il totem parte allineato, l'apertura gira una testa alla volta, poi si gioca il classico su due giri.
    */
   laps?: number[];
-  /** Variante «Mix» (mix.ts): Due giri + passaggio con Sonno (il Sonno lo vince chi porta l'ultima testa oltre il Fuoco). */
+  /** Variante «Mix» (mix.ts): Due giri + passaggio con Sonno (il Sonno lo vince chi porta l’ultima testa sul Fuoco o oltre). */
   mix?: boolean;
+  /** Variante «Speed» (laps.ts con `speed`): scatti senza limite, nel primo giro tutte le teste si fermano al Fuoco. */
+  speed?: boolean;
   /** Mix: chi ha vinto il passaggio (e quindi il Sonno). */
   won?: 0 | 1;
 }

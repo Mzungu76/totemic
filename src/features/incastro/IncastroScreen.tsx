@@ -29,9 +29,10 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, withSpeed, isSpeed, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
+import { progressOfState } from '../../domain/interlock/laps';
 import { Replay } from './Replay';
 import { RewardPopup } from './RewardPopup';
 import type { EffectKind } from '../../components/EffectIcon';
@@ -100,7 +101,7 @@ type GameMode = 'effetti' | 'caos';
 const PHASE_TITLE_MS = 1700;
 const PIE_KEY = 'totem.incastro.pie.v1';
 /** Regole: il gioco con gli effetti (predefinito) oppure la variante di prova «Due giri» (laps.ts). */
-type Rules = 'effects' | 'laps' | 'mix';
+type Rules = 'effects' | 'laps' | 'mix' | 'speed';
 const RULES_KEY = 'totem.incastro.rules.v1';
 export interface Series {
   fmt: Fmt;
@@ -133,7 +134,7 @@ function testStart(): number[] | null {
   }
 }
 
-/** Solo per i test: avanzamento di partenza (0..12 per testa) di una partita Mix (`totem.secretMix`, es. «5,12,12,12»). */
+/** Solo per i test: avanzamento di partenza (0..12 per testa) di una partita Mix o Speed (`totem.secretMix`, es. «5,12,12,12»). */
 function testMix(): number[] | null {
   try {
     const raw = window.localStorage.getItem('totem.secretMix');
@@ -182,10 +183,10 @@ export function IncastroScreen() {
   const [seriesTime, setSeriesTime] = useState(0);
   const [rules, setRules] = useState<Rules>(() => {
     const r = boot ? 'effects' : readJSON<string>(RULES_KEY, 'effects');
-    return r === 'laps' || r === 'mix' ? r : 'effects';
+    return r === 'laps' || r === 'mix' || r === 'speed' ? r : 'effects';
   });
-  /** Il Mix si gioca da 4 a 6 teste. */
-  const minHeight = rules === 'mix' ? 4 : 3;
+  /** Il Mix e Speed si giocano da 4 a 6 teste. */
+  const minHeight = rules === 'mix' || rules === 'speed' ? 4 : 3;
   const gameHeight = Math.max(minHeight, height);
   /** La regola della torta (non in Caos e Ordine né nei Due giri: il totem parte sempre allineato). */
   const pie = pieChoice && mode === 'effetti' && rules === 'effects';
@@ -224,6 +225,12 @@ export function IncastroScreen() {
       // Due giri (prova): il totem parte allineato sul Fuoco, niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
       setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
+    } else if (rules === 'speed') {
+      // Speed (prova): come i Due giri, scatti senza limite; nel primo giro tutte le teste si fermano davanti al Fuoco e lì si sciolgono
+      setPre(null);
+      const forced = testMix(); // (solo per i test: una partita già avviata da questo avanzamento)
+      const g = withSpeed(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false));
+      setGame(forced ? { ...g, o: forced.map((x) => x % 6), turn: 2, sleep: { ...g.sleep!, laps: forced.map((x) => Math.floor(x / 6)) } } : g);
     } else if (rules === 'mix') {
       // Mix (prova): come i Due giri; chi chiude il primo giro (ultima testa sul Fuoco o oltre) vince il Sonno
       setPre(null);
@@ -327,7 +334,7 @@ export function IncastroScreen() {
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)']] as const).map(([r, name]) => (
+              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)'], ['speed', 'Speed (prova)']] as const).map(([r, name]) => (
                 <button key={r} type="button" role="radio" aria-checked={rules === r} className={`mtoken wide ${rules === r ? 'on' : ''}`} onClick={() => setRules(r)} data-testid={`rules-${r}`}>
                   {name}
                 </button>
@@ -405,7 +412,11 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             )}
-            {rules === 'mix' ? (
+            {rules === 'speed' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="speed-hint">
+                Come i Due giri: il totem parte allineato sul Fuoco, ogni testa deve fare due giri e finché una testa è ancora sul Fuoco ogni mossa gira una sola testa. Ma non c'è limite di scatti: un gruppo gira fin dove le regole lo fermano. Nel primo giro tutte le teste, sole o in blocco, si fermano davanti al Fuoco; lì non sono allineate tra loro e ognuna riparte da sola, subito, senza aspettare le altre (anche con un giro intero in una mossa). Nel secondo giro una rotazione si ferma al primo allineamento con un vicino che sta davanti. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, da 4 a 6 teste, partite di prova (senza punti).
+              </p>
+            ) : rules === 'mix' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="mix-hint">
                 Come i Due giri: il totem parte allineato sul Fuoco e ogni testa deve fare due giri; le teste si colorano al primo scatto oltre il Fuoco. Al primo passaggio una testa sola supera il Fuoco senza fermarsi (anche la base); un gruppo di teste allineate invece si ferma davanti al Fuoco e lì si scioglie: ogni testa riparte da sola. Chi chiude il primo giro, portando l'ultima testa (o l'ultimo blocco) sul Fuoco o oltre, vince il Sonno: una volta, al posto di girare, addormenta un animale, che per la mossa dell'avversario è come se non ci fosse. Vince chi porta l'ultima testa alla fine del secondo giro (vale anche con un animale addormentato). Da 4 a 6 teste, partite di prova (senza punti).
               </p>
@@ -561,7 +572,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [game, ui.chasing, ui.chaseHead, ui.chaseTo, ui.chaseR1, ui.chaseR2, ui.fearing, ui.fearHead, ui.fearTo]);
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
-  const shown = phase === 'drop' ? view.o.map((x) => (game.caos ? x : (x + 2) % 6)) : closing ? view.o.map(() => 0) : view.o;
+  // in Speed gli angoli seguono l'avanzamento (0..12), così un giro intero in una mossa si vede girare
+  const shown = phase === 'drop' ? view.o.map((x) => (game.caos ? x : (x + 2) % 6)) : closing ? view.o.map(() => 0) : isSpeed(view) ? progressOfState(view) : view.o;
   const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);

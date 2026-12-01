@@ -79,12 +79,13 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     let s = initial;
     final.log.forEach((e, i) => {
       if (initial.sleep?.laps && !e.timeout) {
-        // Due giri: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio); Mix: nessun giudizio
+        // Due giri e Speed: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio); Mix: nessun giudizio
         if (n >= 6 || initial.sleep.mix) vd.push('ok');
         else {
           const c = progressOfState(s);
-          const winning = lapsSolve(c).win;
-          vd.push(winning ? (lapsMoveValue(c, e.move).win ? 'win' : 'err') : 'ok');
+          const speed = !!initial.sleep.speed;
+          const winning = lapsSolve(c, speed).win;
+          vd.push(winning ? (lapsMoveValue(c, e.move, speed).win ? 'win' : 'err') : 'ok');
         }
       } else if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
       else if (initial.sleep?.rage) {
@@ -134,7 +135,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
-  const oShown = closed ? state.o.map(() => 0) : state.o;
+  const oShown = closed ? state.o.map(() => 0) : state.sleep?.speed ? progressOfState(state) : state.o; // Speed: il giro intero si vede
   const permNow = state.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, oShown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);

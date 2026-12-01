@@ -40,6 +40,13 @@ export const withLaps = (g: IState): IState => ({
   o: g.o.map(() => 0),
   sleep: { sleeper: -1, left: 0, used: [true, true], slept: [], laps: g.o.map(() => 0) },
 });
+/** Partita «Speed» (laps.ts con `speed`): come i Due giri, scatti senza limite, nel primo giro tutte le teste si fermano al Fuoco. */
+export const withSpeed = (g: IState): IState => {
+  const l = withLaps(g);
+  return { ...l, sleep: { ...l.sleep!, speed: true } };
+};
+/** È una partita «Speed»? */
+export const isSpeed = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.speed;
 /** Partita «Mix» (mix.ts): come i Due giri, ma il Sonno lo vince chi porta l'ultima testa oltre il Fuoco (all'inizio nessuno ce l'ha). */
 export const withMix = (g: IState): IState => {
   const l = withLaps(g);
@@ -52,19 +59,19 @@ export const isLaps = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.laps;
 /** Gruppo che contiene `pos`, per la schermata: con i Due giri i gruppi dipendono anche dai giri. */
 export function groupAt(state: Pick<IState, 'o' | 'sleep'>, pos: number): AwakeGroup | LapsGroup | null {
   if (state.sleep?.mix) return mixGroupAt(progressOfState(state), state.sleep.sleeper, pos);
-  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos);
+  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos, !!state.sleep.speed);
   return sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
 }
 /** Collari da disegnare per lo stato (Due giri: secondo l'avanzamento; altrimenti come `sleepLocked`). */
 export function stateLocks(state: Pick<IState, 'o' | 'sleep'>): boolean[] {
   if (state.sleep?.mix) return mixLocks(progressOfState(state), state.sleep.sleeper);
-  if (state.sleep?.laps) return lapsLocks(progressOfState(state));
+  if (state.sleep?.laps) return lapsLocks(progressOfState(state), !!state.sleep.speed);
   return sleepLocked(state.o, state.sleep?.sleeper ?? -1);
 }
 /** La rotazione del gruppo `pos` di `steps` scatti completa il totem? */
 export function rotationFinishes(state: Pick<IState, 'o' | 'sleep'>, pos: number, steps: number): boolean {
   if (state.sleep?.mix) return lapsFinished(mixRotate(progressOfState(state), state.sleep.sleeper, pos, steps));
-  if (state.sleep?.laps) return lapsFinished(lapsRotate(progressOfState(state), pos, steps));
+  if (state.sleep?.laps) return lapsFinished(lapsRotate(progressOfState(state), pos, steps, !!state.sleep.speed));
   const g = sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
   return !!g && state.o.every((x, i) => (g.members.includes(i) ? (x + steps) % 6 : x) === 0);
 }
@@ -192,7 +199,7 @@ function openingMoves(state: MoveCtx): IMove[] {
 export const frightenedAt = (state: Pick<IState, 'sleep'>, pos: number): { pos: number; owner: 0 | 1 } | undefined => state.sleep?.frightened?.find((f) => f.pos === pos);
 function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
   if (state.sleep?.mix) return mixGroups(progressOfState(state), state.sleep.sleeper).flatMap((g) => Array.from({ length: g.max }, (_, k) => ({ pos: g.lo, steps: k + 1 })));
-  if (state.sleep?.laps) return lapsMoves(progressOfState(state));
+  if (state.sleep?.laps) return lapsMoves(progressOfState(state), !!state.sleep.speed);
   if (inOpening(state)) return openingMoves(state);
   const out: IMove[] = [];
   const all: IMove[] = [];
@@ -291,7 +298,7 @@ function fireRuleBinds(state: MoveCtx): boolean {
 /** Massimo di scatti del gruppo che contiene `pos` in questo momento (prima mossa: un solo scatto). */
 export function sleepMaxSteps(state: MoveCtx, pos: number): number {
   if (state.sleep?.mix) return mixGroupAt(progressOfState(state), state.sleep.sleeper, pos)?.max ?? 0;
-  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos)?.max ?? 0;
+  if (state.sleep?.laps) return lapsGroupAt(progressOfState(state), pos, !!state.sleep.speed)?.max ?? 0;
   if (inOpening(state)) return openingMoves(state).reduce((b, m) => (m.pos === pos && m.steps > b ? m.steps : b), 0);
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (g && state.sleep?.v2) return rotationMoves(state, false).reduce((b, m) => (m.pos === g.lo && m.steps > b ? m.steps : b), 0);
@@ -387,15 +394,16 @@ const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 /** Mossa di una partita «Due giri»: rotazione del gruppo (in apertura, di una testa sola). */
 function applyLapsMove(state: IState, sl: SleepState, m: IMove): IState {
   const c = progressOfState(state);
-  const g = lapsGroupAt(c, m.pos);
+  const speed = !!sl.speed;
+  const g = lapsGroupAt(c, m.pos, speed);
   if (!g || g.anchored || m.steps < 1 || m.steps > g.max) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
-  const next = lapsRotate(c, g.lo, m.steps);
+  const next = lapsRotate(c, g.lo, m.steps, speed);
   const { o, laps } = splitProgress(next);
   const done = lapsFinished(next);
   // allineamenti creati dalla mossa = collegamenti che compaiono ai bordi del gruppo, anche con la mossa che chiude l'apertura;
   // in più la base che si ferma davanti al Fuoco a fine primo giro (sosta, non legame) fa partire l'effetto del Fuoco
-  const lb = lapsLocks(c);
-  const la = lapsLocks(next);
+  const lb = lapsLocks(c, speed);
+  const la = lapsLocks(next, speed);
   const gluedBelow = (la[g.lo] && !lb[g.lo]) || (g.lo === 0 && next[0] === LAP_STEPS);
   const gluedAbove = g.hi < c.length - 1 && la[g.hi + 1] && !lb[g.hi + 1];
   const me = state.current;
@@ -968,7 +976,7 @@ export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
   if (state.sleep?.mix) return mixBotMove(mixStOf(state), level, rand, state.turn);
-  if (state.sleep?.laps) return lapsBotMove(progressOfState(state), level, rand, state.turn);
+  if (state.sleep?.laps) return lapsBotMove(progressOfState(state), level, rand, state.turn, !!state.sleep.speed);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);
 }
