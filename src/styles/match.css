@@ -790,3 +790,4 @@
 @keyframes rewardbreathe { 50% { transform: scale(1.04) rotate(-2deg); } }
 @keyframes rewardz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px); } }
 @media (prefers-reduced-motion: reduce) { .reward__medal, .reward__glow, .reward__medal--sleep .effect-medal, .reward__zz i { animation: none; } .reward__zz i { opacity: 1; } .reward__zz i:nth-child(1) { transform: translate(6px, 6px); } .reward__zz i:nth-child(2) { transform: translate(16px, -10px); } .reward__zz i:nth-child(3) { transform: translate(28px, -30px); } }
+.reward__list { margin: 0 0 4px; padding: 0 4px; list-style: none; text-align: left; font-size: .92rem; display: grid; gap: 6px; max-width: 36ch; }

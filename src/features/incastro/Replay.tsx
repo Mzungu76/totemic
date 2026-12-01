@@ -80,7 +80,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     final.log.forEach((e, i) => {
       if (initial.sleep?.laps && !e.timeout) {
         // Due giri e Speed: giudizio esatto (a 6 teste il solutore impiega qualche secondo: lì nessun giudizio); Mix: nessun giudizio
-        if (n >= 6 || initial.sleep.mix) vd.push('ok');
+        if (n >= 6 || initial.sleep.mix || initial.sleep.sfx) vd.push('ok'); // Speed con effetti: nessun giudizio
         else {
           const c = progressOfState(s);
           const speed = !!initial.sleep.speed;
@@ -131,7 +131,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const pickMove = entry?.pick !== undefined;
+  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove && !pickMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -155,6 +156,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const trig = '';
     if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
+    if (pickMove) return `${who} ${entry.pick === 'chase' ? 'scambia il Sonno con l’Inseguimento' : 'tiene il Sonno'}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (fearMove) {
       const f = entry.fear!;
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
@@ -168,7 +170,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(nameAt(before, entry.broke))} che dorme si spezza.` : '';
     const wake = entry.wakeWin ? ` ${withArticle(nameAt(before, before.sleep!.sleeper)).replace(/^./, (c) => c.toUpperCase())} dormiva: al risveglio il totem è completo e vince ${seats[entry.player === 0 ? 1 : 0].name}.` : '';
     const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
-    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.closeLap ? ' Chiude il primo giro e sceglie il premio.' : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';

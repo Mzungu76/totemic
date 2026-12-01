@@ -29,7 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, withSpeed, isSpeed, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, withSpeed, isSpeed, withSpeedFx, isSpeedFx, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { progressOfState } from '../../domain/interlock/laps';
@@ -101,7 +101,7 @@ type GameMode = 'effetti' | 'caos';
 const PHASE_TITLE_MS = 1700;
 const PIE_KEY = 'totem.incastro.pie.v1';
 /** Regole: il gioco con gli effetti (predefinito) oppure la variante di prova «Due giri» (laps.ts). */
-type Rules = 'effects' | 'laps' | 'mix' | 'speed';
+type Rules = 'effects' | 'laps' | 'mix' | 'speed' | 'speedfx';
 const RULES_KEY = 'totem.incastro.rules.v1';
 export interface Series {
   fmt: Fmt;
@@ -149,6 +149,8 @@ const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 /** Premi tra cui scegliere quando si chiude il primo giro (oggi solo il Sonno). */
 const SLEEP_REWARD: EffectKind[] = ['sleep'];
+/** Speed con effetti: il premio di chi chiude il primo giro. */
+const SFX_PICK: EffectKind[] = ['sleep', 'chase'];
 
 export function IncastroScreen() {
   const { go, back, settings, toast } = useApp();
@@ -183,11 +185,12 @@ export function IncastroScreen() {
   const [seriesTime, setSeriesTime] = useState(0);
   const [rules, setRules] = useState<Rules>(() => {
     const r = boot ? 'effects' : readJSON<string>(RULES_KEY, 'effects');
-    return r === 'laps' || r === 'mix' || r === 'speed' ? r : 'effects';
+    return r === 'laps' || r === 'mix' || r === 'speed' || r === 'speedfx' ? r : 'effects';
   });
-  /** Il Mix e Speed si giocano da 4 a 6 teste. */
-  const minHeight = rules === 'mix' || rules === 'speed' ? 4 : 3;
-  const gameHeight = Math.max(minHeight, height);
+  /** Il Mix e Speed si giocano da 4 a 6 teste; Speed con effetti da 4 a 5 (a 6 teste il bot impiegherebbe troppo a calcolare). */
+  const minHeight = rules === 'mix' || rules === 'speed' || rules === 'speedfx' ? 4 : 3;
+  const maxHeight = rules === 'speedfx' ? 5 : 6;
+  const gameHeight = Math.min(maxHeight, Math.max(minHeight, height));
   /** La regola della torta (non in Caos e Ordine né nei Due giri: il totem parte sempre allineato). */
   const pie = pieChoice && mode === 'effetti' && rules === 'effects';
   /** Regola della torta: totem da preparare (chi prepara) o da scegliere (chi sceglie chi inizia). */
@@ -225,6 +228,12 @@ export function IncastroScreen() {
       // Due giri (prova): il totem parte allineato sul Fuoco, niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
       setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
+    } else if (rules === 'speedfx') {
+      // Speed con effetti (prova): Sonno per tutti dal secondo giro; chi chiude il primo giro può scambiarlo con l'Inseguimento
+      setPre(null);
+      const forced = testMix(); // (solo per i test: una partita già avviata da questo avanzamento)
+      const g = withSpeedFx(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false));
+      setGame(forced ? { ...g, o: forced.map((x) => x % 6), turn: 2, sleep: { ...g.sleep!, laps: forced.map((x) => Math.floor(x / 6)), ...(forced.every((x) => x >= 6) ? { closed: true } : {}) } } : g);
     } else if (rules === 'speed') {
       // Speed (prova): come i Due giri, scatti senza limite; nel primo giro tutte le teste si fermano davanti al Fuoco e lì si sciolgono
       setPre(null);
@@ -334,7 +343,7 @@ export function IncastroScreen() {
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)'], ['speed', 'Speed (prova)']] as const).map(([r, name]) => (
+              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)'], ['speed', 'Speed (prova)'], ['speedfx', 'Speed con effetti (prova)']] as const).map(([r, name]) => (
                 <button key={r} type="button" role="radio" aria-checked={rules === r} className={`mtoken wide ${rules === r ? 'on' : ''}`} onClick={() => setRules(r)} data-testid={`rules-${r}`}>
                   {name}
                 </button>
@@ -371,7 +380,7 @@ export function IncastroScreen() {
             </div>
             <div className="mlbl" style={{ margin: 0 }}>Altezza del totem</div>
             <div className="mtokens" role="radiogroup" aria-label="Altezza del totem">
-              {HEIGHTS.filter((h) => h >= minHeight).map((h) => (
+              {HEIGHTS.filter((h) => h >= minHeight && h <= maxHeight).map((h) => (
                 <button key={h} type="button" role="radio" aria-checked={gameHeight === h} className={`mtoken mmode ${gameHeight === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`height-${h}`} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
                   <b>{h}</b>
                   <small>{HEIGHT_LABEL[h]}</small>
@@ -412,7 +421,11 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             )}
-            {rules === 'speed' ? (
+            {rules === 'speedfx' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="speedfx-hint">
+                Come Speed: due giri, nessun limite di scatti, nel primo giro tutte le teste si fermano davanti al Fuoco e lì ripartono da sole. In più ognuno parte con un Sonno, che si usa solo dal secondo giro: una volta, al posto di girare, addormenti un animale, che per la mossa dell'avversario è come se non ci fosse. Chi chiude il primo giro sceglie: tiene il Sonno o lo scambia con l'Inseguimento (una testa gira da sola, poi una testa sopra di lei gira da sola, di quanti scatti vuoi). Da 4 a 5 teste, partite di prova (senza punti).
+              </p>
+            ) : rules === 'speed' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="speed-hint">
                 Come i Due giri: il totem parte allineato sul Fuoco, ogni testa deve fare due giri e finché una testa è ancora sul Fuoco ogni mossa gira una sola testa. Ma non c'è limite di scatti: un gruppo gira fin dove le regole lo fermano. Nel primo giro tutte le teste, sole o in blocco, si fermano davanti al Fuoco; lì non sono allineate tra loro e ognuna riparte da sola, subito, senza aspettare le altre (anche con un giro intero in una mossa). Nel secondo giro una rotazione si ferma al primo allineamento con un vicino che sta davanti. Vince chi porta l'ultima testa alla fine del secondo giro. Nessun effetto, da 4 a 6 teste, partite di prova (senza punti).
               </p>
@@ -561,7 +574,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       // Inseguimento: l'anteprima mostra subito le rotazioni già scelte
       const r1 = ui.chaseR1 ?? 0;
       const r2 = ui.chaseR2 ?? 0;
-      return r1 === 0 && r2 === 0 ? game : { ...game, o: chaseApply(game.o, ui.chaseHead, ui.chaseTo, [r1, r2]) };
+      if (r1 === 0 && r2 === 0) return game;
+      if (isSpeedFx(game)) {
+        // Speed con effetti: l'anteprima segue l'avanzamento (giri compresi)
+        const c = progressOfState(game).map((x, i) => (i === ui.chaseHead ? x + r1 : i === ui.chaseTo ? x + r2 : x));
+        return { ...game, o: c.map((x) => x % 6), sleep: { ...game.sleep!, laps: c.map((x) => Math.floor(x / 6)) } };
+      }
+      return { ...game, o: chaseApply(game.o, ui.chaseHead, ui.chaseTo, [r1, r2]) };
     }
     if (!ui.fearing || ui.fearHead == null || ui.fearTo == null) return game;
     try {
@@ -623,9 +642,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** La Caccia (doppia mossa) è in corso: prima gira la testa 1, poi la 2. */
   const [hunting, setHunting] = useState(false);
   /** Mix: chi chiude il primo giro vince il Sonno; il popup compare a rotazione finita e ferma il gioco finché non si chiude. */
-  const [reward, setReward] = useState<{ player: 0 | 1; key: number; shown: boolean } | null>(null);
+  const [reward, setReward] = useState<{ player: 0 | 1; key: number; shown: boolean; options?: EffectKind[]; title?: string; sub?: string } | null>(null);
   const closeReward = useCallback(() => setReward(null), []);
-  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && !reward && (!remote || game.current === 0);
+  /** Speed con effetti: chi ha appena chiuso il primo giro deve scegliere il premio (popup a rotazione finita). */
+  const pickPending = !game.over && game.sleep?.pick !== undefined;
+  const [pickReady, setPickReady] = useState<number | null>(null);
+  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && !reward && !pickPending && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -669,7 +691,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setOpenEnd(next.turn);
         showPhaseTitle('order');
       }
-      if (state && next.log.at(-1)?.timeout) {
+      if (state && next.log.at(-1)?.pick) {
+        // Speed con effetti: chi ha chiuso il primo giro ha scelto il premio
+        const ev = next.log.at(-1)!;
+        const who = names[ev.player];
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        setCaption({ text: `${ev.pick === 'chase' ? `${who} scambia il Sonno con l'Inseguimento.` : `${who} tiene il Sonno.`}${skip}`, key: next.turn });
+        setOppGlow(null);
+        // la scelta del bot (o dell'avversario online) si annuncia con il popup, che si chiude da solo
+        if (ev.player === 1 && !human2) setReward({ player: 1, key: next.turn, shown: true, options: [ev.pick!], title: ev.pick === 'chase' ? `${who} sceglie l'Inseguimento` : `${who} tiene il Sonno`, sub: 'Ha chiuso il primo giro e ha scelto il premio.' });
+      } else if (state && next.log.at(-1)?.timeout) {
         // tempo scaduto: il turno passa all'avversario
         setCaption({ text: `${names[next.log.at(-1)!.player]} ha finito il tempo: tocca a ${names[next.current]}.`, key: next.turn });
         setOppGlow(null);
@@ -783,7 +814,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
         const dbl = ev.double ? ` Poi (2) gira ${withArticle(nameAt(state, ev.double.pos))} di ${steps(ev.double.steps)}: la caccia riesce e il totem è completo!` : '';
-        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${ev.passWin ? ' Ha chiuso il primo giro (tutte le teste sul Fuoco o oltre): vince il Sonno!' : ''}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${ev.passWin ? ' Ha chiuso il primo giro (tutte le teste sul Fuoco o oltre): vince il Sonno!' : ''}${ev.closeLap ? ' Chiude il primo giro e sceglie il premio.' : ''}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -791,6 +822,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, (ev.double?.steps ?? m.steps) * stepMs) + 80;
+        if (ev.closeLap) {
+          const key = next.turn;
+          setPickReady(null);
+          timers.current.push(setTimeout(() => setPickReady(key), animMs + 120));
+        }
         if (ev.passWin && !next.over) {
           const key = next.turn;
           setReward({ player: ev.player, key, shown: false });
@@ -827,7 +863,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setShowEnd(true);
       }
     },
-    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n, showPhaseTitle],
+    [names, onGameOver, puzzle, k, order, stepMs, nameAt, n, showPhaseTitle, human2],
   );
 
   const commit = useCallback(
@@ -878,7 +914,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // tempo per turno (solo partite locali): scade → il turno passa all'avversario
   const limitMs = remote || puzzle ? 0 : limit;
-  const clockPaused = intro || !!phaseTitle || hunting || !!reward || game.over || closing || replay || limitMs === 0;
+  const clockPaused = intro || !!phaseTitle || hunting || !!reward || pickPending || game.over || closing || replay || limitMs === 0;
   const deadline = useRef(0);
   const [leftMs, setLeftMs] = useState(limitMs);
   useEffect(() => {
@@ -914,7 +950,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || phaseTitle || hunting || reward) return;
+    if (!botTurn || intro || phaseTitle || hunting || reward || (pickPending && pickReady !== game.turn)) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
@@ -926,6 +962,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         m = game.caos ? botCaosMove(game, opp, () => rng.next()) : botMoveFor(game, opp, () => rng.next());
       }
       if (cancelled) return;
+      if (m.steps === -6) {
+        // Speed con effetti: la scelta del premio non si mostra sul totem, si annuncia con il popup
+        commit(game, m);
+        return;
+      }
       setUi({ turn: game.turn, sel: null, steps: null, intent: m, tap: null, sleepPick: null });
       timers.current.push(setTimeout(() => (m.then ? playHunt(game, m) : commit(game, m)), base * 2.2));
     }, base * 2.4);
@@ -933,7 +974,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, phaseTitle, hunting, reward, game, opp, seed, commit, playHunt, base]);
+  }, [botTurn, intro, phaseTitle, hunting, reward, pickPending, pickReady, game, opp, seed, commit, playHunt, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
@@ -1112,6 +1153,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
   const showWinner = game.over || remote?.forfeitWinner != null ? names[endWinner] : '';
+  /** Sedie: Sonno e Inseguimento di ciascuno (Speed con effetti: chi ha scambiato il Sonno ha l'Inseguimento). */
+  const seatZz = (p: 0 | 1): 'used' | 'ready' | undefined => {
+    const sl = game.sleep;
+    if (!sl) return undefined;
+    if (isSpeedFx(game)) return sl.swapped?.[p] ? undefined : sl.used[p] ? 'used' : 'ready';
+    return !isLaps(game) || (isMix(game) && sl.won === p) ? (sl.used[p] ? 'used' : 'ready') : undefined;
+  };
+  const seatCh = (p: 0 | 1): 'used' | 'ready' | undefined => {
+    const sl = game.sleep;
+    if (!sl?.chase) return undefined;
+    if (isSpeedFx(game)) return sl.swapped?.[p] ? (sl.chaseUsed![p] ? 'used' : 'ready') : undefined;
+    return sl.chaseUsed![p] ? 'used' : 'ready';
+  };
   const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;
   const score = series.fmt === 'bo3' ? ` · ${series.wins[0]}–${series.wins[1]}` : '';
 
@@ -1147,7 +1201,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 group={api.blockRect(head)}
                 stageWidth={api.width}
                 stageHeight={api.height}
-                max={5}
+                max={isSpeedFx(game) ? 12 - progressOfState(game)[head] : 5}
                 facing={game.o[head] * 60 - api.yaw}
                 steps={steps}
                 below={0}
@@ -1301,13 +1355,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: game.sleep && (!isLaps(game) || (isMix(game) && game.sleep.won === 0)) ? (game.sleep.used[0] ? 'used' : 'ready') : undefined, ch: game.sleep?.chase ? (game.sleep.chaseUsed![0] ? 'used' : 'ready') : undefined, rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: seatZz(0), ch: seatCh(0), rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
-                zz: game.sleep && (!isLaps(game) || (isMix(game) && game.sleep.won === 1)) ? (game.sleep.used[1] ? 'used' : 'ready') : undefined,
+                zz: seatZz(1),
                 rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
-                ch: game.sleep?.chase ? (game.sleep.chaseUsed![1] ? 'used' : 'ready') : undefined,
+                ch: seatCh(1),
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
@@ -1416,9 +1470,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           key={reward.key}
           who={names[reward.player]}
           mine={reward.player === 0 && !human2}
-          options={SLEEP_REWARD}
+          options={reward.options ?? SLEEP_REWARD}
           auto={reward.player === 1 && !human2}
           onClose={closeReward}
+          title={reward.title}
+          sub={reward.sub}
+        />
+      )}
+      {pickPending && pickReady === game.turn && !remote && (game.current === 0 || human2) && (
+        <RewardPopup
+          key={`pick-${game.turn}`}
+          who={names[game.current]}
+          mine={game.current === 0 && !human2}
+          options={SFX_PICK}
+          title={human2 ? `${names[game.current]}: scegli il premio` : 'Scegli il premio'}
+          sub={`${human2 ? 'Ha' : 'Hai'} chiuso il primo giro: tieni il Sonno o lo scambi con l'Inseguimento?`}
+          onClose={(kind) => commit(game, { pos: 0, steps: -6, to: kind === 'chase' ? 1 : 0 })}
         />
       )}
 
