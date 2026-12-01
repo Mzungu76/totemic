@@ -791,3 +791,10 @@
 @keyframes rewardz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px); } }
 @media (prefers-reduced-motion: reduce) { .reward__medal, .reward__glow, .reward__medal--sleep .effect-medal, .reward__zz i { animation: none; } .reward__zz i { opacity: 1; } .reward__zz i:nth-child(1) { transform: translate(6px, 6px); } .reward__zz i:nth-child(2) { transform: translate(16px, -10px); } .reward__zz i:nth-child(3) { transform: translate(28px, -30px); } }
 .reward__list { margin: 0 0 4px; padding: 0 4px; list-style: none; text-align: left; font-size: .92rem; display: grid; gap: 6px; max-width: 36ch; }
+/* Tre giri: punteggio nel popup di fine giro */
+.lap-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; animation: rewarddrop .7s cubic-bezier(.2,.9,.3,1.2) both; }
+.lap-score span { font-weight: 800; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lap-score span:first-child { text-align: right; }
+.lap-score span:last-child { text-align: left; }
+.lap-score b { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 12vw, 3.4rem); line-height: 1; padding: 4px 14px; border-radius: 16px; background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) { .lap-score { animation: none; } }

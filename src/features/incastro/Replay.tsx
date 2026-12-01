@@ -149,7 +149,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, state.caos && inCaos(state) ? state.o.map((_, p) => p).filter((p) => state.caos!.open[p] > 0) : inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
   const locked = state.sleep?.laps ? stateLocks(state) : (state.sleep && inOpening(state)) || (state.caos && inCaos(state)) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
-  const caption = (() => {
+  const caption0 = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
@@ -172,6 +172,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
     return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.closeLap ? ' Chiude il primo giro e sceglie il premio.' : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
+  // Tre giri: chi ha vinto il giro e il punteggio
+  const caption = entry?.lapWin !== undefined && entry.lapPts ? `${caption0} ${seats[entry.lapWin].name} vince il giro (${entry.lapPts[0]}–${entry.lapPts[1]}).` : caption0;
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
   const verdictText = verdict === 'win' ? `mossa vincente${horizon}` : verdict === 'err' ? `errore${horizon}` : initial.sleep?.rage ? 'nessuna vittoria forzata in vista' : 'mossa neutra';

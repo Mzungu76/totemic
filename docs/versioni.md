@@ -292,3 +292,24 @@ Sesta scelta **Regole**: «Speed con effetti (prova)», da 4 a 5 teste. Motore i
 - **Valori esatti** (i test li ricontrollano): vince il secondo a 4 teste (42 mezzi turni), chi inizia a 5 teste (3 prime mosse vincenti su 25, 47 mezzi turni), il secondo a 6 teste (64).
 - **Bot.** Solutore esatto con errori plausibili (70% / 35% / 15% / 4%), anche per la scelta del premio (annunciata con il popup, che si chiude da solo). Scala (400 partite per coppia, 4 / 5 teste): Medio–Facile 70% / 71%, Difficile–Medio 72% / 70%, Maestro–Difficile 80% / 81%. A 6 teste il solutore impiega circa 25 s sul computer (sul telefono molto di più): per questo la variante si gioca da 4 a 5 teste.
 - **Interfaccia.** Popup di scelta del premio (`RewardPopup` con due medaglioni), sedie con il Sonno (e l'Inseguimento per chi l'ha scelto), cerchi dell'Inseguimento con scatti fino all'arrivo, «Rivedi» senza giudizi.
+
+## Variante di prova «Tre giri» (01/12/2026)
+Settima scelta **Regole**: «Tre giri (prova)», da 4 a 6 teste. Motore in `src/domain/interlock/sleep.ts` (`withRounds`, `isRounds`, `afterRound`, `roundStarter`, bot dell'apertura `roundsOpeningBot`) sul gioco con effetti già esistente; test in `src/domain/test/rounds.test.ts` e `e2e/rounds.spec.ts`.
+
+- **Regole.**
+  - La partita è al meglio di tre giri: chi completa il totem vince il giro e un punto, e chi arriva a 2 punti vince la partita.
+  - Ogni giro parte dal totem allineato sul Fuoco, con l'apertura a teste singole: finché una testa non si è mai mossa, si gira una testa sola, senza tornare al Fuoco (al massimo 5 scatti in tutto). Poi si gioca il classico: 1–5 scatti, le teste allineate restano unite, la rotazione si ferma al primo allineamento.
+  - Ognuno ha **Sonno, Rabbia e Paura** (uno ciascuno) per tutta la partita: gli effetti usati non tornano. Si usano al posto di una mossa, uno alla volta, da subito (non alla prima mossa, come nel gioco base).
+  - Il giro successivo lo inizia **chi ha perso**.
+- **Chi inizia il giro successivo** (bot contro bot, 4–5 teste, Medio e Difficile, 60–120 partite per caso: campioni piccoli). Il primo giro lo vince chi lo inizia il 44–55% delle volte. Il vincitore del primo giro resta favorito anche nel secondo:
+  - se il secondo giro lo inizia chi ha vinto il primo, il vincitore del primo vince anche il secondo il 73–77% delle volte (Difficile);
+  - se lo inizia chi ha perso, lo vince il 62–78% (62% a 4 teste);
+  - si arriva al terzo giro nel 22–62% delle partite (meno spesso con i bot più forti).
+
+  Si è scelto «inizia chi ha perso», che compensa di più a 4 teste. Da rimisurare con più partite.
+- **Bot.** Nell'apertura una regola semplice (la ricerca dei bot non conosce l'apertura): solo rotazioni, e chi ragiona (30% / 65% / 85% / 96% delle volte) non chiude l'apertura lasciando all'avversario un totem da completare subito. Dopo l'apertura gioca il bot del gioco con effetti, che punta a vincere il giro.
+- **Interfaccia.**
+  - La pillola in alto mostra il giro e il punteggio.
+  - A fine giro c'è un popup con il punteggio e chi inizia il giro successivo («Ok»; si chiude da solo se il giro l'ha vinto il bot), più il lampo del Fuoco.
+  - In apertura il tocco su una testa apre il suo cerchio (prima l'interfaccia usava le regole classiche e diceva «allineato al Fuoco»); niente collari; un avviso spiega la testa che ha già fatto il giro massimo.
+  - «Rivedi» scrive chi vince ogni giro.
