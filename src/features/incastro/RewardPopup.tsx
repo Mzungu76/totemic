@@ -76,3 +76,37 @@ export function RewardPopup({ who, mine, options, auto, onClose, title: titleOve
     </Modal>
   );
 }
+
+/** Tre giri: fine di un giro (punteggio, chi ha vinto, chi inizia il prossimo). Si chiude con «Ok» o da solo (`auto`, giro vinto dal bot). */
+export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, auto, onClose }: { who: string; mine: boolean; pts: [number, number]; names: [string, string]; nextLap: number; starter: string; starterMe?: boolean; auto?: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!auto) return;
+    const t = setTimeout(onClose, REWARD_AUTO_MS);
+    return () => clearTimeout(t);
+  }, [auto, onClose]);
+  return (
+    <Modal labelledBy="lap-title" onClose={auto ? undefined : onClose}>
+      <div className="reward" data-testid="lap-pop" data-auto={auto ? 'true' : 'false'}>
+        <div className="lap-score" aria-label={`Punteggio ${pts[0]} a ${pts[1]}`}>
+          <span>{names[0]}</span>
+          <b>
+            {pts[0]}–{pts[1]}
+          </b>
+          <span>{names[1]}</span>
+        </div>
+        <h2 id="lap-title" className="reward__title">
+          {mine ? 'Hai vinto' : `${who} vince`} il giro {nextLap - 1}!
+        </h2>
+        <p className="reward__sub">
+          Il totem torna allineato sul Fuoco. Il giro {nextLap}
+          {nextLap === 3 ? ', l’ultimo,' : ''} {starterMe ? 'lo inizi tu' : `lo inizia ${starter}`}. Gli effetti già usati non tornano.
+        </p>
+        {!auto && (
+          <MButton tone="gld" onClick={onClose} data-testid="lap-ok">
+            Ok
+          </MButton>
+        )}
+      </div>
+    </Modal>
+  );
+}

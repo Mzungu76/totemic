@@ -29,12 +29,12 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, withSpeed, isSpeed, withSpeedFx, isSpeedFx, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, stateLocks, withLaps, withMix, withSpeed, isSpeed, withSpeedFx, isSpeedFx, withRounds, inOpening, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepStartingPlayerWins, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { progressOfState } from '../../domain/interlock/laps';
 import { Replay } from './Replay';
-import { RewardPopup } from './RewardPopup';
+import { LapPopup, RewardPopup } from './RewardPopup';
 import type { EffectKind } from '../../components/EffectIcon';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
@@ -69,6 +69,11 @@ interface Grp {
   anchored: boolean;
 }
 function grpOf(state: Pick<IState, 'o' | 'sleep' | 'turn' | 'current' | 'over' | 'caos'>, pos: number): Grp | null {
+  if (state.sleep && inOpening(state)) {
+    // apertura (Tre giri): ogni testa gira da sola, senza tornare al Fuoco
+    const o = state.o;
+    return { lo: pos, hi: pos, members: [pos], below: Infinity, above: pos < o.length - 1 ? (o[pos + 1] - o[pos] + 6) % 6 || Infinity : Infinity, max: sleepMaxSteps(state as IState, pos), anchored: false };
+  }
   if (state.sleep) {
     const g = groupAt(state, pos);
     return g ? { lo: g.lo, hi: g.hi, members: g.members, below: g.below, above: g.above, max: g.max, anchored: g.anchored } : null;
@@ -101,7 +106,7 @@ type GameMode = 'effetti' | 'caos';
 const PHASE_TITLE_MS = 1700;
 const PIE_KEY = 'totem.incastro.pie.v1';
 /** Regole: il gioco con gli effetti (predefinito) oppure la variante di prova «Due giri» (laps.ts). */
-type Rules = 'effects' | 'laps' | 'mix' | 'speed' | 'speedfx';
+type Rules = 'effects' | 'laps' | 'mix' | 'speed' | 'speedfx' | 'rounds';
 const RULES_KEY = 'totem.incastro.rules.v1';
 export interface Series {
   fmt: Fmt;
@@ -185,10 +190,10 @@ export function IncastroScreen() {
   const [seriesTime, setSeriesTime] = useState(0);
   const [rules, setRules] = useState<Rules>(() => {
     const r = boot ? 'effects' : readJSON<string>(RULES_KEY, 'effects');
-    return r === 'laps' || r === 'mix' || r === 'speed' || r === 'speedfx' ? r : 'effects';
+    return r === 'laps' || r === 'mix' || r === 'speed' || r === 'speedfx' || r === 'rounds' ? r : 'effects';
   });
   /** Il Mix e Speed si giocano da 4 a 6 teste; Speed con effetti da 4 a 5 (a 6 teste il bot impiegherebbe troppo a calcolare). */
-  const minHeight = rules === 'mix' || rules === 'speed' || rules === 'speedfx' ? 4 : 3;
+  const minHeight = rules === 'mix' || rules === 'speed' || rules === 'speedfx' || rules === 'rounds' ? 4 : 3;
   const maxHeight = rules === 'speedfx' ? 5 : 6;
   const gameHeight = Math.min(maxHeight, Math.max(minHeight, height));
   /** La regola della torta (non in Caos e Ordine né nei Due giri: il totem parte sempre allineato). */
@@ -228,6 +233,12 @@ export function IncastroScreen() {
       // Due giri (prova): il totem parte allineato sul Fuoco, niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
       setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
+    } else if (rules === 'rounds') {
+      // Tre giri (prova): gioco classico con Sonno, Rabbia e Paura, al meglio di tre giri dal totem allineato con l'apertura a teste singole
+      setPre(null);
+      const forced = testStart(); // (solo per i test: un giro già oltre l'apertura, da questa posizione)
+      const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false));
+      setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
     } else if (rules === 'speedfx') {
       // Speed con effetti (prova): Sonno per tutti dal secondo giro; chi chiude il primo giro può scambiarlo con l'Inseguimento
       setPre(null);
@@ -343,7 +354,7 @@ export function IncastroScreen() {
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Regole</div>
             <div className="mtokens" role="radiogroup" aria-label="Regole">
-              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)'], ['speed', 'Speed (prova)'], ['speedfx', 'Speed con effetti (prova)']] as const).map(([r, name]) => (
+              {([['effects', 'Gioco attuale'], ['laps', 'Due giri (prova)'], ['mix', 'Mix (prova)'], ['speed', 'Speed (prova)'], ['speedfx', 'Speed con effetti (prova)'], ['rounds', 'Tre giri (prova)']] as const).map(([r, name]) => (
                 <button key={r} type="button" role="radio" aria-checked={rules === r} className={`mtoken wide ${rules === r ? 'on' : ''}`} onClick={() => setRules(r)} data-testid={`rules-${r}`}>
                   {name}
                 </button>
@@ -421,7 +432,11 @@ export function IncastroScreen() {
                 {pie && <p className="msub" style={{ margin: 0, textAlign: 'center' }}>Uno prepara il totem, l'altro sceglie se iniziare.</p>}
             </>
             )}
-            {rules === 'speedfx' ? (
+            {rules === 'rounds' ? (
+              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rounds-hint">
+                Al meglio di tre giri: chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita. Ogni giro parte dal totem allineato sul Fuoco: finché una testa è ancora lì si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita, da usare al posto di una mossa. Il giro successivo lo inizia chi ha perso. Da 4 a 6 teste, partite di prova (senza punti).
+              </p>
+            ) : rules === 'speedfx' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="speedfx-hint">
                 Come Speed: due giri, nessun limite di scatti, nel primo giro tutte le teste si fermano davanti al Fuoco e lì ripartono da sole. In più ognuno parte con un Sonno, che si usa solo dal secondo giro: una volta, al posto di girare, addormenti un animale, che per la mossa dell'avversario è come se non ci fosse. Chi chiude il primo giro sceglie: tiene il Sonno o lo scambia con l'Inseguimento (una testa gira da sola, poi una testa sopra di lei gira da sola, di quanti scatti vuoi). Da 4 a 5 teste, partite di prova (senza punti).
               </p>
@@ -647,7 +662,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Speed con effetti: chi ha appena chiuso il primo giro deve scegliere il premio (popup a rotazione finita). */
   const pickPending = !game.over && game.sleep?.pick !== undefined;
   const [pickReady, setPickReady] = useState<number | null>(null);
-  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && !reward && !pickPending && (!remote || game.current === 0);
+  /** Tre giri: popup di fine giro (a rotazione finita); ferma il gioco finché non si chiude. */
+  const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean } | null>(null);
+  const closeLap = useCallback(() => setLapPop(null), []);
+  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && !reward && !pickPending && !lapPop && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -819,7 +837,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
         if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
-        if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
+        if ((next.over || ev.lapWin !== undefined) && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, (ev.double?.steps ?? m.steps) * stepMs) + 80;
         if (ev.closeLap) {
@@ -861,6 +879,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         onGameOver(next.winner as 0 | 1);
         setCelebrate(true);
         setShowEnd(true);
+      }
+      // Tre giri: un giro vinto (la partita continua): didascalia e popup a rotazione finita
+      const lw = next.log.at(-1);
+      if (state && lw?.lapWin !== undefined && !next.over && next.sleep?.rounds) {
+        const key = next.turn;
+        const pts = lw.lapPts!;
+        const nextLap = next.sleep.rounds.lap;
+        setCaption((c) => ({ text: `${c && c.key === next.turn ? `${c.text} ` : ''}${names[lw.lapWin!]} completa il totem e vince il giro ${nextLap - 1} (${pts[0]}–${pts[1]}). Il giro ${nextLap} lo inizia ${names[next.current]}.`, key: next.turn }));
+        const animMs = stepMs === 0 ? 0 : Math.min(3000, Math.max(1, lw.move.steps) * stepMs) + 80;
+        setLapPop({ key, winner: lw.lapWin!, pts, nextLap, starter: next.current, shown: false });
+        timers.current.push(setTimeout(() => setLapPop((p) => (p?.key === key ? { ...p, shown: true } : p)), animMs + Math.max(400, 900 * k)));
       }
     },
     [names, onGameOver, puzzle, k, order, stepMs, nameAt, n, showPhaseTitle, human2],
@@ -914,7 +943,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // tempo per turno (solo partite locali): scade → il turno passa all'avversario
   const limitMs = remote || puzzle ? 0 : limit;
-  const clockPaused = intro || !!phaseTitle || hunting || !!reward || pickPending || game.over || closing || replay || limitMs === 0;
+  const clockPaused = intro || !!phaseTitle || hunting || !!reward || pickPending || !!lapPop || game.over || closing || replay || limitMs === 0;
   const deadline = useRef(0);
   const [leftMs, setLeftMs] = useState(limitMs);
   useEffect(() => {
@@ -950,7 +979,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || phaseTitle || hunting || reward || (pickPending && pickReady !== game.turn)) return;
+    if (!botTurn || intro || phaseTitle || hunting || reward || lapPop || (pickPending && pickReady !== game.turn)) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
@@ -974,12 +1003,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, phaseTitle, hunting, reward, pickPending, pickReady, game, opp, seed, commit, playHunt, base]);
+  }, [botTurn, intro, phaseTitle, hunting, reward, lapPop, pickPending, pickReady, game, opp, seed, commit, playHunt, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
   // in apertura non ci sono legami: le teste ruotano da sole (gli allineamenti diventano legami solo quando l'apertura finisce)
-  const locked = isLaps(game) ? (closing ? game.o.map(() => true) : stateLocks(view)) : game.sleep ? sleepLocked(lockO, sleeper) : game.caos && inCaos(game) ? lockO.map(() => false) : locksFromOrientations(lockO);
+  const locked = isLaps(game) ? (closing ? game.o.map(() => true) : stateLocks(view)) : game.sleep && inOpening(game) ? lockO.map(() => false) : game.sleep ? sleepLocked(lockO, sleeper) : game.caos && inCaos(game) ? lockO.map(() => false) : locksFromOrientations(lockO);
   const sel = ui.sel;
   const info = sel === null ? null : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
@@ -1058,6 +1087,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       if (isLaps(game)) {
         const who = withArticle(nameAt(game, pos));
         setNotice(g.anchored ? `${who.replace(/^./, (c) => c.toUpperCase())} ha finito i due giri: non si muove più.` : `In apertura nessuna testa può raggiungere il Fuoco: ${who} è già a un passo e potrà ripartire quando tutte le teste avranno lasciato il Fuoco. Muovi un’altra testa.`);
+        return;
+      }
+      if (inOpening(game)) {
+        setNotice(`In apertura ogni testa gira da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
         return;
       }
       setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
@@ -1344,7 +1377,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       <div className="mtop">
         <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
         <span className="mpill" data-testid="round-pill">
-          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
+          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : game.sleep?.rounds ? `Giro ${game.sleep.rounds.lap} di 3 · ${game.sleep.rounds.pts[0]}–${game.sleep.rounds.pts[1]}` : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
         </span>
         <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
       </div>
@@ -1475,6 +1508,20 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           onClose={closeReward}
           title={reward.title}
           sub={reward.sub}
+        />
+      )}
+      {lapPop?.shown && (
+        <LapPopup
+          key={`lap-${lapPop.key}`}
+          who={names[lapPop.winner]}
+          mine={lapPop.winner === 0 && !human2}
+          pts={lapPop.pts}
+          names={[names[0], names[1]]}
+          nextLap={lapPop.nextLap}
+          starter={names[lapPop.starter]}
+          starterMe={lapPop.starter === 0 && !human2}
+          auto={lapPop.winner === 1 && !human2}
+          onClose={closeLap}
         />
       )}
       {pickPending && pickReady === game.turn && !remote && (game.current === 0 || human2) && (

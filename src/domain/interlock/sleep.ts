@@ -48,6 +48,16 @@ export const withSpeed = (g: IState): IState => {
 };
 /** È una partita «Speed»? */
 export const isSpeed = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.speed;
+/**
+ * Partita «Tre giri»: totem allineato al Fuoco con l'apertura a teste singole, gioco classico con Sonno, Rabbia e Paura (uno ciascuno per
+ * tutta la partita), al meglio di tre giri.
+ */
+export const withRounds = (g: IState): IState => {
+  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, true, true, false, false);
+  return { ...base, sleep: { ...base.sleep!, open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1 } } };
+};
+/** È una partita «Tre giri»? */
+export const isRounds = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.rounds;
 /** Partita «Speed con effetti» (speedfx.ts): Speed, Sonno per tutti dal secondo giro, Inseguimento come premio per chi chiude il primo. */
 export const withSpeedFx = (g: IState): IState => {
   const l = withLaps(g);
@@ -434,7 +444,38 @@ function applyLapsMove(state: IState, sl: SleepState, m: IMove): IState {
   };
 }
 
+/**
+ * Applica una mossa. Nella variante «Tre giri» un giro vinto non chiude la partita (finché nessuno ha 2 punti): il totem torna allineato
+ * al Fuoco, riparte l'apertura e il giro successivo lo inizia `roundStarter`.
+ */
 export function applySleepMove(state: IState, m: IMove): IState {
+  const next = applySleepMoveCore(state, m);
+  return next.over && next.sleep?.rounds ? afterRound(next) : next;
+}
+
+/** Tre giri: chi inizia il giro successivo, dato chi ha vinto quello appena finito. Misure: vedi `docs/versioni.md` («Tre giri»). */
+export const roundStarter = (winner: 0 | 1): 0 | 1 => (winner === 0 ? 1 : 0);
+
+function afterRound(next: IState): IState {
+  const sl = next.sleep!;
+  const w = next.winner as 0 | 1;
+  const pts: [number, number] = w === 0 ? [sl.rounds!.pts[0] + 1, sl.rounds!.pts[1]] : [sl.rounds!.pts[0], sl.rounds!.pts[1] + 1];
+  const last = next.log[next.log.length - 1];
+  const log = [...next.log.slice(0, -1), { ...last, lapWin: w, lapPts: pts }];
+  if (pts[w] >= 2) return { ...next, log, sleep: { ...sl, rounds: { pts, lap: sl.rounds!.lap } } };
+  const starter = roundStarter(w);
+  return {
+    o: next.o.map(() => 0),
+    current: starter,
+    turn: next.turn,
+    over: false,
+    winner: -1,
+    log,
+    sleep: { ...sl, rounds: { pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}) },
+  };
+}
+
+function applySleepMoveCore(state: IState, m: IMove): IState {
   if (isPassMove(m)) return passTurn(state);
   // la testa impaurita (versione torneo 2) resta bloccata solo per la mossa dell'avversario: dopo ogni mossa si sblocca
   const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
@@ -995,8 +1036,32 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   if (state.sleep?.sfx) return sfxBotMove(state, level, rand);
   if (state.sleep?.mix) return mixBotMove(mixStOf(state), level, rand, state.turn);
   if (state.sleep?.laps) return lapsBotMove(progressOfState(state), level, rand, state.turn, !!state.sleep.speed);
+  if (state.sleep?.rounds && inOpening(state)) return roundsOpeningBot(state, level, rand);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);
+}
+
+/**
+ * Tre giri, bot nell'apertura (la ricerca dei bot non conosce l'apertura): solo rotazioni, nessun effetto. Nessuno può vincere finché
+ * l'apertura non finisce, quindi conta la mossa che la chiude: chi ragiona non lascia all'avversario un totem da completare subito.
+ * Ragiona con probabilità 30% / 65% / 85% / 96% (Facile, Medio, Difficile, Maestro).
+ */
+function roundsOpeningBot(state: IState, level: number, rand: () => number): IMove {
+  const rots = sleepMoves(state).filter((m) => m.steps > 0);
+  const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
+  if (rand() >= [0.3, 0.65, 0.85, 0.96][Math.max(0, Math.min(level, 3))]) return pick(rots);
+  const safe = rots.filter((m) => {
+    const n = applySleepMoveCore(state, m);
+    if (inOpening(n)) return true;
+    return !sleepMoves(n).some((r) => {
+      try {
+        return applySleepMoveCore(n, r).over;
+      } catch {
+        return false;
+      }
+    });
+  });
+  return pick(safe.length ? safe : rots);
 }
 
 function botSleepMoveFor(state: IState, level: number, rand: () => number): IMove {
