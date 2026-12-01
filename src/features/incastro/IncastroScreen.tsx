@@ -28,7 +28,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, sleepMoves, canChase, canChaseAnimal, chaseApply, chaseTargets, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
@@ -1140,7 +1140,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           }
           let spot = null;
           if (coachStep === 'tap') {
-            const mv = movesFor(game)[0];
+            const mv = (game.sleep ? sleepMoves(game) : movesFor(game)).find((m) => m.steps > 0); // nei Tre giri anche in apertura
             if (mv) {
               const r = api.blockRect(mv.pos);
               const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;

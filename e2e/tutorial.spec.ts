@@ -42,7 +42,7 @@ test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non
   await page.getByTestId('play').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('fmt-single').click();
-  await page.getByTestId('height-3').click();
+  await page.getByTestId('height-4').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
   await expect(page.getByTestId('coach')).toBeVisible();
