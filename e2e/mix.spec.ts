@@ -62,3 +62,41 @@ test.describe('Variante «Mix»', () => {
     expect(o.filter((x) => x !== 0)).toHaveLength(1); // la prima mossa gira una sola testa
   });
 });
+
+test.describe('Mix: premio del Sonno', () => {
+  async function startAt(page: Page, seed: number, opp: string) {
+    await prepare(page, seed);
+    await page.addInitScript(() => localStorage.setItem('totem.secretMix', '5,12,12,12'));
+    await page.goto('/');
+    await page.getByTestId('play').click();
+    await page.getByTestId('rules-mix').click();
+    await page.getByTestId(opp).click();
+    await page.getByTestId('fmt-single').click();
+    await page.getByTestId('height-4').click();
+    await page.getByTestId('incastro-start').click();
+    const board = page.getByTestId('incastro');
+    await expect(board).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+    return board;
+  }
+
+  test('chi porta l’ultima testa sul Fuoco vince il Sonno: compare il popup e il gioco aspetta «Ok»', async ({ page }) => {
+    const board = await startAt(page, 4, 'opp-4');
+    await page.getByTestId('hit-1').click(); // la base, l'unica testa non arrivata: 5 → 6, sul Fuoco
+    await page.getByTestId('stone-1').dispatchEvent('click');
+    await expect(board).toHaveAttribute('data-turn', '3');
+    await expect(page.getByTestId('reward')).toBeVisible({ timeout: 6000 });
+    await expect(page.getByTestId('reward')).toHaveAttribute('data-kind', 'sleep');
+    await expect(page.getByTestId('reward')).toContainText('il Sonno');
+    await page.getByTestId('reward-ok').click();
+    await expect(page.getByTestId('reward')).toHaveCount(0);
+    await expect(board).toHaveAttribute('data-turn', '3');
+  });
+
+  test('se il Sonno va al bot il popup si chiude da solo', async ({ page }) => {
+    await startAt(page, 5, 'opp-1'); // seme dispari: tocca al bot
+    await expect(page.getByTestId('reward')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('reward')).toHaveAttribute('data-auto', 'true');
+    await expect(page.getByTestId('reward-ok')).toHaveCount(0);
+    await expect(page.getByTestId('reward')).toHaveCount(0, { timeout: 6000 });
+  });
+});

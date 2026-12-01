@@ -42,9 +42,10 @@ describe('Mix: regole', () => {
     expect(stateLocks(n)).toEqual([false, false, false, false]);
   });
 
-  it("chi porta l'ultima testa oltre il Fuoco vince il Sonno", () => {
+  it("chi porta l'ultima testa sul Fuoco (o oltre) vince il Sonno", () => {
     const s = at([8, 9, 5, 10]);
-    const n = applySleepMove(s, { pos: 2, steps: 2 }); // l'ultima testa passa: 5 → 7
+    expect(applySleepMove(s, { pos: 1, steps: 1 }).sleep!.won).toBeUndefined(); // manca ancora una testa
+    const n = applySleepMove(s, { pos: 2, steps: 1 }); // l'ultima testa arriva sul Fuoco: 5 → 6
     expect(n.log.at(-1)!.passWin).toBe(true);
     expect(n.sleep!.won).toBe(0);
     expect(n.sleep!.used).toEqual([false, true]);
@@ -103,8 +104,8 @@ describe('Mix: regole', () => {
 
 describe('Mix: valori esatti (confronto con il motore indipendente dell’analisi)', () => {
   const expected: Record<number, { plies: number; winning: string[] }> = {
-    4: { plies: 31, winning: ['0:5', '3:5'] },
-    5: { plies: 43, winning: ['1:2', '2:2', '3:2'] },
+    4: { plies: 33, winning: ['0:2', '3:2'] },
+    5: { plies: 45, winning: ['2:2'] },
   };
   for (const [nStr, exp] of Object.entries(expected)) {
     const n = Number(nStr);
@@ -130,7 +131,7 @@ describe('Mix: bot', () => {
       expect(sleepMoves(g).some((x) => x.pos === m.pos && x.steps === m.steps)).toBe(true);
     }
     const m = botSleepMove(g, 3, () => 0.5);
-    expect(['0:5', '3:5']).toContain(`${m.pos}:${m.steps}`);
+    expect(['0:2', '3:2']).toContain(`${m.pos}:${m.steps}`);
   });
 
   it('i bot giocano partite complete senza mosse illegali', () => {

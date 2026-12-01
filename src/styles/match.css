@@ -770,3 +770,23 @@
 .hunt-bar { position: absolute; left: 0; right: 0; bottom: 118px; display: flex; justify-content: center; pointer-events: none; z-index: 45; }
 .hunt-go { pointer-events: auto; min-width: 170px; padding: 14px 30px; border-radius: 999px; border: 2px solid #fff3d6; font: 900 1.3rem/1 var(--font-display, var(--font-body)); letter-spacing: .06em; text-transform: uppercase; color: #2a1a05; background: linear-gradient(#ffd37a, #e8962e); box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: pointer; }
 .hunt-go:active { transform: translateY(1px) scale(.98); }
+
+/* Premio (Mix: il Sonno a chi chiude il primo giro). Il medaglione scende ruotando, si posa con un rimbalzo e sale qualche «z». */
+.reward { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 16px 16px; text-align: center; }
+.reward__medals { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.reward__medal { position: relative; display: inline-grid; place-items: center; width: 132px; height: 132px; animation: rewarddrop .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.reward__medal .effect-medal { position: relative; z-index: 1; filter: drop-shadow(0 4px 0 var(--ink)); }
+.reward__glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,226,140,.85) 0%, rgba(255,200,90,.35) 45%, rgba(255,200,90,0) 70%); animation: rewardglow 1.8s ease-in-out .5s infinite; }
+.reward__medal--sleep .effect-medal { animation: rewardbreathe 2.4s ease-in-out .9s infinite; }
+.reward__zz { position: absolute; right: 20px; top: 20px; z-index: 2; pointer-events: none; }
+.reward__zz i { position: absolute; font: 900 1.1rem/1 var(--font-display); font-style: normal; color: #cfe3ff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; opacity: 0; animation: rewardz 2.1s ease-out infinite; }
+.reward__zz i:nth-child(2) { font-size: 1.4rem; animation-delay: .7s; }
+.reward__zz i:nth-child(3) { font-size: 1.8rem; animation-delay: 1.4s; }
+.reward__pick { flex-direction: column; gap: 4px; width: auto; height: auto; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 16px; background: rgba(251,241,220,.95); font: 800 .95rem/1.2 var(--font-body); color: var(--ink); cursor: pointer; }
+.reward__title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1.1; }
+.reward__sub { margin: 0 0 4px; max-width: 34ch; font-weight: 700; }
+@keyframes rewarddrop { 0% { opacity: 0; transform: translateY(-60px) scale(.4) rotate(-200deg); } 60% { opacity: 1; transform: translateY(6px) scale(1.08) rotate(8deg); } 80% { transform: translateY(-3px) scale(.98) rotate(-3deg); } 100% { transform: none; } }
+@keyframes rewardglow { 50% { transform: scale(1.12); opacity: .65; } }
+@keyframes rewardbreathe { 50% { transform: scale(1.04) rotate(-2deg); } }
+@keyframes rewardz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px); } }
+@media (prefers-reduced-motion: reduce) { .reward__medal, .reward__glow, .reward__medal--sleep .effect-medal, .reward__zz i { animation: none; } .reward__zz i { opacity: 1; } .reward__zz i:nth-child(1) { transform: translate(6px, 6px); } .reward__zz i:nth-child(2) { transform: translate(16px, -10px); } .reward__zz i:nth-child(3) { transform: translate(28px, -30px); } }

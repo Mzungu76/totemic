@@ -33,6 +33,8 @@ import { animalAt, applySleepMove, groupAt, isLaps, isMix, rotationFinishes, sta
 import { botCaosMove } from '../../domain/interlock/caosBot';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
+import { RewardPopup } from './RewardPopup';
+import type { EffectKind } from '../../components/EffectIcon';
 import { Seats } from './Seats';
 import { TurnStage } from './TurnStage';
 
@@ -131,7 +133,21 @@ function testStart(): number[] | null {
   }
 }
 
+/** Solo per i test: avanzamento di partenza (0..12 per testa) di una partita Mix (`totem.secretMix`, es. «5,12,12,12»). */
+function testMix(): number[] | null {
+  try {
+    const raw = window.localStorage.getItem('totem.secretMix');
+    const c = raw ? raw.split(',').map(Number) : [];
+    return c.length >= 4 && c.length <= 6 && c.every((v) => Number.isInteger(v) && v >= 1 && v <= 12) && !c.every((v) => v === 12) ? c : null;
+  } catch {
+    return null;
+  }
+}
+
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
+
+/** Premi tra cui scegliere quando si chiude il primo giro (oggi solo il Sonno). */
+const SLEEP_REWARD: EffectKind[] = ['sleep'];
 
 export function IncastroScreen() {
   const { go, back, settings, toast } = useApp();
@@ -209,9 +225,11 @@ export function IncastroScreen() {
       setPre(null);
       setGame(withLaps(createGame(s, sr.loser ?? undefined, height, false)));
     } else if (rules === 'mix') {
-      // Mix (prova): come i Due giri; chi porta l'ultima testa oltre il Fuoco vince il Sonno
+      // Mix (prova): come i Due giri; chi chiude il primo giro (ultima testa sul Fuoco o oltre) vince il Sonno
       setPre(null);
-      setGame(withMix(createGame(s, sr.loser ?? undefined, gameHeight, false)));
+      const forced = testMix(); // (solo per i test: una partita già avviata da questo avanzamento)
+      const g = withMix(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false));
+      setGame(forced ? { ...g, o: forced.map((x) => x % 6), turn: 2, sleep: { ...g.sleep!, laps: forced.map((x) => Math.floor(x / 6)) } } : g);
     } else if (seriesMode.current === 'caos') {
       // Caos e Ordine: il totem parte allineato al Fuoco, niente totem casuale e niente torta; inizia chi ha perso (la prima a sorte)
       setPre(null);
@@ -389,7 +407,7 @@ export function IncastroScreen() {
             )}
             {rules === 'mix' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="mix-hint">
-                Come i Due giri: il totem parte allineato sul Fuoco e ogni testa deve fare due giri; le teste si colorano al primo scatto oltre il Fuoco. Al primo passaggio una testa sola supera il Fuoco senza fermarsi (anche la base); un gruppo di teste allineate invece si ferma davanti al Fuoco e lì si scioglie: ogni testa riparte da sola. Chi porta l'ultima testa oltre il Fuoco vince il Sonno: una volta, al posto di girare, addormenta un animale, che per la mossa dell'avversario è come se non ci fosse. Vince chi porta l'ultima testa alla fine del secondo giro (vale anche con un animale addormentato). Da 4 a 6 teste, partite di prova (senza punti).
+                Come i Due giri: il totem parte allineato sul Fuoco e ogni testa deve fare due giri; le teste si colorano al primo scatto oltre il Fuoco. Al primo passaggio una testa sola supera il Fuoco senza fermarsi (anche la base); un gruppo di teste allineate invece si ferma davanti al Fuoco e lì si scioglie: ogni testa riparte da sola. Chi chiude il primo giro, portando l'ultima testa (o l'ultimo blocco) sul Fuoco o oltre, vince il Sonno: una volta, al posto di girare, addormenta un animale, che per la mossa dell'avversario è come se non ci fosse. Vince chi porta l'ultima testa alla fine del secondo giro (vale anche con un animale addormentato). Da 4 a 6 teste, partite di prova (senza punti).
               </p>
             ) : rules === 'laps' ? (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="laps-hint">
@@ -587,7 +605,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }, [intro, puzzle, game0, showPhaseTitle]);
   /** La Caccia (doppia mossa) è in corso: prima gira la testa 1, poi la 2. */
   const [hunting, setHunting] = useState(false);
-  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && (!remote || game.current === 0);
+  /** Mix: chi chiude il primo giro vince il Sonno; il popup compare a rotazione finita e ferma il gioco finché non si chiude. */
+  const [reward, setReward] = useState<{ player: 0 | 1; key: number; shown: boolean } | null>(null);
+  const closeReward = useCallback(() => setReward(null), []);
+  const myTurn = !game.over && !botTurn && !intro && !phaseTitle && !hunting && !reward && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
@@ -745,7 +766,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
         const dbl = ev.double ? ` Poi (2) gira ${withArticle(nameAt(state, ev.double.pos))} di ${steps(ev.double.steps)}: la caccia riesce e il totem è completo!` : '';
-        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${ev.passWin ? ' È l’ultima testa a passare il Fuoco: vince il Sonno!' : ''}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} ${ev.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${dbl}${ev.passWin ? ' Ha chiuso il primo giro (tutte le teste sul Fuoco o oltre): vince il Sonno!' : ''}${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -753,6 +774,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (next.over && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
         const animMs = stepMs === 0 ? 0 : Math.min(3000, (ev.double?.steps ?? m.steps) * stepMs) + 80;
+        if (ev.passWin && !next.over) {
+          const key = next.turn;
+          setReward({ player: ev.player, key, shown: false });
+          timers.current.push(setTimeout(() => setReward((p) => (p?.key === key ? { ...p, shown: true } : p)), animMs + 120));
+        }
         const wasAngry = state.sleep?.angry ?? -1;
         if (wasAngry >= 0) {
           setLinger({ pos: wasAngry, key: next.turn });
@@ -835,7 +861,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // tempo per turno (solo partite locali): scade → il turno passa all'avversario
   const limitMs = remote || puzzle ? 0 : limit;
-  const clockPaused = intro || !!phaseTitle || hunting || game.over || closing || replay || limitMs === 0;
+  const clockPaused = intro || !!phaseTitle || hunting || !!reward || game.over || closing || replay || limitMs === 0;
   const deadline = useRef(0);
   const [leftMs, setLeftMs] = useState(limitMs);
   useEffect(() => {
@@ -871,7 +897,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || phaseTitle || hunting) return;
+    if (!botTurn || intro || phaseTitle || hunting || reward) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
@@ -890,7 +916,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, phaseTitle, hunting, game, opp, seed, commit, playHunt, base]);
+  }, [botTurn, intro, phaseTitle, hunting, reward, game, opp, seed, commit, playHunt, base]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
@@ -1367,6 +1393,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         )}
       </div>
+
+      {reward?.shown && (
+        <RewardPopup
+          key={reward.key}
+          who={names[reward.player]}
+          mine={reward.player === 0 && !human2}
+          options={SLEEP_REWARD}
+          auto={reward.player === 1 && !human2}
+          onClose={closeReward}
+        />
+      )}
 
       {phaseTitle && (
         <div key={phaseTitle.key} className={`phase-title phase-title--${phaseTitle.kind}`} data-testid="phase-title" role="status" aria-live="assertive">

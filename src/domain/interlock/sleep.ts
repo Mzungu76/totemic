@@ -13,7 +13,7 @@
  */
 import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
-import { lapsBotMove, lapsFinished, lapsGroupAt, lapsLocks, lapsMoves, lapsOpening, lapsRotate, progressOfState, splitProgress, type LapsGroup } from './laps';
+import { LAP_STEPS, lapsBotMove, lapsFinished, lapsGroupAt, lapsLocks, lapsMoves, lapsRotate, progressOfState, splitProgress, type LapsGroup } from './laps';
 import { applyMixMove, mixBotMove, mixGroupAt, mixGroups, mixLocks, mixRotate, mixStOf } from './mix';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
@@ -389,15 +389,15 @@ function applyLapsMove(state: IState, sl: SleepState, m: IMove): IState {
   const c = progressOfState(state);
   const g = lapsGroupAt(c, m.pos);
   if (!g || g.anchored || m.steps < 1 || m.steps > g.max) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`);
-  const opening = lapsOpening(c);
   const next = lapsRotate(c, g.lo, m.steps);
   const { o, laps } = splitProgress(next);
   const done = lapsFinished(next);
-  const nowOpening = lapsOpening(next);
-  // allineamenti creati dalla mossa (in apertura non ce ne sono): col vicino sotto o, per la base, col Fuoco a fine giro
-  const v = next[g.lo];
-  const gluedBelow = !opening && !nowOpening && (g.lo === 0 ? v % 6 === 0 : next[g.lo - 1] === v);
-  const gluedAbove = !opening && !nowOpening && g.hi < c.length - 1 && next[g.hi + 1] === v;
+  // allineamenti creati dalla mossa = collegamenti che compaiono ai bordi del gruppo, anche con la mossa che chiude l'apertura;
+  // in più la base che si ferma davanti al Fuoco a fine primo giro (sosta, non legame) fa partire l'effetto del Fuoco
+  const lb = lapsLocks(c);
+  const la = lapsLocks(next);
+  const gluedBelow = (la[g.lo] && !lb[g.lo]) || (g.lo === 0 && next[0] === LAP_STEPS);
+  const gluedAbove = g.hi < c.length - 1 && la[g.hi + 1] && !lb[g.hi + 1];
   const me = state.current;
   return {
     o,

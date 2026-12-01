@@ -7,7 +7,7 @@
  * - Primo passaggio del Fuoco: una testa SOLA (base compresa) lo supera liberamente; un BLOCCO di teste allineate (2 o più) si ferma
  *   davanti al Fuoco (avanzamento 6). Davanti al Fuoco le teste non sono mai allineate tra loro: il blocco si scioglie e ogni testa
  *   riparte da sola.
- * - Chi porta l'ULTIMA testa oltre il Fuoco (tutte ad avanzamento 7 o più) vince il Sonno: una volta, al posto di una mossa, addormenta un
+ * - Chi porta l'ULTIMA testa (o l'ultimo blocco) sul Fuoco o oltre (tutte ad avanzamento 6 o più) vince il Sonno: una volta, al posto di una mossa, addormenta un
  *   animale. Per la mossa dell'avversario l'animale che dorme «non c'è»: divide il totem in due parti che non si allineano tra loro; il
  *   primo gruppo sopra di lui non ha limiti dal basso. Poi si sveglia e gli allineamenti si ricalcolano.
  * - Completare il totem (tutte le teste a 12) è valido anche se un animale dorme: vince chi completa.
@@ -24,8 +24,8 @@ const FIRE = LAP_STEPS;
 
 /** Due teste vicine con lo stesso avanzamento sono allineate, tranne davanti al Fuoco (avanzamento 6), dove i blocchi si sciolgono. */
 export const mixGlued = (a: number, b: number): boolean => a === b && a !== FIRE;
-/** Tutte le teste hanno superato il Fuoco (il passaggio è avvenuto). */
-export const allPast = (c: readonly number[]): boolean => c.every((x) => x > FIRE);
+/** Tutte le teste sono sul Fuoco o oltre: il primo giro è chiuso e chi lo chiude vince il Sonno. */
+export const allPast = (c: readonly number[]): boolean => c.every((x) => x >= FIRE);
 
 /** Gruppi che si possono scegliere; `sleeper` = animale che dorme (−1 nessuno). In apertura ogni testa è un gruppo a sé. */
 export function mixGroups(c: readonly number[], sleeper = -1): LapsGroup[] {
@@ -154,7 +154,7 @@ function solveCode(n: number, code: number, sl: number, av: number, depth: numbe
     c[i] = x % BASE;
     x = (x - c[i]) / BASE;
     if (c[i] === 0) opening = true;
-    if (c[i] <= FIRE) past = false;
+    if (c[i] < FIRE) past = false;
   }
   const full = POW[n] - 1; // tutte le cifre a 12
   let bestWin = Infinity;
@@ -172,7 +172,7 @@ function solveCode(n: number, code: number, sl: number, av: number, depth: numbe
     let nowPast = past;
     if (!past) {
       nowPast = true;
-      for (let j = 0; j < n; j++) if ((j >= lo && j <= hi ? c[j] + k : c[j]) <= FIRE) {
+      for (let j = 0; j < n; j++) if ((j >= lo && j <= hi ? c[j] + k : c[j]) < FIRE) {
         nowPast = false;
         break;
       }
@@ -254,55 +254,31 @@ export function valueAfter(nx: Next): MixValue {
 }
 export const clearMixMemo = (): void => tables.clear();
 
-function forced(s: MixSt, d: number): boolean {
-  if (d <= 0) return false;
-  for (const nx of mixNexts(s)) if (settles(nx, d)) return true;
-  return false;
-}
-function forcedLoss(s: MixSt, d: number): boolean {
-  if (d <= 0) return false;
-  const all = mixNexts(s);
-  return all.length > 0 && all.every((nx) => leaves(nx, d));
-}
-/** Dopo la mossa `nx`, chi l'ha giocata forza la vittoria entro `d` mezzi turni? */
-function settles(nx: Next, d: number): boolean {
-  if (nx.done) return true;
-  return hasMoves(nx.st) ? forcedLoss(nx.st, d - 1) : forced(passed(nx.st), d - 2);
-}
-/** La mossa `nx` perde entro `d` mezzi turni? */
-function leaves(nx: Next, d: number): boolean {
-  if (nx.done) return false;
-  return hasMoves(nx.st) ? forced(nx.st, d - 1) : forcedLoss(passed(nx.st), d - 2);
-}
+/**
+ * Livelli dei bot (Facile, Medio, Difficile, Maestro): tutti usano il solutore esatto, ma a ogni mossa sbagliano con questa probabilità.
+ * L'errore è «plausibile»: una mossa a caso tra quelle che non lasciano all'avversario il totem da completare subito.
+ * Misure (Mix, 4–5 teste): ogni livello batte il precedente il 69–78% delle volte; il Medio batte il vecchio Difficile (ricerca a 5
+ * mezzi turni) il 57–60%.
+ */
+export const MIX_BOT_ERRORS = [0.7, 0.35, 0.15, 0.04] as const;
 
-const DEPTH = [1, 3, 5] as const;
-export const MIX_MAESTRO_SLIP = 0.04;
-
-/** Mossa del bot (livelli 0–3 come negli altri giochi: Facile, Medio, Difficile ricercano a 1/3/5 mezzi turni, il Maestro è esatto). */
+/** Mossa del bot (livelli 0–3). Chiude sempre il totem se può; se la posizione è persa resiste il più a lungo possibile. */
 export function mixBotMove(s: MixSt, level: number, rand: () => number, turn = 1): IMove {
   const all = mixNexts(s, turn === 0);
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
   const finishing = all.filter((nx) => nx.done);
   if (finishing.length) return pick(finishing).move;
-  if (level >= 3 && !(turn > 0 && rand() < MIX_MAESTRO_SLIP)) {
-    const vals = all.map(valueAfter);
-    const win = all.filter((_, i) => vals[i].win);
-    if (win.length) return pick(win).move;
-    const far = Math.max(...vals.map((v) => v.plies));
-    return pick(all.filter((_, i) => vals[i].plies === far)).move;
+  const err = MIX_BOT_ERRORS[Math.max(0, Math.min(level, 3))];
+  if (!(level >= 3 && turn === 0) && rand() < err) {
+    const gives = (nx: Next) => hasMoves(nx.st) && mixNexts(nx.st).some((r) => r.done);
+    const plausible = all.filter((nx) => !gives(nx));
+    return pick(plausible.length ? plausible : all).move;
   }
-  const rots = all.filter((nx) => nx.move.steps > 0);
-  const d = DEPTH[Math.min(level, 2)];
-  if (d <= 1) {
-    // a livello facile il Sonno si usa di rado e a caso
-    const sleepy = all.filter((nx) => nx.move.steps === 0);
-    return pick(sleepy.length && rand() < 0.08 ? sleepy : rots.length ? rots : all).move;
-  }
-  const winning = all.filter((nx) => settles(nx, d));
-  if (winning.length) return pick(winning).move;
-  const safe = all.filter((nx) => !leaves(nx, d));
-  const safeRots = safe.filter((nx) => nx.move.steps > 0);
-  return pick(safeRots.length ? safeRots : safe.length ? safe : all).move;
+  const vals = all.map(valueAfter);
+  const win = all.filter((_, i) => vals[i].win);
+  if (win.length) return pick(win).move;
+  const far = Math.max(...vals.map((v) => v.plies));
+  return pick(all.filter((_, i) => vals[i].plies === far)).move;
 }
 
 // ───────────────────────────── Stato della partita ─────────────────────────────
@@ -341,10 +317,11 @@ export function applyMixMove(state: IState, sl: SleepState, m: IMove): IState {
     const done = lapsFinished(c2);
     const passWin = !allPast(c) && allPast(c2);
     const used: [boolean, boolean] = passWin ? (me === 0 ? [false, sl.used[1]] : [sl.used[0], false]) : sl.used;
-    const v = c2[g.lo];
-    const opening = lapsOpening(c2) || lapsOpening(c);
-    const gluedBelow = !opening && (g.lo === 0 ? v === ARRIVAL : g.lo - 1 !== sl.sleeper && mixGlued(c2[g.lo - 1], v));
-    const gluedAbove = !opening && g.hi < n - 1 && g.hi + 1 !== sl.sleeper && mixGlued(c2[g.hi + 1], v);
+    // allineamenti creati dalla mossa = collegamenti che compaiono ai bordi del gruppo (anche con la mossa che chiude l'apertura)
+    const lb = mixLocks(c, sl.sleeper);
+    const la = mixLocks(c2, sl.sleeper);
+    const gluedBelow = la[g.lo] && !lb[g.lo];
+    const gluedAbove = g.hi < n - 1 && la[g.hi + 1] && !lb[g.hi + 1];
     next = {
       o,
       current: done ? me : other,
