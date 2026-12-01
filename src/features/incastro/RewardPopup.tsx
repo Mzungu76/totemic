@@ -10,7 +10,7 @@ const BLURB: Record<EffectKind, string> = {
   sleep: 'Una volta, al posto di girare, addormenta un animale: per la mossa dell’avversario è come se non ci fosse.',
   rage: 'Una volta, al posto di girare, fa arrabbiare un animale.',
   fear: 'Una volta, al posto di girare, spaventa un animale.',
-  chase: 'Una volta, al posto di girare, lancia l’inseguimento.',
+  chase: 'Una volta, al posto di girare, una testa gira da sola e poi una testa sopra di lei gira da sola, di quanti scatti vuoi.',
 };
 
 /**
@@ -18,7 +18,7 @@ const BLURB: Record<EffectKind, string> = {
  * `options` è la lista degli effetti tra cui scegliere: con un solo effetto è un annuncio e «Ok» lo chiude; con più effetti ogni
  * medaglione diventa un bottone e `onClose` riceve la scelta. `auto` (premio vinto dal bot) lo chiude da solo dopo poco.
  */
-export function RewardPopup({ who, mine, options, auto, onClose }: { who: string; mine: boolean; options: EffectKind[]; auto?: boolean; onClose: (kind: EffectKind) => void }) {
+export function RewardPopup({ who, mine, options, auto, onClose, title: titleOverride, sub }: { who: string; mine: boolean; options: EffectKind[]; auto?: boolean; onClose: (kind: EffectKind) => void; title?: string; sub?: string }) {
   const choose = options.length > 1 && !auto;
   useEffect(() => {
     if (!auto) return;
@@ -26,7 +26,7 @@ export function RewardPopup({ who, mine, options, auto, onClose }: { who: string
     return () => clearTimeout(t);
   }, [auto, onClose, options]);
   const single = options[0];
-  const title = choose ? 'Scegli il premio' : `${mine ? 'Hai vinto' : `${who} vince`} il ${EFFECT_LABEL[single]}!`;
+  const title = titleOverride ?? (choose ? 'Scegli il premio' : `${mine ? 'Hai vinto' : `${who} vince`} il ${EFFECT_LABEL[single]}!`);
   return (
     <Modal labelledBy="reward-title" onClose={auto || choose ? undefined : () => onClose(single)}>
       <div className="reward" data-testid="reward" data-kind={single} data-auto={auto ? 'true' : 'false'}>
@@ -56,8 +56,17 @@ export function RewardPopup({ who, mine, options, auto, onClose }: { who: string
           {title}
         </h2>
         <p className="reward__sub">
-          {mine ? 'Hai' : 'Ha'} chiuso il primo giro: tutte le teste sono sul Fuoco o oltre.{choose ? '' : ` ${BLURB[single]}`}
+          {sub ?? `${mine ? 'Hai' : 'Ha'} chiuso il primo giro: tutte le teste sono sul Fuoco o oltre.${choose ? '' : ` ${BLURB[single]}`}`}
         </p>
+        {choose && (
+          <ul className="reward__list">
+            {options.map((k) => (
+              <li key={k}>
+                <b>{EFFECT_LABEL[k]}</b>: {BLURB[k].replace(/^./, (ch) => ch.toLowerCase())}
+              </li>
+            ))}
+          </ul>
+        )}
         {!choose && !auto && (
           <MButton tone="gld" onClick={() => onClose(single)} data-testid="reward-ok">
             Ok

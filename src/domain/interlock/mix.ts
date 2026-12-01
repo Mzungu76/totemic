@@ -27,8 +27,11 @@ export const mixGlued = (a: number, b: number): boolean => a === b && a !== FIRE
 /** Tutte le teste sono sul Fuoco o oltre: il primo giro è chiuso e chi lo chiude vince il Sonno. */
 export const allPast = (c: readonly number[]): boolean => c.every((x) => x >= FIRE);
 
-/** Gruppi che si possono scegliere; `sleeper` = animale che dorme (−1 nessuno). In apertura ogni testa è un gruppo a sé. */
-export function mixGroups(c: readonly number[], sleeper = -1): LapsGroup[] {
+/**
+ * Gruppi che si possono scegliere; `sleeper` = animale che dorme (−1 nessuno). In apertura ogni testa è un gruppo a sé.
+ * `speed` (Speed con effetti, speedfx.ts): nessun limite di scatti e nel primo giro TUTTE le teste, sole o in blocco, si fermano al Fuoco.
+ */
+export function mixGroups(c: readonly number[], sleeper = -1, speed = false): LapsGroup[] {
   const n = c.length;
   const out: LapsGroup[] = [];
   if (lapsOpening(c)) {
@@ -43,9 +46,10 @@ export function mixGroups(c: readonly number[], sleeper = -1): LapsGroup[] {
       const anchored = v === ARRIVAL;
       const block = hi > lo && v < FIRE;
       // sotto: per la base il Fuoco (a fine secondo giro, o a fine primo giro se è un blocco); per le altre teste il vicino solo se sta davanti
-      const below = lo === a ? (fromBase ? (v >= FIRE ? ARRIVAL - v : block ? FIRE - v : Infinity) : Infinity) : c[lo - 1] > v ? c[lo - 1] - v : Infinity;
+      const stops = block || speed;
+      const below = lo === a ? (fromBase ? (v >= FIRE ? ARRIVAL - v : stops ? FIRE - v : Infinity) : Infinity) : c[lo - 1] > v ? c[lo - 1] - v : Infinity;
       const above = hi < b - 1 && c[hi + 1] > v ? c[hi + 1] - v : Infinity;
-      const max = anchored ? 0 : Math.min(ARRIVAL - v, MAX_STEPS, below, above, block ? FIRE - v : Infinity);
+      const max = anchored ? 0 : Math.min(ARRIVAL - v, speed ? Infinity : MAX_STEPS, below, above, stops && v < FIRE ? FIRE - v : Infinity);
       out.push({ members: Array.from({ length: hi - lo + 1 }, (_, k) => lo + k), lo, hi, below: anchored ? 0 : below, above, max, anchored });
       lo = hi + 1;
     }
@@ -58,10 +62,10 @@ export function mixGroups(c: readonly number[], sleeper = -1): LapsGroup[] {
   return out;
 }
 
-export const mixGroupAt = (c: readonly number[], sleeper: number, pos: number): LapsGroup | null => mixGroups(c, sleeper).find((g) => g.members.includes(pos)) ?? null;
+export const mixGroupAt = (c: readonly number[], sleeper: number, pos: number, speed = false): LapsGroup | null => mixGroups(c, sleeper, speed).find((g) => g.members.includes(pos)) ?? null;
 
-export function mixRotate(c: readonly number[], sleeper: number, pos: number, steps: number): number[] {
-  const g = mixGroupAt(c, sleeper, pos);
+export function mixRotate(c: readonly number[], sleeper: number, pos: number, steps: number, speed = false): number[] {
+  const g = mixGroupAt(c, sleeper, pos, speed);
   if (!g) return [...c];
   return c.map((x, i) => (g.members.includes(i) ? x + steps : x));
 }
