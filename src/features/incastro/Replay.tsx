@@ -135,7 +135,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
-  const oShown = closed ? state.o.map(() => 0) : state.sleep?.speed ? progressOfState(state) : state.o; // Speed: il giro intero si vede
+  // Speed: il giro intero si vede (memorizzato: un array nuovo a ogni disegno farebbe ripartire l'animazione all'infinito)
+  const oShown = useMemo(() => (closed ? state.o.map(() => 0) : state.sleep?.speed ? progressOfState(state) : state.o), [closed, state]);
   const permNow = state.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, oShown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
