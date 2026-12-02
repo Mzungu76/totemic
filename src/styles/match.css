@@ -228,6 +228,17 @@
 @keyframes fxspin { 0% { transform: rotate(0) scale(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: rotate(300deg) scale(1.2); opacity: 0; } }
 .fx-swap .fx-sweep { border-color: #FFE27A; animation-duration: .8s; }
 .fx-ripple { position: absolute; left: 50%; top: 50%; width: 60%; aspect-ratio: 1; margin: -30% 0 0 -30%; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); animation: fxring .5s ease-out forwards; }
+/* Spezza e Sigilla: il sigillo sul giunto (viola, diverso dal collare dorato dell'allineamento) e l'effetto della rottura */
+.camp-seal { border-radius: 6px; background: linear-gradient(90deg, #6d2fd1, #b46cff 50%, #6d2fd1); border: 2.5px solid #1d130d; box-shadow: 0 0 10px 2px rgba(180,108,255,.65); }
+.fx-break { pointer-events: none; z-index: 30; }
+.fx-break i { position: absolute; left: 50%; top: 50%; }
+.fx-break__flash { width: 110%; aspect-ratio: 1; margin: -55% 0 0 -55%; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #e2c4ff 30%, rgba(180,108,255,.55) 50%, rgba(180,108,255,0) 72%); animation: fxbreakflash .8s ease-out forwards; }
+.fx-break__crack { width: 96%; height: 6px; margin: -3px 0 0 -48%; background: repeating-linear-gradient(90deg, #fff 0 9px, #b46cff 9px 14px); clip-path: polygon(0 50%, 12% 0, 25% 100%, 38% 0, 50% 100%, 62% 0, 75% 100%, 88% 0, 100% 50%, 88% 100%, 75% 0, 62% 100%, 50% 0, 38% 100%, 25% 0, 12% 100%); animation: fxbreakcrack .9s ease-out forwards; }
+.fx-break__shard { width: 9px; height: 13px; margin: -6px 0 0 -4px; background: linear-gradient(160deg, #fff, #b46cff 60%, #5a24b0); clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); animation: fxshard .95s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes fxbreakflash { 0% { transform: scale(.2); opacity: 1; } 60% { opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes fxbreakcrack { 0% { transform: scaleX(.1); opacity: 1; } 40% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1.1); opacity: 0; } }
+@keyframes fxshard { 0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(.4) rotate(160deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx-break__shard, .fx-break__crack { animation-duration: .01s; } }
 @media (prefers-reduced-motion: reduce) { .fx-halo { animation: none; } .fx-spin, .fx-spark { animation-duration: .01s; } }
 .reduce-motion .fx-halo { animation: none; }
 

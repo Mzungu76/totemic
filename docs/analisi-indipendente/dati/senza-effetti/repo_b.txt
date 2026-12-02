@@ -1,0 +1,2 @@
+Difficile vs Maestro n=4 t=2: A 1/40 = 0.025 | chi inizia vince 0.525 | errori A 15.0% su 167 posizioni vinte, B 1.0% su 576 | ms/partita A 5 B 6
+Maestro vs Perfetto n=4 t=2: A 0/40 = 0.000 | chi inizia vince 0.500 | errori A 20.6% su 97 posizioni vinte, B 0.0% su 1077 | ms/partita A 6 B 0

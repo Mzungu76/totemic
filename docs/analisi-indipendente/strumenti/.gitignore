@@ -1,0 +1,14 @@
+# eseguibili compilati dagli strumenti di analisi
+solve
+sim
+validate
+xcheck
+laptable
+firstmoves
+pv
+oracle
+logs/
+endcap
+sim.new
+variant
+variant2

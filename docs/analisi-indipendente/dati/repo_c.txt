@@ -1,0 +1,1 @@
+Maestro vs Perfetto n=4 t=2: A 0/40 = 0.000 | chi inizia vince 0.500 | errori A 100.0% su 20 posizioni vinte, B 0.0% su 1376 | ms/partita A 15136 B 0

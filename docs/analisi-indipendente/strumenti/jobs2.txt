@@ -1,0 +1,45 @@
+eps_2 4 2 perf perf 2000 11 0 0 0
+eps_2  4 2 eps0.02 eps0.02 2000 11 0 0 0
+eps_2  4 2 eps0.05 eps0.05 2000 11 0 0 0
+eps_2  4 2 eps0.1 eps0.1 2000 11 0 0 0
+eps_2  4 2 eps0.2 eps0.2 2000 11 0 0 0
+eps_2  4 2 eps0.3 eps0.3 2000 11 0 0 0
+eps_2  4 2 eps0.5 eps0.5 2000 11 0 0 0
+eps_1 4 1 perf perf 2000 11 0 0 0
+eps_1  4 1 eps0.02 eps0.02 2000 11 0 0 0
+eps_1  4 1 eps0.05 eps0.05 2000 11 0 0 0
+eps_1  4 1 eps0.1 eps0.1 2000 11 0 0 0
+eps_1  4 1 eps0.2 eps0.2 2000 11 0 0 0
+eps_1  4 1 eps0.3 eps0.3 2000 11 0 0 0
+eps_1  4 1 eps0.5 eps0.5 2000 11 0 0 0
+depth_2 ORACLE 4 2 ab1 ab2 200 12 0 0 0
+depth_2 ORACLE 4 2 ab2 ab3 200 12 0 0 0
+depth_2 ORACLE 4 2 ab3 ab4 200 12 0 0 0
+depth_2 ORACLE 4 2 ab4 ab5 200 12 0 0 0
+depth_2 ORACLE 4 2 ab1 perf 200 12 0 0 0
+depth_2 ORACLE 4 2 ab2 perf 200 12 0 0 0
+depth_2 ORACLE 4 2 ab3 perf 200 12 0 0 0
+depth_2 ORACLE 4 2 ab4 perf 200 12 0 0 0
+depth_2 ORACLE 4 2 ab5 perf 200 12 0 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 0 0 1
+restr_2 4 2 eps0.1 eps0.1 1000 13 0 0 2
+restr_2 4 2 eps0.1 eps0.1 1000 13 0 0 4
+restr_2 4 2 eps0.1 eps0.1 1000 13 0 0 7
+restr_2 4 2 eps0.1 eps0.1 1000 13 2 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 8 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 4 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 16 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 1 0 0
+restr_2 4 2 eps0.1 eps0.1 1000 13 0 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 0 0 1
+restr_1 4 1 eps0.1 eps0.1 1000 13 0 0 2
+restr_1 4 1 eps0.1 eps0.1 1000 13 0 0 4
+restr_1 4 1 eps0.1 eps0.1 1000 13 0 0 7
+restr_1 4 1 eps0.1 eps0.1 1000 13 2 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 8 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 4 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 16 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 1 0 0
+restr_1 4 1 eps0.1 eps0.1 1000 13 0 0 0
+pass_2 4 2 perf perf 400 14 1 0 0
+pass_2 4 2 eps0.1 perf 400 14 1 0 0

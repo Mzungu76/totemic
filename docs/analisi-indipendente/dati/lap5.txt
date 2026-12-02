@@ -1,0 +1,11 @@
+n=5 t0=0: riga = effetti rimasti a chi inizia il giro, colonna = effetti rimasti all'altro; A = vince chi inizia
+        SRP   RP   SP    P   SR    R    S    -
+  SRP     A    A    A    A    A    A    A    A
+   RP     b    A    A    A    b    A    A    A
+   SP     b    b    A    A    b    A    A    A
+    P     b    b    b    A    b    b    b    A
+   SR     b    A    A    A    A    A    A    A
+    R     b    b    b    A    b    A    b    A
+    S     b    b    b    A    b    A    A    A
+    -     b    b    b    b    b    b    b    Astati 8705935
+

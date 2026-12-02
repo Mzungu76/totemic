@@ -1,0 +1,4 @@
+n=7 flags=192: stati 481740, vince chi muove 88.2%, perde 11.8%, infinito 0.0%, branching 15.8 (max 35), mosse vincenti/vinte 2.17 | partenza: VINCE chi inizia (113 mezzi turni) | finale a 2 aperti: 525 stati, 25 forme, purezza forma 100.0%, purezza posizione 100.0%
+  prime mosse 35, vincenti 4
+n=7 flags=3265: stati 36033479, vince chi muove 87.7%, perde 12.3%, infinito 0.0%, branching 15.6 (max 35), mosse vincenti/vinte 2.22 | partenza: VINCE chi inizia (239 mezzi turni) | finale a 2 aperti: 67200 stati, 25 forme, purezza forma 83.4%, purezza posizione 85.0%
+  prime mosse 35, vincenti 3

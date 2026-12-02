@@ -1,0 +1,8 @@
+n=6 flags=1217: stati 1523990, vince chi muove 86.7%, perde 13.3%, infinito 0.0%, branching 13.3 (max 30), mosse vincenti/vinte 2.09 | partenza: VINCE chi inizia (147 mezzi turni) | finale a 2 aperti: 12000 stati, 25 forme, purezza forma 81.6%, purezza posizione 85.0%
+  prime mosse 30, vincenti 2
+  perf vs perf: A 0.500, chi inizia 1.000, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 156.5, errori A 0.0% B 0.0% | errori per fase: apertura 0%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0%
+  eps0.02 vs eps0.02: A 0.487, chi inizia 0.525, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 126.9, errori A 1.7% B 1.7% | errori per fase: apertura 9%, 1-2 aperti 4%, 3 aperti 13%, 4+ 75%
+  eps0.1 vs eps0.1: A 0.511, chi inizia 0.515, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 74.0, errori A 8.3% B 8.7% | errori per fase: apertura 15%, 1-2 aperti 7%, 3 aperti 13%, 4+ 65%
+  ab3 vs ab5: A 0.140, chi inizia 0.490, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 30.7, errori A 81.4% B 69.5% | errori per fase: apertura 34%, 1-2 aperti 6%, 3 aperti 18%, 4+ 42%
+  ab5 vs perf: A 0.000, chi inizia 0.500, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 32.6, errori A 96.2% B 0.0% | errori per fase: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0%
+  ab5 vs ab5: A 0.523, chi inizia 0.497, patte (oltre 600 mezzi turni) 0.0%, mezzi turni medi 31.6, errori A 72.6% B 72.9% | errori per fase: apertura 34%, 1-2 aperti 6%, 3 aperti 17%, 4+ 42%

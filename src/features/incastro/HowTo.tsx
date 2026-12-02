@@ -1,6 +1,6 @@
 /**
  * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Sotto, il regolamento dei Tre giri (il gioco)
- * e degli effetti. Pensato perché un neofita sia pronto a giocare in un minuto.
+ * con Spezza e Sigilla, e degli effetti del Makoka del giorno. Pensato perché un neofita sia pronto a giocare in un minuto.
  */
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
@@ -174,7 +174,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </div>
       }
       title="Teste che guardano dalla stessa parte si allineano"
-      hint="Da lì in poi girano insieme (solo la Rabbia può staccarle)."
+      hint="Da lì in poi girano insieme: si staccano solo spezzando."
     />,
     <Slide
       key="s5"
@@ -244,10 +244,20 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
-        <details className="howto__more" open data-testid="incastro-sleep-rules">
-          <summary>Gli effetti: Sonno</summary>
+        <details className="howto__more" open data-testid="incastro-split-rules">
+          <summary>Spezza e Sigilla</summary>
           <ul>
-            <li>Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita: gli effetti usati non tornano nei giri successivi. Si usano al posto di una mossa, dalla seconda mossa della partita in poi (anche in apertura), uno alla volta; ogni animale riceve al massimo un effetto per giro.</li>
+            <li>Dopo l'apertura puoi girare un gruppo anche partendo da una sua testa a metà, oppure staccarlo dal Fuoco: tocca quella testa e girano lei e le teste incollate sopra; quelle sotto restano ferme.</li>
+            <li>Si gira sempre in senso orario, da 1 a 5 scatti, e ci si ferma al primo allineamento con la testa sopra. Non devi per forza allinearti.</li>
+            <li>Dove hai spezzato compare un sigillo viola: in quel giunto non si può più spezzare fino alla fine del giro (si può però riallineare girando). A ogni nuovo giro i sigilli si tolgono.</li>
+            <li>Toccando la testa più bassa di un gruppo libero lo giri tutto, come sempre.</li>
+          </ul>
+        </details>
+
+        <details className="howto__more" data-testid="incastro-sleep-rules">
+          <summary>Makoka del giorno: il Sonno</summary>
+          <ul>
+            <li>Gli effetti valgono solo negli enigmi del Makoka del giorno che li prevedono. Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita: gli effetti usati non tornano nei giri successivi. Si usano al posto di una mossa, dalla seconda mossa della partita in poi (anche in apertura), uno alla volta; ogni animale riceve al massimo un effetto per giro.</li>
             <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
             <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
             <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince il giro chi l'ha addormentato.</li>
@@ -256,7 +266,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </details>
 
         <details className="howto__more" data-testid="incastro-rage-rules">
-          <summary>La Rabbia</summary>
+          <summary>Makoka del giorno: la Rabbia</summary>
           <ul>
             <li>Tocca la testa e poi la pietra «Grr». Se è allineata (con una testa o, la base, con il Fuoco) si stacca subito di uno scatto; non si può usare se quello scatto la allineerebbe a qualcos'altro.</li>
             <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde il giro.</li>
@@ -264,7 +274,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </details>
 
         <details className="howto__more" data-testid="incastro-fear-rules">
-          <summary>La Paura</summary>
+          <summary>Makoka del giorno: la Paura</summary>
           <ul>
             <li>Tocca la testa, la pietra «Paura» e poi il posto dove spostarla: la testa cambia posto nel totem e guarda sempre dalla stessa parte, le altre scivolano. La mossa deve cambiare davvero il totem.</li>
           </ul>
@@ -274,9 +284,9 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <summary>Strategia</summary>
           <ul>
             <li>Parti dalla fine: prima di muovere chiediti se l'avversario può allineare tutto il totem con una sola mossa. Se sì, quella mossa perde.</li>
-            <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
+            <li>Anche con pochi collegamenti aperti la partita non è decisa finché restano giunti da spezzare.</li>
             <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
-            <li>Gli effetti valgono per tutta la partita: spenderli tutti nel primo giro può lasciarti senza difese nei giri successivi.</li>
+            <li>Spezzare riapre un collegamento: guarda quali giunti sono ancora senza sigillo, perché sono le mosse che l'avversario può ancora usare per rimettere in gioco un totem quasi chiuso.</li>
             <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
             <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
           </ul>

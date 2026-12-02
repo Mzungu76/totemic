@@ -1,0 +1,254 @@
+[nfeps_4_2] Perfetto-eps0.05 vs Perfetto-eps0.05 n=4 t=2 rA=0 rB=0 inv=63: A 1003/2000 = 0.501 ±0.022 | chi inizia vince 0.522 ±0.022 | giri: chi inizia il giro lo vince 0.723 | 3 giri 0.96 | mezzi turni medi 70.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=2 rA=0 rB=0 inv=63: A 1006/2000 = 0.503 ±0.022 | chi inizia vince 0.646 ±0.021 | giri: chi inizia il giro lo vince 0.833 | 3 giri 0.99 | mezzi turni medi 80.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto vs Perfetto n=4 t=2 rA=0 rB=0 inv=63: A 1000/2000 = 0.500 ±0.022 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 1.00 | mezzi turni medi 90.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto-eps0.30 vs Perfetto-eps0.30 n=4 t=2 rA=0 rB=0 inv=63: A 1005/2000 = 0.502 ±0.022 | chi inizia vince 0.490 ±0.022 | giri: chi inizia il giro lo vince 0.617 | 3 giri 0.82 | mezzi turni medi 40.8 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto-eps0.20 vs Perfetto-eps0.20 n=4 t=2 rA=0 rB=0 inv=63: A 1015/2000 = 0.507 ±0.022 | chi inizia vince 0.506 ±0.022 | giri: chi inizia il giro lo vince 0.638 | 3 giri 0.87 | mezzi turni medi 47.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 rA=0 rB=0 inv=63: A 991/2000 = 0.495 ±0.022 | chi inizia vince 0.512 ±0.022 | giri: chi inizia il giro lo vince 0.665 | 3 giri 0.93 | mezzi turni medi 59.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_2] Perfetto-eps0.50 vs Perfetto-eps0.50 n=4 t=2 rA=0 rB=0 inv=63: A 1019/2000 = 0.509 ±0.022 | chi inizia vince 0.512 ±0.022 | giri: chi inizia il giro lo vince 0.573 | 3 giri 0.71 | mezzi turni medi 33.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=1 rA=0 rB=0 inv=63: A 997/2000 = 0.498 ±0.022 | chi inizia vince 0.764 ±0.019 | giri: chi inizia il giro lo vince 0.764 | 3 giri 0.00 | mezzi turni medi 34.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto vs Perfetto n=4 t=1 rA=0 rB=0 inv=63: A 1000/2000 = 0.500 ±0.022 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 0.00 | mezzi turni medi 39.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.05 vs Perfetto-eps0.05 n=4 t=1 rA=0 rB=0 inv=63: A 1004/2000 = 0.502 ±0.022 | chi inizia vince 0.617 ±0.021 | giri: chi inizia il giro lo vince 0.617 | 3 giri 0.00 | mezzi turni medi 30.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=0 rB=0 inv=63: A 960/2000 = 0.480 ±0.022 | chi inizia vince 0.525 ±0.022 | giri: chi inizia il giro lo vince 0.525 | 3 giri 0.00 | mezzi turni medi 24.8 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.30 vs Perfetto-eps0.30 n=4 t=1 rA=0 rB=0 inv=63: A 1015/2000 = 0.507 ±0.022 | chi inizia vince 0.484 ±0.022 | giri: chi inizia il giro lo vince 0.484 | 3 giri 0.00 | mezzi turni medi 16.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.20 vs Perfetto-eps0.20 n=4 t=1 rA=0 rB=0 inv=63: A 1040/2000 = 0.520 ±0.022 | chi inizia vince 0.536 ±0.022 | giri: chi inizia il giro lo vince 0.536 | 3 giri 0.00 | mezzi turni medi 19.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_4_1] Perfetto-eps0.50 vs Perfetto-eps0.50 n=4 t=1 rA=0 rB=0 inv=63: A 966/2000 = 0.483 ±0.022 | chi inizia vince 0.487 ±0.022 | giri: chi inizia il giro lo vince 0.487 | 3 giri 0.00 | mezzi turni medi 12.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.05 vs Perfetto-eps0.05 n=6 t=2 rA=0 rB=0 inv=63: A 1028/2000 = 0.514 ±0.022 | chi inizia vince 0.494 ±0.022 | giri: chi inizia il giro lo vince 0.655 | 3 giri 0.97 | mezzi turni medi 127.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=2 rA=0 rB=0 inv=63: A 1030/2000 = 0.515 ±0.022 | chi inizia vince 0.518 ±0.022 | giri: chi inizia il giro lo vince 0.720 | 3 giri 0.99 | mezzi turni medi 161.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto vs Perfetto n=6 t=2 rA=0 rB=0 inv=63: A 1000/2000 = 0.500 ±0.022 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 1.00 | mezzi turni medi 200.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.20 vs Perfetto-eps0.20 n=6 t=2 rA=0 rB=0 inv=63: A 983/2000 = 0.491 ±0.022 | chi inizia vince 0.495 ±0.022 | giri: chi inizia il giro lo vince 0.634 | 3 giri 0.87 | mezzi turni medi 74.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.30 vs Perfetto-eps0.30 n=6 t=2 rA=0 rB=0 inv=63: A 1001/2000 = 0.500 ±0.022 | chi inizia vince 0.498 ±0.022 | giri: chi inizia il giro lo vince 0.611 | 3 giri 0.80 | mezzi turni medi 62.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 rA=0 rB=0 inv=63: A 1005/2000 = 0.502 ±0.022 | chi inizia vince 0.505 ±0.022 | giri: chi inizia il giro lo vince 0.656 | 3 giri 0.93 | mezzi turni medi 98.4 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto vs Perfetto n=6 t=1 rA=0 rB=0 inv=63: A 1000/2000 = 0.500 ±0.022 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 0.00 | mezzi turni medi 91.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=1 rA=0 rB=0 inv=63: A 983/2000 = 0.491 ±0.022 | chi inizia vince 0.601 ±0.021 | giri: chi inizia il giro lo vince 0.601 | 3 giri 0.00 | mezzi turni medi 72.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_2] Perfetto-eps0.50 vs Perfetto-eps0.50 n=6 t=2 rA=0 rB=0 inv=63: A 957/2000 = 0.478 ±0.022 | chi inizia vince 0.480 ±0.022 | giri: chi inizia il giro lo vince 0.574 | 3 giri 0.70 | mezzi turni medi 51.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto-eps0.05 vs Perfetto-eps0.05 n=6 t=1 rA=0 rB=0 inv=63: A 973/2000 = 0.486 ±0.022 | chi inizia vince 0.509 ±0.022 | giri: chi inizia il giro lo vince 0.509 | 3 giri 0.00 | mezzi turni medi 55.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=0 rB=0 inv=63: A 1004/2000 = 0.502 ±0.022 | chi inizia vince 0.503 ±0.022 | giri: chi inizia il giro lo vince 0.503 | 3 giri 0.00 | mezzi turni medi 41.7 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto-eps0.20 vs Perfetto-eps0.20 n=6 t=1 rA=0 rB=0 inv=63: A 1000/2000 = 0.500 ±0.022 | chi inizia vince 0.493 ±0.022 | giri: chi inizia il giro lo vince 0.493 | 3 giri 0.00 | mezzi turni medi 30.4 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfeps_6_1] Perfetto-eps0.30 vs Perfetto-eps0.30 n=6 t=1 rA=0 rB=0 inv=63: A 972/2000 = 0.486 ±0.022 | chi inizia vince 0.511 ±0.022 | giri: chi inizia il giro lo vince 0.511 | 3 giri 0.00 | mezzi turni medi 24.7 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfdepth_4] AB1 vs AB2 n=4 t=2 rA=0 rB=0 inv=63: A 18/200 = 0.090 ±0.040 | chi inizia vince 0.520 ±0.069 | giri: chi inizia il giro lo vince 0.399 | 3 giri 0.30 | mezzi turni medi 25.8 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB1: posizioni vinte 1438, errori (vinta->persa) 64.3%, frazione media di mosse vincenti 0.332, posizioni con una sola mossa vincente 43.3%, posizioni perse 1096
+  oracolo AB2: posizioni vinte 2121, errori (vinta->persa) 39.7%, frazione media di mosse vincenti 0.540, posizioni con una sola mossa vincente 35.0%, posizioni perse 495
+[nfdepth_4] AB2 vs AB3 n=4 t=2 rA=0 rB=0 inv=63: A 29/200 = 0.145 ±0.049 | chi inizia vince 0.485 ±0.069 | giri: chi inizia il giro lo vince 0.366 | 3 giri 0.28 | mezzi turni medi 28.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB2: posizioni vinte 1464, errori (vinta->persa) 57.4%, frazione media di mosse vincenti 0.367, posizioni con una sola mossa vincente 42.1%, posizioni perse 1311
+  oracolo AB3: posizioni vinte 2251, errori (vinta->persa) 34.2%, frazione media di mosse vincenti 0.556, posizioni con una sola mossa vincente 38.1%, posizioni perse 595
+[nfeps_6_1] Perfetto-eps0.50 vs Perfetto-eps0.50 n=6 t=1 rA=0 rB=0 inv=63: A 973/2000 = 0.486 ±0.022 | chi inizia vince 0.498 ±0.022 | giri: chi inizia il giro lo vince 0.498 | 3 giri 0.00 | mezzi turni medi 19.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfdepth_4] AB3 vs AB4 n=4 t=2 rA=0 rB=0 inv=63: A 6/200 = 0.030 ±0.024 | chi inizia vince 0.490 ±0.069 | giri: chi inizia il giro lo vince 0.350 | 3 giri 0.26 | mezzi turni medi 28.4 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB3: posizioni vinte 1239, errori (vinta->persa) 64.2%, frazione media di mosse vincenti 0.297, posizioni con una sola mossa vincente 41.5%, posizioni perse 1555
+  oracolo AB4: posizioni vinte 2451, errori (vinta->persa) 28.6%, frazione media di mosse vincenti 0.583, posizioni con una sola mossa vincente 38.9%, posizioni perse 437
+[nfdepth_4] AB3 vs Perfetto n=4 t=2 rA=0 rB=0 inv=63: A 0/200 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.069 | giri: chi inizia il giro lo vince 0.814 | 3 giri 0.95 | mezzi turni medi 35.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB3: posizioni vinte 111, errori (vinta->persa) 90.1%, frazione media di mosse vincenti 0.096, posizioni con una sola mossa vincente 9.9%, posizioni perse 3370
+  oracolo Perfetto: posizioni vinte 3570, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.466, posizioni con una sola mossa vincente 47.3%, posizioni perse 11
+[nfdepth_4] AB4 vs AB5 n=4 t=2 rA=0 rB=0 inv=63: A 45/200 = 0.225 ±0.058 | chi inizia vince 0.505 ±0.069 | giri: chi inizia il giro lo vince 0.490 | 3 giri 0.48 | mezzi turni medi 37.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB4: posizioni vinte 2041, errori (vinta->persa) 47.5%, frazione media di mosse vincenti 0.399, posizioni con una sola mossa vincente 41.7%, posizioni perse 1630
+  oracolo AB5: posizioni vinte 2699, errori (vinta->persa) 33.9%, frazione media di mosse vincenti 0.492, posizioni con una sola mossa vincente 43.0%, posizioni perse 1027
+[nfdepth_4] AB5 vs AB6 n=4 t=2 rA=0 rB=0 inv=63: A 37/200 = 0.185 ±0.054 | chi inizia vince 0.515 ±0.069 | giri: chi inizia il giro lo vince 0.415 | 3 giri 0.33 | mezzi turni medi 37.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB5: posizioni vinte 1432, errori (vinta->persa) 54.9%, frazione media di mosse vincenti 0.307, posizioni con una sola mossa vincente 46.2%, posizioni perse 2235
+  oracolo AB6: posizioni vinte 3121, errori (vinta->persa) 23.2%, frazione media di mosse vincenti 0.556, posizioni con una sola mossa vincente 38.8%, posizioni perse 609
+[nfdepth_4] AB5 vs Perfetto n=4 t=2 rA=0 rB=0 inv=63: A 0/200 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.069 | giri: chi inizia il giro lo vince 0.827 | 3 giri 0.98 | mezzi turni medi 44.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB5: posizioni vinte 111, errori (vinta->persa) 90.1%, frazione media di mosse vincenti 0.096, posizioni con una sola mossa vincente 9.9%, posizioni perse 4249
+  oracolo Perfetto: posizioni vinte 4449, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.400, posizioni con una sola mossa vincente 53.7%, posizioni perse 11
+[nfdepth_6] AB1 vs AB2 n=6 t=2 rA=0 rB=0 inv=63: A 10/200 = 0.050 ±0.030 | chi inizia vince 0.510 ±0.069 | giri: chi inizia il giro lo vince 0.410 | 3 giri 0.29 | mezzi turni medi 38.4 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB1: posizioni vinte 2071, errori (vinta->persa) 71.1%, frazione media di mosse vincenti 0.280, posizioni con una sola mossa vincente 42.3%, posizioni perse 1725
+  oracolo AB2: posizioni vinte 3298, errori (vinta->persa) 41.9%, frazione media di mosse vincenti 0.529, posizioni con una sola mossa vincente 30.4%, posizioni perse 588
+[nfdepth_6] AB2 vs AB3 n=6 t=2 rA=0 rB=0 inv=63: A 28/200 = 0.140 ±0.048 | chi inizia vince 0.530 ±0.069 | giri: chi inizia il giro lo vince 0.419 | 3 giri 0.32 | mezzi turni medi 41.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB2: posizioni vinte 2104, errori (vinta->persa) 67.5%, frazione media di mosse vincenti 0.297, posizioni con una sola mossa vincente 40.9%, posizioni perse 2006
+  oracolo AB3: posizioni vinte 3527, errori (vinta->persa) 38.2%, frazione media di mosse vincenti 0.534, posizioni con una sola mossa vincente 33.4%, posizioni perse 655
+[nfdepth_6] AB3 vs AB4 n=6 t=2 rA=0 rB=0 inv=63: A 9/200 = 0.045 ±0.029 | chi inizia vince 0.485 ±0.069 | giri: chi inizia il giro lo vince 0.368 | 3 giri 0.21 | mezzi turni medi 40.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB3: posizioni vinte 1793, errori (vinta->persa) 71.4%, frazione media di mosse vincenti 0.252, posizioni con una sola mossa vincente 41.6%, posizioni perse 2250
+  oracolo AB4: posizioni vinte 3631, errori (vinta->persa) 32.8%, frazione media di mosse vincenti 0.576, posizioni con una sola mossa vincente 32.1%, posizioni perse 503
+[nfdepth_6] AB4 vs AB5 n=6 t=2 rA=0 rB=0 inv=63: A 33/200 = 0.165 ±0.051 | chi inizia vince 0.525 ±0.069 | giri: chi inizia il giro lo vince 0.470 | 3 giri 0.37 | mezzi turni medi 49.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB4: posizioni vinte 2634, errori (vinta->persa) 57.3%, frazione media di mosse vincenti 0.347, posizioni con una sola mossa vincente 40.1%, posizioni perse 2284
+  oracolo AB5: posizioni vinte 3892, errori (vinta->persa) 37.0%, frazione media di mosse vincenti 0.502, posizioni con una sola mossa vincente 35.8%, posizioni perse 1093
+[nfdepth_4] Minimax vs Perfetto n=4 t=2 rA=0 rB=0 inv=63: A 94/200 = 0.470 ±0.069 | chi inizia vince 0.970 ±0.024 | giri: chi inizia il giro lo vince 0.987 | 3 giri 0.99 | mezzi turni medi 67.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo Minimax: posizioni vinte 4302, errori (vinta->persa) 0.1%, frazione media di mosse vincenti 0.293, posizioni con una sola mossa vincente 63.6%, posizioni perse 2395
+  oracolo Perfetto: posizioni vinte 2501, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.388, posizioni con una sola mossa vincente 53.5%, posizioni perse 4202
+[nfdepth_6] AB3 vs Perfetto n=6 t=2 rA=0 rB=0 inv=63: A 0/200 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.069 | giri: chi inizia il giro lo vince 0.803 | 3 giri 0.93 | mezzi turni medi 50.7 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB3: posizioni vinte 105, errori (vinta->persa) 95.2%, frazione media di mosse vincenti 0.034, posizioni con una sola mossa vincente 100.0%, posizioni perse 4912
+  oracolo Perfetto: posizioni vinte 5112, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.456, posizioni con una sola mossa vincente 42.0%, posizioni perse 5
+[nfdepth_6] AB5 vs Perfetto n=6 t=2 rA=0 rB=0 inv=63: A 0/200 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.069 | giri: chi inizia il giro lo vince 0.826 | 3 giri 0.98 | mezzi turni medi 59.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB5: posizioni vinte 105, errori (vinta->persa) 95.2%, frazione media di mosse vincenti 0.034, posizioni con una sola mossa vincente 100.0%, posizioni perse 5834
+  oracolo Perfetto: posizioni vinte 6034, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.407, posizioni con una sola mossa vincente 47.3%, posizioni perse 5
+[nfrestr_4_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 rA=0 rB=0 inv=63: A 499/1000 = 0.499 ±0.031 | chi inizia vince 0.531 ±0.031 | giri: chi inizia il giro lo vince 0.662 | 3 giri 0.94 | mezzi turni medi 59.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 rA=2 rB=0 inv=63: A 67/1000 = 0.067 ±0.015 | chi inizia vince 0.499 ±0.031 | giri: chi inizia il giro lo vince 0.539 | 3 giri 0.72 | mezzi turni medi 44.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfdepth_6] AB5 vs AB6 n=6 t=2 rA=0 rB=0 inv=63: A 20/200 = 0.100 ±0.042 | chi inizia vince 0.430 ±0.069 | giri: chi inizia il giro lo vince 0.373 | 3 giri 0.26 | mezzi turni medi 47.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo AB5: posizioni vinte 2007, errori (vinta->persa) 63.4%, frazione media di mosse vincenti 0.301, posizioni con una sola mossa vincente 39.7%, posizioni perse 2656
+  oracolo AB6: posizioni vinte 4028, errori (vinta->persa) 29.6%, frazione media di mosse vincenti 0.555, posizioni con una sola mossa vincente 32.8%, posizioni perse 715
+[nfrestr_4_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 rA=8 rB=0 inv=63: A 134/1000 = 0.134 ±0.021 | chi inizia vince 0.500 ±0.031 | giri: chi inizia il giro lo vince 0.574 | 3 giri 0.80 | mezzi turni medi 22.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=0 rB=0 inv=63: A 485/1000 = 0.485 ±0.031 | chi inizia vince 0.511 ±0.031 | giri: chi inizia il giro lo vince 0.511 | 3 giri 0.00 | mezzi turni medi 24.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=2 rB=0 inv=63: A 48/1000 = 0.048 ±0.013 | chi inizia vince 0.514 ±0.031 | giri: chi inizia il giro lo vince 0.514 | 3 giri 0.00 | mezzi turni medi 16.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=8 rB=0 inv=63: A 84/1000 = 0.084 ±0.017 | chi inizia vince 0.496 ±0.031 | giri: chi inizia il giro lo vince 0.496 | 3 giri 0.00 | mezzi turni medi 8.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 rA=1 rB=0 inv=63: A 614/1000 = 0.614 ±0.030 | chi inizia vince 0.504 ±0.031 | giri: chi inizia il giro lo vince 0.541 | 3 giri 0.78 | mezzi turni medi 46.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_4_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=1 rB=0 inv=63: A 785/1000 = 0.785 ±0.025 | chi inizia vince 0.491 ±0.031 | giri: chi inizia il giro lo vince 0.491 | 3 giri 0.00 | mezzi turni medi 18.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 rA=0 rB=0 inv=63: A 477/1000 = 0.477 ±0.031 | chi inizia vince 0.481 ±0.031 | giri: chi inizia il giro lo vince 0.652 | 3 giri 0.93 | mezzi turni medi 98.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 rA=2 rB=0 inv=63: A 70/1000 = 0.070 ±0.016 | chi inizia vince 0.496 ±0.031 | giri: chi inizia il giro lo vince 0.529 | 3 giri 0.69 | mezzi turni medi 69.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 rA=8 rB=0 inv=63: A 142/1000 = 0.142 ±0.022 | chi inizia vince 0.500 ±0.031 | giri: chi inizia il giro lo vince 0.555 | 3 giri 0.82 | mezzi turni medi 32.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=0 rB=0 inv=63: A 479/1000 = 0.479 ±0.031 | chi inizia vince 0.507 ±0.031 | giri: chi inizia il giro lo vince 0.507 | 3 giri 0.00 | mezzi turni medi 41.7 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=2 rB=0 inv=63: A 52/1000 = 0.052 ±0.014 | chi inizia vince 0.494 ±0.031 | giri: chi inizia il giro lo vince 0.494 | 3 giri 0.00 | mezzi turni medi 26.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=8 rB=0 inv=63: A 87/1000 = 0.087 ±0.017 | chi inizia vince 0.505 ±0.031 | giri: chi inizia il giro lo vince 0.505 | 3 giri 0.00 | mezzi turni medi 11.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfrestr_6_1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=1 rB=0 inv=63: A 774/1000 = 0.774 ±0.026 | chi inizia vince 0.498 ±0.031 | giri: chi inizia il giro lo vince 0.498 | 3 giri 0.00 | mezzi turni medi 26.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfendg_4] Perfetto vs Perfetto n=4 t=1 rA=0 rB=0 inv=63: A 150/300 = 0.500 ±0.057 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 0.00 | mezzi turni medi 39.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 39.2; giri che arrivano a <=2 aperti 100.0%, ingresso al 82% del giro; mezzi turni dopo l'ingresso 17.7% del totale; giri con errori decisivi dopo l'ingresso 0.0%
+    apertura  mezzi turni  16.7%  rotazioni di 1 scatto  49.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    1 aperto  mezzi turni   2.6%  rotazioni di 1 scatto  47.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  15.1%  rotazioni di 1 scatto  99.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  28.3%  rotazioni di 1 scatto  90.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  37.4%  rotazioni di 1 scatto  82.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+  oracolo Perfetto: posizioni vinte 3018, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.193, posizioni con una sola mossa vincente 73.2%, posizioni perse 2861
+  oracolo Perfetto: posizioni vinte 3011, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.193, posizioni con una sola mossa vincente 73.6%, posizioni perse 2868
+[nfendg_4] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=0 rB=0 inv=63: A 127/300 = 0.423 ±0.056 | chi inizia vince 0.510 ±0.057 | giri: chi inizia il giro lo vince 0.510 | 3 giri 0.00 | mezzi turni medi 24.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 24.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 77% del giro; mezzi turni dopo l'ingresso 21.0% del totale; giri con errori decisivi dopo l'ingresso 18.3%
+    apertura  mezzi turni  25.8%  rotazioni di 1 scatto  45.2%  errori decisivi  31.0% del totale (5.49 per 100 mosse)
+    1 aperto  mezzi turni   4.1%  rotazioni di 1 scatto  45.8%  errori decisivi   2.4% del totale (2.69 per 100 mosse)
+    2 aperti  mezzi turni  16.9%  rotazioni di 1 scatto  87.3%  errori decisivi  15.8% del totale (4.27 per 100 mosse)
+    3 aperti  mezzi turni  21.8%  rotazioni di 1 scatto  80.9%  errori decisivi  14.6% del totale (3.06 per 100 mosse)
+    4+ aperti mezzi turni  31.4%  rotazioni di 1 scatto  69.2%  errori decisivi  36.2% del totale (5.25 per 100 mosse)
+  oracolo Perfetto-eps0.10: posizioni vinte 1934, errori (vinta->persa) 9.1%, frazione media di mosse vincenti 0.191, posizioni con una sola mossa vincente 71.6%, posizioni perse 1659
+  oracolo Perfetto-eps0.10: posizioni vinte 1985, errori (vinta->persa) 7.7%, frazione media di mosse vincenti 0.207, posizioni con una sola mossa vincente 71.6%, posizioni perse 1631
+[nfendg_4] Tactical vs Tactical n=4 t=1 rA=0 rB=0 inv=63: A 151/300 = 0.503 ±0.057 | chi inizia vince 0.537 ±0.056 | giri: chi inizia il giro lo vince 0.537 | 3 giri 0.00 | mezzi turni medi 13.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 13.1; giri che arrivano a <=2 aperti 100.0%, ingresso al 64% del giro; mezzi turni dopo l'ingresso 36.5% del totale; giri con errori decisivi dopo l'ingresso 50.3%
+    apertura  mezzi turni  40.4%  rotazioni di 1 scatto  26.4%  errori decisivi  58.5% del totale (77.23 per 100 mosse)
+    1 aperto  mezzi turni   7.6%  rotazioni di 1 scatto  50.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  28.9%  rotazioni di 1 scatto  74.9%  errori decisivi  14.3% del totale (26.36 per 100 mosse)
+    3 aperti  mezzi turni  15.1%  rotazioni di 1 scatto  50.9%  errori decisivi  17.9% del totale (63.36 per 100 mosse)
+    4+ aperti mezzi turni   8.0%  rotazioni di 1 scatto  40.2%  errori decisivi   9.3% del totale (61.71 per 100 mosse)
+  oracolo Tactical: posizioni vinte 1612, errori (vinta->persa) 65.2%, frazione media di mosse vincenti 0.238, posizioni con una sola mossa vincente 58.4%, posizioni perse 360
+  oracolo Tactical: posizioni vinte 1561, errori (vinta->persa) 67.4%, frazione media di mosse vincenti 0.240, posizioni con una sola mossa vincente 58.6%, posizioni perse 410
+[nfendg_4] AB3 vs AB3 n=4 t=1 rA=0 rB=0 inv=63: A 96/300 = 0.320 ±0.053 | chi inizia vince 0.513 ±0.057 | giri: chi inizia il giro lo vince 0.513 | 3 giri 0.00 | mezzi turni medi 13.1 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 13.1; giri che arrivano a <=2 aperti 100.0%, ingresso al 63% del giro; mezzi turni dopo l'ingresso 37.7% del totale; giri con errori decisivi dopo l'ingresso 31.7%
+    apertura  mezzi turni  40.4%  rotazioni di 1 scatto  26.5%  errori decisivi  65.2% del totale (74.94 per 100 mosse)
+    1 aperto  mezzi turni   7.7%  rotazioni di 1 scatto  46.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  30.0%  rotazioni di 1 scatto  74.9%  errori decisivi   9.3% del totale (14.44 per 100 mosse)
+    3 aperti  mezzi turni  13.0%  rotazioni di 1 scatto  48.0%  errori decisivi  12.9% del totale (46.26 per 100 mosse)
+    4+ aperti mezzi turni   9.0%  rotazioni di 1 scatto  43.6%  errori decisivi  12.5% del totale (64.96 per 100 mosse)
+  oracolo AB3: posizioni vinte 1406, errori (vinta->persa) 66.6%, frazione media di mosse vincenti 0.210, posizioni con una sola mossa vincente 54.8%, posizioni perse 527
+  oracolo AB3: posizioni vinte 1614, errori (vinta->persa) 54.7%, frazione media di mosse vincenti 0.252, posizioni con una sola mossa vincente 60.7%, posizioni perse 373
+[nfendg_4] AB5 vs AB5 n=4 t=1 rA=0 rB=0 inv=63: A 159/300 = 0.530 ±0.056 | chi inizia vince 0.510 ±0.057 | giri: chi inizia il giro lo vince 0.510 | 3 giri 0.00 | mezzi turni medi 16.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 16.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 60% del giro; mezzi turni dopo l'ingresso 38.7% del totale; giri con errori decisivi dopo l'ingresso 26.0%
+    apertura  mezzi turni  32.1%  rotazioni di 1 scatto  27.4%  errori decisivi  60.8% del totale (73.24 per 100 mosse)
+    1 aperto  mezzi turni   6.1%  rotazioni di 1 scatto  35.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  32.6%  rotazioni di 1 scatto  77.7%  errori decisivi   6.0% del totale (7.11 per 100 mosse)
+    3 aperti  mezzi turni  17.4%  rotazioni di 1 scatto  61.8%  errori decisivi  15.9% del totale (35.42 per 100 mosse)
+    4+ aperti mezzi turni  11.8%  rotazioni di 1 scatto  49.6%  errori decisivi  17.4% del totale (57.12 per 100 mosse)
+  oracolo AB5: posizioni vinte 1771, errori (vinta->persa) 53.9%, frazione media di mosse vincenti 0.217, posizioni con una sola mossa vincente 62.2%, posizioni perse 710
+  oracolo AB5: posizioni vinte 1815, errori (vinta->persa) 53.1%, frazione media di mosse vincenti 0.227, posizioni con una sola mossa vincente 61.8%, posizioni perse 657
+[nfrestr_6_2] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 rA=1 rB=0 inv=63: A 636/1000 = 0.636 ±0.030 | chi inizia vince 0.512 ±0.031 | giri: chi inizia il giro lo vince 0.551 | 3 giri 0.81 | mezzi turni medi 71.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+[nfendg_6] Perfetto vs Perfetto n=6 t=1 rA=0 rB=0 inv=63: A 150/300 = 0.500 ±0.057 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 0.00 | mezzi turni medi 91.2 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 91.2; giri che arrivano a <=2 aperti 100.0%, ingresso al 92% del giro; mezzi turni dopo l'ingresso 7.6% del totale; giri con errori decisivi dopo l'ingresso 0.0%
+    apertura  mezzi turni  13.2%  rotazioni di 1 scatto  58.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    1 aperto  mezzi turni   1.1%  rotazioni di 1 scatto  53.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni   6.6%  rotazioni di 1 scatto  99.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  11.2%  rotazioni di 1 scatto  90.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  68.0%  rotazioni di 1 scatto  80.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+  oracolo Perfetto: posizioni vinte 6918, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.126, posizioni con una sola mossa vincente 86.9%, posizioni perse 6769
+  oracolo Perfetto: posizioni vinte 6919, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.126, posizioni con una sola mossa vincente 86.9%, posizioni perse 6768
+[nfendg_6] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 rA=0 rB=0 inv=63: A 137/300 = 0.457 ±0.056 | chi inizia vince 0.517 ±0.057 | giri: chi inizia il giro lo vince 0.517 | 3 giri 0.00 | mezzi turni medi 40.9 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 40.9; giri che arrivano a <=2 aperti 100.0%, ingresso al 86% del giro; mezzi turni dopo l'ingresso 12.7% del totale; giri con errori decisivi dopo l'ingresso 15.7%
+    apertura  mezzi turni  26.1%  rotazioni di 1 scatto  48.6%  errori decisivi  28.2% del totale (5.11 per 100 mosse)
+    1 aperto  mezzi turni   2.4%  rotazioni di 1 scatto  48.8%  errori decisivi   1.9% del totale (3.68 per 100 mosse)
+    2 aperti  mezzi turni  10.3%  rotazioni di 1 scatto  90.4%  errori decisivi   7.1% del totale (3.24 per 100 mosse)
+    3 aperti  mezzi turni  13.7%  rotazioni di 1 scatto  81.5%  errori decisivi  10.3% del totale (3.56 per 100 mosse)
+    4+ aperti mezzi turni  47.4%  rotazioni di 1 scatto  68.3%  errori decisivi  52.5% del totale (5.24 per 100 mosse)
+  oracolo Perfetto-eps0.10: posizioni vinte 3280, errori (vinta->persa) 9.1%, frazione media di mosse vincenti 0.151, posizioni con una sola mossa vincente 79.9%, posizioni perse 2855
+  oracolo Perfetto-eps0.10: posizioni vinte 3302, errori (vinta->persa) 8.6%, frazione media di mosse vincenti 0.154, posizioni con una sola mossa vincente 81.4%, posizioni perse 2846
+[nfendg_6] Tactical vs Tactical n=6 t=1 rA=0 rB=0 inv=63: A 147/300 = 0.490 ±0.057 | chi inizia vince 0.510 ±0.057 | giri: chi inizia il giro lo vince 0.510 | 3 giri 0.00 | mezzi turni medi 18.3 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 18.3; giri che arrivano a <=2 aperti 100.0%, ingresso al 75% del giro; mezzi turni dopo l'ingresso 24.5% del totale; giri con errori decisivi dopo l'ingresso 46.7%
+    apertura  mezzi turni  45.6%  rotazioni di 1 scatto  27.2%  errori decisivi  59.6% del totale (79.65 per 100 mosse)
+    1 aperto  mezzi turni   5.5%  rotazioni di 1 scatto  53.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  19.0%  rotazioni di 1 scatto  78.2%  errori decisivi   7.7% del totale (24.59 per 100 mosse)
+    3 aperti  mezzi turni  11.9%  rotazioni di 1 scatto  49.9%  errori decisivi  12.1% del totale (62.14 per 100 mosse)
+    4+ aperti mezzi turni  18.1%  rotazioni di 1 scatto  44.6%  errori decisivi  20.6% del totale (69.45 per 100 mosse)
+  oracolo Tactical: posizioni vinte 2292, errori (vinta->persa) 73.2%, frazione media di mosse vincenti 0.201, posizioni con una sola mossa vincente 52.6%, posizioni perse 457
+  oracolo Tactical: posizioni vinte 2284, errori (vinta->persa) 73.3%, frazione media di mosse vincenti 0.203, posizioni con una sola mossa vincente 54.1%, posizioni perse 468
+[nfendg_6] AB3 vs AB3 n=6 t=1 rA=0 rB=0 inv=63: A 188/300 = 0.627 ±0.055 | chi inizia vince 0.527 ±0.056 | giri: chi inizia il giro lo vince 0.527 | 3 giri 0.00 | mezzi turni medi 18.4 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 18.4; giri che arrivano a <=2 aperti 100.0%, ingresso al 75% del giro; mezzi turni dopo l'ingresso 24.7% del totale; giri con errori decisivi dopo l'ingresso 31.7%
+    apertura  mezzi turni  45.2%  rotazioni di 1 scatto  27.3%  errori decisivi  62.6% del totale (79.17 per 100 mosse)
+    1 aperto  mezzi turni   5.4%  rotazioni di 1 scatto  52.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  19.3%  rotazioni di 1 scatto  73.5%  errori decisivi   5.4% del totale (16.17 per 100 mosse)
+    3 aperti  mezzi turni  10.5%  rotazioni di 1 scatto  49.4%  errori decisivi   8.7% del totale (47.16 per 100 mosse)
+    4+ aperti mezzi turni  19.6%  rotazioni di 1 scatto  47.8%  errori decisivi  23.3% del totale (67.83 per 100 mosse)
+  oracolo AB3: posizioni vinte 2325, errori (vinta->persa) 67.1%, frazione media di mosse vincenti 0.206, posizioni con una sola mossa vincente 53.4%, posizioni perse 457
+  oracolo AB3: posizioni vinte 2167, errori (vinta->persa) 73.7%, frazione media di mosse vincenti 0.187, posizioni con una sola mossa vincente 52.0%, posizioni perse 577
+[nfendg_4] Minimax vs Minimax n=4 t=1 rA=0 rB=0 inv=63: A 148/300 = 0.493 ±0.057 | chi inizia vince 0.993 ±0.009 | giri: chi inizia il giro lo vince 0.993 | 3 giri 0.00 | mezzi turni medi 28.5 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 28.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 73% del giro; mezzi turni dopo l'ingresso 26.7% del totale; giri con errori decisivi dopo l'ingresso 0.0%
+    apertura  mezzi turni  18.6%  rotazioni di 1 scatto  24.6%  errori decisivi 100.0% del totale (0.38 per 100 mosse)
+    1 aperto  mezzi turni   3.5%  rotazioni di 1 scatto  53.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  23.2%  rotazioni di 1 scatto  74.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  21.4%  rotazioni di 1 scatto  69.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  33.4%  rotazioni di 1 scatto  62.1%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+  oracolo Minimax: posizioni vinte 2190, errori (vinta->persa) 0.2%, frazione media di mosse vincenti 0.202, posizioni con una sola mossa vincente 75.0%, posizioni perse 2079
+  oracolo Minimax: posizioni vinte 2233, errori (vinta->persa) 0.1%, frazione media di mosse vincenti 0.211, posizioni con una sola mossa vincente 72.7%, posizioni perse 2038
+[nfendg_6] AB5 vs AB5 n=6 t=1 rA=0 rB=0 inv=63: A 182/300 = 0.607 ±0.055 | chi inizia vince 0.493 ±0.057 | giri: chi inizia il giro lo vince 0.493 | 3 giri 0.00 | mezzi turni medi 22.0 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 22.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 72% del giro; mezzi turni dopo l'ingresso 27.2% del totale; giri con errori decisivi dopo l'ingresso 9.3%
+    apertura  mezzi turni  37.8%  rotazioni di 1 scatto  27.7%  errori decisivi  60.9% del totale (78.72 per 100 mosse)
+    1 aperto  mezzi turni   4.5%  rotazioni di 1 scatto  41.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  22.7%  rotazioni di 1 scatto  81.3%  errori decisivi   1.4% del totale (2.93 per 100 mosse)
+    3 aperti  mezzi turni  13.1%  rotazioni di 1 scatto  65.4%  errori decisivi   8.8% del totale (32.87 per 100 mosse)
+    4+ aperti mezzi turni  21.9%  rotazioni di 1 scatto  48.6%  errori decisivi  29.0% del totale (64.69 per 100 mosse)
+  oracolo AB5: posizioni vinte 2630, errori (vinta->persa) 60.9%, frazione media di mosse vincenti 0.198, posizioni con una sola mossa vincente 57.2%, posizioni perse 693
+  oracolo AB5: posizioni vinte 2444, errori (vinta->persa) 66.8%, frazione media di mosse vincenti 0.186, posizioni con una sola mossa vincente 54.5%, posizioni perse 847
+[fxendg_4] Perfetto vs Perfetto n=4 t=1 rA=0 rB=0 inv=0: A 150/300 = 0.500 ±0.057 | chi inizia vince 1.000 ±0.000 | giri: chi inizia il giro lo vince 1.000 | 3 giri 0.00 | mezzi turni medi 73.6 | effetti/partita A 2.07 B 1.93 (S/R/P A 166/170/285 B 132/172/275) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 73.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 32% del giro; mezzi turni dopo l'ingresso 68.1% del totale; giri con errori decisivi dopo l'ingresso 0.0%
+    apertura  mezzi turni  10.9%  rotazioni di 1 scatto  62.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    1 aperto  mezzi turni   1.4%  rotazioni di 1 scatto  46.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  24.3%  rotazioni di 1 scatto  86.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  44.7%  rotazioni di 1 scatto  89.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  18.8%  rotazioni di 1 scatto  60.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+  oracolo Perfetto: posizioni vinte 5629, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.147, posizioni con una sola mossa vincente 73.6%, posizioni perse 5408
+  oracolo Perfetto: posizioni vinte 5558, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.147, posizioni con una sola mossa vincente 73.6%, posizioni perse 5479
+[fxendg_4] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 rA=0 rB=0 inv=0: A 151/300 = 0.503 ±0.057 | chi inizia vince 0.423 ±0.056 | giri: chi inizia il giro lo vince 0.423 | 3 giri 0.00 | mezzi turni medi 36.6 | effetti/partita A 1.80 B 1.80 (S/R/P A 135/155/251 B 143/147/251) in apertura 11%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 36.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 51% del giro; mezzi turni dopo l'ingresso 52.7% del totale; giri con errori decisivi dopo l'ingresso 57.7%
+    apertura  mezzi turni  19.8%  rotazioni di 1 scatto  53.7%  errori decisivi  20.8% del totale (4.79 per 100 mosse)
+    1 aperto  mezzi turni   2.9%  rotazioni di 1 scatto  40.0%  errori decisivi   2.8% del totale (4.33 per 100 mosse)
+    2 aperti  mezzi turni  21.2%  rotazioni di 1 scatto  74.9%  errori decisivi  17.6% del totale (3.77 per 100 mosse)
+    3 aperti  mezzi turni  35.5%  rotazioni di 1 scatto  72.2%  errori decisivi  37.7% del totale (4.85 per 100 mosse)
+    4+ aperti mezzi turni  20.6%  rotazioni di 1 scatto  61.4%  errori decisivi  21.2% del totale (4.68 per 100 mosse)
+  oracolo Perfetto-eps0.10: posizioni vinte 2963, errori (vinta->persa) 8.4%, frazione media di mosse vincenti 0.208, posizioni con una sola mossa vincente 66.1%, posizioni perse 2534
+  oracolo Perfetto-eps0.10: posizioni vinte 2934, errori (vinta->persa) 8.6%, frazione media di mosse vincenti 0.208, posizioni con una sola mossa vincente 66.7%, posizioni perse 2560
+[fxendg_4] Tactical vs Tactical n=4 t=1 rA=0 rB=0 inv=0: A 142/300 = 0.473 ±0.056 | chi inizia vince 0.480 ±0.057 | giri: chi inizia il giro lo vince 0.480 | 3 giri 0.00 | mezzi turni medi 31.6 | effetti/partita A 1.79 B 1.77 (S/R/P A 183/137/217 B 187/129/214) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 31.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 28% del giro; mezzi turni dopo l'ingresso 73.6% del totale; giri con errori decisivi dopo l'ingresso 95.3%
+    apertura  mezzi turni  16.8%  rotazioni di 1 scatto  26.4%  errori decisivi  35.0% del totale (79.80 per 100 mosse)
+    1 aperto  mezzi turni   3.2%  rotazioni di 1 scatto  44.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  47.1%  rotazioni di 1 scatto  67.3%  errori decisivi  31.1% del totale (25.27 per 100 mosse)
+    3 aperti  mezzi turni  25.6%  rotazioni di 1 scatto  50.6%  errori decisivi  25.4% del totale (37.97 per 100 mosse)
+    4+ aperti mezzi turni   7.3%  rotazioni di 1 scatto  47.3%  errori decisivi   8.6% del totale (45.43 per 100 mosse)
+  oracolo Tactical: posizioni vinte 3344, errori (vinta->persa) 54.5%, frazione media di mosse vincenti 0.243, posizioni con una sola mossa vincente 53.3%, posizioni perse 1391
+  oracolo Tactical: posizioni vinte 3363, errori (vinta->persa) 53.9%, frazione media di mosse vincenti 0.241, posizioni con una sola mossa vincente 53.9%, posizioni perse 1380
+[fxendg_4] AB3 vs AB3 n=4 t=1 rA=0 rB=0 inv=0: A 156/300 = 0.520 ±0.057 | chi inizia vince 0.507 ±0.057 | giri: chi inizia il giro lo vince 0.507 | 3 giri 0.00 | mezzi turni medi 19.0 | effetti/partita A 1.38 B 1.18 (S/R/P A 186/107/121 B 158/79/118) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 19.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 47% del giro; mezzi turni dopo l'ingresso 57.1% del totale; giri con errori decisivi dopo l'ingresso 63.7%
+    apertura  mezzi turni  27.5%  rotazioni di 1 scatto  26.0%  errori decisivi  57.9% del totale (78.59 per 100 mosse)
+    1 aperto  mezzi turni   5.2%  rotazioni di 1 scatto  32.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  40.2%  rotazioni di 1 scatto  67.2%  errori decisivi  13.9% del totale (12.88 per 100 mosse)
+    3 aperti  mezzi turni  18.3%  rotazioni di 1 scatto  49.1%  errori decisivi  15.1% del totale (30.90 per 100 mosse)
+    4+ aperti mezzi turni   8.8%  rotazioni di 1 scatto  44.1%  errori decisivi  13.1% del totale (55.49 per 100 mosse)
+  oracolo AB3: posizioni vinte 1867, errori (vinta->persa) 56.8%, frazione media di mosse vincenti 0.157, posizioni con una sola mossa vincente 61.2%, posizioni perse 986
+  oracolo AB3: posizioni vinte 2197, errori (vinta->persa) 48.6%, frazione media di mosse vincenti 0.197, posizioni con una sola mossa vincente 56.2%, posizioni perse 650
+[fxendg_4] AB5 vs AB5 n=4 t=1 rA=0 rB=0 inv=0: A 169/300 = 0.563 ±0.056 | chi inizia vince 0.503 ±0.057 | giri: chi inizia il giro lo vince 0.503 | 3 giri 0.00 | mezzi turni medi 32.0 | effetti/partita A 1.93 B 1.95 (S/R/P A 241/248/90 B 239/227/118) in apertura 1%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 32.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 29% del giro; mezzi turni dopo l'ingresso 71.5% del totale; giri con errori decisivi dopo l'ingresso 67.7%
+    apertura  mezzi turni  16.9%  rotazioni di 1 scatto  28.0%  errori decisivi  48.0% del totale (77.72 per 100 mosse)
+    1 aperto  mezzi turni   3.1%  rotazioni di 1 scatto  46.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  52.8%  rotazioni di 1 scatto  70.6%  errori decisivi  15.9% del totale (8.22 per 100 mosse)
+    3 aperti  mezzi turni  21.2%  rotazioni di 1 scatto  56.3%  errori decisivi  25.8% del totale (33.12 per 100 mosse)
+    4+ aperti mezzi turni   6.0%  rotazioni di 1 scatto  51.1%  errori decisivi  10.4% del totale (46.80 per 100 mosse)
+  oracolo AB5: posizioni vinte 3183, errori (vinta->persa) 40.8%, frazione media di mosse vincenti 0.227, posizioni con una sola mossa vincente 55.6%, posizioni perse 1620
+  oracolo AB5: posizioni vinte 3065, errori (vinta->persa) 43.0%, frazione media di mosse vincenti 0.222, posizioni con una sola mossa vincente 54.0%, posizioni perse 1722
+[nfendg_6] Minimax vs Minimax n=6 t=1 rA=0 rB=0 inv=63: A 114/300 = 0.380 ±0.055 | chi inizia vince 0.453 ±0.056 | giri: chi inizia il giro lo vince 0.453 | 3 giri 0.00 | mezzi turni medi 41.6 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 41.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 81% del giro; mezzi turni dopo l'ingresso 18.0% del totale; giri con errori decisivi dopo l'ingresso 0.0%
+    apertura  mezzi turni  20.9%  rotazioni di 1 scatto  32.8%  errori decisivi  94.2% del totale (47.37 per 100 mosse)
+    1 aperto  mezzi turni   2.4%  rotazioni di 1 scatto  48.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  15.6%  rotazioni di 1 scatto  89.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  21.0%  rotazioni di 1 scatto  75.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  40.2%  rotazioni di 1 scatto  55.3%  errori decisivi   5.8% del totale (1.52 per 100 mosse)
+  oracolo Minimax: posizioni vinte 2785, errori (vinta->persa) 24.2%, frazione media di mosse vincenti 0.157, posizioni con una sola mossa vincente 71.4%, posizioni perse 3442
+  oracolo Minimax: posizioni vinte 4266, errori (vinta->persa) 15.0%, frazione media di mosse vincenti 0.167, posizioni con una sola mossa vincente 71.6%, posizioni perse 1997
+[nfdepth_6] Minimax vs Perfetto n=6 t=2 rA=0 rB=0 inv=63: A 0/200 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.069 | giri: chi inizia il giro lo vince 0.833 | 3 giri 1.00 | mezzi turni medi 86.8 | effetti/partita A 0.00 B 0.00 (S/R/P A 0/0/0 B 0/0/0) in apertura 0%
+  oracolo Minimax: posizioni vinte 105, errori (vinta->persa) 95.2%, frazione media di mosse vincenti 0.034, posizioni con una sola mossa vincente 100.0%, posizioni perse 8524
+  oracolo Perfetto: posizioni vinte 8724, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.307, posizioni con una sola mossa vincente 59.6%, posizioni perse 5
+[fxendg_4] Minimax vs Minimax n=4 t=1 rA=0 rB=0 inv=0: A 103/300 = 0.343 ±0.054 | chi inizia vince 0.470 ±0.056 | giri: chi inizia il giro lo vince 0.470 | 3 giri 0.00 | mezzi turni medi 30.3 | effetti/partita A 1.60 B 1.37 (S/R/P A 146/122/211 B 112/121/177) in apertura 0%
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 30.3; giri che arrivano a <=2 aperti 100.0%, ingresso al 37% del giro; mezzi turni dopo l'ingresso 65.8% del totale; giri con errori decisivi dopo l'ingresso 16.0%
+    apertura  mezzi turni  17.3%  rotazioni di 1 scatto  28.1%  errori decisivi  64.4% del totale (75.10 per 100 mosse)
+    1 aperto  mezzi turni   3.2%  rotazioni di 1 scatto  30.6%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  41.3%  rotazioni di 1 scatto  71.5%  errori decisivi   3.8% del totale (1.86 per 100 mosse)
+    3 aperti  mezzi turni  28.8%  rotazioni di 1 scatto  57.6%  errori decisivi  15.5% del totale (10.92 per 100 mosse)
+    4+ aperti mezzi turni   9.4%  rotazioni di 1 scatto  54.1%  errori decisivi  16.2% del totale (34.98 per 100 mosse)
+  oracolo Minimax: posizioni vinte 2380, errori (vinta->persa) 39.5%, frazione media di mosse vincenti 0.166, posizioni con una sola mossa vincente 60.1%, posizioni perse 2136
+  oracolo Minimax: posizioni vinte 3227, errori (vinta->persa) 27.7%, frazione media di mosse vincenti 0.188, posizioni con una sola mossa vincente 58.8%, posizioni perse 1336

@@ -1,0 +1,24 @@
+n=4 target=1 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 39, stati 1966, 0.0s
+  apertura: stati 671, vinti per chi muove 88.8%, branching medio 11.86 (min 5 max 20), mosse vincenti medie nelle posizioni vinte 1.78 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 1295, vinti per chi muove 84.1%, branching medio 8.14 (min 1 max 12), mosse vincenti medie nelle posizioni vinte 1.60 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 2.0283e+29 (log10 29.31), nodi DAG 1966
+n=4 target=2 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 85, stati 7849, 0.0s
+  apertura: stati 2669, vinti per chi muove 69.5%, branching medio 11.83 (min 5 max 20), mosse vincenti medie nelle posizioni vinte 5.36 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 5180, vinti per chi muove 67.0%, branching medio 8.14 (min 1 max 12), mosse vincenti medie nelle posizioni vinte 4.04 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 4.1722e+87 (log10 87.62), nodi DAG 7849
+n=5 target=1 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 51, stati 12426, 0.1s
+  apertura: stati 4651, vinti per chi muove 88.5%, branching medio 14.18 (min 5 max 25), mosse vincenti medie nelle posizioni vinte 2.04 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 7775, vinti per chi muove 85.0%, branching medio 9.97 (min 1 max 17), mosse vincenti medie nelle posizioni vinte 1.81 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 1.0146e+49 (log10 49.01), nodi DAG 12426
+n=5 target=2 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 111, stati 49673, 0.1s
+  apertura: stati 18573, vinti per chi muove 69.3%, branching medio 14.17 (min 5 max 25), mosse vincenti medie nelle posizioni vinte 6.40 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 31100, vinti per chi muove 67.5%, branching medio 9.97 (min 1 max 17), mosse vincenti medie nelle posizioni vinte 4.83 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 5.2230e+146 (log10 146.72), nodi DAG 49673
+n=6 target=1 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 91, stati 77685, 0.2s
+  apertura: stati 31031, vinti per chi muove 89.2%, branching medio 16.51 (min 5 max 30), mosse vincenti medie nelle posizioni vinte 2.18 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 46654, vinti per chi muove 86.1%, branching medio 11.80 (min 1 max 18), mosse vincenti medie nelle posizioni vinte 1.97 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 5.3099e+73 (log10 73.73), nodi DAG 77685
+n=6 target=2 mode=full rA=0 rB=0 inv=63 winnerStarts=0 -> chi inizia VINCE, mezzi turni 191, stati 310677, 0.9s
+  apertura: stati 124061, vinti per chi muove 69.6%, branching medio 16.51 (min 5 max 30), mosse vincenti medie nelle posizioni vinte 7.32 (0.0% delle mosse), mosse effetto 0.0%
+  classico: stati 186616, vinti per chi muove 68.0%, branching medio 11.80 (min 1 max 18), mosse vincenti medie nelle posizioni vinte 5.58 (0.0% delle mosse), mosse effetto 0.0%
+  partite distinte: 7.4857e+220 (log10 220.87), nodi DAG 310677

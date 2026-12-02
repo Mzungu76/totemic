@@ -1,0 +1,4 @@
+n=5 target=1 mode=wl rA=0 rB=0 inv=0 winnerStarts=0 -> chi inizia VINCE, mezzi turni 165, stati 2739708, 6.1s
+n=5 target=2 mode=wl rA=0 rB=0 inv=0 winnerStarts=0 -> chi inizia VINCE, mezzi turni 307, stati 23121102, 52.8s
+n=6 target=1 mode=wl rA=0 rB=0 inv=0 winnerStarts=0 -> chi inizia VINCE, mezzi turni 229, stati 23528439, 72.8s
+n=6 target=2 mode=wl rA=0 rB=0 inv=0 winnerStarts=0 -> chi inizia VINCE, mezzi turni 409, stati 196029095, 674.7s

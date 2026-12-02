@@ -1,0 +1,244 @@
+[cap ENDG=1 ORACLE=1 CAP=1] AB3 vs AB3 n=4 t=1 | A 0.573 | inizio 0.520 | giro-inizio 0.520 | 3giri 0.00 | plies 15.0
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 15.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 62% del giro; mezzi turni dopo l'ingresso 38.0% del totale; giri con errori decisivi d
+    apertura  mezzi turni  34.4%  rotazioni di 1 scatto  26.5%  errori decisivi  65.2% del totale (59.31 per 100 mosse)
+    1 aperto  mezzi turni  13.1%  rotazioni di 1 scatto  78.1%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  24.9%  rotazioni di 1 scatto  85.4%  errori decisivi   8.2% del totale (10.28 per 100 mosse)
+    3 aperti  mezzi turni  18.9%  rotazioni di 1 scatto  88.8%  errori decisivi  18.5% del totale (30.62 per 100 mosse)
+    4+ aperti mezzi turni   8.7%  rotazioni di 1 scatto 100.0%  errori decisivi   8.1% del totale (29.08 per 100 mosse)
+[cap ENDG=1 ORACLE=1 CAP=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 | A 0.543 | inizio 0.363 | giro-inizio 0.363 | 3giri 0.00 | plies 31.4
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 31.4; giri che arrivano a <=2 aperti 100.0%, ingresso al 74% del giro; mezzi turni dopo l'ingresso 24.7% del totale; giri con errori decisivi d
+    apertura  mezzi turni  16.0%  rotazioni di 1 scatto  40.3%  errori decisivi  30.2% del totale (4.13 per 100 mosse)
+    1 aperto  mezzi turni   8.3%  rotazioni di 1 scatto  89.7%  errori decisivi   2.9% del totale (0.76 per 100 mosse)
+    2 aperti  mezzi turni  16.3%  rotazioni di 1 scatto  95.0%  errori decisivi  13.2% del totale (1.76 per 100 mosse)
+    3 aperti  mezzi turni  24.5%  rotazioni di 1 scatto  97.3%  errori decisivi  23.9% del totale (2.13 per 100 mosse)
+    4+ aperti mezzi turni  34.9%  rotazioni di 1 scatto 100.0%  errori decisivi  29.8% del totale (1.85 per 100 mosse)
+[cap ENDG=1 ORACLE=1 CAP=1] AB5 vs AB5 n=4 t=1 | A 0.523 | inizio 0.457 | giro-inizio 0.457 | 3giri 0.00 | plies 18.5
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 18.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 60% del giro; mezzi turni dopo l'ingresso 38.4% del totale; giri con errori decisivi d
+    apertura  mezzi turni  28.5%  rotazioni di 1 scatto  27.3%  errori decisivi  74.5% del totale (58.82 per 100 mosse)
+    1 aperto  mezzi turni  13.4%  rotazioni di 1 scatto  83.1%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  25.0%  rotazioni di 1 scatto  86.8%  errori decisivi   0.6% del totale (0.51 per 100 mosse)
+    3 aperti  mezzi turni  20.9%  rotazioni di 1 scatto  91.3%  errori decisivi  12.7% del totale (13.67 per 100 mosse)
+    4+ aperti mezzi turni  12.2%  rotazioni di 1 scatto 100.0%  errori decisivi  12.3% del totale (22.88 per 100 mosse)
+[cap CAP=1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=2 | A 0.490 | inizio 0.209 | giro-inizio 0.129 | 3giri 0.12 | plies 84.8
+[cap CAP=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 | A 0.506 | inizio 0.427 | giro-inizio 0.369 | 3giri 0.38 | plies 76.3
+[cap ORACLE=1 CAP=1] AB3 vs AB5 n=4 t=2 | A 0.065 | inizio 0.485 | giro-inizio 0.370 | 3giri 0.23 | plies 33.7
+[cap ORACLE=1 CAP=1] AB5 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.250 | 3giri 0.00 | plies 35.6
+[cap ENDG=1 ORACLE=1 CAP=1] Minimax vs Minimax n=4 t=1 | A 0.497 | inizio 0.003 | giro-inizio 0.003 | 3giri 0.00 | plies 29.6
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 29.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 73% del giro; mezzi turni dopo l'ingresso 26.7% del totale; giri con errori decisivi d
+    apertura  mezzi turni  18.3%  rotazioni di 1 scatto  40.5%  errori decisivi 100.0% del totale (0.06 per 100 mosse)
+    1 aperto  mezzi turni  13.0%  rotazioni di 1 scatto  99.6%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  13.7%  rotazioni di 1 scatto  90.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  44.6%  rotazioni di 1 scatto  96.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  10.5%  rotazioni di 1 scatto 100.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+[cap ORACLE=1 CAP=1] AB3 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.250 | 3giri 0.00 | plies 31.2
+[cap ENDG=1 ORACLE=1 CAP=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 | A 0.493 | inizio 0.500 | giro-inizio 0.500 | 3giri 0.00 | plies 55.0
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 55.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 86% del giro; mezzi turni dopo l'ingresso 12.6% del totale; giri con errori decisivi d
+    apertura  mezzi turni  16.4%  rotazioni di 1 scatto  51.4%  errori decisivi  27.1% del totale (4.30 per 100 mosse)
+    1 aperto  mezzi turni   4.1%  rotazioni di 1 scatto  87.2%  errori decisivi   0.9% del totale (0.59 per 100 mosse)
+    2 aperti  mezzi turni   8.4%  rotazioni di 1 scatto  92.4%  errori decisivi   5.4% del totale (1.66 per 100 mosse)
+    3 aperti  mezzi turni  12.0%  rotazioni di 1 scatto  93.0%  errori decisivi  10.3% del totale (2.22 per 100 mosse)
+    4+ aperti mezzi turni  59.1%  rotazioni di 1 scatto  97.5%  errori decisivi  56.3% del totale (2.48 per 100 mosse)
+[cap ENDG=1 ORACLE=1 CAP=1] AB3 vs AB3 n=6 t=1 | A 0.407 | inizio 0.560 | giro-inizio 0.560 | 3giri 0.00 | plies 21.5
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 21.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 75% del giro; mezzi turni dopo l'ingresso 24.7% del totale; giri con errori decisivi d
+    apertura  mezzi turni  39.1%  rotazioni di 1 scatto  28.6%  errori decisivi  61.3% del totale (68.44 per 100 mosse)
+    1 aperto  mezzi turni   7.5%  rotazioni di 1 scatto  68.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  17.2%  rotazioni di 1 scatto  81.2%  errori decisivi   5.4% del totale (13.60 per 100 mosse)
+    3 aperti  mezzi turni  12.1%  rotazioni di 1 scatto  80.8%  errori decisivi   9.9% del totale (35.68 per 100 mosse)
+    4+ aperti mezzi turni  24.1%  rotazioni di 1 scatto  89.1%  errori decisivi  23.5% del totale (42.60 per 100 mosse)
+[cap ENDG=1 ORACLE=1 CAP=1] AB5 vs AB5 n=6 t=1 | A 0.453 | inizio 0.533 | giro-inizio 0.533 | 3giri 0.00 | plies 24.0
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 24.0; giri che arrivano a <=2 aperti 100.0%, ingresso al 72% del giro; mezzi turni dopo l'ingresso 27.0% del totale; giri con errori decisivi d
+    apertura  mezzi turni  35.4%  rotazioni di 1 scatto  28.7%  errori decisivi  67.3% del totale (67.79 per 100 mosse)
+    1 aperto  mezzi turni   8.4%  rotazioni di 1 scatto  72.8%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  18.6%  rotazioni di 1 scatto  87.3%  errori decisivi   1.0% del totale (2.01 per 100 mosse)
+    3 aperti  mezzi turni  14.5%  rotazioni di 1 scatto  81.7%  errori decisivi   6.8% del totale (16.75 per 100 mosse)
+    4+ aperti mezzi turni  23.0%  rotazioni di 1 scatto  89.6%  errori decisivi  24.8% del totale (38.43 per 100 mosse)
+[cap ORACLE=1 CAP=1] Minimax vs Perfetto n=4 t=2 | A 0.490 | inizio 0.010 | giro-inizio 0.005 | 3giri 0.00 | plies 77.8
+[cap CAP=1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=2 | A 0.503 | inizio 0.357 | giro-inizio 0.273 | 3giri 0.28 | plies 190.9
+[cap CAP=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 | A 0.518 | inizio 0.494 | giro-inizio 0.490 | 3giri 0.49 | plies 136.9
+[cap ORACLE=1 CAP=1] AB3 vs AB5 n=6 t=2 | A 0.025 | inizio 0.525 | giro-inizio 0.361 | 3giri 0.20 | plies 45.6
+[cap ORACLE=1 CAP=1] AB5 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.250 | 3giri 0.00 | plies 47.6
+[cap ENDG=1 ORACLE=1 CAP=1] Minimax vs Minimax n=6 t=1 | A 0.513 | inizio 0.373 | giro-inizio 0.373 | 3giri 0.00 | plies 35.8
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 35.8; giri che arrivano a <=2 aperti 100.0%, ingresso al 77% del giro; mezzi turni dopo l'ingresso 22.2% del totale; giri con errori decisivi d
+    apertura  mezzi turni  26.0%  rotazioni di 1 scatto  36.1%  errori decisivi  98.9% del totale (22.35 per 100 mosse)
+    1 aperto  mezzi turni   6.1%  rotazioni di 1 scatto  77.6%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  16.1%  rotazioni di 1 scatto  96.6%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  17.7%  rotazioni di 1 scatto  92.4%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  34.1%  rotazioni di 1 scatto  90.4%  errori decisivi   1.1% del totale (0.19 per 100 mosse)
+[cap ORACLE=1 CAP=1] AB3 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.250 | 3giri 0.00 | plies 43.9
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 | A 0.450 | inizio 0.517 | giro-inizio 0.517 | 3giri 0.00 | plies 27.9
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 27.9; giri che arrivano a <=2 aperti 100.0%, ingresso al 64% del giro; mezzi turni dopo l'ingresso 36.1% del totale; giri con errori decisivi d
+    apertura  mezzi turni  18.7%  rotazioni di 1 scatto  37.2%  errori decisivi  21.6% del totale (4.79 per 100 mosse)
+    1 aperto  mezzi turni   4.1%  rotazioni di 1 scatto  45.9%  errori decisivi   3.2% del totale (3.23 per 100 mosse)
+    2 aperti  mezzi turni  30.4%  rotazioni di 1 scatto  72.6%  errori decisivi  27.1% del totale (3.69 per 100 mosse)
+    3 aperti  mezzi turni  12.6%  rotazioni di 1 scatto  61.8%  errori decisivi  15.6% del totale (5.11 per 100 mosse)
+    4+ aperti mezzi turni  34.2%  rotazioni di 1 scatto  66.2%  errori decisivi  32.6% del totale (3.95 per 100 mosse)
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] AB3 vs AB3 n=4 t=1 | A 0.637 | inizio 0.517 | giro-inizio 0.517 | 3giri 0.00 | plies 15.8
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 15.8; giri che arrivano a <=2 aperti 100.0%, ingresso al 54% del giro; mezzi turni dopo l'ingresso 47.0% del totale; giri con errori decisivi d
+    apertura  mezzi turni  33.4%  rotazioni di 1 scatto  26.6%  errori decisivi  56.6% del totale (77.38 per 100 mosse)
+    1 aperto  mezzi turni   6.2%  rotazioni di 1 scatto  36.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  38.9%  rotazioni di 1 scatto  64.3%  errori decisivi  16.8% del totale (19.74 per 100 mosse)
+    3 aperti  mezzi turni  14.1%  rotazioni di 1 scatto  43.2%  errori decisivi  15.9% del totale (51.57 per 100 mosse)
+    4+ aperti mezzi turni   7.4%  rotazioni di 1 scatto  45.7%  errori decisivi  10.7% del totale (66.38 per 100 mosse)
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] AB5 vs AB5 n=4 t=1 | A 0.673 | inizio 0.567 | giro-inizio 0.567 | 3giri 0.00 | plies 20.7
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 20.7; giri che arrivano a <=2 aperti 100.0%, ingresso al 46% del giro; mezzi turni dopo l'ingresso 53.2% del totale; giri con errori decisivi d
+    apertura  mezzi turni  25.4%  rotazioni di 1 scatto  26.5%  errori decisivi  59.2% del totale (77.46 per 100 mosse)
+    1 aperto  mezzi turni   4.8%  rotazioni di 1 scatto  39.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  45.8%  rotazioni di 1 scatto  63.7%  errori decisivi   6.0% del totale (4.33 per 100 mosse)
+    3 aperti  mezzi turni  15.6%  rotazioni di 1 scatto  51.6%  errori decisivi  19.5% del totale (41.59 per 100 mosse)
+    4+ aperti mezzi turni   8.3%  rotazioni di 1 scatto  51.8%  errori decisivi  15.3% del totale (61.48 per 100 mosse)
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] Minimax vs Minimax n=4 t=1 | A 0.433 | inizio 0.847 | giro-inizio 0.847 | 3giri 0.00 | plies 27.3
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 27.3; giri che arrivano a <=2 aperti 100.0%, ingresso al 51% del giro; mezzi turni dopo l'ingresso 49.3% del totale; giri con errori decisivi d
+    apertura  mezzi turni  17.2%  rotazioni di 1 scatto  23.8%  errori decisivi  82.7% del totale (12.94 per 100 mosse)
+    1 aperto  mezzi turni   3.5%  rotazioni di 1 scatto  22.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  45.2%  rotazioni di 1 scatto  64.5%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  20.0%  rotazioni di 1 scatto  64.4%  errori decisivi   1.4% del totale (0.18 per 100 mosse)
+    4+ aperti mezzi turni  14.1%  rotazioni di 1 scatto  43.5%  errori decisivi  15.9% del totale (3.02 per 100 mosse)
+[sonnoR RENEW=6] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=2 | A 0.518 | inizio 0.607 | giro-inizio 0.812 | 3giri 0.99 | plies 97.5
+[sonnoR RENEW=6] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 | A 0.499 | inizio 0.492 | giro-inizio 0.653 | 3giri 0.94 | plies 70.5
+[sonnoR ORACLE=1 RENEW=6] AB3 vs AB5 n=4 t=2 | A 0.030 | inizio 0.500 | giro-inizio 0.372 | 3giri 0.23 | plies 33.8
+[sonnoR ORACLE=1 RENEW=6] AB5 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.833 | 3giri 1.00 | plies 52.9
+[cap ORACLE=1 CAP=1] Minimax vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.250 | 3giri 0.00 | plies 77.2
+[sonnoR ORACLE=1 RENEW=6] AB3 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.824 | 3giri 0.97 | plies 45.4
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 | A 0.510 | inizio 0.537 | giro-inizio 0.537 | 3giri 0.00 | plies 41.8
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 41.8; giri che arrivano a <=2 aperti 100.0%, ingresso al 77% del giro; mezzi turni dopo l'ingresso 21.9% del totale; giri con errori decisivi d
+    apertura  mezzi turni  22.6%  rotazioni di 1 scatto  43.2%  errori decisivi  24.0% del totale (4.21 per 100 mosse)
+    1 aperto  mezzi turni   2.6%  rotazioni di 1 scatto  46.1%  errori decisivi   2.2% del totale (3.41 per 100 mosse)
+    2 aperti  mezzi turni  18.0%  rotazioni di 1 scatto  72.5%  errori decisivi  15.8% del totale (3.46 per 100 mosse)
+    3 aperti  mezzi turni  12.6%  rotazioni di 1 scatto  68.1%  errori decisivi  10.7% del totale (3.35 per 100 mosse)
+    4+ aperti mezzi turni  44.3%  rotazioni di 1 scatto  64.5%  errori decisivi  47.3% del totale (4.22 per 100 mosse)
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] AB3 vs AB3 n=6 t=1 | A 0.387 | inizio 0.460 | giro-inizio 0.460 | 3giri 0.00 | plies 21.6
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 21.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 66% del giro; mezzi turni dopo l'ingresso 34.2% del totale; giri con errori decisivi d
+    apertura  mezzi turni  38.8%  rotazioni di 1 scatto  28.2%  errori decisivi  57.3% del totale (78.28 per 100 mosse)
+    1 aperto  mezzi turni   4.5%  rotazioni di 1 scatto  43.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  28.6%  rotazioni di 1 scatto  68.5%  errori decisivi   9.4% del totale (17.41 per 100 mosse)
+    3 aperti  mezzi turni  11.0%  rotazioni di 1 scatto  48.9%  errori decisivi  11.4% del totale (55.07 per 100 mosse)
+    4+ aperti mezzi turni  17.1%  rotazioni di 1 scatto  45.3%  errori decisivi  21.9% del totale (67.51 per 100 mosse)
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] AB5 vs AB5 n=6 t=1 | A 0.517 | inizio 0.463 | giro-inizio 0.463 | 3giri 0.00 | plies 28.5
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 28.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 57% del giro; mezzi turni dopo l'ingresso 42.5% del totale; giri con errori decisivi d
+    apertura  mezzi turni  29.8%  rotazioni di 1 scatto  29.3%  errori decisivi  55.0% del totale (77.65 per 100 mosse)
+    1 aperto  mezzi turni   3.5%  rotazioni di 1 scatto  45.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  36.5%  rotazioni di 1 scatto  61.1%  errori decisivi   6.4% del totale (7.40 per 100 mosse)
+    3 aperti  mezzi turni  14.2%  rotazioni di 1 scatto  56.0%  errori decisivi  13.1% del totale (38.67 per 100 mosse)
+    4+ aperti mezzi turni  16.0%  rotazioni di 1 scatto  48.9%  errori decisivi  25.6% del totale (67.42 per 100 mosse)
+[sonnoR ORACLE=1 RENEW=6] Minimax vs Perfetto n=4 t=2 | A 0.365 | inizio 0.865 | giro-inizio 0.930 | 3giri 0.93 | plies 75.1
+[sonnoR RENEW=6] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=2 | A 0.517 | inizio 0.502 | giro-inizio 0.728 | 3giri 0.99 | plies 168.5
+[sonnoR RENEW=6] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 | A 0.500 | inizio 0.503 | giro-inizio 0.652 | 3giri 0.93 | plies 105.3
+[sonnoR ORACLE=1 RENEW=6] AB3 vs AB5 n=6 t=2 | A 0.050 | inizio 0.490 | giro-inizio 0.354 | 3giri 0.20 | plies 45.4
+[sonnoR ENDG=1 ORACLE=1 RENEW=6] Minimax vs Minimax n=6 t=1 | A 0.457 | inizio 0.490 | giro-inizio 0.490 | 3giri 0.00 | plies 25.1
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 25.1; giri che arrivano a <=2 aperti 100.0%, ingresso al 80% del giro; mezzi turni dopo l'ingresso 21.4% del totale; giri con errori decisivi d
+    apertura  mezzi turni  33.8%  rotazioni di 1 scatto  28.8%  errori decisivi  70.5% del totale (77.55 per 100 mosse)
+    1 aperto  mezzi turni   2.2%  rotazioni di 1 scatto  27.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  18.3%  rotazioni di 1 scatto  61.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  19.1%  rotazioni di 1 scatto  65.2%  errori decisivi   1.8% del totale (3.48 per 100 mosse)
+    4+ aperti mezzi turni  26.6%  rotazioni di 1 scatto  50.6%  errori decisivi  27.8% del totale (38.85 per 100 mosse)
+[sonnoR ORACLE=1 RENEW=6] AB5 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.833 | 3giri 1.00 | plies 69.3
+[sonnoR ORACLE=1 RENEW=6] AB3 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.829 | 3giri 0.99 | plies 62.3
+[sonno1 ENDG=1 ORACLE=1 X=0] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=1 | A 0.450 | inizio 0.517 | giro-inizio 0.517 | 3giri 0.00 | plies 27.9
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 27.9; giri che arrivano a <=2 aperti 100.0%, ingresso al 64% del giro; mezzi turni dopo l'ingresso 36.1% del totale; giri con errori decisivi d
+    apertura  mezzi turni  18.7%  rotazioni di 1 scatto  37.2%  errori decisivi  21.6% del totale (4.79 per 100 mosse)
+    1 aperto  mezzi turni   4.1%  rotazioni di 1 scatto  45.9%  errori decisivi   3.2% del totale (3.23 per 100 mosse)
+    2 aperti  mezzi turni  30.4%  rotazioni di 1 scatto  72.6%  errori decisivi  27.1% del totale (3.69 per 100 mosse)
+    3 aperti  mezzi turni  12.6%  rotazioni di 1 scatto  61.8%  errori decisivi  15.6% del totale (5.11 per 100 mosse)
+    4+ aperti mezzi turni  34.2%  rotazioni di 1 scatto  66.2%  errori decisivi  32.6% del totale (3.95 per 100 mosse)
+[sonno1 ENDG=1 ORACLE=1 X=0] AB3 vs AB3 n=4 t=1 | A 0.637 | inizio 0.517 | giro-inizio 0.517 | 3giri 0.00 | plies 15.8
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 15.8; giri che arrivano a <=2 aperti 100.0%, ingresso al 54% del giro; mezzi turni dopo l'ingresso 47.0% del totale; giri con errori decisivi d
+    apertura  mezzi turni  33.4%  rotazioni di 1 scatto  26.6%  errori decisivi  56.6% del totale (77.38 per 100 mosse)
+    1 aperto  mezzi turni   6.2%  rotazioni di 1 scatto  36.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  38.9%  rotazioni di 1 scatto  64.3%  errori decisivi  16.8% del totale (19.74 per 100 mosse)
+    3 aperti  mezzi turni  14.1%  rotazioni di 1 scatto  43.2%  errori decisivi  15.9% del totale (51.57 per 100 mosse)
+    4+ aperti mezzi turni   7.4%  rotazioni di 1 scatto  45.7%  errori decisivi  10.7% del totale (66.38 per 100 mosse)
+[sonno1 ENDG=1 ORACLE=1 X=0] AB5 vs AB5 n=4 t=1 | A 0.673 | inizio 0.567 | giro-inizio 0.567 | 3giri 0.00 | plies 20.7
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 20.7; giri che arrivano a <=2 aperti 100.0%, ingresso al 46% del giro; mezzi turni dopo l'ingresso 53.2% del totale; giri con errori decisivi d
+    apertura  mezzi turni  25.4%  rotazioni di 1 scatto  26.5%  errori decisivi  59.2% del totale (77.46 per 100 mosse)
+    1 aperto  mezzi turni   4.8%  rotazioni di 1 scatto  39.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  45.8%  rotazioni di 1 scatto  63.7%  errori decisivi   6.0% del totale (4.33 per 100 mosse)
+    3 aperti  mezzi turni  15.6%  rotazioni di 1 scatto  51.6%  errori decisivi  19.5% del totale (41.59 per 100 mosse)
+    4+ aperti mezzi turni   8.3%  rotazioni di 1 scatto  51.8%  errori decisivi  15.3% del totale (61.48 per 100 mosse)
+[sonno1 ENDG=1 ORACLE=1 X=0] Minimax vs Minimax n=4 t=1 | A 0.473 | inizio 0.933 | giro-inizio 0.933 | 3giri 0.00 | plies 26.2
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 26.2; giri che arrivano a <=2 aperti 100.0%, ingresso al 57% del giro; mezzi turni dopo l'ingresso 44.3% del totale; giri con errori decisivi d
+    apertura  mezzi turni  18.4%  rotazioni di 1 scatto  24.2%  errori decisivi  83.0% del totale (6.41 per 100 mosse)
+    1 aperto  mezzi turni   3.5%  rotazioni di 1 scatto  35.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  39.8%  rotazioni di 1 scatto  56.1%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  21.2%  rotazioni di 1 scatto  58.9%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  17.0%  rotazioni di 1 scatto  47.9%  errori decisivi  17.0% del totale (1.42 per 100 mosse)
+[sonno1 X=0] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=2 | A 0.518 | inizio 0.592 | giro-inizio 0.562 | 3giri 0.98 | plies 93.5
+[sonno1 X=0] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 | A 0.505 | inizio 0.501 | giro-inizio 0.641 | 3giri 0.92 | plies 66.4
+[sonno1 ORACLE=1 X=0] AB3 vs AB5 n=4 t=2 | A 0.040 | inizio 0.490 | giro-inizio 0.396 | 3giri 0.25 | plies 32.0
+[sonno1 ORACLE=1 X=0] AB5 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.567 | 3giri 1.00 | plies 48.4
+[sonnoR ORACLE=1 RENEW=6] Minimax vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.833 | 3giri 1.00 | plies 68.8
+[sonno1 ORACLE=1 X=0] AB3 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.546 | 3giri 0.98 | plies 41.4
+[sonno1 ENDG=1 ORACLE=1 X=0] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=1 | A 0.510 | inizio 0.537 | giro-inizio 0.537 | 3giri 0.00 | plies 41.8
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 41.8; giri che arrivano a <=2 aperti 100.0%, ingresso al 77% del giro; mezzi turni dopo l'ingresso 21.9% del totale; giri con errori decisivi d
+    apertura  mezzi turni  22.6%  rotazioni di 1 scatto  43.2%  errori decisivi  24.0% del totale (4.21 per 100 mosse)
+    1 aperto  mezzi turni   2.6%  rotazioni di 1 scatto  46.1%  errori decisivi   2.2% del totale (3.41 per 100 mosse)
+    2 aperti  mezzi turni  18.0%  rotazioni di 1 scatto  72.5%  errori decisivi  15.8% del totale (3.46 per 100 mosse)
+    3 aperti  mezzi turni  12.6%  rotazioni di 1 scatto  68.1%  errori decisivi  10.7% del totale (3.35 per 100 mosse)
+    4+ aperti mezzi turni  44.3%  rotazioni di 1 scatto  64.5%  errori decisivi  47.3% del totale (4.22 per 100 mosse)
+[sonno1 ENDG=1 ORACLE=1 X=0] AB3 vs AB3 n=6 t=1 | A 0.387 | inizio 0.460 | giro-inizio 0.460 | 3giri 0.00 | plies 21.6
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 21.6; giri che arrivano a <=2 aperti 100.0%, ingresso al 66% del giro; mezzi turni dopo l'ingresso 34.2% del totale; giri con errori decisivi d
+    apertura  mezzi turni  38.8%  rotazioni di 1 scatto  28.2%  errori decisivi  57.3% del totale (78.28 per 100 mosse)
+    1 aperto  mezzi turni   4.5%  rotazioni di 1 scatto  43.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  28.6%  rotazioni di 1 scatto  68.5%  errori decisivi   9.4% del totale (17.41 per 100 mosse)
+    3 aperti  mezzi turni  11.0%  rotazioni di 1 scatto  48.9%  errori decisivi  11.4% del totale (55.07 per 100 mosse)
+    4+ aperti mezzi turni  17.1%  rotazioni di 1 scatto  45.3%  errori decisivi  21.9% del totale (67.51 per 100 mosse)
+[sonno1 ENDG=1 ORACLE=1 X=0] AB5 vs AB5 n=6 t=1 | A 0.517 | inizio 0.463 | giro-inizio 0.463 | 3giri 0.00 | plies 28.5
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 28.5; giri che arrivano a <=2 aperti 100.0%, ingresso al 57% del giro; mezzi turni dopo l'ingresso 42.5% del totale; giri con errori decisivi d
+    apertura  mezzi turni  29.8%  rotazioni di 1 scatto  29.3%  errori decisivi  55.0% del totale (77.65 per 100 mosse)
+    1 aperto  mezzi turni   3.5%  rotazioni di 1 scatto  45.3%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  36.5%  rotazioni di 1 scatto  61.1%  errori decisivi   6.4% del totale (7.40 per 100 mosse)
+    3 aperti  mezzi turni  14.2%  rotazioni di 1 scatto  56.0%  errori decisivi  13.1% del totale (38.67 per 100 mosse)
+    4+ aperti mezzi turni  16.0%  rotazioni di 1 scatto  48.9%  errori decisivi  25.6% del totale (67.42 per 100 mosse)
+[sonno1 ORACLE=1 X=0] Minimax vs Perfetto n=4 t=2 | A 0.040 | inizio 0.540 | giro-inizio 0.645 | 3giri 0.89 | plies 57.4
+[sonno1 X=0] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=2 | A 0.517 | inizio 0.501 | giro-inizio 0.616 | 3giri 0.98 | plies 181.7
+[sonno1 X=0] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 | A 0.507 | inizio 0.503 | giro-inizio 0.652 | 3giri 0.93 | plies 103.7
+[sonno1 ORACLE=1 X=0] AB3 vs AB5 n=6 t=2 | A 0.040 | inizio 0.490 | giro-inizio 0.322 | 3giri 0.12 | plies 40.7
+[sonno1 ORACLE=1 X=0] AB5 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.593 | 3giri 1.00 | plies 67.9
+[sonno1 ENDG=1 ORACLE=1 X=0] Minimax vs Minimax n=6 t=1 | A 0.530 | inizio 0.477 | giro-inizio 0.477 | 3giri 0.00 | plies 24.9
+  finale: giri 300 (aggiudicati 0), mezzi turni per giro 24.9; giri che arrivano a <=2 aperti 100.0%, ingresso al 81% del giro; mezzi turni dopo l'ingresso 20.8% del totale; giri con errori decisivi d
+    apertura  mezzi turni  34.2%  rotazioni di 1 scatto  29.1%  errori decisivi  71.3% del totale (76.78 per 100 mosse)
+    1 aperto  mezzi turni   2.4%  rotazioni di 1 scatto  27.2%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni  17.7%  rotazioni di 1 scatto  60.2%  errori decisivi   0.0% del totale (0.08 per 100 mosse)
+    3 aperti  mezzi turni  20.0%  rotazioni di 1 scatto  63.2%  errori decisivi   2.3% del totale (4.22 per 100 mosse)
+    4+ aperti mezzi turni  25.8%  rotazioni di 1 scatto  53.2%  errori decisivi  26.3% del totale (37.61 per 100 mosse)
+[sonno1 ORACLE=1 X=0] AB3 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.590 | 3giri 0.98 | plies 57.6
+[adj ADJ=1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=4 t=2 | A 0.515 | inizio 0.651 | giro-inizio 0.845 | 3giri 0.99 | plies 65.0
+[adj ADJ=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=4 t=2 | A 0.511 | inizio 0.500 | giro-inizio 0.670 | 3giri 0.94 | plies 46.7
+[adj ADJ=1 ORACLE=1] AB3 vs AB5 n=4 t=2 | A 0.085 | inizio 0.525 | giro-inizio 0.433 | 3giri 0.32 | plies 19.2
+[adj ADJ=1 ORACLE=1] AB5 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.743 | 3giri 0.79 | plies 27.1
+[adj ADJ=1 ORACLE=1] Minimax vs Perfetto n=4 t=2 | A 0.470 | inizio 0.970 | giro-inizio 0.990 | 3giri 1.00 | plies 53.2
+[adj ADJ=1 ORACLE=1] AB3 vs Perfetto n=4 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.692 | 3giri 0.68 | plies 21.5
+[adj ADJ=1 ENDG=1 ORACLE=1] AB5 vs AB5 n=4 t=1 | A 0.647 | inizio 0.513 | giro-inizio 0.513 | 3giri 0.00 | plies 9.9
+  finale: giri 300 (aggiudicati 300), mezzi turni per giro 9.9; giri che arrivano a <=2 aperti 100.0%, ingresso al 100% del giro; mezzi turni dopo l'ingresso 0.0% del totale; giri con errori decisivi 
+    apertura  mezzi turni  53.9%  rotazioni di 1 scatto  28.8%  errori decisivi  68.0% del totale (77.85 per 100 mosse)
+    1 aperto  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  29.9%  rotazioni di 1 scatto  58.7%  errori decisivi  17.5% del totale (36.09 per 100 mosse)
+    4+ aperti mezzi turni  16.2%  rotazioni di 1 scatto  51.7%  errori decisivi  14.6% del totale (55.65 per 100 mosse)
+[adj ADJ=1 ENDG=1 ORACLE=1] Minimax vs Minimax n=4 t=1 | A 0.497 | inizio 0.990 | giro-inizio 0.990 | 3giri 0.00 | plies 22.3
+  finale: giri 300 (aggiudicati 300), mezzi turni per giro 22.3; giri che arrivano a <=2 aperti 100.0%, ingresso al 100% del giro; mezzi turni dopo l'ingresso 0.0% del totale; giri con errori decisivi
+    apertura  mezzi turni  23.8%  rotazioni di 1 scatto  25.0%  errori decisivi 100.0% del totale (0.31 per 100 mosse)
+    1 aperto  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  39.8%  rotazioni di 1 scatto  68.1%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  36.5%  rotazioni di 1 scatto  61.7%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+[adj ADJ=1] Perfetto-eps0.02 vs Perfetto-eps0.02 n=6 t=2 | A 0.512 | inizio 0.504 | giro-inizio 0.732 | 3giri 0.99 | plies 145.8
+[adj ADJ=1] Perfetto-eps0.10 vs Perfetto-eps0.10 n=6 t=2 | A 0.506 | inizio 0.504 | giro-inizio 0.647 | 3giri 0.93 | plies 86.6
+[adj ADJ=1 ORACLE=1] AB3 vs AB5 n=6 t=2 | A 0.075 | inizio 0.505 | giro-inizio 0.412 | 3giri 0.27 | plies 31.1
+[adj ADJ=1 ORACLE=1] AB5 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.761 | 3giri 0.82 | plies 44.0
+[sonno1 ORACLE=1 X=0] Minimax vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.590 | 3giri 1.00 | plies 69.2
+[adj ADJ=1 ORACLE=1] AB3 vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.696 | 3giri 0.69 | plies 36.9
+[adj ADJ=1 ENDG=1 ORACLE=1] AB5 vs AB5 n=6 t=1 | A 0.380 | inizio 0.487 | giro-inizio 0.487 | 3giri 0.00 | plies 16.3
+  finale: giri 300 (aggiudicati 300), mezzi turni per giro 16.3; giri che arrivano a <=2 aperti 100.0%, ingresso al 100% del giro; mezzi turni dopo l'ingresso 0.0% del totale; giri con errori decisivi
+    apertura  mezzi turni  51.9%  rotazioni di 1 scatto  29.0%  errori decisivi  64.2% del totale (81.11 per 100 mosse)
+    1 aperto  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  19.8%  rotazioni di 1 scatto  67.4%  errori decisivi   8.7% del totale (28.91 per 100 mosse)
+    4+ aperti mezzi turni  28.3%  rotazioni di 1 scatto  49.6%  errori decisivi  27.1% del totale (62.77 per 100 mosse)
+[adj ADJ=1 ORACLE=1] Minimax vs Perfetto n=6 t=2 | A 0.000 | inizio 0.500 | giro-inizio 0.833 | 3giri 1.00 | plies 66.4
+[adj ADJ=1 ENDG=1 ORACLE=1] Minimax vs Minimax n=6 t=1 | A 0.503 | inizio 0.463 | giro-inizio 0.463 | 3giri 0.00 | plies 32.7
+  finale: giri 300 (aggiudicati 300), mezzi turni per giro 32.7; giri che arrivano a <=2 aperti 100.0%, ingresso al 100% del giro; mezzi turni dopo l'ingresso 0.0% del totale; giri con errori decisivi
+    apertura  mezzi turni  27.3%  rotazioni di 1 scatto  33.9%  errori decisivi  92.9% del totale (46.58 per 100 mosse)
+    1 aperto  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    2 aperti  mezzi turni   0.0%  rotazioni di 1 scatto   0.0%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    3 aperti  mezzi turni  23.5%  rotazioni di 1 scatto  67.9%  errori decisivi   0.0% del totale (0.00 per 100 mosse)
+    4+ aperti mezzi turni  49.2%  rotazioni di 1 scatto  55.2%  errori decisivi   7.1% del totale (1.97 per 100 mosse)

@@ -1,0 +1,4 @@
+Facile vs Medio n=4 t=2: A 0/40 = 0.000 | chi inizia vince 0.500 | errori A 66.4% su 241 posizioni vinte, B 35.0% su 400 | ms/partita A 5 B 10
+Medio vs Difficile n=4 t=2: A 5/40 = 0.125 | chi inizia vince 0.475 | errori A 39.3% su 346 posizioni vinte, B 22.4% su 540 | ms/partita A 8 B 390
+Facile vs Perfetto n=4 t=2: A 0/40 = 0.000 | chi inizia vince 0.500 | errori A 95.2% su 21 posizioni vinte, B 0.0% su 536 | ms/partita A 4 B 0
+Medio vs Perfetto n=4 t=2: A 0/40 = 0.000 | chi inizia vince 0.500 | errori A 90.9% su 22 posizioni vinte, B 0.0% su 1105 | ms/partita A 10 B 0

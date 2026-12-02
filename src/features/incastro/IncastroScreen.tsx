@@ -28,7 +28,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { PASS_STEPS } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -76,6 +76,11 @@ function grpOf(state: Pick<IState, 'o' | 'sleep' | 'turn' | 'current' | 'over'>,
   }
   const g = groupFor(state, pos);
   return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above, max: g.max, anchored: g.anchored };
+}
+/** Spezza: il pezzo che gira partendo dalla testa `pos` (lei e quelle incollate sopra), come gruppo per l'interfaccia. */
+function splitGrp(state: IState, pos: number): Grp | null {
+  const sp = splitInfo(state, pos);
+  return sp ? { lo: sp.lo, hi: sp.hi, members: sp.members, below: 0, above: sp.above, max: sp.max, anchored: false } : null;
 }
 const maxFor = (state: IState, pos: number) => (state.sleep ? sleepMaxSteps(state, pos) : maxStepsFor(state, pos));
 const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(state, m) : applyMove(state, m));
@@ -188,7 +193,7 @@ export function IncastroScreen() {
       setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, height > 3)));
       return;
     }
-    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): gioco classico con Sonno, Rabbia e Paura dal totem allineato con l'apertura
+    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): dal totem allineato con l'apertura, senza effetti, con Spezza e Sigilla
     const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -241,7 +246,7 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              Totem allineato sul Fuoco · Sonno, Rabbia e Paura · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
+              Totem allineato sul Fuoco · si può spezzare (con il sigillo) · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -411,7 +416,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -579,6 +584,33 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           timers.current.push(setTimeout(() => setCelebrate(true), 300));
           timers.current.push(setTimeout(() => setShowEnd(true), 300 + Math.max(150, 3000 * k)));
         }
+      } else if (state && next.log.at(-1)?.split !== undefined) {
+        // Spezza: il giunto sotto la testa si rompe (lampo viola e schegge subito), poi le teste girano; il giunto resta sigillato
+        const ev = next.log.at(-1)!;
+        const p0 = ev.split!;
+        const sp = splitInfo(state, p0);
+        const k0 = ev.move.to ?? 1;
+        const who = names[ev.player];
+        const head = withArticle(nameAt(state, p0));
+        const under = p0 === 0 ? 'il Fuoco' : withArticle(nameAt(state, p0 - 1));
+        const more = sp && sp.members.length > 1 ? ' con le teste sopra' : '';
+        const glue = ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
+        setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} gira${more} di ${steps(k0)}${glue}. Il giunto è sigillato.`, key: next.turn });
+        const animMs = stepMs === 0 ? 0 : Math.min(3000, k0 * stepMs) + 80;
+        if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
+        if (ev.player === 1 && sp) {
+          setOppGlow({ lo: sp.lo, hi: sp.hi });
+          oppGlowTimer.current = setTimeout(() => setOppGlow(null), animMs + 450);
+        } else setOppGlow(null);
+        setLinger(null);
+        vibrate('align', vibRef.current);
+        setFx([{ id: `${next.turn}-break`, pos: p0, kind: 'break' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => {
+          const eff: SceneEffect[] = ev.gluedAbove && sp ? [{ id: `${next.turn}-above`, pos: sp.hi, kind: 'glue' }] : [];
+          setFx(eff);
+          fxTimer.current = setTimeout(() => setFx([]), 2600);
+        }, Math.max(animMs, 900));
       } else if (state) {
         const ev = next.log.at(-1)!;
         const m = ev.move;
@@ -759,9 +791,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // in apertura non ci sono legami: le teste ruotano da sole (gli allineamenti diventano legami solo quando l'apertura finisce)
   const locked = game.sleep && inOpening(game) ? lockO.map(() => false) : game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
   const sel = ui.sel;
-  const info = sel === null ? null : grpOf(game, sel);
-  const intentIsSleep = !!ui.intent && ui.intent.steps <= 0; // sonno o rabbia
-  const intentInfo = ui.intent && !intentIsSleep ? grpOf(game, ui.intent.pos) : null;
+  const info = sel === null ? null : ui.split ? splitGrp(game, sel) : grpOf(game, sel);
+  const intentIsSleep = !!ui.intent && ui.intent.steps <= 0 && !isSplitMove(ui.intent); // sonno o rabbia
+  const intentInfo = ui.intent && !intentIsSleep ? (isSplitMove(ui.intent) ? splitGrp(game, ui.intent.pos) : grpOf(game, ui.intent.pos)) : null;
+  /** Spezza e Sigilla: giunti sigillati (fascia viola sul totem). */
+  const sealed = game.sleep?.spezza ? sealedJoints(view) : undefined;
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
@@ -807,6 +841,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     const g = grpOf(game, pos);
     if (!g) return;
+    if (game.sleep?.spezza && !inOpening(game) && (pos !== g.lo || g.anchored)) {
+      // Spezza: toccando una testa a metà gruppo (o la base ferma sul Fuoco) girano lei e quelle sopra; il giunto sotto riceve il sigillo
+      const sp = splitInfo(game, pos);
+      if (sp && sp.max > 0) {
+        setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
+        if (sel !== pos || !ui.split) patch({ sel: pos, steps: 1, tap: pos, sleepPick: null, split: true });
+        return;
+      }
+      if (game.sleep.seals?.includes(pos)) {
+        if (g.anchored) {
+          setNotice('Questo giunto è sigillato: qui non si può più spezzare, e il gruppo è fermo sul Fuoco.');
+          return;
+        }
+        setNotice('Questo giunto è sigillato: qui non si spezza più. Gira tutto il gruppo dalla sua testa più bassa.');
+      }
+    }
     const max = g.anchored ? 0 : maxFor(game, pos);
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       if (inOpening(game)) {
@@ -818,10 +868,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
     // un gruppo fermo (allineato al Fuoco) si può comunque addormentare: il cerchio mostra solo la pietra «Zz»
-    if (sel !== g.lo || ui.tap !== pos) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null });
+    if (sel !== g.lo || ui.tap !== pos || ui.split) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null});
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false });
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
   const confirmFear = () => {
     if (!ui.fearing) return;
@@ -848,18 +898,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
+    const m: IMove = ui.split ? { pos: sel, steps: -3, to: ui.steps } : { pos: sel, steps: ui.steps };
     if (remote) {
-      remote.send({ pos: sel, steps: ui.steps });
-      patch({ sel: null, steps: null });
+      remote.send(m);
+      patch({ sel: null, steps: null, split: false });
       return;
     }
-    commit(game, { pos: sel, steps: ui.steps });
+    commit(game, m);
   };
 
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
   const opening = !!game.sleep?.open && inOpening(game);
-  const effectsLeft = !!game.sleep && myTurn && (canSleep(game) || canRage(game) || canFear(game));
+  const effectsLeft = !!game.sleep && myTurn && (canSleep(game) || canRage(game) || canFear(game) || (!!game.sleep.spezza && !opening));
   let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'effects' | 'goal' | null = null;
   if (coachOn && !intro && !game.over) {
     if (myMoves >= 4) coachStep = 'goal';
@@ -877,7 +928,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     opp: 'Ora gioca l’avversario.',
     open: 'Finché una testa resta sul Fuoco si gira una testa sola e nessuno può vincere. Occhio a chi chiude l’apertura: spesso lascia il vantaggio all’altro.',
     align: 'Apertura finita: ora le teste vicine con la stessa direzione sono allineate e girano insieme. Ogni rotazione si ferma al primo allineamento.',
-    effects: 'Hai Sonno, Rabbia e Paura, uno ciascuno per tutta la partita: tocca una testa e le loro pietre compaiono accanto agli scatti. Usali al posto di girare.',
+    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Il giunto spezzato prende un sigillo viola: lì non si spezza più fino alla fine del giro.',
     goal: 'Chi allinea tutto il totem al Fuoco vince il giro. Nella Tre Lune vince chi ne vince due. Buona partita!',
   };
 
@@ -886,7 +937,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Sedie: Sonno di ciascuno. */
   const seatZz = (p: 0 | 1): 'used' | 'ready' | undefined => {
     const sl = game.sleep;
-    if (!sl) return undefined;
+    if (!sl || sl.spezza) return undefined;
     return sl.used[p] ? 'used' : 'ready';
   };
   const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;
@@ -904,6 +955,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         onSelect={onBlock}
         selected={lit}
         locked={locked}
+        sealed={sealed}
         insetTop={infoInset}
         insetBottom={0}
         effects={fx}
@@ -934,9 +986,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               />
             );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
-            const max = info.anchored ? 0 : maxFor(game, sel);
-            const win =
-              range(1, max).find((st) => (game.sleep ? rotationFinishes(game, sel, st) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null;
+            const max = ui.split ? info.max : info.anchored ? 0 : maxFor(game, sel);
+            // Spezza non completa mai il totem: le teste sotto restano come prima, quelle che girano lasciano la loro direzione
+            const win = ui.split ? null : (range(1, max).find((st) => (game.sleep ? rotationFinishes(game, sel, st) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null);
             body = (
               <SpiritRing
                 head={api.blockRect(info.lo)}

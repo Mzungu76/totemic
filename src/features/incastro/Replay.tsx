@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupFor, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sealedJoints, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, splitInfo } from '../../domain/interlock/sleep';
+import { spezzaVerdict } from '../../domain/interlock/spezzaBot';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
@@ -71,6 +72,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     let s = initial;
     final.log.forEach((e, i) => {
       if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in apertura e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
+      else if (initial.sleep?.spezza) vd.push(spezzaVerdict(s, e.move)); // Spezza e Sigilla: esatto fino a 5 teste, ricerca limitata a 6
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
@@ -113,7 +115,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !timeoutMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const splitMove = entry?.split !== undefined;
+  const info = before && entry && !timeoutMove && !asleepMove && !rageMove && !fearMove && !splitMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -143,6 +146,13 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     }
     if (rageMove) return `${who} fa arrabbiare ${withArticle(nameAt(before, entry.rage!))}${entry.rageWith !== undefined ? ` e ${nm(entry.rageWith)}` : ''}${entry.detached ? (entry.rageWith !== undefined ? ': ruotano entrambe di uno scatto' : ': si stacca di uno scatto') : ''}.${trig}${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(nameAt(before, entry.sleep!))}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (splitMove) {
+      const p0 = entry.split!;
+      const sp = splitInfo(before, p0);
+      const head = withArticle(nameAt(before, p0));
+      const under = p0 === 0 ? 'il Fuoco' : withArticle(nameAt(before, p0 - 1));
+      return `${who} spezza tra ${under} e ${head}: ${head} gira${sp && sp.members.length > 1 ? ' con le teste sopra' : ''} di ${stepsText(entry.move.to ?? 1)}${entry.gluedAbove ? ' e si allinea al blocco sopra' : ''}. Il giunto è sigillato.`;
+    }
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
@@ -165,6 +175,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         interactive={false}
         selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
         locked={locked}
+        sealed={state.sleep?.spezza ? sealedJoints(state) : undefined}
         insetTop={146}
         insetBottom={190}
         victory={cur === total && final.over}

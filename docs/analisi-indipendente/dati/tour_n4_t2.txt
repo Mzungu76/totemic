@@ -1,0 +1,63 @@
+Random vs Greedy n=4 t=2 rA=0 rB=0 inv=0: A 34/100 = 0.340 ±0.093 | chi inizia vince 0.540 ±0.098 | giri: chi inizia il giro lo vince 0.547 | 3 giri 0.56 | mezzi turni medi 23.8 | effetti/partita A 2.87 B 0.08 (S/R/P A 97/93/97 B 0/8/0) in apertura 55%
+  oracolo Random: posizioni vinte 308, errori (vinta->persa) 79.5%, frazione media di mosse vincenti 0.196, posizioni con una sola mossa vincente 44.5%, posizioni perse 877
+  oracolo Greedy: posizioni vinte 1171, errori (vinta->persa) 19.6%, frazione media di mosse vincenti 0.773, posizioni con una sola mossa vincente 5.1%, posizioni perse 28
+Random vs AB3 n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.267 | 3 giri 0.02 | mezzi turni medi 27.2 | effetti/partita A 2.85 B 0.28 (S/R/P A 97/88/100 B 13/1/14) in apertura 45%
+  oracolo Random: posizioni vinte 209, errori (vinta->persa) 91.4%, frazione media di mosse vincenti 0.073, posizioni con una sola mossa vincente 30.1%, posizioni perse 1124
+  oracolo AB3: posizioni vinte 1365, errori (vinta->persa) 10.3%, frazione media di mosse vincenti 0.827, posizioni con una sola mossa vincente 3.9%, posizioni perse 18
+Random vs Tactical n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.259 | 3 giri 0.01 | mezzi turni medi 27.9 | effetti/partita A 2.88 B 0.30 (S/R/P A 96/92/100 B 11/6/13) in apertura 48%
+  oracolo Random: posizioni vinte 217, errori (vinta->persa) 90.8%, frazione media di mosse vincenti 0.076, posizioni con una sola mossa vincente 32.3%, posizioni perse 1154
+  oracolo Tactical: posizioni vinte 1401, errori (vinta->persa) 10.5%, frazione media di mosse vincenti 0.825, posizioni con una sola mossa vincente 4.2%, posizioni perse 20
+Random vs Minimax n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.250 | 3 giri 0.00 | mezzi turni medi 24.6 | effetti/partita A 2.89 B 0.46 (S/R/P A 97/92/100 B 32/4/10) in apertura 49%
+  oracolo Random: posizioni vinte 213, errori (vinta->persa) 88.7%, frazione media di mosse vincenti 0.097, posizioni con una sola mossa vincente 30.5%, posizioni perse 992
+  oracolo Minimax: posizioni vinte 1230, errori (vinta->persa) 11.3%, frazione media di mosse vincenti 0.805, posizioni con una sola mossa vincente 4.7%, posizioni perse 24
+Random vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.529 | 3 giri 0.61 | mezzi turni medi 40.1 | effetti/partita A 2.92 B 2.72 (S/R/P A 95/97/100 B 91/86/95) in apertura 39%
+  oracolo Random: posizioni vinte 56, errori (vinta->persa) 89.3%, frazione media di mosse vincenti 0.093, posizioni con una sola mossa vincente 10.7%, posizioni perse 1923
+  oracolo Perfetto: posizioni vinte 2022, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.645, posizioni con una sola mossa vincente 17.9%, posizioni perse 6
+Greedy vs Tactical n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.250 | 3 giri 0.00 | mezzi turni medi 16.1 | effetti/partita A 0.00 B 0.07 (S/R/P A 0/0/0 B 1/1/5) in apertura 0%
+  oracolo Greedy: posizioni vinte 317, errori (vinta->persa) 91.2%, frazione media di mosse vincenti 0.072, posizioni con una sola mossa vincente 38.2%, posizioni perse 464
+  oracolo Tactical: posizioni vinte 803, errori (vinta->persa) 29.8%, frazione media di mosse vincenti 0.409, posizioni con una sola mossa vincente 22.4%, posizioni perse 28
+Greedy vs AB3 n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.250 | 3 giri 0.00 | mezzi turni medi 16.0 | effetti/partita A 0.00 B 0.08 (S/R/P A 0/0/0 B 6/0/2) in apertura 0%
+  oracolo Greedy: posizioni vinte 316, errori (vinta->persa) 89.9%, frazione media di mosse vincenti 0.084, posizioni con una sola mossa vincente 36.7%, posizioni perse 460
+  oracolo AB3: posizioni vinte 794, errori (vinta->persa) 29.5%, frazione media di mosse vincenti 0.404, posizioni con una sola mossa vincente 23.3%, posizioni perse 32
+Greedy vs Minimax n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.250 | 3 giri 0.00 | mezzi turni medi 16.1 | effetti/partita A 0.00 B 0.14 (S/R/P A 0/0/0 B 14/0/0) in apertura 7%
+  oracolo Greedy: posizioni vinte 316, errori (vinta->persa) 88.3%, frazione media di mosse vincenti 0.089, posizioni con una sola mossa vincente 38.6%, posizioni perse 464
+  oracolo Minimax: posizioni vinte 793, errori (vinta->persa) 28.9%, frazione media di mosse vincenti 0.404, posizioni con una sola mossa vincente 25.1%, posizioni perse 38
+Greedy vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.284 | 3 giri 0.04 | mezzi turni medi 17.8 | effetti/partita A 0.01 B 1.37 (S/R/P A 0/1/0 B 36/43/58) in apertura 46%
+  oracolo Greedy: posizioni vinte 63, errori (vinta->persa) 79.4%, frazione media di mosse vincenti 0.086, posizioni con una sola mossa vincente 19.0%, posizioni perse 801
+  oracolo Perfetto: posizioni vinte 903, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.309, posizioni con una sola mossa vincente 30.8%, posizioni perse 13
+Random vs MCTS n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.249 | 3 giri 0.01 | mezzi turni medi 27.7 | effetti/partita A 2.76 B 2.18 (S/R/P A 91/85/100 B 68/58/92) in apertura 57%
+  oracolo Random: posizioni vinte 570, errori (vinta->persa) 56.5%, frazione media di mosse vincenti 0.431, posizioni con una sola mossa vincente 23.3%, posizioni perse 790
+  oracolo MCTS: posizioni vinte 1162, errori (vinta->persa) 23.4%, frazione media di mosse vincenti 0.683, posizioni con una sola mossa vincente 17.1%, posizioni perse 248
+Greedy vs MCTS n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.250 | 3 giri 0.00 | mezzi turni medi 17.7 | effetti/partita A 0.00 B 2.35 (S/R/P A 0/0/0 B 76/68/91) in apertura 67%
+  oracolo Greedy: posizioni vinte 767, errori (vinta->persa) 37.5%, frazione media di mosse vincenti 0.555, posizioni con una sola mossa vincente 8.5%, posizioni perse 95
+  oracolo MCTS: posizioni vinte 433, errori (vinta->persa) 55.0%, frazione media di mosse vincenti 0.252, posizioni con una sola mossa vincente 41.1%, posizioni perse 479
+Tactical vs AB3 n=4 t=2 rA=0 rB=0 inv=0: A 3/100 = 0.030 ±0.033 | chi inizia vince 0.470 ±0.098 | giri: chi inizia il giro lo vince 0.347 | 3 giri 0.16 | mezzi turni medi 42.1 | effetti/partita A 2.92 B 1.42 (S/R/P A 98/94/100 B 61/37/44) in apertura 0%
+  oracolo Tactical: posizioni vinte 873, errori (vinta->persa) 57.3%, frazione media di mosse vincenti 0.231, posizioni con una sola mossa vincente 43.5%, posizioni perse 1209
+  oracolo AB3: posizioni vinte 1759, errori (vinta->persa) 25.8%, frazione media di mosse vincenti 0.573, posizioni con una sola mossa vincente 26.9%, posizioni perse 370
+Tactical vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.529 | 3 giri 0.95 | mezzi turni medi 59.5 | effetti/partita A 3.00 B 2.86 (S/R/P A 100/100/100 B 98/91/97) in apertura 4%
+  oracolo Tactical: posizioni vinte 56, errori (vinta->persa) 89.3%, frazione media di mosse vincenti 0.093, posizioni con una sola mossa vincente 10.7%, posizioni perse 2897
+  oracolo Perfetto: posizioni vinte 2996, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.379, posizioni con una sola mossa vincente 40.4%, posizioni perse 6
+Tactical vs Minimax n=4 t=2 rA=0 rB=0 inv=0: A 3/100 = 0.030 ±0.033 | chi inizia vince 0.490 ±0.098 | giri: chi inizia il giro lo vince 0.423 | 3 giri 0.34 | mezzi turni medi 44.9 | effetti/partita A 2.81 B 2.13 (S/R/P A 96/86/99 B 83/65/65) in apertura 4%
+  oracolo Tactical: posizioni vinte 981, errori (vinta->persa) 48.4%, frazione media di mosse vincenti 0.306, posizioni con una sola mossa vincente 35.6%, posizioni perse 1238
+  oracolo Minimax: posizioni vinte 1763, errori (vinta->persa) 24.3%, frazione media di mosse vincenti 0.499, posizioni con una sola mossa vincente 33.0%, posizioni perse 503
+AB3 vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.532 | 3 giri 0.97 | mezzi turni medi 57.0 | effetti/partita A 2.96 B 2.93 (S/R/P A 99/97/100 B 99/98/96) in apertura 6%
+  oracolo AB3: posizioni vinte 56, errori (vinta->persa) 89.3%, frazione media di mosse vincenti 0.093, posizioni con una sola mossa vincente 10.7%, posizioni perse 2768
+  oracolo Perfetto: posizioni vinte 2867, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.351, posizioni con una sola mossa vincente 45.7%, posizioni perse 6
+AB3 vs Minimax n=4 t=2 rA=0 rB=0 inv=0: A 19/100 = 0.190 ±0.077 | chi inizia vince 0.530 ±0.098 | giri: chi inizia il giro lo vince 0.607 | 3 giri 0.62 | mezzi turni medi 47.9 | effetti/partita A 2.61 B 2.61 (S/R/P A 90/81/90 B 99/85/77) in apertura 3%
+  oracolo AB3: posizioni vinte 1431, errori (vinta->persa) 31.2%, frazione media di mosse vincenti 0.435, posizioni con una sola mossa vincente 27.3%, posizioni perse 948
+  oracolo Minimax: posizioni vinte 1444, errori (vinta->persa) 28.7%, frazione media di mosse vincenti 0.421, posizioni con una sola mossa vincente 40.5%, posizioni perse 967
+Tactical vs MCTS n=4 t=2 rA=0 rB=0 inv=0: A 41/100 = 0.410 ±0.096 | chi inizia vince 0.550 ±0.098 | giri: chi inizia il giro lo vince 0.476 | 3 giri 0.50 | mezzi turni medi 47.0 | effetti/partita A 2.21 B 2.97 (S/R/P A 73/71/77 B 100/97/100) in apertura 22%
+  oracolo Tactical: posizioni vinte 2028, errori (vinta->persa) 13.2%, frazione media di mosse vincenti 0.693, posizioni con una sola mossa vincente 9.9%, posizioni perse 315
+  oracolo MCTS: posizioni vinte 632, errori (vinta->persa) 40.8%, frazione media di mosse vincenti 0.409, posizioni con una sola mossa vincente 44.3%, posizioni perse 1720
+AB3 vs MCTS n=4 t=2 rA=0 rB=0 inv=0: A 66/100 = 0.660 ±0.093 | chi inizia vince 0.440 ±0.097 | giri: chi inizia il giro lo vince 0.463 | 3 giri 0.55 | mezzi turni medi 43.3 | effetti/partita A 1.82 B 2.99 (S/R/P A 65/51/66 B 99/100/100) in apertura 25%
+  oracolo AB3: posizioni vinte 2003, errori (vinta->persa) 11.1%, frazione media di mosse vincenti 0.720, posizioni con una sola mossa vincente 8.8%, posizioni perse 168
+  oracolo MCTS: posizioni vinte 440, errori (vinta->persa) 54.1%, frazione media di mosse vincenti 0.283, posizioni con una sola mossa vincente 50.5%, posizioni perse 1715
+Minimax vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.534 | 3 giri 0.96 | mezzi turni medi 65.1 | effetti/partita A 2.96 B 2.79 (S/R/P A 99/98/99 B 92/91/96) in apertura 6%
+  oracolo Minimax: posizioni vinte 56, errori (vinta->persa) 89.3%, frazione media di mosse vincenti 0.093, posizioni con una sola mossa vincente 10.7%, posizioni perse 3175
+  oracolo Perfetto: posizioni vinte 3275, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.348, posizioni con una sola mossa vincente 45.1%, posizioni perse 6
+MCTS vs Perfetto n=4 t=2 rA=0 rB=0 inv=0: A 0/100 = 0.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.600 | 3 giri 1.00 | mezzi turni medi 55.6 | effetti/partita A 3.00 B 2.96 (S/R/P A 100/100/100 B 100/97/99) in apertura 28%
+  oracolo MCTS: posizioni vinte 55, errori (vinta->persa) 90.9%, frazione media di mosse vincenti 0.094, posizioni con una sola mossa vincente 9.1%, posizioni perse 2700
+  oracolo Perfetto: posizioni vinte 2801, errori (vinta->persa) 0.0%, frazione media di mosse vincenti 0.458, posizioni con una sola mossa vincente 36.2%, posizioni perse 5
+Minimax vs MCTS n=4 t=2 rA=0 rB=0 inv=0: A 100/100 = 1.000 ±0.000 | chi inizia vince 0.500 ±0.098 | giri: chi inizia il giro lo vince 0.394 | 3 giri 0.18 | mezzi turni medi 37.4 | effetti/partita A 1.96 B 2.98 (S/R/P A 82/61/53 B 99/99/100) in apertura 36%
+  oracolo Minimax: posizioni vinte 1851, errori (vinta->persa) 8.4%, frazione media di mosse vincenti 0.789, posizioni con una sola mossa vincente 10.1%, posizioni perse 42
+  oracolo MCTS: posizioni vinte 247, errori (vinta->persa) 83.0%, frazione media di mosse vincenti 0.156, posizioni con una sola mossa vincente 31.6%, posizioni perse 1596

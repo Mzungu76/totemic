@@ -142,16 +142,29 @@ describe('MatchCore (Tre giri)', () => {
     expect(b.seriesWinner).toBe(1 - (real.winner as number));
   });
 
-  it('gli effetti viaggiano con la mossa: Sonno (0), Rabbia (−1), Paura (−2 con il posto)', () => {
+  it('Spezza viaggia con la mossa (−3 con gli scatti) e i sigilli si ricostruiscono rigiocando', () => {
     const { m } = twoPlayers('lune', 4);
     let s = replay(m.data.game!);
-    // prima mossa: una rotazione; poi chi tocca usa la Paura
-    expect(m.move(s.current, 0, 0, 2).ok).toBe(true);
+    let seq = 0;
+    // apertura: ogni testa lascia il Fuoco
+    for (const pos of [0, 1, 2, 3]) {
+      expect(m.move(s.current, seq++, pos, pos === 3 ? 1 : 2).ok).toBe(true);
+      s = replay(m.data.game!);
+    }
+    const split = sleepMoves(s).find((x) => x.steps === -3)!;
+    expect(split).toBeDefined();
+    expect(m.move(s.current, seq++, split.pos, split.steps, split.to).ok).toBe(true);
+    expect(m.view().game!.moves.at(-1)).toEqual({ pos: split.pos, steps: -3, to: split.to });
     s = replay(m.data.game!);
-    const fear = sleepMoves(s).find((x) => x.steps === -2)!;
-    expect(m.move(s.current, 1, fear.pos, fear.steps, fear.to).ok).toBe(true);
-    expect(m.view().game!.moves[1]).toEqual({ pos: fear.pos, steps: -2, to: fear.to });
-    s = replay(m.data.game!);
-    expect(s.sleep!.fearUsed![1 - s.current]).toBe(true);
+    expect(s.sleep!.seals).toEqual([split.pos]);
+    // gli effetti di prima non sono più mosse legali
+    expect(m.move(s.current, seq, 0, 0).ok).toBe(false);
+  });
+
+  it('le stanze salvate con gli effetti (protocollo 6) si chiudono', () => {
+    const { m } = twoPlayers('lune', 4);
+    const old = JSON.parse(JSON.stringify(m.snapshot())) as MatchData;
+    delete old.game!.rules;
+    expect(MatchCore.restore(old).view().phase).toBe('closed');
   });
 });
