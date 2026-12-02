@@ -46,6 +46,13 @@ test.describe('Variante «Tre giri»', () => {
     await expect(board).toHaveAttribute('data-o', /^0,1,3,3/);
     await expect(page.getByTestId('seal-1')).toBeVisible();
     await expect(page.getByTestId('seal-0')).toHaveCount(0);
+    // le due teste del giunto spezzato sono in lite: facce arrabbiate dello stesso colore, per la mossa dell'avversario
+    await expect(page.getByTestId('grr-1')).toBeVisible();
+    await expect(page.getByTestId('grr-2')).toBeVisible();
+    const c1 = await page.getByTestId('grr-1').getAttribute('data-feud');
+    expect(c1).toBeTruthy();
+    await expect(page.getByTestId('grr-2')).toHaveAttribute('data-feud', c1!);
+    await expect(page.getByTestId('grr-3')).toHaveCount(0);
   });
 
   test('chi completa il totem vince il giro: popup, punteggio, si riparte dal totem allineato', async ({ page }) => {

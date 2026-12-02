@@ -41,6 +41,8 @@ export interface RenderBlock {
   asleep?: boolean;
   /** Variante Rabbia: l'animale è arrabbiato («Grr»). */
   angry?: boolean;
+  /** Spezza e Sigilla: colore della coppia di teste «in lite» ai lati del giunto appena spezzato (stessa tinta per le due, «Grr» dello stesso colore). */
+  feud?: string;
   /** Versione torneo 2: l'animale è impaurito («Aah»). */
   frightened?: boolean;
   /** Testa «spenta» (grigia): non è quella su cui si sta agendo. */

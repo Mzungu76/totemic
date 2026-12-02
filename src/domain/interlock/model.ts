@@ -103,6 +103,8 @@ export interface SleepState {
    */
   spezza?: boolean;
   seals?: number[];
+  /** Giunto appena spezzato (assente = nessuno): nella mossa subito dopo non si può richiudere, così la rottura non si annulla a vuoto. */
+  hot?: number;
 }
 
 export interface IState {
@@ -203,7 +205,7 @@ export function passTurn(state: IState): IState {
     ...state,
     current: me === 0 ? 1 : 0,
     turn: state.turn + 1,
-    ...(sl ? { sleep: { ...sl, sleeper: -1, left: 0, ...(sl.rage ? { angry: -1 } : {}), angryAll: undefined, frightened: undefined } } : {}),
+    ...(sl ? { sleep: { ...sl, sleeper: -1, left: 0, ...(sl.rage ? { angry: -1 } : {}), angryAll: undefined, frightened: undefined, hot: undefined } } : {}),
     log: [...state.log, { player: me, move: { pos: -1, steps: PASS_STEPS }, gluedBelow: false, gluedAbove: false, timeout: true }],
   };
 }

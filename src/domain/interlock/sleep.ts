@@ -38,6 +38,17 @@ export const withRounds = (g: IState, target = 2): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, false, false, false);
   return { ...base, sleep: { ...base.sleep!, used: [true, true], spezza: true, seals: [], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
+/** Colori delle coppie in lite (uno per giunto): rosso, viola, nero, arancio, verde acqua, blu. */
+export const FEUD_COLORS = ['#e0484f', '#9b5cf6', '#3a3436', '#e8892b', '#2ba59a', '#4a7bd9'] as const;
+/**
+ * Spezza e Sigilla: le teste «in lite» adesso, cioè ai lati del giunto appena spezzato (la testa sopra e quella sotto; dal Fuoco, la sola base):
+ * nella mossa dell'avversario non si possono riallineare. Ogni coppia ha il colore del suo giunto.
+ */
+export function feuds(state: Pick<IState, 'o' | 'sleep'>): { joint: number; heads: number[]; color: string }[] {
+  const j = state.sleep?.hot;
+  if (j === undefined || j < 0) return [];
+  return [{ joint: j, heads: j === 0 ? [0] : [j - 1, j], color: FEUD_COLORS[j % FEUD_COLORS.length] }];
+}
 /** È una partita con «Spezza e Sigilla»? */
 export const isSpezza = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.spezza;
 export const isSplitMove = (m: IMove): boolean => m.steps === -3;
@@ -60,7 +71,9 @@ export function splitInfo(state: Pick<IState, 'o' | 'sleep' | 'over'>, pos: numb
   if (pos === g.lo && !g.anchored) return null;
   if ((sl.seals ?? []).includes(pos)) return null;
   const members = g.members.filter((q) => q >= pos);
-  return { lo: pos, hi: g.hi, members, above: g.above, max: Math.min(g.above, 5) };
+  // il giunto appena spezzato dall'avversario (sopra il pezzo) non si richiude in questa mossa
+  const max = sl.hot !== undefined && g.hi + 1 === sl.hot ? Math.min(g.above - 1, 5) : Math.min(g.above, 5);
+  return { lo: pos, hi: g.hi, members, above: g.above, max };
 }
 function splitMoves(state: MoveCtx): IMove[] {
   if (!state.sleep?.spezza || state.over || inOpening(state)) return [];
@@ -222,7 +235,10 @@ function rotationMoves(state: MoveCtx, restrict: boolean): IMove[] {
     const max0 = restrict ? fireCap(state.o, g) : g.max;
     let max = max0;
     if (state.turn === 0) max = Math.min(max, firstMoveSteps(state.o.length));
+    const hot = state.sleep?.hot;
     for (let s = 1; s <= max; s++) {
+      // Spezza e Sigilla: il giunto appena spezzato non si richiude nella mossa subito dopo
+      if (hot !== undefined && ((g.lo === hot && s === g.below) || (g.hi + 1 === hot && s === g.above))) continue;
       const m = { pos: g.lo, steps: s };
       all.push(m);
       // Rabbia: durante la mossa dell'avversario l'animale arrabbiato non può chiudere nessun collegamento
@@ -291,7 +307,7 @@ export function sleepMaxSteps(state: MoveCtx, pos: number): number {
   const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
   if (g && state.sleep?.v2) return rotationMoves(state, false).reduce((b, m) => (m.pos === g.lo && m.steps > b ? m.steps : b), 0);
   if (!g) return 0;
-  if (state.sleep?.rage) {
+  if (state.sleep?.rage || state.sleep?.hot !== undefined) {
     // con la Rabbia l'elenco delle rotazioni legali è ristretto: il massimo è quello delle mosse legali di quel gruppo
     let best = 0;
     for (const m of rotationMoves(state, fireRuleBinds(state))) if (m.pos === g.lo && m.steps > best) best = m.steps;
@@ -424,7 +440,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [] } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}) },
   };
 }
 
@@ -452,7 +468,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { ...next.sleep!, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined, frightened: undefined } : {}) },
+      sleep: { ...next.sleep!, hot: undefined, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined, frightened: undefined } : {}) },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
     const passed = passed0;
@@ -533,7 +549,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       over: done,
       winner: done ? me : -1,
-      sleep: { ...sl, seals: [...(sl.seals ?? []), m.pos] },
+      sleep: { ...sl, seals: [...(sl.seals ?? []), m.pos], hot: m.pos },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -3, to: k }, gluedBelow: false, gluedAbove, split: m.pos }],
     });
   }
@@ -548,7 +564,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       over: false,
       winner: -1,
-      sleep: { ...sl, open: sl.open!.map((u, a) => (a === animal ? u + m.steps : u)), sleeper: left0 > 0 ? sl.sleeper : -1, left: Math.max(0, left0), ...(sl.rage ? { angry: -1 } : {}), ...(sl.v2 ? { angryAll: undefined } : {}) },
+      sleep: { ...sl, hot: undefined, open: sl.open!.map((u, a) => (a === animal ? u + m.steps : u)), sleeper: left0 > 0 ? sl.sleeper : -1, left: Math.max(0, left0), ...(sl.rage ? { angry: -1 } : {}), ...(sl.v2 ? { angryAll: undefined } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: m.steps }, gluedBelow: false, gluedAbove: false }],
     });
   }
@@ -572,7 +588,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
     turn: state.turn + 1,
     over: done,
     winner: done ? (wakeWin ? other : me) : -1,
-    sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}), ...(sl.v2 ? { angryAll: undefined } : {}) },
+    sleep: { ...sl, sleeper: left > 0 ? sl.sleeper : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}), ...(sl.v2 ? { angryAll: undefined } : {}), hot: undefined },
     log: [...state.log, { player: me, move: { pos: g.lo, steps: m.steps }, gluedBelow, gluedAbove, ...(broke !== undefined ? { broke } : {}), ...(wakeWin ? { wakeWin: true } : {}) }],
   };
   return finish(next);

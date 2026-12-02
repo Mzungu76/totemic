@@ -167,6 +167,45 @@ export function scaredImage(im: HTMLImageElement, k = 0.5): CanvasImageSource {
   return c;
 }
 
+const tinted = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+
+/**
+ * Versione «tinta» di un atlante (Spezza e Sigilla: le due teste in lite hanno lo stesso colore): ogni pixel si avvicina al colore `hex`
+ * di una frazione `k` (moltiplicando, così le ombre restano scure); l'alfa non cambia. Calcolata una volta sola per immagine e colore.
+ */
+export function tintedImage(im: HTMLImageElement, hex: string, k = 0.4): CanvasImageSource {
+  if (typeof document === 'undefined' || k <= 0) return im;
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return im;
+  const [r, g, b] = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+  let byC = tinted.get(im);
+  if (!byC) tinted.set(im, (byC = new Map()));
+  const id = `${hex}|${k}`;
+  let c = byC.get(id);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const cx = c.getContext('2d');
+    if (!cx) return im;
+    cx.drawImage(im, 0, 0);
+    try {
+      const d = cx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        px[i] = px[i] * (1 - k) + ((px[i] * (r + 60)) / 315) * k + r * 0.12 * k;
+        px[i + 1] = px[i + 1] * (1 - k) + ((px[i + 1] * (g + 60)) / 315) * k + g * 0.12 * k;
+        px[i + 2] = px[i + 2] * (1 - k) + ((px[i + 2] * (b + 60)) / 315) * k + b * 0.12 * k;
+      }
+      cx.putImageData(d, 0, 0);
+    } catch {
+      return im;
+    }
+    byC.set(id, c);
+  }
+  return c;
+}
+
 const raged = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
 
 /**

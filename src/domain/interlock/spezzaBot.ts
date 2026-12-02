@@ -12,6 +12,8 @@ interface C {
   o: number[];
   op: boolean;
   seal: number;
+  /** giunto appena spezzato dall'avversario (−1 nessuno): in questa mossa non si richiude */
+  hot: number;
 }
 interface Mv {
   /** 0 rotazione (anche in apertura), 1 spezza */
@@ -40,11 +42,11 @@ function gen(c: C): Mv[] {
     if (!anchored) {
       const below = m6((lo ? o[lo - 1] : 0) - o[lo]);
       const mx = Math.min(below, above, 5);
-      for (let s = 1; s <= mx; s++) out.push({ k: 0, pos: lo, s });
+      for (let s = 1; s <= mx; s++) if (!((lo === c.hot && s === below) || (hi + 1 === c.hot && s === above))) out.push({ k: 0, pos: lo, s });
     }
     for (let i = anchored ? lo : lo + 1; i <= hi; i++) {
       if ((c.seal >> i) & 1) continue;
-      const mx = Math.min(above, 5);
+      const mx = hi + 1 === c.hot ? Math.min(above - 1, 5) : Math.min(above, 5);
       for (let s = 1; s <= mx; s++) out.push({ k: 1, pos: i, s });
     }
     lo = hi + 1;
@@ -58,19 +60,19 @@ function play(c: C, m: Mv): { c: C; win: boolean } {
   const n = o.length;
   if (c.op) {
     o[m.pos] += m.s;
-    return { c: { o, op: o.some((x) => x === 0), seal: c.seal }, win: false };
+    return { c: { o, op: o.some((x) => x === 0), seal: c.seal, hot: -1 }, win: false };
   }
   let hi = m.pos;
   while (hi + 1 < n && c.o[hi + 1] === c.o[m.pos]) hi++;
   for (let j = m.pos; j <= hi; j++) o[j] = m6(o[j] + m.s);
   const seal = m.k === 1 ? c.seal | (1 << m.pos) : c.seal;
-  return { c: { o, op: false, seal }, win: allZero(o) };
+  return { c: { o, op: false, seal, hot: m.k === 1 ? m.pos : -1 }, win: allZero(o) };
 }
 
 const keyOf = (c: C) => {
   let k = 0;
   for (let i = c.o.length - 1; i >= 0; i--) k = k * 6 + c.o[i];
-  return ((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 8 + c.o.length;
+  return (((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 7 + (c.hot + 1)) * 8 + c.o.length;
 };
 
 // ───────── esatto (con memoria condivisa tra le mosse) ─────────
@@ -125,7 +127,7 @@ function nega(c: C, d: number): number {
 function fromState(state: IState): C {
   const op = !!state.sleep?.open && state.sleep.open.some((u) => u === 0);
   const seal = (state.sleep?.seals ?? []).reduce((m, j) => m | (1 << j), 0);
-  return { o: [...state.o], op, seal };
+  return { o: [...state.o], op, seal, hot: state.sleep?.hot ?? -1 };
 }
 const toMove = (m: Mv): IMove => (m.k === 1 ? { pos: m.pos, steps: -3, to: m.s } : { pos: m.pos, steps: m.s });
 
