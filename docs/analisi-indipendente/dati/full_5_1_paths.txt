@@ -1,0 +1,4 @@
+n=5 target=1 mode=full rA=0 rB=0 inv=0 winnerStarts=0 -> chi inizia VINCE, mezzi turni 95, stati 17525489, 125.4s
+  apertura: stati 6423587, vinti per chi muove 68.4%, branching medio 14.81 (min 1 max 51), mosse vincenti medie nelle posizioni vinte 10.52 (0.0% delle mosse), mosse effetto 16.1%
+  classico: stati 11101902, vinti per chi muove 69.4%, branching medio 11.97 (min 1 max 46), mosse vincenti medie nelle posizioni vinte 7.90 (0.0% delle mosse), mosse effetto 20.0%
+  partite distinte: 1.3038e+119 (log10 119.12), nodi DAG 17525489

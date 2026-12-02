@@ -1,0 +1,60 @@
+  1 A 0000 apertura inv=00 pts=0-0 | mosse 20, vincenti  1 | gira testa 0 di 5
+  2 B 5000 apertura inv=00 pts=0-0 | mosse 28, vincenti  0 | gira testa 2 di 1  (perde)
+  3 A 5010 apertura inv=00 pts=0-0 | mosse 31, vincenti  1 | gira testa 3 di 2
+  4 B 5012 apertura inv=00 pts=0-0 | mosse 29, vincenti  0 | gira testa 2 di 1  (perde)
+  5 A 5022 apertura inv=00 pts=0-0 | mosse 28, vincenti  1 | gira testa 3 di 1
+  6 B 5023 apertura inv=00 pts=0-0 | mosse 28, vincenti  0 | gira testa 3 di 1  (perde)
+  7 A 5024 apertura inv=00 pts=0-0 | mosse 28, vincenti  1 | gira testa 2 di 1
+  8 B 5034 apertura inv=00 pts=0-0 | mosse 26, vincenti  0 | gira testa 1 di 2  (perde)
+  9 A 5234 classico inv=00 pts=0-0 | mosse 25, vincenti  1 | gira testa 3 di 4
+ 10 B 5232 classico inv=00 pts=0-0 | mosse 25, vincenti  0 | gira testa 2 di 1  (perde)
+ 11 A 5242 classico inv=00 pts=0-0 | mosse 28, vincenti  3 | gira testa 0 di 1
+ 12 B 0242 classico inv=00 pts=0-0 | mosse 28, vincenti  0 | gira testa 2 di 1  (perde)
+ 13 A 0252 classico inv=00 pts=0-0 | mosse 29, vincenti  1 | gira testa 1 di 2
+ 14 B 0452 classico inv=00 pts=0-0 | mosse 26, vincenti  0 | gira testa 2 di 1  (perde)
+ 15 A 0402 classico inv=00 pts=0-0 | mosse 28, vincenti  1 | gira testa 3 di 2
+ 16 B 0404 classico inv=00 pts=0-0 | mosse 28, vincenti  0 | gira testa 3 di 1  (perde)
+ 17 A 0405 classico inv=00 pts=0-0 | mosse 26, vincenti  2 | gira testa 1 di 1
+ 18 B 0505 classico inv=00 pts=0-0 | mosse 25, vincenti  0 | gira testa 2 di 1  (perde)
+ 19 A 0515 classico inv=00 pts=0-0 | mosse 26, vincenti  1 | gira testa 3 di 1
+ 20 B 0510 classico inv=00 pts=0-0 | mosse 24, vincenti  0 | gira testa 2 di 1  (perde)
+ 21 A 0520 classico inv=00 pts=0-0 | mosse 25, vincenti  1 | gira testa 3 di 1
+ 22 B 0521 classico inv=00 pts=0-0 | mosse 23, vincenti  0 | gira testa 1 di 1  (perde)
+ 23 A 0021 classico inv=00 pts=0-0 | mosse 22, vincenti  1 | gira testa 2 di 1
+ 24 B 0031 classico inv=00 pts=0-0 | mosse 23, vincenti  0 | gira testa 2 di 1  (perde)
+ 25 A 0041 classico inv=00 pts=0-0 | mosse 23, vincenti  1 | gira testa 3 di 1
+ 26 B 0042 classico inv=00 pts=0-0 | mosse 22, vincenti  0 | PAURA 0->3  (perde)
+ 27 A 0420 classico inv=40 pts=0-0 | mosse 21, vincenti  5 | gira testa 1 di 1
+ 28 B 0520 classico inv=04 pts=0-0 | mosse 11, vincenti  0 | gira testa 3 di 1  (perde)
+ 29 A 0521 classico inv=40 pts=0-0 | mosse 19, vincenti  5 | gira testa 1 di 1
+ 30 B 0021 classico inv=04 pts=0-0 | mosse 11, vincenti  0 | gira testa 2 di 1  (perde)
+ 31 A 0031 classico inv=40 pts=0-0 | mosse 18, vincenti  9 | gira testa 2 di 1
+ 32 B 0041 classico inv=04 pts=0-0 | mosse 11, vincenti  0 | gira testa 3 di 1  (perde)
+ 33 A 0042 classico inv=40 pts=0-0 | mosse 17, vincenti  2 | gira testa 3 di 1
+ 34 B 0043 classico inv=04 pts=0-0 | mosse  9, vincenti  0 | gira testa 2 di 1  (perde)
+ 35 A 0053 classico inv=40 pts=0-0 | mosse 15, vincenti  4 | gira testa 3 di 1
+ 36 B 0054 classico inv=04 pts=0-0 | mosse  7, vincenti  0 | SONNO su 2  (perde)
+ 37 A 0054 classico inv=50 pts=0-0 | mosse  5, vincenti  3 | gira testa 3 di 3
+ 38 B 0051 classico inv=05 pts=0-0 | mosse  7, vincenti  0 | gira testa 3 di 3  (perde)
+ 39 A 0054 classico inv=50 pts=0-0 | mosse 10, vincenti  7 | RABBIA su 0
+ 40 B 1054 classico inv=25 pts=0-0 | mosse  6, vincenti  0 | gira testa 2 di 1  (perde)
+ 41 A 1004 classico inv=52 pts=0-0 | mosse 11, vincenti  1 | gira testa 0 di 4
+ 42 B 5004 classico inv=25 pts=0-0 | mosse  8, vincenti  0 | RABBIA su 1  (perde)
+ 43 A 5104 classico inv=72 pts=0-0 | mosse  6, vincenti  1 | gira testa 1 di 2
+ 44 B 5304 classico inv=27 pts=0-0 | mosse  8, vincenti  0 | gira testa 0 di 1  (perde)
+ 45 A 0304 classico inv=72 pts=0-0 | mosse  8, vincenti  2 | gira testa 1 di 1
+ 46 B 0404 classico inv=27 pts=0-0 | mosse  8, vincenti  0 | gira testa 2 di 1  (perde)
+ 47 A 0414 classico inv=72 pts=0-0 | mosse  8, vincenti  1 | gira testa 3 di 2
+ 48 B 0410 classico inv=27 pts=0-0 | mosse  6, vincenti  0 | gira testa 1 di 1  (perde)
+ 49 A 0510 classico inv=72 pts=0-0 | mosse  6, vincenti  1 | gira testa 2 di 1
+ 50 B 0520 classico inv=27 pts=0-0 | mosse  6, vincenti  0 | gira testa 2 di 1  (perde)
+ 51 A 0530 classico inv=72 pts=0-0 | mosse  6, vincenti  1 | gira testa 3 di 1
+ 52 B 0531 classico inv=27 pts=0-0 | mosse  5, vincenti  0 | gira testa 1 di 1  (perde)
+ 53 A 0031 classico inv=72 pts=0-0 | mosse  5, vincenti  1 | gira testa 3 di 1
+ 54 B 0032 classico inv=27 pts=0-0 | mosse  4, vincenti  0 | gira testa 2 di 1  (perde)
+ 55 A 0042 classico inv=72 pts=0-0 | mosse  4, vincenti  1 | gira testa 3 di 1
+ 56 B 0043 classico inv=27 pts=0-0 | mosse  3, vincenti  0 | gira testa 2 di 1  (perde)
+ 57 A 0053 classico inv=72 pts=0-0 | mosse  3, vincenti  1 | gira testa 3 di 1
+ 58 B 0054 classico inv=27 pts=0-0 | mosse  2, vincenti  0 | gira testa 2 di 1  (perde)
+ 59 A 0004 classico inv=72 pts=0-0 | mosse  2, vincenti  1 | gira testa 3 di 2
+    --- giro vinto da A

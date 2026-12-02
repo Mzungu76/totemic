@@ -1,0 +1,5 @@
+  vincente: testa 0 di 2 scatti
+  vincente: testa 2 di 5 scatti
+  vincente: testa 3 di 5 scatti
+  vincente: testa 4 di 3 scatti
+n=6 t=1: prime mosse 30, vincenti 4 (stati 26734258)

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makoka · analisi di bilanciamento</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: colonna di lettura unica (rapporto tecnico), tabelle larghe in contenitori scorrevoli, figure SVG a scala */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2029; --muted: #5a6372; --line: #d9dee6;
+  --accent: #1f5fa8; --s1: #257de0; --s2: #f47230; --good: #0a7a3a; --bad: #b3261e;
+  --win: #dbe9f8; --lose: #fbe3d6; --chip: #eef1f5;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --panel: #1a1f27; --fg: #e7eaf0; --muted: #9aa3b2; --line: #2e3542;
+  --accent: #7fb2ee; --s1: #338ced; --s2: #e76624; --good: #4cc27a; --bad: #f08a80;
+  --win: #1d3550; --lose: #4a2a1c; --chip: #242a35; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f27; --fg: #e7eaf0; --muted: #9aa3b2; --line: #2e3542;
+  --accent: #7fb2ee; --s1: #338ced; --s2: #e76624; --good: #4cc27a; --bad: #f08a80;
+  --win: #1d3550; --lose: #4a2a1c; --chip: #242a35; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15.5px; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; display: grid; gap: 8px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+h2 { font-size: 1.45rem; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 18px; }
+p, li { max-width: 70ch; }
+p { margin: 6px 0; }
+.lede { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: .86em; }
+code { background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+.tag { display: inline-block; font-family: var(--f-mono); font-size: .7rem; letter-spacing: .04em; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; vertical-align: 1px; }
+.tag.dim { border-color: var(--accent); color: var(--accent); }
+.tag.sim { border-color: var(--s2); color: var(--s2); }
+.tag.hyp { border-style: dashed; }
+.tbl { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; min-width: 100%; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-family: var(--f-display); font-weight: 500; color: var(--muted); font-size: .8rem; }
+td.n, th.n { text-align: right; }
+.A { background: var(--win); font-weight: 600; text-align: center; }
+.B { background: var(--lose); text-align: center; }
+.verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 8px; }
+.verdict ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+figure { margin: 14px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+svg text { fill: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+svg .lbl { fill: var(--fg); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.kpi b { display: block; font-family: var(--f-display); font-size: 1.5rem; }
+.kpi span { font-size: .82rem; color: var(--muted); }
+.prop { border-left: 3px solid var(--s2); padding-left: 14px; margin: 14px 0; }
+.prop dl { display: grid; grid-template-columns: 11em 1fr; gap: 2px 12px; margin: 6px 0; font-size: .92rem; }
+.prop dt { color: var(--muted); }
+.prop dd { margin: 0; min-width: 0; }
+@media (max-width: 560px) { .prop dl { grid-template-columns: 1fr; } .prop dt { margin-top: 6px; } }
+pre { background: var(--chip); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: .8rem; line-height: 1.45; }
+a { color: var(--accent); }
+.tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); font-family: var(--f-mono); font-size: 12px; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 20; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+
+<div class="wrap">
+<div class="eyebrow">Analisi indipendente · repository mzungu76/totemic · 2 dicembre 2026</div>
+<h1>Makoka (TOTEM): analisi di bilanciamento della modalità «Tre giri»</h1>
+<p class="lede">Teoria dei giochi, solutori esatti, tornei tra sette agenti e restricted play sul codice effettivamente in produzione. Ogni conclusione porta l'etichetta della sua origine.</p>
+<p><span class="tag dim">dimostrazione / calcolo esatto</span> <span class="tag">esplorazione computazionale</span> <span class="tag sim">simulazione statistica</span> <span class="tag hyp">ipotesi da verificare</span></p>
+
+<div class="verdict">
+<div class="eyebrow">Valutazione tecnica in sintesi</div>
+<p>Il gioco implementato è un gioco a due giocatori, deterministico, a informazione perfetta e a somma zero, che termina sempre e non ammette pareggi. Parte sempre dalla stessa posizione (totem allineato), quindi <b>ha un valore teorico fisso</b>: l'ho calcolato esattamente e <b>vince chi inizia il primo giro</b>, in tutte e sei le configurazioni ufficiali (Scintilla e Tre Lune, 4, 5 e 6 teste). L'unica casualità del gioco è la moneta che sceglie chi inizia.</p>
+<p>Il vantaggio è però invisibile a livello umano: con appena il 5% di mosse casuali la percentuale di vittoria di chi inizia torna al 50% (±2,2 punti). Il gioco premia molto la profondità di calcolo (catena di abilità lunga e monotona), ma ha tre debolezze strutturali serie: un exploit del timer che fa vincere sempre, la dominanza del numero di effetti rimasti sull'esito del giro, e documentazione non allineata al codice.</p>
+</div>
+
+<div class="kpis">
+<div class="kpi"><b>6 / 6</b><span>configurazioni ufficiali vinte da chi inizia, con gioco perfetto</span></div>
+<div class="kpi"><b>0</b><span>discrepanze su 269.210 transizioni tra motore indipendente e motore del gioco</span></div>
+<div class="kpi"><b>1,3·10<sup>155</sup></b><span>partite distinte possibili in Tre Lune a 4 teste (conteggio esatto)</span></div>
+<div class="kpi"><b>22 / 22</b><span>casi in cui chi ha più effetti a inizio giro vince il giro (a ogni altezza)</span></div>
+</div>
+
+<h2>1. Descrizione del gioco</h2>
+<p>Makoka (nel codice «TOTEM», «Nim a incastro») è una PWA mobile in TypeScript. Un totem di 4–6 teste animali (orso, bisonte, lupo, puma, gufo, aquila, con l'aquila sempre in cima) poggia sul Fuoco Sacro; ogni testa guarda in una di 6 direzioni (scatti di 60°, solo in senso orario). Obiettivo: allineare tutto il totem con il Fuoco («fare Makoka»). Due giocatori, contro bot (4 livelli), sullo stesso telefono o online.</p>
+<p>Il gioco in produzione è solo la modalità <b>«Tre giri»</b>, in due varianti: <b>Tre Lune</b> (al meglio di tre giri, l'unica che conta per la classifica) e <b>Scintilla</b> (un giro). Motore: <code>src/domain/interlock/sleep.ts</code> (<code>withRounds</code>, <code>applySleepMove</code>, <code>sleepMoves</code>) sopra <code>model.ts</code>; il server online (<code>src/online/match.ts</code>) usa lo stesso motore.</p>
+
+<h2>2. Regole effettivamente implementate</h2>
+<p>Ricostruite dal codice, non dalla documentazione, e verificate da un motore C++ scritto da zero che riproduce mosse legali e stati successivi del motore TypeScript su 269.210 transizioni di 9.000 partite casuali (4–6 teste, entrambe le modalità): <b>0 discrepanze</b>, compresi 15.758 fine giro, 26 salti di turno, 40 vittorie per Rabbia e 55 vittorie «al risveglio». <span class="tag">esplorazione computazionale</span></p>
+<ol>
+<li><b>Giro.</b> Parte dal totem tutto a 0 (allineato). Lo inizia la sorte nel primo giro, poi chi ha perso il giro precedente (<code>roundStarter</code>).</li>
+<li><b>Apertura.</b> Finché almeno una testa è a 0: si gira una sola testa di 1..(5 − giro già fatto) scatti, senza mai tornare al Fuoco. Nessun gruppo, nessuna vittoria possibile. Nel codice il giro compiuto di ogni testa coincide con il suo orientamento.</li>
+<li><b>Classico.</b> Teste vicine con lo stesso orientamento formano un gruppo; il gruppo che contiene la base a 0 è fermo. Una mossa gira un gruppo di k scatti, 1 ≤ k ≤ min(scatti al vicino sotto, scatti al vicino sopra, 5); i blocchi sopra non seguono. Chi porta tutto a 0 vince il giro.</li>
+<li><b>Effetti.</b> Ogni giocatore ha Sonno, Rabbia e Paura, uno ciascuno per <i>tutta la partita</i>; si usano al posto della mossa, mai alla prima mossa della partita, solo se nessun effetto è attivo; ogni testa riceve al più un effetto per giro.
+ <ul>
+ <li><b>Sonno</b>: la testa diventa un muro per la sola mossa avversaria; la parte sopra non ha limite dal basso. Se l'avversario completa il totem mentre dorme, il giro va a chi ha addormentato.</li>
+ <li><b>Rabbia</b>: se la testa è «allineata» (uguale a un vicino o, la base, a 0) si stacca di 1 scatto; nella mossa avversaria nessun collegamento che la riguarda può chiudersi; se l'avversario resta senza mosse perde il giro.</li>
+ <li><b>Paura</b>: la testa cambia posizione nella pila mantenendo l'orientamento; deve cambiare davvero il totem.</li>
+ </ul></li>
+<li><b>Salto del turno</b>: chi non ha mosse (possibile solo per un Sonno) passa.</li>
+<li><b>Tempo per turno</b> (opzionale nelle partite locali, 30 s–5 min): allo scadere il turno passa all'avversario (<code>passTurn</code>).</li>
+</ol>
+
+<h3>Discrepanze tra documentazione e codice</h3>
+<div class="tbl"><table>
+<tr><th>Dove</th><th>Cosa dice</th><th>Cosa fa il codice</th></tr>
+<tr><td><code>README.md</code>, «Regolamento in breve»</td><td>ruotando un blocco ruotano anche quelli sopra; il secondo sceglie chi inizia; 2–6 giocatori; bot a 5 livelli; «TOTEM è il Nim»</td><td>i blocchi sopra non seguono (regola «a incastro»); inizia la sorte o chi ha perso; 2 giocatori; 4 livelli. L'equivalenza con il Nim non vale più.</td></tr>
+<tr><td><code>docs/game-balance-report.md</code>, <code>docs/bot-benchmark.md</code></td><td>analisi del vecchio regolamento-Nim (87,6% per il primo, bot L1–L5)</td><td>regole e bot non più in uso: i numeri non si applicano al gioco attuale</td></tr>
+<tr><td><code>docs/regole-nim-a-incastro.md</code></td><td>partenza casuale, prima mossa di 1 scatto, 3–6 blocchi</td><td>nei Tre giri la partenza è fissa (tutto a 0), 4–6 teste; il limite della prima mossa non scatta mai (l'apertura lo precede)</td></tr>
+<tr><td><code>docs/classifica-elo.md</code></td><td>classificate solo le serie con regola della torta obbligatoria</td><td>online si gioca Tre Lune senza regola della torta</td></tr>
+<tr><td>«Come si gioca» (<code>HowTo.tsx</code>)</td><td>«in apertura non ci sono allineamenti»</td><td>la Rabbia in apertura considera allineate le teste uguali: su una testa ancora a 0 accanto ad altre a 0 la stacca di 1 scatto (una mossa gratuita che conta come uscita dal Fuoco) e vieta all'avversario di portare un vicino allo stesso orientamento</td></tr>
+<tr><td>«Come si gioca», Rabbia</td><td>«non si può usare se quello scatto la allineerebbe»</td><td>il divieto vale anche per teste non allineate, che non si staccano affatto (<code>detachAligns</code> controllato sempre)</td></tr>
+<tr><td>«Tempo per turno»</td><td>presentato come limite di tempo</td><td>il passo è una mossa volontaria a disposizione di chi lascia scadere il tempo (vedi § 10)</td></tr>
+</table></div>
+
+<h2>3. Formalizzazione matematica</h2>
+<div class="tbl"><table>
+<tr><th>Proprietà</th><th>Valore</th></tr>
+<tr><td>Giocatori</td><td>2, a turni alterni (il salto del turno e l'inizio del giro possono far muovere due volte lo stesso giocatore)</td></tr>
+<tr><td>Informazione</td><td>perfetta (tutto lo stato è visibile)</td></tr>
+<tr><td>Casualità</td><td>solo la moneta per chi inizia il primo giro; poi deterministico</td></tr>
+<tr><td>Decisioni simultanee</td><td>nessuna</td></tr>
+<tr><td>Somma</td><td>zero, esito binario; nessuna condizione di pareggio</td></tr>
+<tr><td>Stato</td><td>orientamenti o ∈ {0..5}<sup>n</sup>; fase (apertura/classico); testa che dorme; testa arrabbiata; 6 bit di effetti usati; maschera delle teste già colpite nel giro; punti; prima mossa sì/no; chi muove</td></tr>
+<tr><td>Azioni</td><td>rotazione (gruppo, k), Sonno(i), Rabbia(i), Paura(i → j); passo solo se non ci sono mosse (o con il timer)</td></tr>
+<tr><td>Terminale</td><td>un giocatore raggiunge 1 (Scintilla) o 2 (Tre Lune) giri vinti</td></tr>
+<tr><td>Utilità</td><td>+1 / −1 sulla partita (i giri sono stati intermedi)</td></tr>
+</table></div>
+<p><b>Terminazione</b> <span class="tag dim">dimostrazione</span>. Nel classico ogni rotazione di k scatti diminuisce di k sia la distanza dal vicino sotto sia quella dal vicino sopra (i collegamenti chiusi restano chiusi), quindi la somma Σ delle distanze cala strettamente; in apertura la somma degli orientamenti cresce strettamente ed è limitata da 5n. Gli unici eventi che possono aumentare Σ sono gli effetti (al più 6 per partita) e il salto di turno, che avviene solo dopo un Sonno. Quindi ogni partita è finita e il grafo degli stati è aciclico.</p>
+<p><b>Metodi applicabili.</b> Minimax esatto (retrograde/DFS con memoria) è corretto: due giocatori, somma zero, informazione perfetta, nessun caso. Expectimax non serve (il solo evento casuale è prima della prima mossa); non servono metodi per mosse simultanee. Il valore è calcolato dal punto di vista di chi muove, con la gestione esplicita dei turni doppi.</p>
+<p><b>Validazione del solutore.</b> Il mio solutore C++ coincide con il solutore esatto del repository (<code>sleepSolve</code>) su 3.000 posizioni classiche casuali, sia nell'esito sia nella durata con gioco perfetto: 3.000/3.000. <span class="tag">esplorazione computazionale</span></p>
+
+<h2>4. Complessità</h2>
+<div class="tbl"><table>
+<tr><th>Configurazione</th><th class="n">Stati raggiungibili</th><th class="n">Branching medio apertura / classico</th><th class="n">Min–max</th><th class="n">Partite distinte</th><th class="n">Durata con gioco perfetto</th></tr>
+<tr><td>Scintilla 4</td><td class="n">1.068.411</td><td class="n">11,9 / 9,6</td><td class="n">1–36</td><td class="n">2,5·10<sup>73</sup></td><td class="n">59 mezzi turni</td></tr>
+<tr><td>Scintilla 5</td><td class="n">17.525.489</td><td class="n">14,8 / 12,0</td><td class="n">1–51</td><td class="n">1,3·10<sup>119</sup></td><td class="n">95</td></tr>
+<tr><td>Scintilla 6</td><td class="n" id="s6states">≥ 23.528.439*</td><td class="n" id="s6b">—</td><td class="n" id="s6mm">—</td><td class="n">—</td><td class="n" id="s6pl">—</td></tr>
+<tr><td>Tre Lune 4</td><td class="n">13.557.149</td><td class="n">12,1 / 9,6</td><td class="n">1–36</td><td class="n">1,3·10<sup>155</sup></td><td class="n">103</td></tr>
+<tr><td>Tre Lune 5</td><td class="n">≥ 23.121.102*</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Tre Lune 6</td><td class="n">≥ 196.029.095*</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+</table></div>
+<p>Valori esatti <span class="tag dim">calcolo esatto</span> dove la ricerca è stata completa (tutti gli stati raggiungibili visitati, partite contate sul grafo aciclico). * = stati visitati dalla ricerca con tagli: limite inferiore. Limite superiore analitico dello spazio degli stati per 6 teste: 6<sup>6</sup>·2·13·2<sup>6</sup>·2<sup>6</sup>·4 ≈ 2·10<sup>10</sup>. «Durata con gioco perfetto» = chi vince accorcia, chi perde allunga. Branching e percentuali sono medie sugli stati raggiungibili, non pesate per frequenza di gioco. Nelle partite simulate tra agenti forti a 4 teste la partita Tre Lune dura 48–65 mezzi turni; tra perfetti 130 (media su 2.000 partite).</p>
+<p>Nel 64–74% degli stati raggiungibili vince chi muove. Lungo le partite reali (oracolo esatto sul torneo a 4 teste) il giocatore perfetto in posizione vinta aveva in media il 41% di mosse vincenti, e nel 38% delle sue posizioni vinte <b>una sola mossa vincente</b>: il gioco è tagliente. <span class="tag">esplorazione computazionale</span></p>
+
+<h2>5. Risultati delle simulazioni</h2>
+<h3>Agenti</h3>
+<div class="tbl"><table>
+<tr><th>Agente</th><th>Cosa fa</th><th>Limiti</th></tr>
+<tr><td>Random</td><td>mossa legale uniforme</td><td>spende quasi subito tutti gli effetti</td></tr>
+<tr><td>Greedy</td><td>vince il giro se può; altrimenti massimizza i collegamenti chiusi; effetti solo per vincere subito</td><td>«avvicinarsi al Makoka» non è un buon criterio in un gioco di parità</td></tr>
+<tr><td>Tactical</td><td>2 mezzi turni: prende la vittoria immediata, evita di lasciarne una all'avversario, preferisce le rotazioni</td><td>nessuna pianificazione oltre 2 mezzi turni</td></tr>
+<tr><td>AB3 (Shallow)</td><td>alpha-beta a 3 mezzi turni, valutazione: 100·punti + 8·effetti rimasti</td><td>orizzonte corto, valutazione grossolana</td></tr>
+<tr><td>Minimax</td><td>alpha-beta ad approfondimento iterativo con tabella di trasposizione, 20 ms a mossa</td><td>raggiunge 6–9 mezzi turni; stessa valutazione</td></tr>
+<tr><td>MCTS</td><td>UCT su tutta la partita, 2.000 simulazioni a mossa, rollout con presa delle vittorie immediate e 90% di rotazioni</td><td>i rollout casuali non stimano il valore degli effetti: li spende subito</td></tr>
+<tr><td>Perfetto (Advanced)</td><td>solutore esatto: sceglie a caso tra le mosse vincenti; se perde allunga la partita</td><td>gioco ottimo (a 4 teste usa la tabella completa); non ottimizza contro avversari fallibili</td></tr>
+</table></div>
+
+<h3>Torneo a girone, Tre Lune, 4 teste <span class="tag sim">simulazione</span></h3>
+<p>100 partite per coppia (50 con ciascuno a iniziare), seed 2026, 2.100 partite registrate. Intervallo di confidenza al 95% di una cella: circa ±10 punti.</p>
+<div class="tbl"><table>
+<tr><th>riga contro colonna</th><th class="n">Random</th><th class="n">Greedy</th><th class="n">Tactical</th><th class="n">MCTS</th><th class="n">AB3</th><th class="n">Minimax</th><th class="n">Perfetto</th><th class="n">media</th></tr>
+<tr><td><b>Random</b></td><td class="n">—</td><td class="n">34%</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">5,7%</td></tr>
+<tr><td><b>Greedy</b></td><td class="n">66%</td><td class="n">—</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">0%</td><td class="n">11,0%</td></tr>
+<tr><td><b>Tactical</b></td><td class="n">100%</td><td class="n">100%</td><td class="n">—</td><td class="n">41%</td><td class="n">3%</td><td class="n">3%</td><td class="n">0%</td><td class="n">41,2%</td></tr>
+<tr><td><b>MCTS</b></td><td class="n">100%</td><td class="n">100%</td><td class="n">59%</td><td class="n">—</td><td class="n">34%</td><td class="n">0%</td><td class="n">0%</td><td class="n">48,8%</td></tr>
+<tr><td><b>AB3</b></td><td class="n">100%</td><td class="n">100%</td><td class="n">97%</td><td class="n">66%</td><td class="n">—</td><td class="n">19%</td><td class="n">0%</td><td class="n">63,7%</td></tr>
+<tr><td><b>Minimax</b></td><td class="n">100%</td><td class="n">100%</td><td class="n">97%</td><td class="n">100%</td><td class="n">81%</td><td class="n">—</td><td class="n">0%</td><td class="n">79,7%</td></tr>
+<tr><td><b>Perfetto</b></td><td class="n">100%</td><td class="n">100%</td><td class="n">100%</td><td class="n">100%</td><td class="n">100%</td><td class="n">100%</td><td class="n">—</td><td class="n">100%</td></tr>
+</table></div>
+<figure>
+<svg id="eloChart" viewBox="0 0 620 230" width="100%" role="img" aria-label="Punteggio Elo stimato di ciascun agente"></svg>
+<figcaption>Elo stimato con Bradley-Terry sui risultati del girone (Random = 0). Errori per mossa misurati dall'oracolo esatto: percentuale di posizioni vinte in cui l'agente ha giocato una mossa perdente.</figcaption>
+</figure>
+
+<h3>Bot del repository contro il giocatore perfetto <span class="tag sim">simulazione</span></h3>
+<p id="repobots">I quattro livelli in produzione (Facile, Medio, Difficile, Maestro; <code>botSleepMove</code>) giocati dal motore TypeScript contro l'oracolo esatto, Tre Lune a 4 teste, 40 partite per coppia a ruoli alternati (IC 95% di una cella circa ±12 punti). Tra parentesi il numero di posizioni vinte in cui l'agente ha mosso.</p>
+<div class="tbl"><table id="repotbl">
+<tr><th>Coppia (A contro B)</th><th class="n">Vittorie di A</th><th class="n">Errori di A in posizione vinta</th><th class="n">Errori di B in posizione vinta</th></tr>
+<tr><td>Facile contro Medio</td><td class="n">0/40</td><td class="n">66,4% (241)</td><td class="n">35,0% (400)</td></tr>
+<tr><td>Medio contro Difficile</td><td class="n">5/40</td><td class="n">39,3% (346)</td><td class="n">22,4% (540)</td></tr>
+<tr><td>Difficile contro Maestro</td><td class="n">7/40</td><td class="n">17,8% (410)</td><td class="n">12,0% (498)</td></tr>
+<tr><td>Facile contro Perfetto</td><td class="n">0/40</td><td class="n">95,2% (21)</td><td class="n">0% (536)</td></tr>
+<tr><td>Medio contro Perfetto</td><td class="n">0/40</td><td class="n">90,9% (22)</td><td class="n">0% (1.105)</td></tr>
+<tr><td>Difficile contro Perfetto</td><td class="n">0/40</td><td class="n">95,2% (21)</td><td class="n">0% (1.045)</td></tr>
+<tr><td>Maestro contro Perfetto</td><td class="n">0/40</td><td class="n">100% (20)</td><td class="n">0% (1.376)</td></tr>
+</table></div>
+
+<p>La scala dei bot in produzione è monotona (Medio batte Facile 40/40, Difficile batte Medio 35/40, Maestro batte Difficile 33/40), ma <b>nessun livello vince una partita contro il gioco perfetto</b>, neppure il Maestro quando inizia: nelle sue 20 partite da primo sbaglia già l'apertura (20 errori su 20 posizioni vinte), cioè non trova le 2 prime mosse vincenti su 20. Il Maestro impiega in media 15 s di calcolo per partita. <span class="tag sim">simulazione</span></p>
+<h2>6. Equilibrio competitivo</h2>
+<p>Score = (vittorie + 0,5·pareggi)/partite; non esistono pareggi. Nel girone, con abilità diverse, chi inizia il primo giro ha vinto 1.052/2.100 partite (50,1%): la differenza di forza tra agenti cancella il ruolo. Per isolare il ruolo bisogna far giocare agenti identici.</p>
+<p><b>Dimensionamento del campione.</b> Per stimare una percentuale vicina al 50% con un margine di ±2,2 punti (95%) servono n = 1,96²·0,25/0,022² ≈ 2.000 partite; per ±3 punti ne bastano 1.070. Ho usato 2.000 partite per gli auto-giochi e 1.000 per il restricted play.</p>
+
+<h2>7. Vantaggio della prima mossa</h2>
+<p><b>Con gioco perfetto vince sempre chi inizia il primo giro</b> <span class="tag dim">calcolo esatto</span>: Scintilla 4/5/6 teste e Tre Lune 4/5/6 teste. Poiché la posizione di partenza è unica, il gioco è risolto: la moneta iniziale decide l'esito teorico. Il percorso vincente è stretto: a Scintilla 4 teste l'unica prima mossa vincente su 20 è «girare la base di 5 scatti»; a Tre Lune 4 teste sono 2 su 20, a Scintilla 5 e 6 teste 4 su 25 e 4 su 30, a Tre Lune 5 teste 5 su 25.</p>
+<figure>
+<svg id="epsChart" viewBox="0 0 620 300" width="100%" role="img" aria-label="Vittorie di chi inizia in funzione della percentuale di mosse casuali"></svg>
+<div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Scintilla, 4 teste</span><span><i class="sw" style="background:var(--s2)"></i>Tre Lune, 4 teste</span></div>
+<figcaption>Auto-gioco del giocatore perfetto con una probabilità ε di mossa casuale, 2.000 partite per punto (±2,2 punti). Con ε = 0 vince sempre chi inizia; con ε = 2% resta un vantaggio (64% in Scintilla, 55% in Tre Lune); da ε = 5% non è più distinguibile dal 50%. <span class="tag sim">simulazione</span></figcaption>
+</figure>
+<p>Il formato a tre giri smorza il vantaggio (55% contro 64% a ε = 2%) perché il primo giro conta meno. Con gioco perfetto in Tre Lune la partita arriva sempre al terzo giro, e nel 77% delle partite (1.535/2.000) <b>chi vincerà la partita perde il primo giro</b>: perderlo con meno effetti spesi è la strada vincente.</p>
+<p>Distinzione tra ruolo e forza: con agenti identici (ε ≥ 5%) il ruolo vale 0 ± 2 punti; tra agenti di forza diversa (girone) il risultato dipende quasi solo dalla forza. Il vantaggio strutturale esiste solo al livello del gioco perfetto o quasi perfetto (bot forti, giocatori esperti che conoscono l'apertura).</p>
+
+<h2>8. Profondità strategica</h2>
+<p>Il gioco premia la pianificazione <span class="tag sim">simulazione</span>. A profondità fissa, Tre Lune 4 teste, 200 partite per coppia:</p>
+<div class="tbl"><table>
+<tr><th>Scontro</th><th class="n">Vince il più profondo</th><th class="n">IC 95%</th></tr>
+<tr><td>AB2 contro AB1</td><td class="n">100%</td><td class="n">—</td></tr>
+<tr><td>AB3 contro AB2</td><td class="n">96,0%</td><td class="n">±2,7</td></tr>
+<tr><td>AB4 contro AB3</td><td class="n">96,5%</td><td class="n">±2,5</td></tr>
+<tr><td>AB5 contro AB4</td><td class="n">77,5%</td><td class="n">±5,8</td></tr>
+<tr><td>Minimax (≈6–9) contro AB3</td><td class="n">81%</td><td class="n">±7,7</td></tr>
+<tr><td>Perfetto contro AB1…AB5 e Minimax</td><td class="n">100%</td><td class="n">—</td></tr>
+</table></div>
+<p>La catena di abilità è lunga e monotona: ogni livello di profondità batte il precedente, e nessun agente a profondità limitata strappa una partita al perfetto anche quando inizia lui (posizione teoricamente vinta). Il tasso d'errore in posizione vinta scende dal 76% (Random) al 48% (Greedy), 27% (Tactical), 21% (AB3), 20% (Minimax), 0% (Perfetto). La forza però dipende soprattutto dalla ricerca, non da una formula: con AB5 il 21% delle mosse in posizione vinta è ancora un errore decisivo.</p>
+<p>Classificazione: <b>prevalentemente combinatorio-tattico</b>. Le decisioni dipendono dal calcolo esatto di sequenze lunghe (ultimi 20–30 mezzi turni di ogni giro); la componente strategica di lungo periodo è la gestione dei tre effetti tra i giri. <span class="tag hyp">valutazione qualitativa basata sui dati sopra</span></p>
+
+<h2>9. Varietà strategica</h2>
+<ul>
+<li><b>Apertura</b>: con gioco perfetto la prima mossa ha entropia 0 bit (Scintilla 4: una sola mossa) o 1 bit (Tre Lune 4: due mosse). Tra agenti forti ma imperfetti (Minimax contro AB3) le prime mosse giocate sono 19 diverse, 4,1 bit. <span class="tag sim">simulazione</span></li>
+<li><b>Uso degli effetti</b>: tra perfetti, Tre Lune 4 teste, 102 sequenze d'uso distinte (chi, giro, fase, effetto) su 2.000 partite, entropia 5,3 bit; le tre più frequenti coprono il 25%. Il 52% degli effetti si usa nel primo giro e il 97% dopo l'apertura. Nel girone (Minimax contro Perfetto) 93 sequenze distinte su 100 partite (6,5 bit). <span class="tag sim">simulazione</span></li>
+<li><b>Ampiezza delle rotazioni</b> tra perfetti: 1 scatto 75%, 2 scatti 14%, 3–5 scatti 11%. Il gioco ottimo è fatto soprattutto di mosse minime di attesa (tempo), tipiche dei giochi di parità.</li>
+<li>Gli effetti in pratica si usano tutti (2,99 su 3 a testa tra perfetti): non esiste una strategia ottima che rinunci a un effetto.</li>
+</ul>
+
+<h2>10. Strategie dominanti e criticità</h2>
+<h3>10.1 Il passo volontario con il timer vince sempre</h3>
+<p><span class="tag dim">calcolo esatto</span> Nelle partite locali con «Tempo per turno» attivo, lasciar scadere il tempo equivale a passare. Ho aggiunto il passo come mossa a disposizione di un solo giocatore: <b>chi può passare vince con gioco perfetto in tutte le configurazioni calcolate</b> (Scintilla 4/5/6, Tre Lune 4/5), sia che inizi sia che non inizi. Il motivo è semplice: in una posizione persa per chi muove, passare la consegna identica all'avversario. Contro il Perfetto, un perfetto che può passare vince 400/400 in Tre Lune. <span class="tag sim">simulazione</span> Con giocatori imperfetti l'effetto si vede in Scintilla (69,0% ± 2,9 contro 50,8%), non in Tre Lune (49,7%). Un umano che lo scopre può sfruttarlo contro i bot Tre Lune, che a tempo assegnano punti di allenamento.</p>
+<h3>10.2 Il conteggio degli effetti decide il giro</h3>
+<p><span class="tag dim">calcolo esatto</span> Per ogni combinazione degli effetti rimasti a chi inizia un giro (A) e all'altro (B), ho risolto il singolo giro. A 4, 5 e 6 teste: chi ha <b>più</b> effetti vince il giro in 22 casi su 22; chi ne ha <b>meno</b> lo perde in 22 su 22; a parità decide chi inizia (A vince 13–15 casi su 20). La posizione sul totem, a parità di risorse, conta solo come rottura della parità.</p>
+<figure>
+<div class="tbl"><table id="lapTbl"></table></div>
+<figcaption>Esito di un giro a 6 teste dal totem allineato. Righe: effetti rimasti a chi inizia il giro; colonne: effetti rimasti all'altro (S = Sonno, R = Rabbia, P = Paura, – = nessuno). A = vince chi inizia, B = vince l'altro.</figcaption>
+</figure>
+<p>Conseguenze in Tre Lune: la partita diventa una guerra di logoramento sugli effetti, si sacrifica il primo giro (77% delle partite perfette) e si arriva quasi sempre al terzo (100% tra perfetti, 81–96% tra agenti con 2–20% di errori). Con agenti imperfetti chi inizia un giro lo vince il 60–63% delle volte, perché inizia chi ha appena perso e di solito ha speso meno effetti.</p>
+<h3>10.3 Posizioni da cui la sconfitta è difficile da evitare</h3>
+<p>Gli stati persi per chi muove sono il 26–36% degli stati raggiungibili. Esempio concreto (Scintilla 4 teste, variante principale): dopo la prima mossa vincente «base +5» (totem 5000) tutte le 28 risposte del secondo giocatore perdono. In Tre Lune 4 teste, dopo 0000 → 2000 (base +2) tutte le 32 risposte perdono.</p>
+<h3>10.4 Cicli e stalli</h3>
+<p>Non esistono <span class="tag dim">dimostrazione</span>, salvo con il timer: se entrambi i giocatori lasciano scadere il tempo, il turno rimbalza all'infinito (il motore non lo impedisce). <span class="tag hyp">ipotesi da verificare in interfaccia</span></p>
+
+<h2>11. Restricted play (Jaffe et al., 2012)</h2>
+<p>Due misure complementari. <b>Esatta</b>: il valore teorico quando un giocatore ha una limitazione. <b>Statistica</b>: un agente perfetto con il 10% di mosse casuali e la limitazione contro lo stesso agente senza limitazione, 1.000 partite a ruoli alternati (±3,1 punti); entrambi conoscono le regole della partita ristretta.</p>
+<div class="tbl"><table>
+<tr><th>Limitazione</th><th class="n">Esatto: A limitato inizia</th><th class="n">Esatto: B limitato</th><th class="n">Score limitato, Scintilla 4</th><th class="n">Score limitato, Tre Lune 4</th></tr>
+<tr><td>nessuna (controllo)</td><td class="A">A vince</td><td class="A">A vince</td><td class="n">50,8%</td><td class="n">49,9%</td></tr>
+<tr><td>senza Sonno</td><td class="B">perde</td><td class="A">A vince</td><td class="n">48,5%</td><td class="n">47,9%</td></tr>
+<tr><td>senza Rabbia</td><td class="B">perde</td><td class="A">A vince</td><td class="n">46,7%</td><td class="n">48,8%</td></tr>
+<tr><td>senza Paura</td><td class="B">perde</td><td class="A">A vince</td><td class="n">50,8%</td><td class="n">48,5%</td></tr>
+<tr><td>senza effetti</td><td class="B">perde</td><td class="A">A vince</td><td class="n">36,6%</td><td class="n">48,8%</td></tr>
+<tr><td>rotazioni di 1 solo scatto</td><td class="B">perde</td><td class="A">A vince</td><td class="n">8,5%</td><td class="n">12,4%</td></tr>
+<tr><td>solo rotazioni massime</td><td class="B">perde</td><td class="A">A vince</td><td class="n">13,4%</td><td class="n">21,5%</td></tr>
+<tr><td>niente effetti in apertura</td><td class="A">A vince</td><td class="A">A vince</td><td class="n">52,0%</td><td class="n">52,5%</td></tr>
+<tr><td>effetti solo in apertura</td><td class="B">perde</td><td class="A">A vince</td><td class="n">41,3%</td><td class="n">45,3%</td></tr>
+<tr><td>può passare (timer)</td><td class="A">A vince</td><td class="B">B vince</td><td class="n">69,0%</td><td class="n">49,7%</td></tr>
+</table></div>
+<p>Colonne esatte: risultato identico a Scintilla 4, 5, 6 e Tre Lune 4, 5 (nessuna eccezione). Con gioco perfetto ogni effetto è indispensabile a chi inizia, ma tolto all'avversario non cambia nulla. Senza effetti per nessuno vince comunque chi inizia (lo stesso senza Sonno o senza Paura per entrambi; senza Rabbia per entrambi a Scintilla 4 vince il secondo).</p>
+<figure>
+<svg id="rpChart" viewBox="0 0 630 330" width="100%" role="img" aria-label="Score del giocatore limitato per ciascuna limitazione"></svg>
+<div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Scintilla, 4 teste</span><span><i class="sw" style="background:var(--s2)"></i>Tre Lune, 4 teste</span></div>
+<figcaption>Score del giocatore limitato (ε = 10%) con intervallo al 95%. La linea al 50% indica nessun effetto della limitazione.</figcaption>
+</figure>
+<p><b>Meccaniche determinanti</b>: la scelta dell'ampiezza della rotazione (togliere la libertà di scegliere quanti scatti fa crollare lo score al 9–22%). <b>Meccaniche marginali</b>: gli effetti in apertura (vietarli non danneggia, anzi +2 punti; tra perfetti solo il 3% degli effetti si usa in apertura) e, a livello imperfetto, ciascun effetto preso singolarmente in Tre Lune (−1–2 punti, entro l'errore). In Scintilla l'insieme degli effetti vale 14 punti.</p>
+
+<h2>12. Modifiche suggerite</h2>
+<p>Nessuna modifica è stata applicata al repository e nessuna è presentata come miglioramento verificato. Ciascuna richiede l'esperimento indicato.</p>
+<div class="prop"><h3>P1. Togliere il passo volontario del timer</h3><dl>
+<dt>Problema</dt><dd>lasciar scadere il tempo è una mossa «passo» che vince sempre</dd>
+<dt>Evidenza</dt><dd>calcolo esatto, § 10.1</dd>
+<dt>Regola</dt><dd><code>passTurn</code>, timer locale in <code>IncastroScreen.tsx</code></dd>
+<dt>Modifica</dt><dd>allo scadere giocare una rotazione casuale legale (o la sconfitta del giro alla seconda scadenza)</dd>
+<dt>Effetto atteso</dt><dd>exploit eliminato; il timer resta una pressione</dd>
+<dt>Collaterali</dt><dd>una mossa casuale può regalare il giro; da spiegare a chi gioca</dd>
+<dt>Esperimento</dt><dd>solutore con «mossa casuale» al posto del passo (expectimax) per il giocatore che va in tempo</dd></dl></div>
+<div class="prop"><h3>P2. Rompere il determinismo della partenza</h3><dl>
+<dt>Problema</dt><dd>partenza unica ⇒ gioco risolto, vince chi inizia</dd>
+<dt>Evidenza</dt><dd>calcolo esatto su 6 configurazioni</dd>
+<dt>Regola</dt><dd><code>withRounds</code> (totem a 0, apertura)</dd>
+<dt>Modifica</dt><dd>ripristinare per il primo giro le partenze bilanciate già presenti nel codice (<code>balancedStart</code> con classi 50/50), oppure la regola della torta sulla prima mossa</dd>
+<dt>Effetto atteso</dt><dd>il valore teorico non dipende più dalla moneta; per gioco perfetto circa 50% a ogni altezza</dd>
+<dt>Collaterali</dt><dd>perde l'eleganza del totem allineato; la regola della torta sposta il vantaggio al secondo con gioco perfetto</dd>
+<dt>Esperimento</dt><dd>valore esatto su tutte le partenze delle classi, per 4–6 teste e Tre Lune</dd></dl></div>
+<div class="prop"><h3>P3. Attenuare la dominanza del numero di effetti</h3><dl>
+<dt>Problema</dt><dd>chi ha più effetti a inizio giro vince sempre; Tre Lune diventa logoramento</dd>
+<dt>Evidenza</dt><dd>tabella dei giri, § 10.2; 77% di primi giri «sacrificati»</dd>
+<dt>Regola</dt><dd>effetti «uno ciascuno per tutta la partita»</dd>
+<dt>Modifica</dt><dd>candidati: un effetto per giro rinnovato; oppure chi perde un giro recupera un effetto speso</dd>
+<dt>Effetto atteso</dt><dd>giri più indipendenti, meno incentivo a perdere apposta il primo</dd>
+<dt>Collaterali</dt><dd>con risorse uguali a ogni giro vince chi inizia il giro (diagonale della tabella): la partita potrebbe diventare una sequenza di giri decisi dal turno</dd>
+<dt>Esperimento</dt><dd>solutore esatto delle varianti a 4–6 teste + auto-gioco con ε = 2–10%</dd></dl></div>
+<div class="prop"><h3>P4. Allineare documentazione e codice</h3><dl>
+<dt>Problema</dt><dd>README e report descrivono il vecchio gioco-Nim; il testo della Rabbia non corrisponde al codice</dd>
+<dt>Evidenza</dt><dd>§ 2</dd>
+<dt>Regola</dt><dd><code>canRageAnimal</code>, <code>isAlignedAt</code> in apertura, <code>HowTo.tsx</code></dd>
+<dt>Modifica</dt><dd>decidere se in apertura la Rabbia debba staccare teste a 0, poi scriverlo; aggiornare README e report</dd>
+<dt>Effetto atteso</dt><dd>regole verificabili da chi gioca al tavolo</dd>
+<dt>Collaterali</dt><dd>cambiare la Rabbia in apertura cambia il valore esatto: va ricalcolato</dd>
+<dt>Esperimento</dt><dd>ricalcolo del valore e del restricted play con la regola scelta</dd></dl></div>
+<div class="prop"><h3>P5. Semplificare gli effetti in apertura</h3><dl>
+<dt>Problema</dt><dd>complessità senza peso strategico</dd>
+<dt>Evidenza</dt><dd>vietarli non cambia il valore esatto per nessuno dei due e non danneggia lo score (§ 11); 3% d'uso tra perfetti</dd>
+<dt>Regola</dt><dd><code>sleepActions</code> durante <code>inOpening</code></dd>
+<dt>Modifica</dt><dd>effetti utilizzabili solo dopo l'apertura</dd>
+<dt>Effetto atteso</dt><dd>regola più semplice, stesso valore teorico</dd>
+<dt>Collaterali</dt><dd>sparisce l'uso degli effetti per cambiare chi chiude l'apertura</dd>
+<dt>Esperimento</dt><dd>già fatto a 4–6 teste Scintilla e 4–5 Tre Lune (valore invariato); manca il test con persone</dd></dl></div>
+
+<h2>13. Limiti dell'analisi</h2>
+<ul>
+<li>Tutte le simulazioni statistiche sono a 4 teste; a 5 e 6 teste ho solo valori esatti (valore della partita, restricted play esatto, tabella dei giri, prime mosse).</li>
+<li>Tre Lune a 6 teste: risolto solo il valore iniziale (196 milioni di stati visitati); il restricted play esatto lì non è stato calcolato.</li>
+<li>Gli agenti imperfetti con ε usano errori uniformi, che non somigliano agli errori umani: le percentuali del restricted play statistico valgono per quel modello d'errore.</li>
+<li>MCTS con rollout casuali è debole in questo gioco: il suo risultato non dice nulla sui limiti di MCTS con politiche migliori.</li>
+<li>Il valore «perfetto» considera solo vittoria o sconfitta della partita, non il numero di giri vinti.</li>
+<li>Non ho analizzato il Makoka del giorno né il gioco classico (non più raggiungibili dal menu di gioco).</li>
+<li>Codice, simulatore e registri delle partite sono in una cartella di lavoro separata; il repository non è stato modificato.</li>
+</ul>
+
+<h2>Le cinque criticità più importanti</h2>
+<div class="verdict"><ol>
+<li><b>Gioco risolto, vince chi inizia</b>: partenza unica e deterministica, valore fisso in tutte le 6 configurazioni. <span class="tag dim">calcolo esatto</span></li>
+<li><b>Exploit del timer</b>: il passo volontario vince sempre con gioco perfetto e alza lo score in Scintilla dal 51% al 69%. <span class="tag dim">calcolo esatto</span> <span class="tag sim">simulazione</span></li>
+<li><b>Gli effetti rimasti decidono il giro</b> (22/22 a ogni altezza): Tre Lune diventa logoramento, con sacrificio del primo giro. <span class="tag dim">calcolo esatto</span></li>
+<li><b>Documentazione non allineata</b> a regole e bot reali; ambiguità della Rabbia in apertura. <span class="tag">lettura del codice</span></li>
+<li><b>Effetti in apertura marginali</b>: aggiungono regole senza cambiare il valore. <span class="tag dim">calcolo esatto</span> <span class="tag sim">simulazione</span></li>
+</ol>
+<p><b>Punti di forza</b>: termina sempre, nessun pareggio, motore pulito e deterministico, catena di abilità lunga (≈2.700 punti Elo tra Random e Perfetto), bilanciamento di ruolo pratico entro ±2 punti appena il gioco non è quasi perfetto.</p></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const tip = document.getElementById('tip');
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+function hover(node, text) {
+  node.addEventListener('mousemove', (ev) => { tip.textContent = text; tip.style.left = ev.clientX + 12 + 'px'; tip.style.top = ev.clientY - 28 + 'px'; tip.style.opacity = 1; });
+  node.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+}
+// ε curve
+(function () {
+  const s = document.getElementById('epsChart');
+  const eps = [0, 2, 5, 10, 20, 30, 50];
+  const sc = [1.0, 0.643, 0.528, 0.497, 0.491, 0.507, 0.509];
+  const tl = [1.0, 0.553, 0.501, 0.491, 0.486, 0.495, 0.498];
+  const L = 56, R = 600, T = 16, B = 260;
+  const x = (e) => L + (e / 50) * (R - L), y = (v) => B - ((v - 0.4) / 0.6) * (B - T);
+  for (const v of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]) { el('line', { x1: L, x2: R, y1: y(v), y2: y(v), stroke: css('--line'), 'stroke-width': v === 0.5 ? 1.5 : 1, 'stroke-dasharray': v === 0.5 ? '4 3' : '' }, s); el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, s).textContent = Math.round(v * 100) + '%'; }
+  for (const e of eps) el('text', { x: x(e), y: B + 18, 'text-anchor': 'middle' }, s).textContent = e + '%';
+  el('text', { x: (L + R) / 2, y: B + 36, 'text-anchor': 'middle' }, s).textContent = 'ε, mosse casuali';
+  [[sc, '--s1', 'Scintilla'], [tl, '--s2', 'Tre Lune']].forEach(([d, c, name]) => {
+    el('polyline', { points: d.map((v, i) => x(eps[i]) + ',' + y(v)).join(' '), fill: 'none', stroke: css(c), 'stroke-width': 2 }, s);
+    d.forEach((v, i) => { const p = el('circle', { cx: x(eps[i]), cy: y(v), r: 5, fill: css(c), stroke: css('--panel'), 'stroke-width': 2 }, s); const h = el('circle', { cx: x(eps[i]), cy: y(v), r: 12, fill: 'transparent' }, s); hover(h, `${name}, ε ${eps[i]}%: chi inizia vince ${(v * 100).toFixed(1)}%`); });
+  });
+})();
+// Elo
+(function () {
+  const s = document.getElementById('eloChart');
+  const d = [['Random', 0, '75,9%'], ['Greedy', 114, '48,1%'], ['Tactical', 1099, '27,3%'], ['MCTS', 1221, '42,5%'], ['AB3', 1445, '20,9%'], ['Minimax', 1739, '19,8%'], ['Perfetto', 2670, '0%']];
+  const L = 90, R = 560, T = 8, h = 30;
+  const x = (v) => L + (v / 2800) * (R - L);
+  for (const v of [0, 700, 1400, 2100, 2800]) { el('line', { x1: x(v), x2: x(v), y1: T, y2: T + h * d.length, stroke: css('--line') }, s); el('text', { x: x(v), y: T + h * d.length + 16, 'text-anchor': 'middle' }, s).textContent = v; }
+  d.forEach(([n, v, e], i) => {
+    const yy = T + i * h;
+    el('text', { x: L - 8, y: yy + 19, 'text-anchor': 'end', class: 'lbl' }, s).textContent = n;
+    const r = el('rect', { x: L, y: yy + 6, width: Math.max(3, x(v) - L), height: h - 12, rx: 4, fill: css('--s1') }, s);
+    el('text', { x: Math.max(x(v), L + 3) + 6, y: yy + 19 }, s).textContent = v + ' · errori ' + e;
+    hover(r, `${n}: Elo ${v}, errori in posizione vinta ${e}`);
+  });
+})();
+// restricted play
+(function () {
+  const s = document.getElementById('rpChart');
+  const d = [['controllo', 50.8, 49.9], ['senza Sonno', 48.5, 47.9], ['senza Rabbia', 46.7, 48.8], ['senza Paura', 50.8, 48.5], ['senza effetti', 36.6, 48.8], ['solo 1 scatto', 8.5, 12.4], ['solo massimo', 13.4, 21.5], ['no effetti in apertura', 52.0, 52.5], ['effetti solo in apertura', 41.3, 45.3], ['può passare', 69.0, 49.7]];
+  const L = 196, R = 610, T = 8, h = 30;
+  const x = (v) => L + (v / 80) * (R - L);
+  for (const v of [0, 20, 40, 50, 60, 80]) { el('line', { x1: x(v), x2: x(v), y1: T, y2: T + h * d.length, stroke: css('--line'), 'stroke-dasharray': v === 50 ? '4 3' : '' }, s); el('text', { x: x(v), y: T + h * d.length + 16, 'text-anchor': 'middle' }, s).textContent = v + '%'; }
+  d.forEach(([n, a, b], i) => {
+    const yy = T + i * h + h / 2;
+    el('text', { x: L - 8, y: yy + 4, 'text-anchor': 'end', class: 'lbl' }, s).textContent = n;
+    [[a, '--s1', -5, 'Scintilla'], [b, '--s2', 5, 'Tre Lune']].forEach(([v, c, dy, nm]) => {
+      el('line', { x1: x(v - 3.1), x2: x(v + 3.1), y1: yy + dy, y2: yy + dy, stroke: css(c), 'stroke-width': 2 }, s);
+      const p = el('circle', { cx: x(v), cy: yy + dy, r: 5, fill: css(c), stroke: css('--panel'), 'stroke-width': 2 }, s);
+      const hh = el('circle', { cx: x(v), cy: yy + dy, r: 11, fill: 'transparent' }, s); hover(hh, `${nm}, ${n}: ${v.toFixed(1)}% ±3,1`);
+    });
+  });
+})();
+// tabella dei giri, 6 teste
+(function () {
+  const nm = ['SRP', 'RP', 'SP', 'P', 'SR', 'R', 'S', '–'];
+  const rows = ['AAAAAAAA', 'bAAAbAAA', 'bAAAbAAA', 'bbbAbbbA', 'bAAAAAAA', 'bbbAbAbA', 'bbbAbAAA', 'bbbbbbbA'];
+  const t = document.getElementById('lapTbl');
+  let html = '<tr><th>A \\ B</th>' + nm.map((x) => `<th>${x}</th>`).join('') + '</tr>';
+  rows.forEach((r, i) => { html += `<tr><th>${nm[i]}</th>` + [...r].map((c) => (c === 'A' ? '<td class="A">A</td>' : '<td class="B">B</td>')).join('') + '</tr>'; });
+  t.innerHTML = html;
+})();
+</script>
+
+</html>
