@@ -43,14 +43,12 @@ interface Props {
   sleep?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
-  /** Inseguimento: pietra «Insegui». Scelta, si tocca la testa che scappa (la seconda azione); pronta quando è scelta (o quando la seconda azione è sprecata). */
-  chase?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
   fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void };
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
-  /** Solo le pietre degli scatti: niente area su cui tenere premuto e niente colonna degli effetti (Inseguimento: un anello per ciascuna delle due teste). */
+  /** Solo le pietre degli scatti: niente area su cui tenere premuto e niente colonna degli effetti. */
   bare?: boolean;
   /** Identificativo dell'anello nei test (di solito «ring»). */
   ringId?: string;
@@ -83,9 +81,9 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, chase, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, ringId }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, ringId }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
-  const armed = fear?.chosen ? fear.ready : chase?.chosen ? chase.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
+  const armed = fear?.chosen ? fear.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
   const cy = head.top + head.height * 0.66;
   // l'anello è un esagono: le sei pietre stanno al centro dei lati (a distanza `rx`, l'apotema), i vertici sono a rx / cos 30°
@@ -102,7 +100,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
     return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * (ry / rx) };
   };
   // le pietre degli effetti e «annulla» stanno in una colonna a sinistra: in basso, o in alto se l'anello (con la testa bassa) la coprirebbe
-  const nEff = (sleep ? 1 : 0) + (rage ? 1 : 0) + (chase ? 1 : 0) + (fear ? 1 : 0);
+  const nEff = (sleep ? 1 : 0) + (rage ? 1 : 0) + (fear ? 1 : 0);
   const dockH = nEff * 68 + 44;
   const ringTop = cy - vr * 0.34 - 24;
   const ringBottom = cy + vr * 0.34 + 24;
@@ -189,20 +187,6 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         </button>
       )}
 
-      {!watch && chase && (
-        <button
-          type="button"
-          className={`ring__zz ring__ch${chase.chosen ? ' is-chosen' : ''}`}
-          data-testid="stone-chase"
-          aria-label={chase.ready ? 'Conferma l’inseguimento' : chase.chosen ? 'Tocca la testa che scappa' : `Inseguimento: ${chase.name} insegue`}
-          aria-pressed={chase.chosen}
-          onClick={() => (chase.ready ? onConfirm?.() : chase.chosen ? undefined : chase.onPick())}
-        >
-          <img className="ring__eff" src={EFFECT_SRC.chase} alt="" draggable={false} />
-          <small>{chase.label ?? (chase.ready ? 'Conferma' : chase.chosen ? 'Chi?' : 'Insegui')}</small>
-        </button>
-      )}
-
       {!watch && fear && (
         <button
           type="button"
@@ -236,7 +220,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
   }
 
   return (
-    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : (ringId ?? 'ring')} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-chase={chase ? (chase.chosen ? (chase.ready ? 'armed' : 'choosing') : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div className={`ring${watch ? ' ring--watch' : ''}`} data-testid={watch ? 'ring-watch' : (ringId ?? 'ring')} data-steps={steps ?? ''} data-max={max} data-sleep={sleep ? (sleep.chosen ? 'armed' : 'offered') : undefined} data-rage={rage ? (rage.chosen ? 'armed' : 'offered') : undefined} data-fear={fear ? (fear.ready ? 'armed' : fear.chosen ? 'choosing' : 'offered') : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <svg style={svgBox} aria-hidden>
         <polygon className="ring__orbit" points={hexPoints(1)} strokeLinejoin="round" />
         <polygon className="ring__orbit ring__orbit--out" points={hexPoints(1.1)} strokeLinejoin="round" />

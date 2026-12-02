@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, groupAt, inOpening, isRounds, sleepMoves, stateLocks, withRounds } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, sleepSolve, canFear, canRage, canSleep, groupAt, inOpening, isRounds, sleepMoves, stateLocks, withRounds } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (n: number, starter: 0 | 1 = 0): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter));
@@ -102,4 +102,25 @@ describe('Tre giri', () => {
     expect(inOpening(n)).toBe(false);
     expect(n.log.at(-1)!.gluedAbove).toBe(true);
   });
+
+  it('il bot conosce l\'apertura: a 4 teste non la chiude in un totem perso se può evitarlo', () => {
+    // apertura con tre teste già mosse: si cerca una posizione in cui chiuderla perde (calcolo esatto) e c'è un'alternativa
+    const base = withRounds(createGameFrom([1, 1, 1, 1], 0), 2);
+    let found = 0;
+    for (let code = 0; code < 6 ** 4 && found < 3; code++) {
+      const open = [0, 1, 2, 3].map((i) => Math.floor(code / 6 ** i) % 6);
+      if (open.filter((u) => u === 0).length !== 1) continue;
+      const s: IState = { ...base, turn: 4, o: [...open], sleep: { ...base.sleep!, open: [...open] } };
+      const rots = sleepMoves(s).filter((m) => m.steps > 0);
+      const closes = (m: { pos: number; steps: number }) => !inOpening(applySleepMove(s, m));
+      const closing = rots.filter(closes);
+      const other = rots.filter((m) => !closes(m));
+      if (!other.length || !closing.length) continue;
+      if (!closing.every((m) => sleepSolve(applySleepMove(s, m)).win)) continue; // ogni chiusura lascia all'avversario un totem vinto
+      found++;
+      const m = botSleepMove(s, 3, () => 0.5);
+      expect(m.steps > 0 && closes(m), `${open.join(',')}: ${JSON.stringify(m)}`).toBe(false);
+    }
+    expect(found).toBe(3);
+  }, 120_000);
 });

@@ -3,7 +3,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { BOT_DAILY_CAP, dailyPoints, MILESTONES, ONLINE_DAILY_CAP, seasonOf, seriesPoints, type Milestone, type SeriesKind } from '../../domain/progress/rules';
-import { applyScore, BOT_RATING, puzzleRating, puzzleScore, START_RATING, totalScore, type Bravura } from '../../domain/progress/score';
+import { applyScore, BOT_RATING, START_RATING, totalScore, type Bravura } from '../../domain/progress/score';
 import { readJSON, writeJSON } from '../../services/localStorage';
 
 export interface Progress {
@@ -129,9 +129,12 @@ export function awardDaily(dateKey: string, solved: boolean, stars: number, stre
     p = { ...p, claimed: [...p.claimed, ...newly.map((m) => m.days)] };
   }
   p = add({ ...p, awarded: [...p.awarded, key], best: Math.max(p.best, streak) }, points, dateKey);
-  const r = rate(p, false, puzzleRating(level), puzzleScore(solved, stars), dateKey); // il Makoka del giorno è un allenamento
-  save(r.p);
-  return { points, milestone, delta: r.delta };
+  // il Makoka del giorno è un allenamento: non cambia la bravura (né quella ufficiale né quella di allenamento); conta solo come giorno attivo
+  void level;
+  const season = seasonOf(dateKey);
+  const days = p.active[season] ?? [];
+  save({ ...p, active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } });
+  return { points, milestone, delta: 0 };
 }
 
 /** Cornice del profilo: il traguardo più alto raggiunto. */

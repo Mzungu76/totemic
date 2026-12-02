@@ -759,9 +759,6 @@
 @keyframes tclockpulse { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .tclock--low { animation: none; } }
 
-.ring__zz.ring__ch { filter: drop-shadow(0 0 7px rgba(110,200,255,.85)); }
-.ring__zz.ring__ch small { color: #dff4ff; }
-.ring__zz.ring__ch.is-chosen { filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 18px rgba(110,200,255,1)); }
 
 /* Caccia (doppia mossa di Caos e Ordine): numeri sulle due teste e pulsante per lanciarla */
 .hunt-badge { position: absolute; z-index: 40; width: 40px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 4px; border-radius: 14px; color: #2a1a05; background: linear-gradient(#ffe29a, #f0b640); border: 2px solid #fff3d6; box-shadow: 0 2px 8px rgba(0,0,0,.45); pointer-events: none; font-style: normal; }

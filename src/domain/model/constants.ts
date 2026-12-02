@@ -25,7 +25,7 @@ export const NUM_LINKS = NUM_BLOCKS;
 
 export const ANIMAL_IDS = ['eagle', 'wolf', 'bear', 'owl', 'bison', 'puma'] as const;
 
-/** Il totem del gioco, dalla base alla cima: l'aquila sta sempre in cima, come nel totem originale (l'Inseguimento va dal basso verso l'alto: ognuno insegue solo chi gli sta sopra). */
+/** Il totem del gioco, dalla base alla cima: l'aquila sta sempre in cima, come nel totem originale. */
 export const TOTEM_ORDER = ['bear', 'bison', 'wolf', 'puma', 'owl', 'eagle'] as const;
 
 /** Il totem di `n` blocchi (3–6): gli ultimi `n` dell'ordine, quindi l'aquila resta sempre in cima. */

@@ -23,10 +23,12 @@ describe('due scale di punteggio', () => {
     awardSeries('bot-2', { kind: 'bot', level: 0 }, true, false, '2026-11-29'); // partita singola
     expect(getProgress().training.rating).toBe(before);
   });
-  it('il Makoka del giorno è un allenamento', () => {
-    awardDaily('2026-11-29', true, 3, 1, 3);
+  it('il Makoka del giorno è un allenamento: non cambia nessuna bravura (conta solo come giorno attivo e dà esperienza)', () => {
+    const a = awardDaily('2026-11-29', true, 3, 1, 3);
     const p = getProgress();
+    expect(a.delta).toBe(0);
     expect(p.rating.games).toBe(0);
-    expect(p.training.games).toBe(1);
+    expect(p.training.games).toBe(0);
+    expect(a.points).toBeGreaterThan(0);
   });
 });

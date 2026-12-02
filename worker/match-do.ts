@@ -100,18 +100,12 @@ export class MatchDO extends DurableObject<Env> {
 
     if (att.seat === undefined) return this.reply(ws, { t: 'error', code: 'not-joined', message: 'Non sei seduto a questo tavolo.' });
     if (msg.t === 'move') {
-      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps, msg.to, msg.r);
+      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps, msg.to);
       if (!r.ok) {
         this.reply(ws, { t: 'error', code: r.code, message: r.message });
         // chi è rimasto indietro riceve lo stato corrente
         return this.reply(ws, { t: 'state', view: core.view() });
       }
-    } else if (msg.t === 'setup') {
-      const r = core.setup(att.seat, msg.o);
-      if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
-    } else if (msg.t === 'choose') {
-      const r = core.choose(att.seat, msg.first);
-      if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
     } else if (msg.t === 'ready') {
       const r = core.ready(att.seat, randomUnit);
       if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });

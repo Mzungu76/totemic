@@ -6,7 +6,7 @@ import { Face } from '../profile/profile';
 import { MButton } from './ui';
 
 /** Spiegazione breve di ogni effetto, mostrata toccando l'icona accanto al giocatore. */
-type Kind = 'sleep' | 'rage' | 'fear' | 'chase';
+type Kind = 'sleep' | 'rage' | 'fear';
 const EFFECT_HELP: Record<Kind, string[]> = {
   sleep: [
     'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
@@ -18,18 +18,13 @@ const EFFECT_HELP: Record<Kind, string[]> = {
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
     'Ogni animale può ricevere un solo effetto per partita.',
   ],
-  chase: [
-    "Una volta a testa, al posto di girare, puoi far ruotare due teste. Tocca la testa che insegue, poi la pietra «Insegui» (le altre diventano grigie), poi una testa che le sta sopra: su tutte e due compaiono i cerchi degli spiriti.",
-    "Scegli gli scatti di ciascuna: ruotano da sole, a piacere, e possono staccare allineamenti e crearne di nuovi. Se la mossa completa il totem, vinci. Solo la testa che insegue riceve l'effetto.",
-    "Si può inseguire solo chi sta sopra: l'orso insegue tutti, l'aquila in cima nessuno (ruota solo lei). Ogni animale può ricevere un solo effetto per partita.",
-  ],
   fear: [
     "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
     "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere e creare allineamenti.",
     "L'effetto finisce subito: resta solo lo spostamento. Ogni animale può ricevere un solo effetto per partita.",
   ],
 };
-const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'], chase: ['ha ancora l’inseguimento', 'inseguimento già usato'] };
+const STATE_TXT: Record<Kind, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };
 
 export interface SeatInfo {
   name: string;
@@ -42,15 +37,13 @@ export interface SeatInfo {
   rg?: 'ready' | 'used';
   /** Variante Paura: ha ancora la paura / l'ha già usata. */
   fe?: 'ready' | 'used';
-  /** Inseguimento: ha ancora l'inseguimento / l'ha già usato. */
-  ch?: 'ready' | 'used';
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
 export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; active: 0 | 1 | null; testId?: string }) {
   const [info, setInfo] = useState<{ kind: Kind; seat: number } | null>(null);
   const open = (kind: Kind, seat: number) => () => setInfo({ kind, seat });
-  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : info.kind === 'chase' ? seats[info.seat].ch : seats[info.seat].fe) : undefined;
+  const infoState = info ? (info.kind === 'sleep' ? seats[info.seat].zz : info.kind === 'rage' ? seats[info.seat].rg : seats[info.seat].fe) : undefined;
   return (
     <>
     <div className="mseats" data-testid={testId}>
@@ -73,23 +66,17 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
                 <EffectMedal kind="fear" size={24} used={s.fe === 'used'} title={s.fe === 'ready' ? 'Ha ancora la paura' : 'Paura già usata'} />
               </button>
             );
-            const ch = s.ch && (
-              <button type="button" className={`mseat__fx ${s.ch}`} data-testid={`ch-${s.ch}-${i}`} title={s.ch === 'ready' ? 'Ha ancora l’inseguimento' : 'Inseguimento già usato'} aria-label={`Inseguimento: come funziona (${s.ch === 'ready' ? 'ancora disponibile' : 'già usato'})`} onClick={open('chase', i)}>
-                <EffectMedal kind="chase" size={24} used={s.ch === 'used'} title={s.ch === 'ready' ? 'Ha ancora l’inseguimento' : 'Inseguimento già usato'} />
-              </button>
-            );
             // con un solo contrassegno resta accanto al volto; con due vanno in una riga sotto il nome (altrimenti non c'è posto su un telefono stretto)
             return (
               <>
-                {!s.rg && !s.fe && !s.ch && zz}
+                {!s.rg && !s.fe && zz}
                 <div>
                   <b>{s.name}</b>
                   <small>{s.sub ?? ''}</small>
-                  {(s.rg || s.fe || s.ch) && (
+                  {(s.rg || s.fe) && (
                     <span className="mseat__chips">
                       {zz}
                       {rg}
-                      {ch}
                       {fe}
                     </span>
                   )}

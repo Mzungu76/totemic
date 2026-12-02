@@ -270,13 +270,6 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
-        <details className="howto__more" data-testid="incastro-chase-rules">
-          <summary>L'Inseguimento (partite online)</summary>
-          <ul>
-            <li>Nelle partite online, con il gioco classico, c'è anche l'Inseguimento: una volta a testa, al posto di girare, scegli una testa che insegue e una che le sta sopra, poi gli scatti di ciascuna (da 1 a 5); ruotano da sole e possono creare o staccare allineamenti. Se completano il totem, vinci subito.</li>
-          </ul>
-        </details>
-
         <details className="howto__more" data-testid="incastro-strategy">
           <summary>Strategia</summary>
           <ul>
