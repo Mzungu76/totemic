@@ -25,7 +25,7 @@ async function start(page: Page, opp: string, h: number, mode = 'lune') {
 }
 
 test.describe('Variante «Tre giri»', () => {
-  test('si sceglie nelle regole: totem allineato, Sonno, Rabbia e Paura, giro 1 di 3', async ({ page }) => {
+  test('si sceglie nelle regole: totem allineato, senza effetti, giro 1 di 3', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
@@ -34,7 +34,18 @@ test.describe('Variante «Tre giri»', () => {
     const board = await start(page, 'opp-4', 5);
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');
     await expect(page.getByTestId('round-pill')).toHaveText('Tre Lune · giro 1 · 0–0');
-    await expect(page.getByTestId('zz-ready-0')).toBeVisible();
+    await expect(page.getByTestId('zz-ready-0')).toHaveCount(0);
+  });
+
+  test('Spezza e Sigilla: toccando una testa a metà gruppo girano lei e quelle sopra, il giunto si sigilla', async ({ page }) => {
+    await prepare(page, 4, '0,0,3,3');
+    const board = await start(page, 'opp-4', 4);
+    await page.getByTestId('hit-2').click(); // il Bisonte, incollato all'Orso sul Fuoco
+    await page.getByTestId('stone-1').dispatchEvent('click');
+    await expect(page.getByTestId('fx-break')).toHaveCount(1);
+    await expect(board).toHaveAttribute('data-o', /^0,1,3,3/);
+    await expect(page.getByTestId('seal-1')).toBeVisible();
+    await expect(page.getByTestId('seal-0')).toHaveCount(0);
   });
 
   test('chi completa il totem vince il giro: popup, punteggio, si riparte dal totem allineato', async ({ page }) => {

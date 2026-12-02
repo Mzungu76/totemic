@@ -1,5 +1,7 @@
 # TOTEM
 
+> **Spezza e Sigilla al posto degli effetti** (decisione del 02/12/2026): nei Tre giri (Tre Lune e Scintilla, contro i bot, in due sullo stesso telefono, online e nel tutorial) non ci sono più Sonno, Rabbia e Paura. Dopo l'apertura si può girare un gruppo anche partendo da una sua testa a metà, oppure staccarlo dal Fuoco: le teste sotto restano ferme; il giunto spezzato riceve un sigillo (viola sul totem) e lì non si spezza più fino alla fine del giro. Gli effetti restano solo nel Makoka del giorno. Analisi e misure: `docs/analisi-indipendente/04-spezza-e-sigilla.md`.
+
 > **Il Sonno fa parte del gioco base** (decisione del 27/11/2026): oltre a girare un gruppo, una volta a testa si può addormentare un animale (ogni animale una sola volta per partita). Il Sonno vale ovunque (bot, due persone sullo stesso telefono, partite online, partita guidata) **tranne il Makoka del giorno**, che resta un puzzle con le sole rotazioni. Le altre idee per rendere il gioco più profondo vanno in una versione **Advanced** separata. Vedi `docs/versioni.md`.
 
 > **Stato attuale:** il gioco in app è solo il **Nim a incastro** (home → «Gioca»): regole, misure e bot in `docs/regole-nim-a-incastro.md`. Le varianti precedenti (Nim classico, identità segrete, scommessa, carte) non sono più raggiungibili dall'interfaccia: i motori e le simulazioni restano in `src/domain` e in `docs/` come archivio, le loro schermate sono nella cronologia di git.

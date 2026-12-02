@@ -13,6 +13,7 @@
  */
 import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
+import { spezzaBotMove } from './spezzaBot';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
 export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false): IState => ({
@@ -33,9 +34,48 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
  * tutta la partita), al meglio di tre giri.
  */
 export const withRounds = (g: IState, target = 2): IState => {
-  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, true, true, false);
-  return { ...base, sleep: { ...base.sleep!, open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
+  // dal 2/12/2026 i Tre giri si giocano senza effetti, con «Spezza e Sigilla» (docs/analisi-indipendente/04-spezza-e-sigilla.md)
+  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, false, false, false);
+  return { ...base, sleep: { ...base.sleep!, used: [true, true], spezza: true, seals: [], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
+/** È una partita con «Spezza e Sigilla»? */
+export const isSpezza = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.spezza;
+export const isSplitMove = (m: IMove): boolean => m.steps === -3;
+/** Giunti sigillati: sealed[i] = il giunto sotto la testa i (0 = base e Fuoco) non si può più spezzare in questo giro. */
+export function sealedJoints(state: Pick<IState, 'o' | 'sleep'>): boolean[] {
+  const s = state.sleep?.seals ?? [];
+  return state.o.map((_, i) => s.includes(i));
+}
+/**
+ * Spezza: il pezzo che gira partendo dalla testa `pos` (lei e le teste incollate sopra, fino alla cima del suo gruppo), oppure null se da lì non si
+ * può spezzare: in apertura, se `pos` è la testa più bassa di un gruppo libero (quella è una rotazione normale), o se il giunto sotto è sigillato.
+ * La base di un gruppo fermo sul Fuoco si può staccare dal Fuoco (giunto 0). Si gira in senso orario fino al primo allineamento con la testa sopra
+ * il gruppo (al massimo 5 scatti): dal basso non c'è limite, la testa da cui si stacca tornerebbe allineata solo dopo un giro intero.
+ */
+export function splitInfo(state: Pick<IState, 'o' | 'sleep' | 'over'>, pos: number): { lo: number; hi: number; members: number[]; above: number; max: number } | null {
+  const sl = state.sleep;
+  if (!sl?.spezza || state.over || inOpening(state)) return null;
+  const g = sleepGroupInfo(state.o, sl.sleeper, pos);
+  if (!g) return null;
+  if (pos === g.lo && !g.anchored) return null;
+  if ((sl.seals ?? []).includes(pos)) return null;
+  const members = g.members.filter((q) => q >= pos);
+  return { lo: pos, hi: g.hi, members, above: g.above, max: Math.min(g.above, 5) };
+}
+function splitMoves(state: MoveCtx): IMove[] {
+  if (!state.sleep?.spezza || state.over || inOpening(state)) return [];
+  const out: IMove[] = [];
+  for (let p = 0; p < state.o.length; p++) {
+    const sp = splitInfo(state, p);
+    if (sp) for (let s = 1; s <= sp.max; s++) out.push({ pos: p, steps: -3, to: s });
+  }
+  return out;
+}
+/** Spezza dalla testa `pos` di `steps` scatti completa il totem? */
+export function splitFinishes(state: Pick<IState, 'o' | 'sleep' | 'over'>, pos: number, steps: number): boolean {
+  const sp = splitInfo(state, pos);
+  return !!sp && state.o.every((x, i) => (sp.members.includes(i) ? (x + steps) % 6 : x) === 0);
+}
 /** È una partita «Tre giri»? */
 export const isRounds = (s: Pick<IState, 'sleep'>): boolean => !!s.sleep?.rounds;
 /** Gruppo che contiene `pos`, per la schermata. */
@@ -275,7 +315,7 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0
+  return !!s && !s.spezza && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 
 /** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
@@ -329,7 +369,7 @@ export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' |
 }
 
 export function sleepMoves(state: MoveCtx): IMove[] {
-  return [...rotationMoves(state, fireRuleBinds(state)), ...sleepActions(state)];
+  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state)];
 }
 
 function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
@@ -345,7 +385,7 @@ const allZero = (o: readonly number[]) => o.every((x) => x === 0);
  */
 export function applySleepMove(state: IState, m: IMove): IState {
   let next = applySleepMoveCore(state, m);
-  if (state.sleep?.rounds && m.steps > 0 && !next.over) next = withGlueEffects(state, next, m);
+  if (state.sleep?.rounds && (m.steps > 0 || isSplitMove(m)) && !next.over) next = withGlueEffects(state, next, m);
   return next.over && next.sleep?.rounds ? afterRound(next) : next;
 }
 
@@ -355,7 +395,7 @@ export function applySleepMove(state: IState, m: IMove): IState {
  * che dormiva e si sveglia dopo la mossa.
  */
 function withGlueEffects(state: IState, next: IState, m: IMove): IState {
-  const g = inOpening(state) ? { lo: m.pos, hi: m.pos } : sleepGroupInfo(state.o, state.sleep!.sleeper, m.pos);
+  const g = inOpening(state) ? { lo: m.pos, hi: m.pos } : isSplitMove(m) ? splitInfo(state, m.pos) : sleepGroupInfo(state.o, state.sleep!.sleeper, m.pos);
   if (!g) return next;
   const lb = stateLocks(state);
   const la = stateLocks(next);
@@ -384,7 +424,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [] } : {}) },
   };
 }
 
@@ -477,6 +517,24 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
+    });
+  }
+  if (isSplitMove(m)) {
+    // Spezza: la testa `pos` e quelle incollate sopra girano di `to` scatti; il giunto sotto `pos` riceve il sigillo
+    const sp = splitInfo(state, m.pos);
+    const k = m.to ?? 0;
+    if (!sp || !Number.isInteger(k) || k < 1 || k > sp.max) throw new Error(`Spezza non permessa: ${JSON.stringify(m)}`);
+    const o = rotated(state.o, sp.members, k);
+    const done = allZero(o);
+    const gluedAbove = sp.hi < state.o.length - 1 && o[sp.hi] === o[sp.hi + 1];
+    return finish({
+      o,
+      current: done ? me : other,
+      turn: state.turn + 1,
+      over: done,
+      winner: done ? me : -1,
+      sleep: { ...sl, seals: [...(sl.seals ?? []), m.pos] },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -3, to: k }, gluedBelow: false, gluedAbove, split: m.pos }],
     });
   }
   if (inOpening(state)) {
@@ -914,6 +972,7 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  if (state.sleep?.spezza) return spezzaBotMove(state, level, rand);
   const r = state.sleep?.rounds;
   // Tre giri: gli effetti valgono per tutta la partita. Se perdere questo giro non chiude la partita, un giro già perso non si difende con gli
   // effetti (servono nei giri successivi) e non li si spende «per varietà».

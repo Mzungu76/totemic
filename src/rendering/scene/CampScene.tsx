@@ -39,6 +39,8 @@ export interface CampSceneProps {
   victory?: boolean;
   /** locked[i]: il collegamento sotto il blocco i è chiuso (collare dorato). */
   locked?: readonly boolean[];
+  /** sealed[i]: il giunto sotto il blocco i è sigillato (Spezza e Sigilla): fascia viola, sotto l'eventuale collare dorato. */
+  sealed?: readonly boolean[];
   /** Posizioni p per cui è possibile scambiare i blocchi p e p+1: compare un pulsante tra i due. */
   swapMarks?: readonly number[];
   onSwapPick?: (pos: number) => void;
@@ -62,8 +64,8 @@ export interface SceneEffect {
   id: string;
   /** Posizione del blocco (0 = base). */
   pos: number;
-  /** 'glue': due blocchi si incollano (pos = il blocco sotto il giunto); 'fire': la base si incolla al Fuoco. */
-  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire';
+  /** 'glue': due blocchi si incollano (pos = il blocco sotto il giunto); 'fire': la base si incolla al Fuoco; 'break': il giunto sotto il blocco `pos` si spezza e riceve il sigillo. */
+  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire' | 'break';
   points?: number;
 }
 
@@ -96,7 +98,7 @@ interface Live {
   ambient: boolean;
 }
 
-function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, sealed, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
   const v = makeView(yawDeg);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -351,6 +353,18 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
           blocks.map((_, i) => (
             <i key={`l${i}`} className="camp-landing" style={{ ['--i' as string]: i, ['--k' as string]: intro, left: px(0), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)), width: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.9, height: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.22 }} />
           ))}
+        {/* sigilli (Spezza e Sigilla): fascia viola sul giunto spezzato, sotto il collare dorato se il giunto è di nuovo chiuso */}
+        {sealed?.map((on, i) =>
+          on ? (
+            <i
+              key={`s${i}`}
+              className="camp-seal"
+              data-testid={`seal-${i}`}
+              aria-label="giunto sigillato"
+              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.21), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)) - 8, width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.42 * sx, height: 15, zIndex: 19, pointerEvents: 'none' }}
+            />
+          ) : null,
+        )}
         {/* collari dorati: collegamenti chiusi */}
         {locked?.map((on, i) =>
           on ? (
@@ -392,6 +406,19 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
                   <i key={k} className="fx-spark" style={{ ['--a' as string]: `${k * 36}deg`, ['--d' as string]: `${W * (0.45 + (k % 3) * 0.12)}px` }} />
                 ))}
                 <b className="fx-pts">+{e.points}</b>
+              </div>
+            );
+          }
+          if (e.kind === 'break') {
+            // Spezza: il giunto sotto la testa `pos` si rompe: lampo viola, crepa e schegge che volano via
+            const jy = py(CAM_H - y0);
+            return (
+              <div key={e.id} className="fx fx-break" data-testid="fx-break" style={{ position: 'absolute', left, top: jy - W * 0.5, width: W, height: W }}>
+                <i className="fx-break__flash" />
+                <i className="fx-break__crack" />
+                {Array.from({ length: 12 }, (_, k) => (
+                  <i key={k} className="fx-break__shard" style={{ ['--a' as string]: `${k * 30 + (k % 2) * 12}deg`, ['--d' as string]: `${W * (0.5 + (k % 3) * 0.14)}px` }} />
+                ))}
               </div>
             );
           }

@@ -379,3 +379,19 @@ Il totem torna all'ordine originale, dalla base alla cima: orso, bisonte, lupo, 
   vinto. A 4 teste il vincitore del primo giro resta favorito comunque: chi perde il primo giro di solito ha speso più effetti (2,4 contro 1,4).
   Proposta per l'utente: **chi ha perso il giro sceglie chi inizia il successivo** (equa a ogni altezza). Per ora la regola non cambia.
 
+
+
+## Spezza e Sigilla al posto degli effetti (02/12/2026)
+Nei Tre giri (locale, online, tutorial) non ci sono più Sonno, Rabbia e Paura: al loro posto la regola **Spezza e Sigilla**, scelta dall'utente
+dopo l'analisi in `docs/analisi-indipendente/` (rapporti 03 e 04).
+- **Regola.** Dopo l'apertura, al posto della rotazione normale, si può girare un gruppo partendo da una sua testa a metà, oppure staccarlo dal
+  Fuoco: girano quella testa e le teste incollate sopra, quelle sotto restano ferme; senso orario, 1–5 scatti, stop al primo allineamento con
+  la testa sopra. Il giunto spezzato riceve un **sigillo**: lì non si spezza più fino alla fine del giro; a ogni giro i sigilli si tolgono.
+- **Motore.** `sleep.ts`: `withRounds` senza effetti, `spezza`/`seals` nello stato, `splitInfo`, `sealedJoints`, mossa `steps: −3` con
+  `to` = scatti (`isSplitMove`). Verificato con il laboratorio C++: stessi stati raggiungibili (21.391 a 4 teste, 253.451 a 5).
+- **Bot.** `spezzaBot.ts`: Facile/Medio/Difficile a 2/3/5 mezzi turni con sviste, Maestro esatto fino a 5 teste e approfondimento progressivo
+  (1,5 s) a 6. Scala misurata: Maestro–Difficile 20/20 (4 teste) e 10/10 (6), Difficile–Medio 20/20 e 17/20, Medio–Facile 18/20 (4 teste).
+- **Interfaccia.** Toccando una testa a metà gruppo (o la base ferma sul Fuoco) il cerchio degli spiriti propone la rottura; il giunto
+  sigillato ha una fascia viola (diversa dal collare dorato dell'allineamento); la rottura ha un lampo viola con crepa e schegge
+  (`fx-break`). «Come si gioca», tutorial e «Rivedi» aggiornati (giudizio delle mosse esatto fino a 5 teste).
+- **Online.** Protocollo 7; le stanze salvate con gli effetti si chiudono.
