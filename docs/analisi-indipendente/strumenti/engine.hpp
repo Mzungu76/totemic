@@ -5,6 +5,7 @@
 #include <cstring>
 #include <vector>
 #include <array>
+#include <cstdlib>
 
 namespace mk {
 
@@ -36,6 +37,11 @@ struct Move {
   bool operator==(const Move& b) const { return type == b.type && pos == b.pos && steps == b.steps && to == b.to; }
 };
 
+// variante sperimentale: nel classico un gruppo gira al massimo di tanti scatti quante sono le sue teste
+inline int g_cap = getenv("CAP") ? atoi(getenv("CAP")) : 0;
+// variante: a ogni nuovo giro gli effetti tornano (RENEW = maschera a 3 bit degli effetti NON disponibili, uguale per i due)
+inline int g_renew = getenv("RENEW") ? atoi(getenv("RENEW")) : -1;
+inline int g_invEnv = getenv("INV") ? atoi(getenv("INV")) : 0;
 inline bool allZero(const S& s) { for (int i = 0; i < s.n; i++) if (s.o[i]) return false; return true; }
 inline bool linkClosed(const int8_t* o, int l) { return l == 0 ? o[0] == 0 : o[l] == o[l - 1]; }
 inline bool closesAngry(const S& s, const int8_t* o2) {
@@ -103,6 +109,7 @@ inline void genMoves(const S& s, std::vector<Move>& out, bool withPass = true) {
   } else {
     eachGroup(s, [&](const Group& g) {
       int mx = g.max;
+      if (g_cap == 1) mx = std::min(mx, g.hi - g.lo + 1);
       if (s.t0) mx = std::min(mx, 1);
       for (int k = 1; k <= mx; k++) {
         if (one && k > 1) break;
@@ -141,6 +148,8 @@ inline void genMoves(const S& s, std::vector<Move>& out, bool withPass = true) {
   if (withPass && (s.rm & R_PASS)) out.push_back({4, -1, -9, -1});
 }
 
+// collegamenti aperti (0 = base-Fuoco)
+inline int openLinks(const S& s) { int c = 0; for (int l = 0; l < s.n; l++) if (!linkClosed(s.o, l)) c++; return c; }
 inline bool hasMoves(const S& s) {
   static thread_local std::vector<Move> v;
   genMoves(s, v, false);
@@ -174,6 +183,7 @@ inline Out endLap(const S& me /* prospettiva di chi ha mosso, prima del reset */
   if (t.pm >= t.target || t.po >= t.target) { r.over = true; r.prevWins = t.pm >= t.target; r.s = t; return r; }
   for (int i = 0; i < 6; i++) t.o[i] = 0;
   t.op = 1; t.sl = -1; t.an = -1; t.slm = 0; t.t0 = 0;
+  if (g_renew >= 0) t.inv = (uint8_t)((g_renew & 7) | (g_renew & 7) << 3);
   bool moverStarts = winnerStarts ? moverWon : !moverWon;
   r.over = false;
   r.same = moverStarts;

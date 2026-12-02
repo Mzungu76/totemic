@@ -7,6 +7,7 @@ Nessun file del gioco è stato modificato: questa cartella contiene solo i rappo
 |---|---|
 | `01-analisi-scientifica.html` | Rapporto tecnico: regole dal codice, formalizzazione, complessità, solutore esatto, tornei tra agenti, restricted play, proposte |
 | `02-rapporto-conclusivo.md` / `.pdf` | Valutazione indipendente conclusiva: sintesi, punti di forza, criticità, confronto con giochi simili, posizionamento, giudizio |
+| `03-senza-effetti-e-finale.md` / `.pdf` | Rianalisi del gioco senza effetti, confronto tra i due sistemi, diagnosi e soluzione del finale a due collegamenti |
 | `fonti.md` | Fonti esterne usate per il confronto con altri giochi |
 | `strumenti/` | Motore C++ indipendente, solutore esatto, agenti, tornei, script di confronto con il motore TypeScript |
 | `dati/` | Risultati grezzi delle esecuzioni e partite registrate (`partite-registrate.tgz`) |
@@ -35,6 +36,9 @@ cat jobs2.txt | xargs -P3 -I{} ./runjob2.sh "{}"   # auto-gioco con errori, prof
 # 4. Bot del gioco contro l'oracolo esatto (dalla radice del repository, dopo aver compilato oracle)
 (cd ../../.. && npx tsx docs/analisi-indipendente/strumenti/ts/repoBots.ts 4 2 40 21 0:1 1:2 0:P 1:P)
 ```
+
+Senza effetti: passare `63` come inventario iniziale (`./sim n t A B giochi seed 0 0 63`, `INV=63 ./firstmoves`, `INV=63 ./pv`, `INV=63 TAG=_nf ./tour.sh …`). Bot del gioco senza effetti: `INV=63 NOFX=1 npx tsx docs/analisi-indipendente/strumenti/ts/repoBots.ts …`.
+Finale e varianti: `./endtable n k [63|all]` (forme del finale e purezza), `ENDG=1 ORACLE=1 ./sim …` (coda e errori per fase), `ADJ=1` (Annuncio di Makoka), `CAP=1` (un gruppo gira al massimo di tante teste quante ne ha), `RENEW=m` (effetti rinnovati a ogni giro; m = effetti non disponibili). Esecuzioni: `jobs4.txt` con `runjob4.sh`, `jobs5.txt` con `runjob5.sh`.
 
 Agenti di `sim`: `rand`, `greedy`, `tact`, `abN` (alpha-beta a N mezzi turni), `abtMS` (approfondimento iterativo, MS millisecondi a mossa), `mctsN`, `perf` (solutore esatto), `epsX` (perfetto con probabilità X di mossa casuale).
 Restrizioni (bit): 1 può passare, 2 solo 1 scatto, 4 niente effetti in apertura, 8 solo rotazioni massime, 16 effetti solo in apertura.

@@ -4,7 +4,7 @@
 using namespace mk;
 int main(int argc, char** argv) {
   int n = atoi(argv[1]), t = atoi(argv[2]);
-  Solver so; S s = initial(n, t);
+  Solver so; S s = initial(n, t, 0, 0, g_invEnv);
   std::vector<Move> mv; genMoves(s, mv);
   int w = 0;
   for (auto& m : mv) {

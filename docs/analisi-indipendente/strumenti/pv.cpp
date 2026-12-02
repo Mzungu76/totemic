@@ -11,7 +11,7 @@ static const char* nm(const Move& m, char* b) {
 }
 int main(int argc, char** argv) {
   int n = atoi(argv[1]), t = atoi(argv[2]);
-  Solver so; so.full = true; S s = initial(n, t);
+  Solver so; so.full = true; S s = initial(n, t, 0, 0, g_invEnv);
   so.solve(s);
   std::vector<Move> mv;
   for (int ply = 0; ply < 400; ply++) {

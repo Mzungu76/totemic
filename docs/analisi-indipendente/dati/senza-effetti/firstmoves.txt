@@ -1,0 +1,8 @@
+n=4 t=1: prime mosse 20, vincenti 2 (stati 1866)
+n=4 t=2: prime mosse 20, vincenti 2 (stati 5677)
+n=5 t=1: prime mosse 25, vincenti 5 (stati 11928)
+n=5 t=2: prime mosse 25, vincenti 5 (stati 28651)
+n=6 t=1: prime mosse 30, vincenti 1 (stati 75293)
+n=6 t=2: prime mosse 30, vincenti 1 (stati 183425)
+  vincente: testa 0 di 2 scatti
+n=6 t=1: prime mosse 30, vincenti 1 (stati 75293)

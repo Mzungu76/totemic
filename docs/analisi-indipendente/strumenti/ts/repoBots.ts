@@ -28,6 +28,7 @@ async function main() {
     for (let g = 0; g < Number(games); g++) {
       const aFirst = g % 2 === 0;
       let s = withRounds(createGameFrom(Array(N).fill(1), 0), T);
+      if (process.env.NOFX) s = { ...s, sleep: { ...s.sleep!, used: [true, true], rageUsed: [true, true], fearUsed: [true, true] } };
       const who = (cur: 0 | 1) => ((cur === 0) === aFirst ? 0 : 1); // 0 = A
       let guard = 0;
       while (!s.over && guard++ < 3000) {

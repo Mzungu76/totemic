@@ -6,7 +6,7 @@ using namespace mk;
 static std::string ms(const Move& m){ char b[40]; int steps = m.type==0? m.steps : m.type==1?0: m.type==2?-1:-2; snprintf(b,40,"%d,%d,%d,%d",m.type,m.pos,steps,m.type==3?m.to:-1); return b; }
 int main(int argc, char** argv) {
   Solver so; so.full = true;
-  { S s0 = initial(atoi(argv[1]), atoi(argv[2])); so.solve(s0); }
+  { S s0 = initial(atoi(argv[1]), atoi(argv[2]), 0, 0, g_invEnv); so.solve(s0); }
   std::cout << "ready" << std::endl;
   std::string line; std::vector<Move> mv;
   while (std::getline(std::cin, line)) {
