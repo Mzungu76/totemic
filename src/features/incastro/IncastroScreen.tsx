@@ -193,7 +193,7 @@ export function IncastroScreen() {
       setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, height > 3)));
       return;
     }
-    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): dal totem allineato con l'apertura, senza effetti, con Spezza e Sigilla
+    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): il gioco base dal totem allineato con l'apertura, senza effetti
     const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -246,7 +246,7 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              Totem allineato sul Fuoco · si può spezzare (con il sigillo) · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
+              Totem allineato sul Fuoco · senza effetti · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -943,7 +943,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Sedie: Sonno di ciascuno. */
   const seatZz = (p: 0 | 1): 'used' | 'ready' | undefined => {
     const sl = game.sleep;
-    if (!sl || sl.spezza) return undefined;
+    if (!sl || sl.spezza || sl.rounds) return undefined; // nei Tre giri non ci sono effetti
     return sl.used[p] ? 'used' : 'ready';
   };
   const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;

@@ -37,22 +37,14 @@ test.describe('Variante «Tre giri»', () => {
     await expect(page.getByTestId('zz-ready-0')).toHaveCount(0);
   });
 
-  test('Spezza e Sigilla: toccando una testa a metà gruppo girano lei e quelle sopra, il giunto si sigilla', async ({ page }) => {
+  test('gioco base: toccando una testa a metà gruppo gira tutto il gruppo, niente sigilli', async ({ page }) => {
     await prepare(page, 4, '0,0,3,3');
     const board = await start(page, 'opp-4', 4);
-    await page.getByTestId('hit-2').click(); // il Bisonte, incollato all'Orso sul Fuoco
+    await page.getByTestId('hit-4').click(); // la testa più in alto del gruppo Lupo–Puma: gira tutto il gruppo
     await page.getByTestId('stone-1').dispatchEvent('click');
-    await expect(page.getByTestId('fx-break')).toHaveCount(1);
-    await expect(board).toHaveAttribute('data-o', /^0,1,3,3/);
-    await expect(page.getByTestId('seal-1')).toBeVisible();
-    await expect(page.getByTestId('seal-0')).toHaveCount(0);
-    // le due teste del giunto spezzato sono in lite: facce arrabbiate dello stesso colore, per la mossa dell'avversario
-    await expect(page.getByTestId('grr-1')).toBeVisible();
-    await expect(page.getByTestId('grr-2')).toBeVisible();
-    const c1 = await page.getByTestId('grr-1').getAttribute('data-feud');
-    expect(c1).toBeTruthy();
-    await expect(page.getByTestId('grr-2')).toHaveAttribute('data-feud', c1!);
-    await expect(page.getByTestId('grr-3')).toHaveCount(0);
+    await expect(board).toHaveAttribute('data-o', /^0,0,4,4/);
+    await expect(page.locator('[data-testid^="seal-"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="fx-break"]')).toHaveCount(0);
   });
 
   test('chi completa il totem vince il giro: popup, punteggio, si riparte dal totem allineato', async ({ page }) => {

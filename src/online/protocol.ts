@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 7; // 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
+export const PROTOCOL_VERSION = 8; // 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
 
 /** Modalità: Tre Lune (al meglio di tre giri, la normale: l'unica che vale per la classifica) o Scintilla (un giro solo). */
 export type Mode = 'lune' | 'scintilla';

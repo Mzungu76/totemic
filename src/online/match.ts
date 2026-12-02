@@ -26,7 +26,7 @@ export interface MatchData {
   forfeit: boolean;
   gameId: number;
   /** La partita: totem allineato, `target` giri da vincere (2 = Tre Lune, 1 = Scintilla). */
-  game: { starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; /** Regole della partita: 'spezza' = Tre giri con Spezza e Sigilla (protocollo 7). */ rules?: 'spezza' } | null;
+  game: { starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; /** Regole della partita: 'classico' = Tre giri con il gioco base (protocollo 8); 'spezza' = con Spezza e Sigilla (protocollo 7, non più in uso). */ rules?: 'classico' | 'spezza' } | null;
   ready: [boolean, boolean];
   createdAt: number;
 }
@@ -81,8 +81,8 @@ export class MatchCore {
   static restore(data: MatchData): MatchCore {
     const c = new MatchCore(data.room, data.config, data.createdAt);
     c.data = data;
-    // stanze salvate da versioni precedenti (gioco classico, regola della torta, Tre giri con gli effetti): si chiudono
-    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'spezza'))) {
+    // stanze salvate da versioni precedenti (gioco classico, regola della torta, Tre giri con gli effetti o con Spezza e Sigilla): si chiudono
+    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'classico'))) {
       c.data = { ...data, config: cleanConfig(data.config), phase: 'closed', game: null, ready: [false, false] };
     }
     return c;
@@ -129,7 +129,7 @@ export class MatchCore {
     d.ready = [false, false];
     const starter: 0 | 1 = d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [], rules: 'spezza' };
+    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [], rules: 'classico' };
     d.series.done = false;
     d.phase = 'playing';
   }

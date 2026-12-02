@@ -142,29 +142,25 @@ describe('MatchCore (Tre giri)', () => {
     expect(b.seriesWinner).toBe(1 - (real.winner as number));
   });
 
-  it('Spezza viaggia con la mossa (−3 con gli scatti) e i sigilli si ricostruiscono rigiocando', () => {
+  it('si gioca il gioco base: Spezza (−3) e gli effetti non sono mosse legali', () => {
     const { m } = twoPlayers('lune', 4);
     let s = replay(m.data.game!);
     let seq = 0;
-    // apertura: ogni testa lascia il Fuoco
     for (const pos of [0, 1, 2, 3]) {
       expect(m.move(s.current, seq++, pos, pos === 3 ? 1 : 2).ok).toBe(true);
       s = replay(m.data.game!);
     }
-    const split = sleepMoves(s).find((x) => x.steps === -3)!;
-    expect(split).toBeDefined();
-    expect(m.move(s.current, seq++, split.pos, split.steps, split.to).ok).toBe(true);
-    expect(m.view().game!.moves.at(-1)).toEqual({ pos: split.pos, steps: -3, to: split.to });
-    s = replay(m.data.game!);
-    expect(s.sleep!.seals).toEqual([split.pos]);
-    // gli effetti di prima non sono più mosse legali
+    expect(sleepMoves(s).every((x) => x.steps > 0)).toBe(true);
+    expect(m.move(s.current, seq, 1, -3, 1).ok).toBe(false);
     expect(m.move(s.current, seq, 0, 0).ok).toBe(false);
   });
 
-  it('le stanze salvate con gli effetti (protocollo 6) si chiudono', () => {
+  it('le stanze salvate con gli effetti o con Spezza (protocolli 6 e 7) si chiudono', () => {
     const { m } = twoPlayers('lune', 4);
     const old = JSON.parse(JSON.stringify(m.snapshot())) as MatchData;
     delete old.game!.rules;
+    expect(MatchCore.restore(old).view().phase).toBe('closed');
+    old.game!.rules = 'spezza';
     expect(MatchCore.restore(old).view().phase).toBe('closed');
   });
 });

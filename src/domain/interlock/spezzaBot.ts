@@ -14,6 +14,8 @@ interface C {
   seal: number;
   /** giunto appena spezzato dall'avversario (−1 nessuno): in questa mossa non si richiude */
   hot: number;
+  /** false = gioco base (niente Spezza) */
+  split: boolean;
 }
 interface Mv {
   /** 0 rotazione (anche in apertura), 1 spezza */
@@ -44,7 +46,7 @@ function gen(c: C): Mv[] {
       const mx = Math.min(below, above, 5);
       for (let s = 1; s <= mx; s++) if (!((lo === c.hot && s === below) || (hi + 1 === c.hot && s === above))) out.push({ k: 0, pos: lo, s });
     }
-    for (let i = anchored ? lo : lo + 1; i <= hi; i++) {
+    if (c.split) for (let i = anchored ? lo : lo + 1; i <= hi; i++) {
       if ((c.seal >> i) & 1) continue;
       const mx = hi + 1 === c.hot ? Math.min(above - 1, 5) : Math.min(above, 5);
       for (let s = 1; s <= mx; s++) out.push({ k: 1, pos: i, s });
@@ -60,19 +62,19 @@ function play(c: C, m: Mv): { c: C; win: boolean } {
   const n = o.length;
   if (c.op) {
     o[m.pos] += m.s;
-    return { c: { o, op: o.some((x) => x === 0), seal: c.seal, hot: -1 }, win: false };
+    return { c: { o, op: o.some((x) => x === 0), seal: c.seal, hot: -1, split: c.split }, win: false };
   }
   let hi = m.pos;
   while (hi + 1 < n && c.o[hi + 1] === c.o[m.pos]) hi++;
   for (let j = m.pos; j <= hi; j++) o[j] = m6(o[j] + m.s);
   const seal = m.k === 1 ? c.seal | (1 << m.pos) : c.seal;
-  return { c: { o, op: false, seal, hot: m.k === 1 ? m.pos : -1 }, win: allZero(o) };
+  return { c: { o, op: false, seal, hot: m.k === 1 ? m.pos : -1, split: c.split }, win: allZero(o) };
 }
 
 const keyOf = (c: C) => {
   let k = 0;
   for (let i = c.o.length - 1; i >= 0; i--) k = k * 6 + c.o[i];
-  return (((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 7 + (c.hot + 1)) * 8 + c.o.length;
+  return ((((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 7 + (c.hot + 1)) * 8 + c.o.length) * 2 + (c.split ? 1 : 0);
 };
 
 // ───────── esatto (con memoria condivisa tra le mosse) ─────────
@@ -127,7 +129,7 @@ function nega(c: C, d: number): number {
 function fromState(state: IState): C {
   const op = !!state.sleep?.open && state.sleep.open.some((u) => u === 0);
   const seal = (state.sleep?.seals ?? []).reduce((m, j) => m | (1 << j), 0);
-  return { o: [...state.o], op, seal, hot: state.sleep?.hot ?? -1 };
+  return { o: [...state.o], op, seal, hot: state.sleep?.hot ?? -1, split: !!state.sleep?.spezza };
 }
 const toMove = (m: Mv): IMove => (m.k === 1 ? { pos: m.pos, steps: -3, to: m.s } : { pos: m.pos, steps: m.s });
 
@@ -145,7 +147,7 @@ export function spezzaBotMove(state: IState, level: number, rand: () => number):
   const now = ms.filter((m) => play(c, m).win);
   if (now.length) return toMove(pick(now));
   if (rand() < SLIP[lv]) return toMove(pick(ms));
-  if (lv === 3 && c.o.length <= 5) {
+  if (lv === 3 && (c.o.length <= 5 || !c.split)) {
     if (exact.size > 2_000_000) exact.clear();
     const vals = ms.map((m) => solve(play(c, m).c));
     const wins = ms.filter((_, i) => (vals[i] & 1) === 0);
@@ -196,7 +198,7 @@ export function spezzaVerdict(state: IState, played: IMove, depth = 6): 'win' | 
   const val = (m: Mv): number => {
     const r = play(c, m);
     if (r.win) return 1;
-    if (c.o.length <= 5) return (solve(r.c) & 1) === 1 ? -1 : 1;
+    if (c.o.length <= 5 || !c.split) return (solve(r.c) & 1) === 1 ? -1 : 1;
     deadline = Infinity;
     const v = -nega(r.c, depth - 1);
     return v >= 900 ? 1 : v <= -900 ? -1 : 0;
@@ -206,5 +208,5 @@ export function spezzaVerdict(state: IState, played: IMove, depth = 6): 'win' | 
   if (idx < 0) return 'ok';
   const anyWin = vals.some((v) => v === 1);
   if (vals[idx] === 1) return 'win';
-  return anyWin && (c.o.length <= 5 || vals[idx] === -1) ? 'err' : 'ok';
+  return anyWin && (c.o.length <= 5 || !c.split || vals[idx] === -1) ? 'err' : 'ok';
 }
