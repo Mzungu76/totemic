@@ -392,7 +392,7 @@ dopo l'analisi in `docs/analisi-indipendente/` (rapporti 03 e 04).
 - **Bot.** `spezzaBot.ts`: Facile/Medio/Difficile a 2/3/5 mezzi turni con sviste, Maestro esatto fino a 5 teste e approfondimento progressivo
   (1,5 s) a 6. Scala misurata: Maestro–Difficile 20/20 (4 teste) e 10/10 (6), Difficile–Medio 20/20 e 17/20, Medio–Facile 18/20 (4 teste).
 - **Interfaccia.** Toccando una testa a metà gruppo (o la base ferma sul Fuoco) il cerchio degli spiriti propone la rottura; il giunto
-  sigillato ha una fascia viola (diversa dal collare dorato dell'allineamento); la rottura ha un lampo viola con crepa e schegge
+  sigillato ha accanto un cartello rotondo di divieto (crepa barrata) che fluttua piano; la rottura ha un lampo viola con crepa e schegge
   (`fx-break`). «Come si gioca», tutorial e «Rivedi» aggiornati (giudizio delle mosse esatto fino a 5 teste).
 - **Online.** Protocollo 7; le stanze salvate con gli effetti si chiudono.
 
@@ -404,6 +404,6 @@ Problema notato dall'utente: dopo una rottura l'avversario poteva rimettere subi
 - **Effetto misurato** (ricerca esatta e simulazioni, 4–6 teste): ricomposizioni immediate 0; rotture che vincono dal 13–16% al 15–19%; errori
   decisivi in apertura dal 33–35% al 29% (AB5); equilibrio invariato (ε = 2%: 61,9% a 4 teste, 50,9% a 6); partite più lunghe del 5–10%.
 - **Interfaccia.** Le teste in lite mostrano la faccia della Rabbia con una tinta comune e un «Grr!» dello stesso colore (un colore per giunto:
-  rosso, nero, arancio, verde acqua, magenta, blu; il viola resta al sigillo). Didascalia, avviso al tocco, «Come si gioca» e tutorial.
+  rosso, viola, nero, arancio, verde acqua, blu). Didascalia, avviso al tocco, «Come si gioca» e tutorial.
 - **Codice.** `sleep.hot` (giunto appena spezzato), `feuds`, `FEUD_COLORS` in `sleep.ts`; bot in `spezzaBot.ts`; tinta in `campImages.ts`
   (`tintedImage`). Test in `rounds.test.ts` (nessuna rottura si annulla subito) ed `e2e/rounds.spec.ts`.

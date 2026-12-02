@@ -585,7 +585,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           timers.current.push(setTimeout(() => setShowEnd(true), 300 + Math.max(150, 3000 * k)));
         }
       } else if (state && next.log.at(-1)?.split !== undefined) {
-        // Spezza: il giunto sotto la testa si rompe (lampo viola e schegge subito), poi le teste girano; il giunto resta sigillato
+        // Spezza: il giunto sotto la testa si rompe (lampo e schegge subito), poi le teste girano; il giunto resta sigillato
         const ev = next.log.at(-1)!;
         const p0 = ev.split!;
         const sp = splitInfo(state, p0);
@@ -795,7 +795,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const info = sel === null ? null : ui.split ? splitGrp(game, sel) : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0 && !isSplitMove(ui.intent); // sonno o rabbia
   const intentInfo = ui.intent && !intentIsSleep ? (isSplitMove(ui.intent) ? splitGrp(game, ui.intent.pos) : grpOf(game, ui.intent.pos)) : null;
-  /** Spezza e Sigilla: giunti sigillati (fascia viola sul totem). */
+  /** Spezza e Sigilla: giunti sigillati (cartello di divieto accanto al giunto). */
   const sealed = game.sleep?.spezza ? sealedJoints(view) : undefined;
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
@@ -934,7 +934,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     opp: 'Ora gioca l’avversario.',
     open: 'Finché una testa resta sul Fuoco si gira una testa sola e nessuno può vincere. Occhio a chi chiude l’apertura: spesso lascia il vantaggio all’altro.',
     align: 'Apertura finita: ora le teste vicine con la stessa direzione sono allineate e girano insieme. Ogni rotazione si ferma al primo allineamento.',
-    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Il giunto spezzato prende un sigillo viola e lì non si spezza più; le due teste restano in lite (arrabbiate, dello stesso colore) e l’avversario non può riallinearle subito.',
+    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Accanto al giunto spezzato compare un cartello di divieto: lì non si spezza più; le due teste restano in lite (arrabbiate, dello stesso colore) e l’avversario non può riallinearle subito.',
     goal: 'Chi allinea tutto il totem al Fuoco vince il giro. Nella Tre Lune vince chi ne vince due. Buona partita!',
   };
 

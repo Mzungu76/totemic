@@ -39,7 +39,7 @@ export interface CampSceneProps {
   victory?: boolean;
   /** locked[i]: il collegamento sotto il blocco i è chiuso (collare dorato). */
   locked?: readonly boolean[];
-  /** sealed[i]: il giunto sotto il blocco i è sigillato (Spezza e Sigilla): fascia viola, sotto l'eventuale collare dorato. */
+  /** sealed[i]: il giunto sotto il blocco i è sigillato (Spezza e Sigilla): accanto al giunto fluttua un cartello rotondo «vietato spezzare». */
   sealed?: readonly boolean[];
   /** Posizioni p per cui è possibile scambiare i blocchi p e p+1: compare un pulsante tra i due. */
   swapMarks?: readonly number[];
@@ -353,18 +353,28 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
           blocks.map((_, i) => (
             <i key={`l${i}`} className="camp-landing" style={{ ['--i' as string]: i, ['--k' as string]: intro, left: px(0), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)), width: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.9, height: TILE_W * (SPRITE_UNITS / TILE_H) * sx * 0.22 }} />
           ))}
-        {/* sigilli (Spezza e Sigilla): fascia viola sul giunto spezzato, sotto il collare dorato se il giunto è di nuovo chiuso */}
-        {sealed?.map((on, i) =>
-          on ? (
-            <i
+        {/* sigilli (Spezza e Sigilla): accanto al giunto spezzato un cartello rotondo di divieto (crepa barrata) che fluttua piano su e giù */}
+        {sealed?.map((on, i) => {
+          if (!on) return null;
+          const d = Math.max(28, TILE_W * (SPRITE_UNITS / TILE_H) * 0.24 * sx);
+          return (
+            <span
               key={`s${i}`}
               className="camp-seal"
               data-testid={`seal-${i}`}
-              aria-label="giunto sigillato"
-              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.21), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)) - 8, width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.42 * sx, height: 15, zIndex: 19, pointerEvents: 'none' }}
-            />
-          ) : null,
-        )}
+              role="img"
+              aria-label="qui non si può più spezzare"
+              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.25) - d * 0.8, top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)) - d / 2, width: d, height: d, zIndex: 21, pointerEvents: 'none', ['--i' as string]: i }}
+            >
+              <svg viewBox="0 0 32 32" width={d} height={d} aria-hidden>
+                <circle cx="16" cy="16" r="14" fill="#fff7e6" stroke="#1d130d" strokeWidth="2" />
+                <path d="M7 16 H12 L14.5 12 L17.5 20 L20 16 H25" fill="none" stroke="#1d130d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="16" cy="16" r="11" fill="none" stroke="#d8342c" strokeWidth="3.6" />
+                <path d="M8.2 8.2 L23.8 23.8" stroke="#d8342c" strokeWidth="3.6" strokeLinecap="round" />
+              </svg>
+            </span>
+          );
+        })}
         {/* collari dorati: collegamenti chiusi */}
         {locked?.map((on, i) =>
           on ? (
@@ -410,7 +420,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
             );
           }
           if (e.kind === 'break') {
-            // Spezza: il giunto sotto la testa `pos` si rompe: lampo viola, crepa e schegge che volano via
+            // Spezza: il giunto sotto la testa `pos` si rompe: lampo di luce, crepa e schegge che volano via
             const jy = py(CAM_H - y0);
             return (
               <div key={e.id} className="fx fx-break" data-testid="fx-break" style={{ position: 'absolute', left, top: jy - W * 0.5, width: W, height: W }}>

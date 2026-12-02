@@ -38,8 +38,8 @@ export const withRounds = (g: IState, target = 2): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, false, false, false);
   return { ...base, sleep: { ...base.sleep!, used: [true, true], spezza: true, seals: [], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
-/** Colori delle coppie in lite (uno per giunto): rosso, nero, arancio, verde acqua, magenta, blu; niente viola, che è il colore del sigillo. */
-export const FEUD_COLORS = ['#e0484f', '#3a3436', '#e8892b', '#2ba59a', '#d94fa8', '#4a7bd9'] as const;
+/** Colori delle coppie in lite (uno per giunto): rosso, viola, nero, arancio, verde acqua, blu. */
+export const FEUD_COLORS = ['#e0484f', '#9b5cf6', '#3a3436', '#e8892b', '#2ba59a', '#4a7bd9'] as const;
 /**
  * Spezza e Sigilla: le teste «in lite» adesso, cioè ai lati del giunto appena spezzato (la testa sopra e quella sotto; dal Fuoco, la sola base):
  * nella mossa dell'avversario non si possono riallineare. Ogni coppia ha il colore del suo giunto.

@@ -228,8 +228,12 @@
 @keyframes fxspin { 0% { transform: rotate(0) scale(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: rotate(300deg) scale(1.2); opacity: 0; } }
 .fx-swap .fx-sweep { border-color: #FFE27A; animation-duration: .8s; }
 .fx-ripple { position: absolute; left: 50%; top: 50%; width: 60%; aspect-ratio: 1; margin: -30% 0 0 -30%; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); animation: fxring .5s ease-out forwards; }
-/* Spezza e Sigilla: il sigillo sul giunto (viola, diverso dal collare dorato dell'allineamento) e l'effetto della rottura */
-.camp-seal { border-radius: 6px; background: linear-gradient(90deg, #6d2fd1, #b46cff 50%, #6d2fd1); border: 2.5px solid #1d130d; box-shadow: 0 0 10px 2px rgba(180,108,255,.65); }
+/* Spezza e Sigilla: il cartello di divieto accanto al giunto spezzato (fluttua) e l'effetto della rottura */
+.camp-seal { display: block; border-radius: 50%; filter: drop-shadow(0 2px 0 #1d130d) drop-shadow(0 0 6px rgba(255,247,230,.45)); animation: sealfloat 2.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.4s); }
+.camp-seal svg { display: block; }
+@keyframes sealfloat { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .camp-seal { animation: none; } }
+.reduce-motion .camp-seal { animation: none; }
 .fx-break { pointer-events: none; z-index: 30; }
 .fx-break i { position: absolute; left: 50%; top: 50%; }
 .fx-break__flash { width: 110%; aspect-ratio: 1; margin: -55% 0 0 -55%; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #e2c4ff 30%, rgba(180,108,255,.55) 50%, rgba(180,108,255,0) 72%); animation: fxbreakflash .8s ease-out forwards; }
