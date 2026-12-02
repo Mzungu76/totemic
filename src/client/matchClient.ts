@@ -143,19 +143,9 @@ export class MatchClient {
     }
   }
 
-  move(pos: number, steps: number, to?: number, r?: [number, number]): void {
+  move(pos: number, steps: number, to?: number): void {
     const seq = this.st.view?.game?.moves.length ?? 0;
-    this.sendRaw({ t: 'move', seq, pos, steps, ...(to !== undefined ? { to } : {}), ...(r !== undefined ? { r } : {}) });
-  }
-
-  /** Regola della torta: consegna il totem preparato. */
-  setup(o: number[]): void {
-    this.sendRaw({ t: 'setup', o });
-  }
-
-  /** Regola della torta: sceglie se iniziare (true) o lasciare iniziare chi ha preparato. */
-  choose(first: boolean): void {
-    this.sendRaw({ t: 'choose', first });
+    this.sendRaw({ t: 'move', seq, pos, steps, ...(to !== undefined ? { to } : {}) });
   }
 
   ready(): void {

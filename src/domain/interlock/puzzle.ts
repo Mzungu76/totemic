@@ -90,7 +90,7 @@ const FX_PLAN: Partial<Record<number, [number, PuzzleFx]>> = {
 export function puzzleGame(p: Pick<Puzzle, 'o' | 'fx'>): IState {
   const g = { ...createGameFrom(p.o, 0), turn: 1 };
   if (!p.fx) return g;
-  const s = withSleep(g, false, !!p.fx.rage, !!p.fx.fear, false, false);
+  const s = withSleep(g, false, !!p.fx.rage, !!p.fx.fear, false);
   const sl = s.sleep!;
   return {
     ...s,

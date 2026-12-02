@@ -1,10 +1,10 @@
 /**
- * Logica pura di una partita online (senza Cloudflare né rete): due posti, serie, regola della torta, mosse, abbandoni.
- * La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
+ * Logica pura di una partita online (senza Cloudflare né rete): due posti, la partita Tre giri (Tre Lune o Scintilla), mosse, abbandoni,
+ * rivincita. La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
-import { applyMove, balancedStart, createGameFrom, isValidStart, type IState } from '../domain/interlock/model';
-import { applySleepMove, withSleep } from '../domain/interlock/sleep';
+import { createGameFrom, type IState } from '../domain/interlock/model';
+import { applySleepMove, withRounds } from '../domain/interlock/sleep';
 import { ABANDON_MS, FORFEIT_MS, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
@@ -20,13 +20,13 @@ export interface MatchData {
   config: MatchConfig;
   seats: [SeatData | null, SeatData | null];
   phase: Phase;
-  series: { wins: [number, number]; game: number; loser: 0 | 1 | null; done: boolean; /** Chi prepara il totem della prima partita (torta): poi si alterna. */ firstPrep: 0 | 1 };
+  /** Partite vinte nella stanza; `loser` = chi ha perso l'ultima (inizia la rivincita). */
+  series: { wins: [number, number]; game: number; loser: 0 | 1 | null; done: boolean };
   seriesWinner: -1 | 0 | 1;
   forfeit: boolean;
   gameId: number;
-  /** `sleep`: partita con il Sonno (le stanze salvate prima non lo avevano: restano classiche). */
-  game: { o: number[]; starter: 0 | 1; blocks: number; moves: MoveRec[]; sleep?: boolean; full?: boolean } | null;
-  pending: { o: number[]; preparer: 0 | 1 } | null;
+  /** La partita: totem allineato, `target` giri da vincere (2 = Tre Lune, 1 = Scintilla). */
+  game: { starter: 0 | 1; blocks: number; target: number; moves: MoveRec[] } | null;
   ready: [boolean, boolean];
   createdAt: number;
 }
@@ -41,36 +41,38 @@ export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
   return rating === undefined ? { nick, face } : { nick, face, rating };
 }
 
-/** Lo stato del motore per una partita (identità del giocatore = numero del posto). */
+/** La configurazione pulita: altezza 4–6 (6 se non valida), modalità Tre Lune salvo Scintilla esplicita. */
+export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchConfig {
+  const height = Number.isInteger(c?.height) && (c?.height as number) >= 4 && (c?.height as number) <= 6 ? (c?.height as number) : 6;
+  return { height, mode: c?.mode === 'scintilla' ? 'scintilla' : 'lune' };
+}
+
+/** La partita Tre giri all'inizio (identità del giocatore = numero del posto). */
+export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target'>): IState => withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target);
+
+/** Lo stato del motore per una partita, rigiocando le mosse. */
 export function replay(game: NonNullable<MatchData['game']>): IState {
-  if (game.sleep) {
-    let s = game.full ? withSleep(createGameFrom(game.o, game.starter), false, true, false, false, true) : withSleep(createGameFrom(game.o, game.starter));
-    for (const m of game.moves) s = applySleepMove(s, m);
-    return s;
-  }
-  let s = createGameFrom(game.o, game.starter);
-  for (const m of game.moves) s = applyMove(s, m);
+  let s = startState(game);
+  for (const m of game.moves) s = applySleepMove(s, m);
   return s;
 }
 
-const LIVE: Phase[] = ['playing', 'between', 'preparing', 'choosing'];
+const LIVE: Phase[] = ['playing'];
 
 export class MatchCore {
   data: MatchData;
 
   constructor(room: string, config: Partial<MatchConfig>, now: number) {
-    const height = Number.isInteger(config.height) && (config.height as number) >= 3 && (config.height as number) <= 6 ? (config.height as number) : 6;
     this.data = {
       room,
-      config: { height, fmt: config.fmt === 'single' ? 'single' : 'bo3', pie: config.pie === true },
+      config: cleanConfig(config),
       seats: [null, null],
       phase: 'waiting',
-      series: { wins: [0, 0], game: 1, loser: null, done: false, firstPrep: 0 },
+      series: { wins: [0, 0], game: 1, loser: null, done: false },
       seriesWinner: -1,
       forfeit: false,
       gameId: 0,
       game: null,
-      pending: null,
       ready: [false, false],
       createdAt: now,
     };
@@ -78,13 +80,11 @@ export class MatchCore {
 
   static restore(data: MatchData): MatchCore {
     const c = new MatchCore(data.room, data.config, data.createdAt);
-    // stanze salvate da versioni precedenti: si completano i campi nuovi
-    data.config.pie ??= false;
-    data.pending ??= null;
-    data.series.firstPrep ??= 0;
-    const g = data.game as (MatchData['game'] & { seed?: number }) | null;
-    if (g && !g.o) g.o = balancedStart(g.seed ?? 0, g.blocks);
     c.data = data;
+    // stanze salvate da versioni precedenti (gioco classico, regola della torta): si chiudono
+    if (!data.config.mode || (data.game && typeof data.game.target !== 'number')) {
+      c.data = { ...data, config: cleanConfig(data.config), phase: 'closed', game: null, ready: [false, false] };
+    }
     return c;
   }
 
@@ -123,74 +123,39 @@ export class MatchCore {
     }
   }
 
-  /** Nuova partita: o parte subito (a sorte) o si passa alla preparazione del totem (regola della torta). */
+  /** Nuova partita: totem allineato; la prima la inizia la sorte, la rivincita chi ha perso. */
   private startGame(rand: () => number): void {
     const d = this.data;
     d.ready = [false, false];
-    const blocks = d.config.height;
-    const o = balancedStart(Math.floor(rand() * 2 ** 32) >>> 0, blocks, blocks > 3); // partenze equilibrate per le regole con gli effetti (da 4 teste; a 3 si gioca senza effetti)
-    if (d.series.game === 1) d.series.firstPrep = rand() < 0.5 ? 0 : 1;
-    if (d.config.pie) {
-      d.game = null;
-      d.pending = { o, preparer: ((d.series.firstPrep + d.series.game - 1) % 2) as 0 | 1 };
-      d.phase = 'preparing';
-      return;
-    }
-    const starter: 0 | 1 = d.series.game === 1 || d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
+    const starter: 0 | 1 = d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    d.game = { o, starter, blocks, moves: [], ...(blocks > 3 ? { sleep: true, full: true } : {}) };
-    d.pending = null;
+    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [] };
+    d.series.done = false;
     d.phase = 'playing';
   }
 
-  /** Chi prepara consegna il totem: da ora l'altro sceglie. */
-  setup(seat: number, o: unknown): Result {
-    const d = this.data;
-    if (d.phase !== 'preparing' || !d.pending) return fail('stale', 'Non è il momento di preparare il totem.');
-    if (seat !== d.pending.preparer) return fail('not-your-turn', 'Il totem lo prepara l\'altro giocatore.');
-    if (!Array.isArray(o) || o.length !== d.config.height || !o.every((x) => Number.isInteger(x) && x >= 0 && x < 6)) return fail('illegal', 'Totem non valido.');
-    if (!isValidStart(o as number[])) return fail('illegal', 'Totem non valido: la base non può guardare il Fuoco e non ci possono essere troppe teste già allineate.');
-    d.pending = { o: [...(o as number[])], preparer: d.pending.preparer };
-    d.phase = 'choosing';
-    return { ok: true };
-  }
-
-  /** Chi sceglie decide se iniziare lui (`first`) o lasciare iniziare chi ha preparato. */
-  choose(seat: number, first: unknown): Result {
-    const d = this.data;
-    if (d.phase !== 'choosing' || !d.pending) return fail('stale', 'Non è il momento di scegliere.');
-    if (seat === d.pending.preparer) return fail('not-your-turn', 'Sceglie l\'altro giocatore.');
-    if (typeof first !== 'boolean') return fail('bad-message', 'Scelta non valida.');
-    const starter: 0 | 1 = first ? (seat as 0 | 1) : d.pending.preparer;
-    d.gameId++;
-    d.game = { o: d.pending.o, starter, blocks: d.config.height, moves: [], ...(d.config.height > 3 ? { sleep: true, full: true } : {}) };
-    d.pending = null;
-    d.phase = 'playing';
-    return { ok: true };
-  }
-
-  move(seat: number, seq: number, pos: number, steps: number, to?: number, r?: [number, number]): Result {
+  move(seat: number, seq: number, pos: number, steps: number, to?: number): Result {
     const d = this.data;
     if (d.phase !== 'playing' || !d.game) return fail('stale', 'Non si sta giocando una partita.');
-    if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to)) || (r !== undefined && !(Array.isArray(r) && r.length === 2 && r.every((x) => Number.isInteger(x))))) return fail('illegal', 'Mossa non valida.');
+    if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to))) return fail('illegal', 'Mossa non valida.');
     if (seq !== d.game.moves.length) return fail('stale', 'La mossa arriva fuori tempo.');
     const state = replay(d.game);
     if (state.over) return fail('stale', 'La partita è finita.');
     if (state.current !== seat) return fail('not-your-turn', 'Non tocca a te.');
     let next: IState;
     try {
-      next = d.game.sleep ? applySleepMove(state, { pos, steps, ...(to !== undefined ? { to } : {}), ...(r !== undefined ? { r } : {}) }) : applyMove(state, { pos, steps });
+      next = applySleepMove(state, { pos, steps, ...(to !== undefined ? { to } : {}) });
     } catch {
       return fail('illegal', 'Mossa illegale.');
     }
-    d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}), ...(r !== undefined ? { r } : {}) });
+    d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}) });
     if (next.over) {
       const w = next.winner as 0 | 1;
       d.series.wins[w]++;
       d.series.loser = w === 0 ? 1 : 0;
-      d.series.done = d.config.fmt === 'single' || d.series.wins[w] >= 2;
-      if (d.series.done) d.seriesWinner = w;
-      d.phase = d.series.done ? 'over' : 'between';
+      d.series.done = true;
+      d.seriesWinner = w;
+      d.phase = 'over';
     }
     return { ok: true };
   }
@@ -198,11 +163,11 @@ export class MatchCore {
   /** «Sono pronto»: quando lo sono entrambi parte la prossima partita (o una nuova serie dopo la fine). */
   ready(seat: number, rand: () => number): Result {
     const d = this.data;
-    if (d.phase !== 'between' && d.phase !== 'over') return fail('stale', 'Non è il momento.');
+    if (d.phase !== 'over') return fail('stale', 'Non è il momento.');
     d.ready[seat] = true;
     if (d.ready[0] && d.ready[1]) {
-      if (d.phase === 'over') d.series = { wins: [0, 0], game: 1, loser: null, done: false, firstPrep: d.series.firstPrep };
-      else d.series.game++;
+      // rivincita: si conta la nuova partita (le vittorie nella stanza restano), la inizia chi ha perso
+      d.series.game++;
       d.seriesWinner = -1;
       d.forfeit = false;
       this.startGame(rand);
@@ -234,7 +199,6 @@ export class MatchCore {
         d.series.done = true;
         d.seriesWinner = other;
         d.forfeit = true;
-        d.pending = null;
         d.ready = [false, false];
         changed = true;
       }
@@ -268,8 +232,7 @@ export class MatchCore {
       series: { wins: [d.series.wins[0], d.series.wins[1]], game: d.series.game, done: d.series.done },
       seriesWinner: d.seriesWinner,
       forfeit: d.forfeit,
-      game: d.game ? { id: d.gameId, o: [...d.game.o], starter: d.game.starter, blocks: d.game.blocks, moves: d.game.moves.map((m) => ({ ...m })), sleep: d.game.sleep === true, full: d.game.full === true } : null,
-      pending: d.pending ? { o: [...d.pending.o], preparer: d.pending.preparer } : null,
+      game: d.game ? { id: d.gameId, starter: d.game.starter, blocks: d.game.blocks, target: d.game.target, moves: d.game.moves.map((m) => ({ ...m })) } : null,
       ready: [d.ready[0], d.ready[1]],
     };
   }

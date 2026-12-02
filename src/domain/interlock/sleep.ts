@@ -15,7 +15,7 @@ import { mod6 } from '../model/orientation';
 import { createGameFrom, firstMoveSteps, isPassMove, passTurn, type IMove, type IState, type SleepState } from './model';
 
 export const NO_SLEEP: SleepState = { sleeper: -1, left: 0, used: [false, false], slept: [] };
-export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false, chase = false): IState => ({
+export const withSleep = (g: IState, fireLast = false, rage = false, fear = false, v2 = false): IState => ({
   ...g,
   sleep: {
     sleeper: -1,
@@ -26,7 +26,6 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
     ...(rage ? { rage: true, angry: -1, rageUsed: [false, false] as [boolean, boolean] } : {}),
     ...(fear ? { fear: true, fearUsed: [false, false] as [boolean, boolean], perm: g.o.map((_, i) => i) } : {}),
     ...(v2 ? { v2: true } : {}),
-    ...(chase ? { chase: true, chaseUsed: [false, false] as [boolean, boolean] } : {}),
   },
 });
 /**
@@ -34,7 +33,7 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
  * tutta la partita), al meglio di tre giri.
  */
 export const withRounds = (g: IState, target = 2): IState => {
-  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, true, true, false, false);
+  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, true, true, false);
   return { ...base, sleep: { ...base.sleep!, open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
 /** È una partita «Tre giri»? */
@@ -58,15 +57,14 @@ export const isFearMove = (m: IMove): boolean => m.steps === -2;
 export const animalAt = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.perm?.[pos] ?? pos;
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 /** Quale effetto ha ricevuto l'animale `pos` in questa partita (null = nessuno). */
-export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'fear' | 'chase' | null {
+export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'fear' | null {
   const s = state.sleep;
   const k = s ? s.slept.indexOf(pos) : -1;
   if (!s || k < 0) return null;
   const f = s.fx?.[k] ?? 'z';
-  return f === 'r' ? 'rage' : f === 'f' ? 'fear' : f === 'c' ? 'chase' : 'sleep';
+  return f === 'r' ? 'rage' : f === 'f' ? 'fear' : 'sleep';
 }
 export const isRageMove = (m: IMove): boolean => m.steps === -1;
-export const isChaseMove = (m: IMove): boolean => m.steps === -4;
 
 /** Un gruppo di blocchi svegli incollati tra loro (un animale che dorme, in mezzo, non ne fa parte). */
 export interface AwakeGroup {
@@ -226,23 +224,7 @@ export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
 /** Può quella testa essere spostata (c'è almeno una destinazione valida)? */
 export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves(state, pos).some((m) => m.steps === -2);
 
-// ───────────────────────────── Inseguimento ─────────────────────────────
-
-/** Si può accendere l'Inseguimento adesso? (Una volta per giocatore; mai alla prima mossa; un solo effetto alla volta.) */
-export function canChase(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
-  const s = state.sleep;
-  return !!s?.chase && !state.over && state.turn > 0 && !s.chaseUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0
-}
-/** Questa testa può essere l'inseguitore (non ha già ricevuto un effetto)? Ruota da sola, quindi non conta se è allineata. */
-export const canChaseAnimal = (state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, pos: number): boolean =>
-  canChase(state) && pos >= 0 && pos < state.o.length && !state.sleep!.slept.includes(pos);
-/** Le teste che l'inseguitore in `pos` può inseguire: quelle che gli stanno sopra (gerarchia: l'orso insegue tutti, la testa in cima nessuno). */
-export const chaseTargets = (state: Pick<IState, 'o'> & Partial<Pick<IState, 'sleep'>>, pos: number): number[] =>
-  Array.from({ length: Math.max(0, state.o.length - pos - 1) }, (_, k) => pos + 1 + k);
-/** Gli orientamenti dopo l'Inseguimento: l'inseguitore ruota di `r[0]` scatti, l'inseguito (se c'è) di `r[1]`, ognuno da solo. */
-export function chaseApply(o: readonly number[], pos: number, to: number, r: readonly [number, number]): number[] {
-  return o.map((v, i) => (i === pos ? mod6(v + r[0]) : to >= 0 && i === to ? mod6(v + r[1]) : v));
-}
+// ───────────────────────────── Azioni degli effetti ─────────────────────────────
 
 function sleepActions(state: MoveCtx): IMove[] {
   const out: IMove[] = [];
@@ -253,16 +235,6 @@ function sleepActions(state: MoveCtx): IMove[] {
       // versione torneo 2: la rabbia colpisce la testa e un vicino a scelta
       if (state.sleep?.v2) for (const to of ragePartners(state, i)) out.push({ pos: i, steps: -1, to });
       else out.push({ pos: i, steps: -1 });
-    }
-  }
-  if (canChase(state)) {
-    for (let i = 0; i < state.o.length; i++) {
-      if (!canChaseAnimal(state, i)) continue;
-      const targets = chaseTargets(state, i);
-      for (let k1 = 1; k1 <= 5; k1++) {
-        if (!targets.length) out.push({ pos: i, steps: -4, to: -1, r: [k1, 0] });
-        else for (const to of targets) for (let k2 = 1; k2 <= 5; k2++) out.push({ pos: i, steps: -4, to, r: [k1, k2] });
-      }
     }
   }
   out.push(...fearMoves(state));
@@ -395,7 +367,7 @@ function withGlueEffects(state: IState, next: IState, m: IMove): IState {
 }
 
 /** Tre giri: chi inizia il giro successivo, dato chi ha vinto quello appena finito. Misure: vedi `docs/versioni.md` («Tre giri»). */
-export const roundStarter = (winner: 0 | 1): 0 | 1 => (winner === 0 ? 1 : 0);
+export const roundStarter = (winner: 0 | 1): 0 | 1 => (labOpts.winnerStarts ? winner : winner === 0 ? 1 : 0);
 
 function afterRound(next: IState): IState {
   const sl = next.sleep!;
@@ -460,26 +432,6 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       sleep: { ...sl, fearUsed, perm: ids.map((k) => perm0[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), m.to], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'], ...(sl.v2 ? { frightened: [{ pos: m.to, owner: me }] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -2, to: m.to }, gluedBelow: false, gluedAbove: false, fear: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
-    });
-  }
-  if (m.steps === -4) {
-    if (!canChaseAnimal(state, m.pos)) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
-    const targets = chaseTargets(state, m.pos);
-    const second = m.to ?? -1;
-    const r = m.r;
-    const okSteps = (x: number | undefined) => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 5;
-    if (!r || !okSteps(r[0]) || (second >= 0 ? !targets.includes(second) || !okSteps(r[1]) : targets.length > 0)) throw new Error(`Inseguimento non permesso: ${JSON.stringify(m)}`);
-    const o = chaseApply(state.o, m.pos, second, r);
-    const done = o.every((x) => x === 0);
-    const chaseUsed: [boolean, boolean] = me === 0 ? [true, sl.chaseUsed![1]] : [sl.chaseUsed![0], true];
-    return finish({
-      o,
-      current: done ? me : other,
-      turn: state.turn + 1,
-      over: done,
-      winner: done ? me : -1,
-      sleep: { ...sl, chaseUsed, slept: [...sl.slept, m.pos], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'c'] },
-      log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: second, r: [r[0], second >= 0 ? r[1] : 0] }, gluedBelow: false, gluedAbove: false, chase: { first: m.pos, second, r: [r[0], second >= 0 ? r[1] : 0] } }],
     });
   }
   if (m.steps === -1) {
@@ -593,16 +545,12 @@ interface St {
   v2?: 1;
   an2?: number;
   fz?: number;
-  /** Inseguimento: 1 = attivo; chi muove / chi non muove l'ha già usato. */
-  cz?: 1;
-  cM?: 0 | 1;
-  cO?: 0 | 1;
   /** Mossa che allinea tutto mentre un animale dorme: il totem si completa al suo risveglio, quindi vince chi l'ha addormentato (chi ha mosso perde). */
   lw?: 0 | 1;
 }
 
 /** Il flag della versione torneo 2 si porta dietro in ogni stato successivo. */
-const V2F = (st: St): { v2?: 1; cz?: 1; cM?: 0 | 1; cO?: 0 | 1 } => ({ ...(st.v2 ? { v2: 1 as const } : {}), ...(st.cz ? { cz: 1 as const, cM: st.cO ?? 0, cO: st.cM ?? 0 } : {}) });
+const V2F = (st: St): { v2?: 1 } => (st.v2 ? { v2: 1 as const } : {});
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
 function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
@@ -666,19 +614,6 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
     cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) }, true, { pos: i, steps: -1 });
   }
-  if (st.cz && canSleepNow && !st.cM && st.sl < 0 && st.an < 0) {
-    // Inseguimento: l'inseguitore i e un inseguito j > i (o nessuno se i è in cima) ruotano da soli di 1–5 scatti a piacere
-    const n = st.o.length;
-    for (let i = 0; i < n; i++) {
-      if (st.sm & (1 << i)) continue;
-      const nxt = (o2: number[]): St => ({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...(st.v2 ? { v2: 1 as const } : {}), cz: 1, cM: st.cO ?? 0, cO: 1 });
-      any = true;
-      for (let k1 = 1; k1 <= 5; k1++) {
-        if (i === n - 1) { cb(nxt(st.o.map((v, k) => (k === i ? mod6(v + k1) : v))), true, { pos: i, steps: -4, to: -1, r: [k1, 0] }); continue; }
-        for (let j = i + 1; j < n; j++) for (let k2 = 1; k2 <= 5; k2++) cb(nxt(st.o.map((v, k) => (k === i ? mod6(v + k1) : k === j ? mod6(v + k2) : v))), true, { pos: i, steps: -4, to: j, r: [k1, k2] });
-      }
-    }
-  }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
     // Paura: una testa si sposta in verticale (senza mosse a vuoto), può rompere e creare allineamenti; porta con sé il suo segno di effetto
     const n = st.o.length;
@@ -703,12 +638,11 @@ const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
   // quando nessuno ha più il sonno (né la rabbia), quali animali hanno ricevuto un effetto non conta più: stesse posizioni, stessa chiave
-  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO)) && (!st.cz || (st.cM && st.cO));
+  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO));
   const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
   const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
   const k5 = k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
-  const k6 = st.cz ? k5 * 4 + 1 + (st.cM ?? 0) * 2 + (st.cO ?? 0) : k5 * 4;
-  return st.v2 ? ((k6 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k6 * 2;
+  return st.v2 ? ((k5 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k5 * 2;
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 
@@ -767,7 +701,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.chase ? { cz: 1 as const, cM: sl.chaseUsed![state.current] ? (1 as const) : (0 as const), cO: sl.chaseUsed![state.current === 0 ? 1 : 0] ? (1 as const) : (0 as const) } : {}), ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}) };
 }
 
 /** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */
@@ -862,7 +796,7 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
     const w = next.filter((_, i) => res[i].win);
     if (w.length) return pick(w).m;
     const best = Math.max(...res.map((r) => r.plies));
-    return pick(next.filter((_, i) => res[i].plies === best)).m;
+    return pick(keepEffects(next.filter((_, i) => res[i].plies === best))).m;
   }
   if (depth <= 1) {
     // a livello facile il sonno si usa di rado e a caso
@@ -878,19 +812,19 @@ export function botSleepMoveBase(state: IState, level: number, rand: () => numbe
     // non a caso; ogni tanto, per varietà, anche senza un motivo preciso (Medio e Difficile molto di rado)
     const safeRots = safe.filter((x) => x.m.steps > 0);
     const sleepy = safe.filter((x) => x.m.steps <= 0);
-    if (safeRots.length && sleepy.length && rand() < 0.03) return pick(sleepy).m;
+    if (safeRots.length && sleepy.length && !rounds && rand() < 0.03) return pick(sleepy).m;
     return pick(safeRots.length ? safeRots : safe).m;
   }
   // nessuna mossa sembra salvarsi entro il suo orizzonte: ritarda la sconfitta quanto riesce a vedere (come nel Classico)
   const dist = next.map((x) => lossDistance(x.n, depth - 1));
   const far = Math.max(...dist);
-  return pick(next.filter((_, i) => dist[i] === far)).m;
+  return pick(keepEffects(next.filter((_, i) => dist[i] === far))).m;
 }
 
 /** Stato successivo a una mossa (per la ricerca). */
 /** Tutte le mosse legali con lo stato risultante, in un solo passaggio del generatore. */
 function nextList(st: St, all: IMove[]): { m: IMove; n: St }[] {
-  const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''},${m.r?.[0] ?? ''},${m.r?.[1] ?? ''}`;
+  const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''}`;
   const map = new Map<string, St>();
   succ(st, true, (n, _s, mv) => {
     map.set(key(mv), n);
@@ -901,6 +835,15 @@ function nextList(st: St, all: IMove[]): { m: IMove; n: St }[] {
 
 /** Con la Rabbia: tempo massimo (ms) e profondità massima della ricerca del Maestro (gli altri livelli usano `botSleepMoveBase`). */
 const RAGE_BUDGET_MS = [0, 0, 350, 5000] as const;
+/** Tre giri (impostati da `botSleepMove`): `rounds` = partita a giri; `conserve` = perdere questo giro non chiude la partita. */
+let conserve = false;
+let rounds = false;
+/** Tra mosse equivalenti (tutte perse), con `conserve` si tengono gli effetti per i giri successivi. */
+const keepEffects = <T extends { m: IMove }>(xs: T[]): T[] => {
+  if (!conserve) return xs;
+  const r = xs.filter((x) => x.m.steps > 0);
+  return r.length ? r : xs;
+};
 const RAGE_MAX_DEPTH = [0, 0, 7, 19] as const;
 
 /**
@@ -942,12 +885,12 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
     if (e !== TIMEOUT) throw e;
   }
   deadline = Infinity;
-  if (allLose) return pick(safe).m; // tutte le mosse perdono alla profondità successiva: resta una di quelle che reggono più a lungo
+  if (allLose) return pick(keepEffects(safe)).m; // tutte le mosse perdono alla profondità successiva: resta una di quelle che reggono più a lungo
   // sonno e rabbia sono risorse uniche: si usano quando sono l'unica via sicura, ogni tanto per varietà
   const safeRots = safe.filter((x) => x.m.steps > 0);
   const specials = safe.filter((x) => x.m.steps <= 0);
   let pool = safeRots.length ? safeRots : safe;
-  if (safeRots.length && specials.length && rand() < 0.03) pool = specials;
+  if (safeRots.length && specials.length && !rounds && rand() < 0.03) pool = specials;
   if (pool.length === 1) return pool[0].m;
   // pressione: meno risposte sicure lascia all'avversario, meglio è (una risposta è sicura se non permette una vittoria forzata entro 3 mezzi turni)
   const pressure = (n: St): number => {
@@ -971,20 +914,55 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
+  const r = state.sleep?.rounds;
+  // Tre giri: gli effetti valgono per tutta la partita. Se perdere questo giro non chiude la partita, un giro già perso non si difende con gli
+  // effetti (servono nei giri successivi) e non li si spende «per varietà».
+  conserve = labOpts.conserve && !!r && r.pts[state.current === 0 ? 1 : 0] + 1 < (r.target ?? 2);
+  rounds = !!r;
   if (state.sleep?.rounds && inOpening(state)) return roundsOpeningBot(state, level, rand);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);
 }
 
 /**
- * Tre giri, bot nell'apertura (la ricerca dei bot non conosce l'apertura): solo rotazioni, nessun effetto. Nessuno può vincere finché
- * l'apertura non finisce, quindi conta la mossa che la chiude: chi ragiona non lascia all'avversario un totem da completare subito.
- * Ragiona con probabilità 30% / 65% / 85% / 96% (Facile, Medio, Difficile, Maestro).
+ * Tre giri, bot nell'apertura. Finché una testa resta sul Fuoco nessuno può vincere: conta chi è costretto a chiudere l'apertura e in quale
+ * totem. Il bot risolve l'apertura per intero (gli stati sono pochi: chi ha mosso quali teste e di quanto, al massimo 6^n) con una ricerca
+ * esatta; il totem che si ottiene chiudendola si giudica con la ricerca del gioco con effetti a profondità limitata (2 mezzi turni: chi la
+ * chiude lascia all'avversario un totem da completare subito? Il Maestro guarda anche 3 mezzi turni, se il tempo basta).
+ * Gli effetti in apertura servono a cambiare chi dovrà chiuderla (un turno senza girare): il bot li usa solo quando con le rotazioni
+ * sarebbe costretto a chiudere male. Ragiona con probabilità 30% / 65% / 85% / 96% (Facile, Medio, Difficile, Maestro).
  */
 function roundsOpeningBot(state: IState, level: number, rand: () => number): IMove {
-  const rots = sleepMoves(state).filter((m) => m.steps > 0);
+  const all = sleepMoves(state);
+  const rots = all.filter((m) => m.steps > 0);
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
-  if (rand() >= [0.3, 0.65, 0.85, 0.96][Math.max(0, Math.min(level, 3))]) return pick(rots);
+  if (rand() >= [0.3, 0.65, 0.85, 0.96][Math.max(0, Math.min(level, 3))]) return pick(rots.length ? rots : all);
+  if (!labOpts.opening) return legacyOpening(state, rots, pick);
+  if (memo.size > 6_000_000) memo.clear();
+  const depths = state.o.length <= 4 && level >= 2 ? [99] : level >= 3 ? [2, 3] : [2];
+  let best: IMove[] | null = null;
+  deadline = Date.now() + (state.o.length <= 4 ? 8000 : level >= 3 ? 1500 : 900);
+  try {
+    for (const d of depths) best = openingChoice(state, all, d, level >= 2);
+  } catch (e) {
+    if (e !== TIMEOUT) throw e;
+  }
+  deadline = Infinity;
+  return pick(best?.length ? best : rots.length ? rots : all);
+}
+
+/**
+ * Valore di una chiusura dell'apertura che la ricerca limitata non sa giudicare: di solito chiuderla è male (a 4 teste, calcolo esatto con gli
+ * effetti ancora tutti in mano, l'84% dei totem che si ottengono chiudendola è vinto da chi muove dopo).
+ */
+const CLOSE_PRIOR = -0.6;
+/** Solo per il laboratorio (confronti tra versioni del bot). */
+const labOpts = { opening: true, conserve: true, winnerStarts: false };
+export const setBotLab = (o: Partial<typeof labOpts>): void => {
+  Object.assign(labOpts, o);
+};
+/** La regola semplice di prima: non chiudere l'apertura lasciando all'avversario un totem da completare subito (per i confronti). */
+function legacyOpening(state: IState, rots: IMove[], pick: (a: IMove[]) => IMove): IMove {
   const safe = rots.filter((m) => {
     const n = applySleepMoveCore(state, m);
     if (inOpening(n)) return true;
@@ -997,6 +975,67 @@ function roundsOpeningBot(state: IState, level: number, rand: () => number): IMo
     });
   });
   return pick(safe.length ? safe : rots);
+}
+
+/** Valore di una posizione dell'apertura per chi muove: 1 vince, 0 incerto, −1 perde (vedi `roundsOpeningBot`). */
+function openingChoice(state: IState, all: IMove[], depth: number, useEffects: boolean): IMove[] {
+  const st0 = stOf(state);
+  const n = state.o.length;
+  const pow = 6 ** n;
+  const memo = new Map<number, number>();
+  const code = (a: readonly number[]) => a.reduce((c, v, i) => c + v * 6 ** i, 0);
+  /** Stato del gioco con effetti dopo la chiusura dell'apertura, con l'avversario di chi l'ha chiusa a muovere (`par` = mezzi turni dalla radice, 1 = la mossa della radice). */
+  const leafSt = (o: number[], par: number): St => {
+    const rootMoved = par % 2 === 1; // l'ultima mossa l'ha fatta chi muove alla radice: ora muove l'altro
+    return { ...st0, o, sl: -1, an: -1, uM: rootMoved ? st0.uO : st0.uM, uO: rootMoved ? st0.uM : st0.uO, rM: rootMoved ? st0.rO : st0.rM, rO: rootMoved ? st0.rM : st0.rO, fM: rootMoved ? st0.fO : st0.fM, fO: rootMoved ? st0.fM : st0.fO, ...(st0.v2 ? { an2: -1, fz: -1 } : {}) };
+  };
+  /** Esito della chiusura per chi l'ha fatta. */
+  const leafVal = (o: number[], par: number): number => {
+    const nx = leafSt(o, par);
+    if (depth >= 99) return (solveSt(nx) & 1) === 1 ? -1 : 1; // esatto (a 4 teste)
+    if (depth >= 2 && leaves(nx, depth)) return -1;
+    if (depth >= 3 && settles(nx, depth)) return 1;
+    return CLOSE_PRIOR;
+  };
+  const value = (o: number[], open: number[], par: number): number => {
+    const k = (code(o) * pow + code(open)) * 2 + (par % 2);
+    const hit = memo.get(k);
+    if (hit !== undefined) return hit;
+    tick();
+    let best = -2;
+    for (let p = 0; p < n && best < 1; p++) {
+      for (let s = 1; s <= OPEN_MAX - open[p] && best < 1; s++) {
+        const o2 = o.slice();
+        o2[p] = mod6(o2[p] + s);
+        const op2 = open.slice();
+        op2[p] += s;
+        const v = op2.every((u) => u > 0) ? leafVal(o2, par + 1) : -value(o2, op2, par + 1);
+        if (v > best) best = v;
+      }
+    }
+    if (best === -2) best = 0; // nessuna rotazione (non succede in pratica)
+    memo.set(k, best);
+    return best;
+  };
+  const openOf = (s: IState): number[] => s.o.map((_, p) => openTurns(s, p));
+  const scored = all.map((m) => {
+    if (m.steps > 0) {
+      const nx = applySleepMoveCore(state, m);
+      return { m, v: inOpening(nx) ? -value(nx.o, openOf(nx), 1) : leafVal(nx.o, 1) };
+    }
+    if (!useEffects) return { m, v: -3 };
+    try {
+      const nx = applySleepMoveCore(state, m);
+      return { m, v: inOpening(nx) ? -value(nx.o, openOf(nx), 1) : 0 };
+    } catch {
+      return { m, v: -3 };
+    }
+  });
+  const rotBest = Math.max(-1, ...scored.filter((x) => x.m.steps > 0).map((x) => x.v));
+  // gli effetti sono una risorsa per tutta la partita: in apertura solo se migliorano davvero l'esito delle rotazioni
+  const effBest = Math.max(-3, ...scored.filter((x) => x.m.steps <= 0).map((x) => x.v));
+  if (effBest > rotBest && rotBest < 0) return scored.filter((x) => x.m.steps <= 0 && x.v === effBest).map((x) => x.m);
+  return scored.filter((x) => x.m.steps > 0 && x.v === rotBest).map((x) => x.m);
 }
 
 function botSleepMoveFor(state: IState, level: number, rand: () => number): IMove {
@@ -1031,7 +1070,7 @@ export function horizonVerdict(state: IState, played: IMove, depth: number): 'wi
  * (chi vince cerca di finire presto, chi perde di resistere il più possibile). Serve alla regola della torta e alle tabelle delle partenze.
  */
 export function sleepStartResult(o: readonly number[], rage = true): { win: boolean; plies: number } {
-  const g = withSleep(createGameFrom(o, 0), false, rage, false, false, rage); // il gioco: Sonno, Rabbia e Inseguimento (senza Rabbia, solo Sonno)
+  const g = withSleep(createGameFrom(o, 0), false, rage, false, false); // il gioco classico: Sonno e Rabbia (senza Rabbia, solo Sonno)
   let bestWin = Infinity;
   let worstLoss = 0;
   for (const m of sleepMoves(g)) {

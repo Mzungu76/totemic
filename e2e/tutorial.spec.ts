@@ -76,9 +76,17 @@ test('«Prova con una partita guidata» dalla home parte subito', async ({ page 
   await page.getByTestId('howto-tutorial').click();
   await expect(page.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
-  await expect(page.getByTestId('coach')).toBeVisible();
-  // totem da 3 blocchi, senza passare dalla schermata di creazione
-  await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(3);
+  // una Scintilla da 4 teste, senza passare dalla schermata di creazione: comincia il giocatore, dall'apertura
+  await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(4);
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', 'tap');
+  await expect(page.getByTestId('coach')).toContainText('Apertura');
+  const b = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', 'turn');
+  await page.getByTestId('stone-1').click({ force: true });
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', /opp|open/);
+  await expect(page.getByTestId('coach')).toHaveAttribute('data-step', 'open', { timeout: 15_000 });
+  await expect(page.getByTestId('coach')).toContainText('chiude l’apertura');
 });
 
 test('home: l\'icona Condividi copia il link dell\'app quando la condivisione di sistema non c\'è', async ({ page, context }) => {

@@ -346,3 +346,36 @@ Il totem torna all'ordine originale, dalla base alla cima: orso, bisonte, lupo, 
 
   Generatore in `puzzle.ts` (`FX_PLAN`, `puzzleGame`, `fxPuzzleSolution`), con il solutore esatto del gioco con effetti (pochi millisecondi; il primo enigma del sabato circa 2 s). Con tre effetti insieme il calcolo arrivava a 4,5 s, per questo il sabato ne ha due.
 - Sintesi completa della sessione: `docs/sintesi-2026-12-01.md`.
+
+## Online e classifica con la Tre Lune; via Caos e Inseguimento; bot che conoscono l'apertura (02/12/2026)
+- **Online = Tre giri** (protocollo 6): si sceglie altezza (4–6) e modalità (Tre Lune o Scintilla); stanza e «Trova avversario» accoppiano
+  solo chi ha fatto le stesse scelte. Il totem parte allineato, gli effetti sono Sonno, Rabbia e Paura, la rivincita la inizia chi ha perso.
+  Le stanze salvate con la versione precedente si chiudono. Corretto un errore: online la Paura non veniva mandata al server.
+- **Elo/bravura**: quella ufficiale viene solo dalla Tre Lune online; contro i bot solo la Tre Lune conta come allenamento. Il **Makoka del
+  giorno non tocca più la bravura** (dà solo esperienza e segna il giorno attivo).
+- **Eliminati Caos e Inseguimento**, codice compreso (motore, bot, interfaccia, regole, test, icona). Il gioco classico resta solo per i test
+  automatici (`totem.secretClassic`) e per il Makoka del giorno classico, con Sonno e Rabbia; la tabella delle partenze del classico
+  (`startClassesSleep.ts`) è stata rigenerata senza Inseguimento.
+- **Tutorial** (partita guidata): una Scintilla da 4 teste contro Lepre Veloce, comincia il giocatore. I fumetti spiegano l'apertura (una testa
+  alla volta, nessuno vince finché una testa resta sul Fuoco, attenzione a chi la chiude), gli allineamenti dopo l'apertura, gli effetti (uno
+  ciascuno per tutta la partita) e l'obiettivo (giro e Tre Lune).
+- **Bot nell'apertura**: prima una regola semplice e mai effetti. Ora il bot risolve l'apertura per intero (gli stati sono al massimo 6^n) e
+  giudica il totem che si ottiene chiudendola: a 4 teste con il solutore esatto, a 5–6 con la ricerca limitata (2 mezzi turni; il Maestro 3)
+  e, se non basta, con una stima. Misura esatta a 4 teste: nell'**84%** dei totem che chiudono l'apertura (effetti ancora in mano) vince chi
+  muove dopo, quindi l'apertura è una lotta a non doverla chiudere. Gli effetti in apertura si usano solo se cambiano chi dovrà chiuderla.
+- **Bot nei giri**: gli effetti valgono per tutta la partita, quindi se perdere il giro non chiude la partita il bot non difende con gli
+  effetti un giro già perso e non li spende «per varietà».
+- Misura (Difficile contro Difficile, Tre Lune, 40 partite per seme): il bot nuovo batte quello di prima 48/80 a 4 teste e 45/80 a 5 teste
+  (`scripts/lab/botDuelTreLune.ts`).- **Chi inizia il giro successivo** (bot nuovi, Difficile contro Difficile, `scripts/lab/lap2Starter.ts`):
+
+  | Teste | Chi inizia un giro lo vince | Giro 2 vinto da chi ha vinto il giro 1, se inizia chi ha perso | … se inizia chi ha vinto |
+  |---|---|---|---|
+  | 4 | 77/120 (64%) | 44/60 (73%) | 42/60 (70%) |
+  | 5 | 46/120 (38%) | 44/60 (73%) | 26/60 (43%) |
+  | 6 | 37/60 (62%) | 29/60 (48%) | — |
+
+  Con il Medio: a 4 teste chi inizia vince 37/60, a 5 teste 28/60. Iniziare un giro conviene con 4 e 6 teste e **svantaggia con 5** (la
+  parità delle teste decide chi è costretto a chiudere l'apertura). «Inizia chi ha perso» va bene a 4 e 6 teste, ma a 5 favorisce chi ha già
+  vinto. A 4 teste il vincitore del primo giro resta favorito comunque: chi perde il primo giro di solito ha speso più effetti (2,4 contro 1,4).
+  Proposta per l'utente: **chi ha perso il giro sceglie chi inizia il successivo** (equa a ogni altezza). Per ora la regola non cambia.
+

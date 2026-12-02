@@ -5,6 +5,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { PROTOCOL_VERSION, type MatchConfig, type QueueClientMsg, type QueueServerMsg } from '../src/online/protocol';
+import { cleanConfig } from '../src/online/match';
 import { newCode } from './util';
 
 interface Waiter {
@@ -12,7 +13,7 @@ interface Waiter {
   config: MatchConfig;
 }
 
-const keyOf = (c: MatchConfig) => `${c.height}-${c.fmt}-${c.pie ? 'torta' : 'sorte'}`;
+const keyOf = (c: MatchConfig) => `${c.height}-${c.mode}`;
 
 export class LobbyDO extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
@@ -41,8 +42,7 @@ export class LobbyDO extends DurableObject<Env> {
       return ws.close(1000, 'annullato');
     }
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
-    const height = Number.isInteger(msg.config?.height) && msg.config.height >= 3 && msg.config.height <= 6 ? msg.config.height : 6;
-    const config: MatchConfig = { height, fmt: msg.config?.fmt === 'single' ? 'single' : 'bo3', pie: msg.config?.pie === true };
+    const config: MatchConfig = cleanConfig(msg.config);
     const me: Waiter = { key: keyOf(config), config };
     const other = this.ctx.getWebSockets().find((w) => {
       if (w === ws) return false;

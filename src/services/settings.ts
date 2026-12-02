@@ -12,7 +12,7 @@ export interface Settings {
   /** Breve vibrazione quando due teste si allineano e a fine partita. */
   vibration: boolean;
   lastPlayerName: string;
-  /** Effetti sonori (annuncio di Caos e Ordine, tempo che scade). */
+  /** Effetti sonori (tempo che scade, turno). */
   sound: boolean;
   /** Musica di sottofondo (home e partita). */
   music: boolean;

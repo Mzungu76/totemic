@@ -6,8 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
-import { applyMove, groupFor, inCaos, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { caosMustWin, caosWinningMoves } from '../../domain/interlock/caosBot';
+import { applyMove, groupFor, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
 import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin } from '../../domain/interlock/sleep';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
@@ -40,12 +39,10 @@ function grpOf(st: IState, pos: number) {
   return { lo: g.lo, hi: g.hi, members: range(g.lo, g.hi), below: g.below, above: g.above };
 }
 const maxOf = (st: IState, pos: number) => (st.sleep ? sleepMaxSteps(st, pos) : maxStepsFor(st, pos));
-const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : st.caos ? caosMustWin(st.o, !inCaos(st)) : mustWin(st.o));
+const mustWinAt = (st: IState) => (st.sleep ? sleepMustWin(st) : mustWin(st.o));
 const stepOn = (st: IState, m: IMove) => (st.sleep ? applySleepMove(st, m) : applyMove(st, m));
 const winningAt = (st: IState): IMove[] =>
-  st.caos
-    ? caosWinningMoves(st)
-    : st.sleep
+  st.sleep
     ? sleepMoves(st).filter((m) => {
         const n = applySleepMove(st, m);
         return n.over || !sleepMustWin(n);
@@ -73,7 +70,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const vd: Verdict[] = [];
     let s = initial;
     final.log.forEach((e, i) => {
-      if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in Caos e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
+      if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in apertura e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);
@@ -81,7 +78,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       }
       else {
         const winning = mustWinAt(s);
-        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps && !!m.then === !!e.move.then);
+        const played = winningAt(s).some((m) => m.pos === e.move.pos && m.steps === e.move.steps );
         // la prima mossa ha il limite di uno scatto: non la si giudica come errore
         vd.push(winning && played ? 'win' : !winning || i === 0 ? 'ok' : 'err');
       }
@@ -113,11 +110,10 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const entry = cur > 0 ? final.log[cur - 1] : null;
   const before = cur > 0 ? states[cur - 1] : null;
   const timeoutMove = !!entry?.timeout;
-  const chaseMove = entry?.chase !== undefined;
   const asleepMove = entry?.sleep !== undefined;
   const rageMove = entry?.rage !== undefined;
   const fearMove = entry?.fear !== undefined;
-  const info = before && entry && !timeoutMove && !chaseMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
+  const info = before && entry && !timeoutMove && !asleepMove && !rageMove && !fearMove ? grpOf(before, entry.move.pos) : null;
 
   // partita finita per mancanza di mosse (Rabbia): all'ultima mossa il totem si mostra chiuso, come quando si gioca
   const closed = cur === total && final.log.at(-1)?.stuck !== undefined;
@@ -131,15 +127,14 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angryDuring = before && entry && entry.rage === undefined && (before.sleep?.angry ?? -1) >= 0 ? before.sleep!.angry! : -1;
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, state.caos && inCaos(state) ? state.o.map((_, p) => p).filter((p) => state.caos!.open[p] > 0) : inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
-  const locked = (state.sleep && inOpening(state)) || (state.caos && inCaos(state)) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
+  const locked = state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
 
   const caption0 = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
     const who = seats[entry.player].name;
     const nm = (j: number) => withArticle(ANIMAL_NAMES_IT[order[animalAt(before, j)]]);
     const trig = '';
-    if (chaseMove) return `${who} insegue: ${withArticle(nameAt(before, entry.chase!.first)).replace(/^./, (c) => c.toUpperCase())} ruota di ${entry.chase!.r[0]} ${entry.chase!.r[0] === 1 ? 'scatto' : 'scatti'}${entry.chase!.second >= 0 ? ` e ${nm(entry.chase!.second)} di ${entry.chase!.r[1]} ${entry.chase!.r[1] === 1 ? 'scatto' : 'scatti'}` : ''}.${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (timeoutMove) return `${who} ha finito il tempo: il turno passa all’avversario.`;
     if (fearMove) {
       const f = entry.fear!;
@@ -153,8 +148,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     const glue = entry.gluedBelow && entry.gluedAbove ? ' e si allinea sopra e sotto' : entry.gluedBelow ? ' e si allinea al blocco sotto' : entry.gluedAbove ? ' e si allinea al blocco sopra' : '';
     const broke = entry.broke !== undefined ? ` Il legame con ${withArticle(nameAt(before, entry.broke))} che dorme si spezza.` : '';
     const wake = entry.wakeWin ? ` ${withArticle(nameAt(before, before.sleep!.sleeper)).replace(/^./, (c) => c.toUpperCase())} dormiva: al risveglio il totem è completo e vince ${seats[entry.player === 0 ? 1 : 0].name}.` : '';
-    const dbl = entry.double ? ` Poi (2) gira ${withArticle(nameAt(before, entry.double.pos))} di ${stepsText(entry.double.steps)}: la caccia riesce e il totem è completo!` : '';
-    return `${who} ${entry.double ? 'lancia la caccia: prima gira' : 'gira'} ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${dbl}${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    return `${who} gira ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   // Tre giri: chi ha vinto il giro e il punteggio
   const caption = entry?.lapWin !== undefined && entry.lapPts ? `${caption0} ${seats[entry.lapWin].name} vince il giro (${entry.lapPts[0]}–${entry.lapPts[1]}).` : caption0;
@@ -169,7 +163,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         reduced={reduced}
         blocks={blocks}
         interactive={false}
-        selected={info ? info.members : chaseMove ? [entry!.chase!.first, ...(entry!.chase!.second >= 0 ? [entry!.chase!.second] : [])] : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
+        selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
         locked={locked}
         insetTop={146}
         insetBottom={190}
@@ -196,7 +190,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         <MIconButton icon="x" label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close" />
         <span className="mpill" data-testid="replay-pill">
           {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
-          {(initial.sleep?.open || initial.caos) && <span data-testid="replay-phase"> · {(state.sleep ? inOpening(state) : inCaos(state)) ? 'Caos' : 'Ordine'}</span>}
+          {initial.sleep?.open && <span data-testid="replay-phase"> · {inOpening(state) ? 'Apertura' : 'Gioco'}</span>}
         </span>
         <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
       </div>
