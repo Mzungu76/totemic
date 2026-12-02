@@ -9,7 +9,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_FEAR_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
-import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage } from './campImages';
+import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
 
 /** Intensità della tinta delle teste impaurite (0 = nessuna). */
@@ -26,6 +26,8 @@ export interface BlockDraw {
   asleep?: boolean;
   /** Animale arrabbiato: faccia feroce (atlante `-rage-atlas`) con una leggera tinta rossa; il «Grr» è un elemento a parte. */
   angry?: boolean;
+  /** Coppia in lite (Spezza e Sigilla): la faccia arrabbiata prende questa tinta (colore della coppia) invece del rosso. */
+  feud?: string;
   /** Animale impaurito (versione torneo 2): colori pallidi e freddi; l'«Aah» è un elemento a parte. */
   frightened?: boolean;
   /** Testa «spenta» (grigia): non è quella su cui si sta agendo. */
@@ -67,6 +69,8 @@ export interface DrawParams {
 
 /** Intensità (0-1) della leggera tinta rossa sull'animale arrabbiato; 0 = nessuna tinta, solo la faccia. */
 const RAGE_TINT = 0.5;
+/** Tinta della coppia in lite (Spezza e Sigilla): leggera, il colore della coppia si mescola ai colori della testa. */
+const FEUD_TINT = 0.42;
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const tri = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * 2 * x); // 0→1→0, dolce
@@ -551,7 +555,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const imRage = rageAtlas ? getImage(rageAtlas.href) : null;
           const fearAtlas = b.frightened && !b.asleep && !b.angry ? BLOCK_FEAR_SPRITES[b.animal] : undefined;
           const imFear = fearAtlas ? getImage(fearAtlas.href) : null;
-          const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? ragedImage(imRage, RAGE_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
+          const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? (b.feud ? tintedImage(imRage, b.feud, FEUD_TINT) : ragedImage(imRage, RAGE_TINT)) : b.feud ? tintedImage(im0, b.feud, FEUD_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;

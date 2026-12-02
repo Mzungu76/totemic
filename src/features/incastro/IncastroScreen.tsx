@@ -595,7 +595,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const under = p0 === 0 ? 'il Fuoco' : withArticle(nameAt(state, p0 - 1));
         const more = sp && sp.members.length > 1 ? ' con le teste sopra' : '';
         const glue = ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
-        setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} gira${more} di ${steps(k0)}${glue}. Il giunto è sigillato.`, key: next.turn });
+        const feudTxt = p0 === 0 ? `${head.replace(/^./, (c) => c.toUpperCase())} è in lite con il Fuoco` : `${under.replace(/^./, (c) => c.toUpperCase())} e ${head} sono in lite`;
+        setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} gira${more} di ${steps(k0)}${glue}. Il giunto è sigillato. ${feudTxt}: in questa mossa non si riallineano.`, key: next.turn });
         const animMs = stepMs === 0 ? 0 : Math.min(3000, k0 * stepMs) + 80;
         if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
         if (ev.player === 1 && sp) {
@@ -858,6 +859,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       }
     }
     const max = g.anchored ? 0 : maxFor(game, pos);
+    const hotJ = game.sleep?.hot;
+    if (hotJ !== undefined && max === 0 && !g.anchored && (g.lo === hotJ || g.hi + 1 === hotJ)) {
+      setNotice('Queste due teste sono in lite: il giunto appena spezzato non si può richiudere in questa mossa. Gira un altro gruppo.');
+      return;
+    }
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
       if (inOpening(game)) {
         setNotice(`In apertura ogni testa gira da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
@@ -928,7 +934,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     opp: 'Ora gioca l’avversario.',
     open: 'Finché una testa resta sul Fuoco si gira una testa sola e nessuno può vincere. Occhio a chi chiude l’apertura: spesso lascia il vantaggio all’altro.',
     align: 'Apertura finita: ora le teste vicine con la stessa direzione sono allineate e girano insieme. Ogni rotazione si ferma al primo allineamento.',
-    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Il giunto spezzato prende un sigillo viola: lì non si spezza più fino alla fine del giro.',
+    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Il giunto spezzato prende un sigillo viola e lì non si spezza più; le due teste restano in lite (arrabbiate, dello stesso colore) e l’avversario non può riallinearle subito.',
     goal: 'Chi allinea tutto il totem al Fuoco vince il giro. Nella Tre Lune vince chi ne vince due. Buona partita!',
   };
 

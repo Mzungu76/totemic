@@ -250,6 +250,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Dopo l'apertura puoi girare un gruppo anche partendo da una sua testa a metà, oppure staccarlo dal Fuoco: tocca quella testa e girano lei e le teste incollate sopra; quelle sotto restano ferme.</li>
             <li>Si gira sempre in senso orario, da 1 a 5 scatti, e ci si ferma al primo allineamento con la testa sopra. Non devi per forza allinearti.</li>
             <li>Dove hai spezzato compare un sigillo viola: in quel giunto non si può più spezzare fino alla fine del giro (si può però riallineare girando). A ogni nuovo giro i sigilli si tolgono.</li>
+            <li>Le due teste del giunto appena spezzato sono in lite: hanno la faccia arrabbiata e lo stesso colore, e nella mossa dell'avversario non si possono riallineare. Così la rottura non si annulla subito. Se l'avversario non ha altre mosse, salta il turno.</li>
             <li>Toccando la testa più bassa di un gruppo libero lo giri tutto, come sempre.</li>
           </ul>
         </details>

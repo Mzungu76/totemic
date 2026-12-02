@@ -169,7 +169,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       sx,
       yawDeg,
       yawRef,
-      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, frightened: b.frightened, dim: b.dim, lapPending: b.lapPending })),
+      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, feud: b.feud, frightened: b.frightened, dim: b.dim, lapPending: b.lapPending })),
       selected: selList,
       effects: effects ?? [],
       intro,
@@ -329,7 +329,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
                 </span>
               )}
               {b.angry && (
-                <span className="camp-grr" data-testid={`grr-${b.stackIndex + 1}`} aria-label="arrabbiato" style={{ right: W * 0.04, top: H * 0.08, fontSize: Math.max(12, W * 0.14) }}>
+                <span className={`camp-grr${b.feud ? ' camp-grr--feud' : ''}`} data-testid={`grr-${b.stackIndex + 1}`} data-feud={b.feud} aria-label={b.feud ? 'in lite con la testa vicina' : 'arrabbiato'} style={{ right: W * 0.04, top: H * 0.08, fontSize: Math.max(12, W * 0.14), ...(b.feud ? { background: b.feud } : {}) }}>
                   Grr!
                 </span>
               )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, withRounds } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canSleep, feuds, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, withRounds } from '../interlock/sleep';
 import { spezzaCompactMoves } from '../interlock/spezzaBot';
 import { createRng } from '../model/rng';
 
@@ -50,6 +50,44 @@ describe('Tre giri con Spezza e Sigilla', () => {
     // non si va oltre il primo allineamento con la testa sopra
     expect(() => applySleepMove(s, { pos: 1, steps: -3, to: 4 })).toThrow();
   });
+
+  it('teste in lite: il giunto appena spezzato non si richiude nella mossa subito dopo', () => {
+    const s = playing([0, 0, 0, 3, 3, 1]);
+    const n = applySleepMove(s, { pos: 1, steps: -3, to: 3 }); // Bisonte e Lupo raggiungono il Puma: gruppo 1..4 sopra il giunto 1
+    expect(n.sleep!.hot).toBe(1);
+    expect(feuds(n)).toEqual([{ joint: 1, heads: [0, 1], color: expect.any(String) }]);
+    const back = sleepMoves(n).filter((m) => m.pos === 1 && m.steps > 0);
+    expect(back.map((m) => m.steps)).toEqual([1, 2]); // 3 scatti richiuderebbero il giunto con l'Orso
+    expect(() => applySleepMove(n, { pos: 1, steps: 3 })).toThrow();
+    // dopo la mossa dell'avversario la lite finisce
+    const t = applySleepMove(n, { pos: 5, steps: 1 });
+    expect(t.sleep!.hot).toBeUndefined();
+    expect(feuds(t)).toEqual([]);
+    // staccare dal Fuoco: in lite c'è solo la base
+    const f = applySleepMove(playing([0, 0, 3, 3]), { pos: 0, steps: -3, to: 2 });
+    expect(feuds(f)[0].heads).toEqual([0]);
+    expect(sleepMoves(f).some((m) => m.pos === 0 && m.steps === 4)).toBe(false);
+  });
+
+  it('nessuna rottura si annulla subito: dopo Spezza l’avversario non può rifare gli stessi orientamenti', () => {
+    const rng = createRng(11);
+    let splits = 0;
+    for (let k = 0; k < 150; k++) {
+      let s = game(4 + (k % 3), (k % 2) as 0 | 1);
+      let guard = 0;
+      while (!s.over && guard++ < 400) {
+        const ms = sleepMoves(s);
+        const m = ms[Math.floor(rng.next() * ms.length)];
+        const n = applySleepMove(s, m);
+        if (m.steps === -3 && !n.over && n.current !== s.current) {
+          splits++;
+          for (const r of sleepMoves(n)) expect(applySleepMove(n, r).o.join()).not.toBe(s.o.join());
+        }
+        s = n;
+      }
+    }
+    expect(splits).toBeGreaterThan(200);
+  }, 120_000);
 
   it('la rotazione normale resta: dalla testa più bassa gira tutto il gruppo, e chi completa il totem vince il giro', () => {
     const s = playing([0, 0, 0, 5], 0);
@@ -102,9 +140,10 @@ describe('Tre giri con Spezza e Sigilla', () => {
     expect(checked).toBeGreaterThan(2000);
   });
 
-  it('gli stati raggiungibili in un giro a 4 teste sono quelli del laboratorio (21.391)', () => {
+  it('gli stati raggiungibili in un giro a 4 teste sono quelli del laboratorio (42.933)', () => {
+    // laboratorio C++ (variant.cpp, flag 19649): 42.936; la differenza viene dal laboratorio, dove chi resta senza mosse perde invece di saltare il turno
     const start = game(4, 0, 1);
-    const k = (s: IState) => `${s.o.join('')}|${inOpening(s) ? 1 : 0}|${[...(s.sleep!.seals ?? [])].sort().join(',')}`;
+    const k = (s: IState) => `${s.o.join('')}|${inOpening(s) ? 1 : 0}|${[...(s.sleep!.seals ?? [])].sort().join(',')}|${s.sleep!.hot ?? -1}`;
     const seen = new Set<string>([k(start)]);
     const stack = [start];
     while (stack.length) {
@@ -119,7 +158,7 @@ describe('Tre giri con Spezza e Sigilla', () => {
         }
       }
     }
-    expect(seen.size).toBe(21_391);
+    expect(seen.size).toBe(42_933);
   }, 60_000);
 
   it('i bot giocano partite complete con mosse legali e usano anche Spezza', () => {

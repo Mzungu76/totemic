@@ -21,7 +21,7 @@ lang: it
 - equilibrio;
 - gioco più grande da calcolare.
 
-**Stato:** adottata nel gioco il 2 dicembre 2026 al posto degli effetti nei Tre giri (vedi `docs/versioni.md`). Nel gioco il sigillo è una fascia viola sul giunto.\
+**Stato:** adottata nel gioco il 2 dicembre 2026 al posto degli effetti nei Tre giri (vedi `docs/versioni.md`). Nel gioco il sigillo è una fascia viola sul giunto. Aggiunta poi la regola delle «teste in lite» (il giunto appena spezzato non si richiude nella mossa subito dopo; `docs/versioni.md`).\
 **Data:** 2 dicembre 2026. **Strumento:** `strumenti/variant.cpp` (solutore esatto per giochi con cicli e agenti). Dati in `dati/regole-nuove/`.
 
 Etichette: **[ESATTO]** calcolo completo; **[SIM]** simulazione; **[IPOTESI]** da verificare.
