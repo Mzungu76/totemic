@@ -407,3 +407,15 @@ Problema notato dall'utente: dopo una rottura l'avversario poteva rimettere subi
   rosso, viola, nero, arancio, verde acqua, blu). Didascalia, avviso al tocco, «Come si gioca» e tutorial.
 - **Codice.** `sleep.hot` (giunto appena spezzato), `feuds`, `FEUD_COLORS` in `sleep.ts`; bot in `spezzaBot.ts`; tinta in `campImages.ts`
   (`tintedImage`). Test in `rounds.test.ts` (nessuna rottura si annulla subito) ed `e2e/rounds.spec.ts`.
+
+## Ritorno al gioco base classico (02/12/2026)
+Su richiesta dell'utente, nell'app i Tre giri (Tre Lune e Scintilla: contro i bot, in due sullo stesso telefono, online e nel tutorial) tornano
+al **gioco base classico senza effetti**: apertura a teste singole, poi gruppi incollati che girano insieme, stop al primo allineamento, base
+ancorata al Fuoco. Niente Sonno, Rabbia e Paura, niente Spezza e Sigilla.
+- **Spezza e Sigilla non è cancellata**: motore (`withSpezza`, `splitMoves`, `sealedJoints`, `hot`/teste in lite in `sleep.ts`), bot
+  (`spezzaBot.ts`, che gioca anche il gioco base quando `spezza` è spento), grafica (cartello di divieto, `fx-break`, tinta delle teste in lite)
+  e test di motore (`rounds.test.ts`) restano nel repository. Per riattivarla basta applicare `withSpezza` dopo `withRounds` e riportare i testi.
+- **Bot.** Il gioco base usa lo stesso bot compatto (Maestro esatto a ogni altezza: senza Spezza gli stati sono pochi, 1.966 a 4 teste e
+  12.426 a 5). Scala dei livelli controllata: 4 teste Difficile–Medio 19/20; 6 teste Difficile–Medio 10/10, Medio–Facile 20/20, Facile–livello 0 19/20.
+- **Online.** Protocollo 8, stanze con `rules: 'classico'`; quelle salvate con Spezza o con gli effetti si chiudono.
+- **Effetti**: ancora solo nel Makoka del giorno; documentazione in `docs/effetti-archivio.md`.

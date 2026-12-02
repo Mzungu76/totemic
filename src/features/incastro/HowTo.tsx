@@ -1,6 +1,6 @@
 /**
  * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Sotto, il regolamento dei Tre giri (il gioco)
- * con Spezza e Sigilla, e degli effetti del Makoka del giorno. Pensato perché un neofita sia pronto a giocare in un minuto.
+ * e degli effetti del Makoka del giorno. Pensato perché un neofita sia pronto a giocare in un minuto.
  */
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
@@ -174,7 +174,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </div>
       }
       title="Teste che guardano dalla stessa parte si allineano"
-      hint="Da lì in poi girano insieme: si staccano solo spezzando."
+      hint="Da lì in poi girano insieme."
     />,
     <Slide
       key="s5"
@@ -244,17 +244,6 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
-        <details className="howto__more" open data-testid="incastro-split-rules">
-          <summary>Spezza e Sigilla</summary>
-          <ul>
-            <li>Dopo l'apertura puoi girare un gruppo anche partendo da una sua testa a metà, oppure staccarlo dal Fuoco: tocca quella testa e girano lei e le teste incollate sopra; quelle sotto restano ferme.</li>
-            <li>Si gira sempre in senso orario, da 1 a 5 scatti, e ci si ferma al primo allineamento con la testa sopra. Non devi per forza allinearti.</li>
-            <li>Accanto al giunto dove hai spezzato compare un cartello rotondo di divieto (il sigillo): in quel giunto non si può più spezzare fino alla fine del giro (si può però riallineare girando). A ogni nuovo giro i sigilli si tolgono.</li>
-            <li>Le due teste del giunto appena spezzato sono in lite: hanno la faccia arrabbiata e lo stesso colore, e nella mossa dell'avversario non si possono riallineare. Così la rottura non si annulla subito. Se l'avversario non ha altre mosse, salta il turno.</li>
-            <li>Toccando la testa più bassa di un gruppo libero lo giri tutto, come sempre.</li>
-          </ul>
-        </details>
-
         <details className="howto__more" data-testid="incastro-sleep-rules">
           <summary>Makoka del giorno: il Sonno</summary>
           <ul>
@@ -285,9 +274,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <summary>Strategia</summary>
           <ul>
             <li>Parti dalla fine: prima di muovere chiediti se l'avversario può allineare tutto il totem con una sola mossa. Se sì, quella mossa perde.</li>
-            <li>Anche con pochi collegamenti aperti la partita non è decisa finché restano giunti da spezzare.</li>
+            <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
             <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
-            <li>Spezzare riapre un collegamento: guarda quali giunti sono ancora senza sigillo, perché sono le mosse che l'avversario può ancora usare per rimettere in gioco un totem quasi chiuso.</li>
             <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
             <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
           </ul>

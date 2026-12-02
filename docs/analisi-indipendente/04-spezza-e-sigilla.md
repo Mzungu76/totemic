@@ -21,7 +21,7 @@ lang: it
 - equilibrio;
 - gioco più grande da calcolare.
 
-**Stato:** adottata nel gioco il 2 dicembre 2026 al posto degli effetti nei Tre giri (vedi `docs/versioni.md`). Nel gioco il sigillo è un cartello rotondo di divieto che fluttua accanto al giunto. Aggiunta poi la regola delle «teste in lite» (il giunto appena spezzato non si richiude nella mossa subito dopo; `docs/versioni.md`).\
+**Stato:** adottata nel gioco il 2 dicembre 2026 al posto degli effetti nei Tre giri (vedi `docs/versioni.md`). Nel gioco il sigillo è un cartello rotondo di divieto che fluttua accanto al giunto. Aggiunta poi la regola delle «teste in lite» (il giunto appena spezzato non si richiude nella mossa subito dopo; `docs/versioni.md`). Il 2 dicembre 2026, su richiesta dell'utente, è stata **tolta dall'app** (si torna al gioco base classico); motore, bot, grafica e test restano nel repository per riattivarla.\
 **Data:** 2 dicembre 2026. **Strumento:** `strumenti/variant.cpp` (solutore esatto per giochi con cicli e agenti). Dati in `dati/regole-nuove/`.
 
 Etichette: **[ESATTO]** calcolo completo; **[SIM]** simulazione; **[IPOTESI]** da verificare.

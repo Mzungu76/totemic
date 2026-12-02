@@ -1,18 +1,72 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, feuds, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, withRounds } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canSleep, feuds, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, withRounds, withSpezza } from '../interlock/sleep';
 import { spezzaCompactMoves } from '../interlock/spezzaBot';
 import { createRng } from '../model/rng';
 
-const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target);
+/** Tre giri con Spezza e Sigilla (ritirata dall'app, il motore resta). */
+const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withSpezza(withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target));
+/** Tre giri come in app: il gioco base. */
+const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''}`;
+const classic = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target);
 /** Giro in corso, apertura finita, con questi orientamenti e sigilli. */
 const playing = (o: number[], current: 0 | 1 = 0, pts: [number, number] = [0, 0], lap = 1, seals: number[] = []): IState => {
   const g = game(o.length, current);
   return { ...g, o, turn: 9, sleep: { ...g.sleep!, open: o.map(() => 1), seals, rounds: { pts, lap } } };
 };
-const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''}`;
 
-describe('Tre giri con Spezza e Sigilla', () => {
+describe('Tre giri in app: il gioco base', () => {
+  it('niente effetti e niente Spezza: solo rotazioni (apertura, poi gruppi incollati e stop al primo allineamento)', () => {
+    const g = classic(5);
+    expect(isSpezza(g)).toBe(false);
+    expect(canSleep({ ...g, turn: 1 })).toBe(false);
+    const s: IState = { ...g, o: [0, 0, 0, 3, 3], turn: 9, sleep: { ...g.sleep!, open: [1, 1, 1, 1, 1] } };
+    expect(splitInfo(s, 1)).toBeNull();
+    expect(sleepMoves(s).every((m) => m.steps > 0)).toBe(true);
+    expect(sleepMoves(s).map((m) => `${m.pos}:${m.steps}`)).toEqual(['3:1', '3:2', '3:3']);
+  });
+
+  it('gli stati raggiungibili in un giro sono quelli del gioco senza effetti (1.966 a 4 teste, 12.426 a 5)', () => {
+    for (const [n, want] of [[4, 1966], [5, 12_426]] as const) {
+      const start = classic(n, 0, 1);
+      const k = (s: IState) => `${s.o.join('')}|${inOpening(s) ? 1 : 0}`;
+      const seen = new Set<string>([k(start)]);
+      const stack = [start];
+      while (stack.length) {
+        const s = stack.pop()!;
+        for (const m of sleepMoves(s)) {
+          const t = applySleepMove(s, m);
+          if (t.over) continue;
+          const kk = k(t);
+          if (!seen.has(kk)) {
+            seen.add(kk);
+            stack.push(t);
+          }
+        }
+      }
+      expect(seen.size).toBe(want);
+    }
+  }, 60_000);
+
+  it('i bot giocano partite complete con mosse legali, e il bot compatto genera le mosse del motore', () => {
+    const rng = createRng(23);
+    for (let k = 0; k < 8; k++) {
+      let s = classic(4 + (k % 3), (k % 2) as 0 | 1);
+      let guard = 0;
+      while (!s.over && guard++ < 800) {
+        expect(spezzaCompactMoves(s).map(key).sort()).toEqual(sleepMoves(s).map(key).sort());
+        const m = botSleepMove(s, k % 4, () => rng.next());
+        expect(sleepMoves(s).some((x) => key(x) === key(m))).toBe(true);
+        expect(m.steps).toBeGreaterThan(0);
+        s = applySleepMove(s, m);
+      }
+      expect(s.over).toBe(true);
+      expect(Math.max(...s.sleep!.rounds!.pts)).toBe(2);
+    }
+  }, 120_000);
+});
+
+describe('Tre giri con Spezza e Sigilla (fuori dall\'app, motore conservato)', () => {
   it('parte dal totem allineato con l’apertura; niente effetti', () => {
     const g = game(4);
     expect(isRounds(g)).toBe(true);
@@ -183,7 +237,7 @@ describe('Tre giri con Spezza e Sigilla', () => {
     const rng = createRng(3);
     let checked = 0;
     for (let k = 0; k < 120; k++) {
-      let s = withRounds(createGameFrom([1, 1, 1, 1, 1], (k % 2) as 0 | 1));
+      let s = withSpezza(withRounds(createGameFrom([1, 1, 1, 1, 1], (k % 2) as 0 | 1)));
       let guard = 0;
       while (!s.over && guard++ < 600) {
         const all = sleepMoves(s);

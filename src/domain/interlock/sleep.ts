@@ -34,10 +34,15 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
  * tutta la partita), al meglio di tre giri.
  */
 export const withRounds = (g: IState, target = 2): IState => {
-  // dal 2/12/2026 i Tre giri si giocano senza effetti, con «Spezza e Sigilla» (docs/analisi-indipendente/04-spezza-e-sigilla.md)
+  // i Tre giri si giocano con il gioco base, senza effetti (Sonno, Rabbia e Paura: docs/effetti-archivio.md) e senza Spezza e Sigilla
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, false, false, false);
-  return { ...base, sleep: { ...base.sleep!, used: [true, true], spezza: true, seals: [], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
+  return { ...base, sleep: { ...base.sleep!, used: [true, true], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
 };
+/**
+ * «Spezza e Sigilla» (ritirata dall'app, resta per riprenderla: docs/analisi-indipendente/04-spezza-e-sigilla.md): una partita dei Tre giri con
+ * la rottura dei gruppi, i sigilli e le teste in lite.
+ */
+export const withSpezza = (g: IState): IState => ({ ...g, sleep: { ...g.sleep!, spezza: true, seals: [] } });
 /** Colori delle coppie in lite (uno per giunto): rosso, viola, nero, arancio, verde acqua, blu. */
 export const FEUD_COLORS = ['#e0484f', '#9b5cf6', '#3a3436', '#e8892b', '#2ba59a', '#4a7bd9'] as const;
 /**
@@ -988,7 +993,8 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
 export const MAESTRO_SLIP = 0.04;
 
 export function botSleepMove(state: IState, level: number, rand: () => number): IMove {
-  if (state.sleep?.spezza) return spezzaBotMove(state, level, rand);
+  // Tre giri (gioco base, o con Spezza e Sigilla): il bot del modello compatto
+  if (state.sleep?.rounds && (state.sleep.spezza || !(state.sleep.rage || state.sleep.fear || state.sleep.used.some((u) => !u)))) return spezzaBotMove(state, level, rand);
   const r = state.sleep?.rounds;
   // Tre giri: gli effetti valgono per tutta la partita. Se perdere questo giro non chiude la partita, un giro già perso non si difende con gli
   // effetti (servono nei giri successivi) e non li si spende «per varietà».
