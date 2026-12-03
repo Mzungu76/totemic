@@ -77,7 +77,7 @@ export function RewardPopup({ who, mine, options, auto, onClose, title: titleOve
 }
 
 /** Tre giri: fine di un giro (punteggio, chi ha vinto, chi inizia il prossimo). Si chiude con «Ok» o da solo (`auto`, giro vinto dal bot). */
-export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, auto, onClose }: { who: string; mine: boolean; pts: [number, number]; names: [string, string]; nextLap: number; starter: string; starterMe?: boolean; auto?: boolean; onClose: () => void }) {
+export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, auto, tok, refill, onClose }: { who: string; mine: boolean; pts: [number, number]; names: [string, string]; nextLap: number; starter: string; starterMe?: boolean; auto?: boolean; tok?: [number, number]; refill?: boolean; onClose: () => void }) {
   useEffect(() => {
     if (!auto) return;
     const t = setTimeout(onClose, REWARD_AUTO_MS);
@@ -98,8 +98,13 @@ export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, a
         </h2>
         <p className="reward__sub">
           Il totem torna allineato sul Fuoco. Il giro {nextLap}
-          {nextLap === 3 ? ', l’ultimo,' : ''} {starterMe ? 'lo inizi tu' : `lo inizia ${starter}`}. Gli effetti già usati non tornano.
+          {nextLap === 3 ? ', l’ultimo,' : ''} {starterMe ? 'lo inizi tu' : `lo inizia ${starter}`}. {tok ? (refill ? 'Spareggio: un effetto in più a testa (al massimo 3).' : 'Gli effetti già usati non tornano.') : ''}
         </p>
+        {tok && (
+          <p className="reward__sub" data-testid="lap-tok">
+            Effetti in mano: {names[0]} {tok[0]} · {names[1]} {tok[1]}
+          </p>
+        )}
         {!auto && (
           <MButton tone="gld" onClick={onClose} data-testid="lap-ok">
             Ok

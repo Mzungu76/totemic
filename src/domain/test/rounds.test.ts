@@ -1,21 +1,111 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
-import { applySleepMove, botSleepMove, canFear, canRage, canSleep, feuds, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, withRounds, withSpezza } from '../interlock/sleep';
+import { applySleepMove, botSleepMove, canFear, canRage, canRageAnimal, canSleep, feuds, fxBudgetSpent, groupAt, inOpening, isRounds, isSpezza, sealedJoints, sleepMoves, splitInfo, stateLocks, tokensLeft, withRounds, withSpezza } from '../interlock/sleep';
 import { spezzaCompactMoves } from '../interlock/spezzaBot';
 import { createRng } from '../model/rng';
 
 /** Tre giri con Spezza e Sigilla (ritirata dall'app, il motore resta). */
-const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withSpezza(withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target));
-/** Tre giri come in app: il gioco base. */
+const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withSpezza(withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0));
 const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''}`;
-const classic = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target);
+/** Tre giri senza effetti (il gioco base, in app fino al 03/12/2026). */
+const classic = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0);
+/** Tre giri come in app: 3 gettoni a testa per la partita. */
+const tokens = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target);
+/** Giro in corso con i gettoni, apertura finita. */
+const tokPlaying = (o: number[], tok: [number, number], current: 0 | 1 = 0, pts: [number, number] = [0, 0], lap = 1): IState => {
+  const g = tokens(o.length, current);
+  return { ...g, o, turn: 9, sleep: { ...g.sleep!, open: o.map(() => 1), tok, tokG: tok, rounds: { pts, lap } } };
+};
+
+describe('Tre giri in app: 3 gettoni per la partita, +1 allo spareggio', () => {
+  it('parte con 3 gettoni a testa; in apertura niente effetti, dopo Sonno e Rabbia (non la Paura)', () => {
+    const g = tokens(4);
+    expect(g.sleep!.tok).toEqual([3, 3]);
+    expect(tokensLeft(g, 1)).toBe(3);
+    expect(canSleep({ ...g, turn: 1 })).toBe(false);
+    expect(canRage({ ...g, turn: 1 })).toBe(false);
+    expect(sleepMoves(g).every((m) => m.steps > 0)).toBe(true);
+    const s = tokPlaying([0, 2, 2, 4], [3, 3]);
+    expect(canSleep(s)).toBe(true);
+    expect(canRage(s)).toBe(true);
+    expect(canFear(s)).toBe(false);
+    const ms = sleepMoves(s);
+    expect(ms.filter((m) => m.steps === 0).map((m) => m.pos)).toEqual([0, 1, 2, 3]);
+    expect(ms.some((m) => m.steps === -1)).toBe(true);
+    expect(ms.some((m) => m.steps === -2 || m.steps === -3)).toBe(false);
+  });
+
+  it('ogni effetto costa un gettone, a zero gettoni niente effetti; ogni animale ne riceve uno per giro', () => {
+    let s = tokPlaying([0, 2, 2, 4], [1, 3]);
+    s = applySleepMove(s, { pos: 3, steps: 0 }); // il giocatore 0 addormenta il gufo
+    expect(s.sleep!.tok).toEqual([0, 3]);
+    expect(s.current).toBe(1);
+    s = applySleepMove(s, sleepMoves(s).find((m) => m.steps > 0)!); // l'avversario gira (il gufo si risveglia)
+    expect(canSleep(s)).toBe(false);
+    expect(canRage(s)).toBe(false);
+    expect(sleepMoves(s).every((m) => m.steps > 0)).toBe(true);
+    const t = applySleepMove(tokPlaying([0, 2, 2, 4], [3, 3], 1), { pos: 1, steps: -1 }); // Rabbia sul bisonte, allineato: si stacca
+    expect(t.o).toEqual([0, 3, 2, 4]);
+    expect(t.sleep!.tok).toEqual([3, 2]);
+    expect(canRageAnimal({ ...t, sleep: { ...t.sleep!, angry: -1 }, current: 1 }, 1)).toBe(false); // già toccato in questo giro
+  });
+
+  it('i gettoni non tornano a fine giro; allo spareggio uno in più a testa, fino a 3', () => {
+    // giro 1: vince il giocatore 0 (Makoka), con gettoni 1 e 3
+    const a = applySleepMove(tokPlaying([0, 0, 0, 5], [1, 3]), { pos: 3, steps: 1 });
+    expect(a.sleep!.rounds).toEqual({ pts: [1, 0], lap: 2 });
+    expect(a.sleep!.tok).toEqual([1, 3]);
+    expect(a.sleep!.tokG).toEqual([1, 3]);
+    expect(a.log.at(-1)!.lapRefill).toBeUndefined();
+    expect(a.sleep!.slept).toEqual([]);
+    // giro 2 sull'1-0: vince il giocatore 1, si va allo spareggio: 1 → 2, 3 resta 3
+    const b = applySleepMove(tokPlaying([0, 0, 0, 5], [1, 3], 1, [1, 0], 2), { pos: 3, steps: 1 });
+    expect(b.sleep!.rounds).toEqual({ pts: [1, 1], lap: 3 });
+    expect(b.sleep!.tok).toEqual([2, 3]);
+    expect(b.log.at(-1)!.lapRefill).toBe(true);
+    // Scintilla: un giro solo, nessun reintegro
+    const c = withRounds(createGameFrom([1, 1, 1, 1], 0), 1);
+    expect(c.sleep!.tok).toEqual([3, 3]);
+  });
+
+  it('il bot dosa gli effetti: nel primo giro della Tre Lune ne spende al massimo uno', () => {
+    const s = tokPlaying([0, 2, 2, 4], [3, 3]);
+    expect(fxBudgetSpent(s)).toBe(false);
+    expect(fxBudgetSpent({ ...s, sleep: { ...s.sleep!, tok: [2, 3] } })).toBe(true);
+    // secondo giro: in vantaggio due su tre (3 → 2), sotto tutti
+    const lead = { ...s, sleep: { ...s.sleep!, tok: [2, 3] as [number, number], tokG: [3, 3] as [number, number], rounds: { pts: [1, 0] as [number, number], lap: 2 } } };
+    expect(fxBudgetSpent(lead)).toBe(false);
+    expect(fxBudgetSpent({ ...lead, sleep: { ...lead.sleep, tok: [1, 3] } })).toBe(true);
+    const behind = { ...lead, sleep: { ...lead.sleep, tok: [1, 3] as [number, number], rounds: { pts: [0, 1] as [number, number], lap: 2 } } };
+    expect(fxBudgetSpent(behind)).toBe(false);
+  });
+
+  it('i bot giocano partite complete con mosse legali, effetti compresi', () => {
+    const rng = createRng(31);
+    let fx = 0;
+    for (let k = 0; k < 6; k++) {
+      let s = tokens(4 + (k % 2), (k % 2) as 0 | 1);
+      let guard = 0;
+      while (!s.over && guard++ < 800) {
+        const m = botSleepMove(s, k % 3, () => rng.next());
+        expect(sleepMoves(s).some((x) => key(x) === key(m))).toBe(true);
+        if (m.steps <= 0) fx++;
+        s = applySleepMove(s, m);
+        expect(s.sleep!.tok!.every((t) => t >= 0 && t <= 3)).toBe(true);
+      }
+      expect(s.over).toBe(true);
+      expect(Math.max(...s.sleep!.rounds!.pts)).toBe(2);
+    }
+    expect(fx).toBeGreaterThan(0);
+  }, 120_000);
+});
 /** Giro in corso, apertura finita, con questi orientamenti e sigilli. */
 const playing = (o: number[], current: 0 | 1 = 0, pts: [number, number] = [0, 0], lap = 1, seals: number[] = []): IState => {
   const g = game(o.length, current);
   return { ...g, o, turn: 9, sleep: { ...g.sleep!, open: o.map(() => 1), seals, rounds: { pts, lap } } };
 };
 
-describe('Tre giri in app: il gioco base', () => {
+describe('Tre giri senza effetti (il gioco base, motore conservato)', () => {
   it('niente effetti e niente Spezza: solo rotazioni (apertura, poi gruppi incollati e stop al primo allineamento)', () => {
     const g = classic(5);
     expect(isSpezza(g)).toBe(false);

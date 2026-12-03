@@ -105,6 +105,14 @@ export interface SleepState {
   seals?: number[];
   /** Giunto appena spezzato (assente = nessuno): nella mossa subito dopo non si può richiudere, così la rottura non si annulla a vuoto. */
   hot?: number;
+  /**
+   * Tre giri con i gettoni (dal 03/12/2026, docs/analisi-indipendente/07-gettoni-e-spareggio.md): `tok[giocatore]` = effetti ancora in mano.
+   * Ogni effetto (Sonno o Rabbia, a scelta) costa un gettone; i gettoni valgono per tutta la partita (non tornano a fine giro), tranne
+   * allo spareggio (giro 3 sull'1-1): un gettone in più a testa, fino al massimo iniziale. Con i gettoni `used` e `rageUsed` non contano.
+   */
+  tok?: [number, number];
+  /** Gettoni di ciascuno all'inizio del giro in corso (per il bot, che dosa gli effetti tra i giri). */
+  tokG?: [number, number];
 }
 
 export interface IState {
@@ -114,7 +122,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; split?: number }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
   sleep?: SleepState;
 }
 

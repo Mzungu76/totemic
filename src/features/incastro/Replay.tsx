@@ -72,7 +72,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     let s = initial;
     final.log.forEach((e, i) => {
       if (e.timeout || inOpening(s) || initial.sleep?.v2) vd.push('ok'); // in apertura e nella versione torneo 2 non c'è un giudizio: il solutore esatto è quello del gioco normale
-      else if (initial.sleep?.rounds) vd.push(spezzaVerdict(s, e.move)); // Tre giri: esatto (con Spezza e Sigilla a 6 teste, ricerca limitata)
+      else if (initial.sleep?.rounds && !initial.sleep.tok) vd.push(spezzaVerdict(s, e.move)); // Tre giri senza effetti: esatto (con Spezza e Sigilla a 6 teste, ricerca limitata)
       else if (initial.sleep?.rage) {
         // ricerca limitata: «vincente» = forza la vittoria entro l'orizzonte; «errore» = manca una vittoria forzata o ne regala una all'avversario
         const v = horizonVerdict(s, e.move, RAGE_VERDICT_DEPTH);

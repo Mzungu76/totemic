@@ -28,11 +28,11 @@ struct St { int o[6]; int sm, sl, an, op, first, uM, uO, rM, rO; };
 u64 key(const St& s) {
   u64 k = 0; for (int i = N - 1; i >= 0; i--) k = k * 6 + s.o[i];
   k = (k << N) | s.sm; k = k * 7 + (s.sl + 1); k = k * 7 + (s.an + 1);
-  k = k * 2 + s.op; k = k * 2 + s.first; k = ((((k * 4 + s.uM) * 4 + s.uO) * 2 + s.rM) * 2 + s.rO);
+  k = k * 2 + s.op; k = k * 2 + s.first; k = ((((k * 5 + s.uM) * 5 + s.uO) * 2 + s.rM) * 2 + s.rO);
   return k;
 }
 void unkey(u64 k, St& s) {
-  s.rO = k % 2; k /= 2; s.rM = k % 2; k /= 2; s.uO = k % 4; k /= 4; s.uM = k % 4; k /= 4;
+  s.rO = k % 2; k /= 2; s.rM = k % 2; k /= 2; s.uO = k % 5; k /= 5; s.uM = k % 5; k /= 5;
   s.first = k % 2; k /= 2; s.op = k % 2; k /= 2; s.an = (int)(k % 7) - 1; k /= 7; s.sl = (int)(k % 7) - 1; k /= 7;
   s.sm = k & ((1 << N) - 1); k >>= N; for (int i = 0; i < N; i++) { s.o[i] = k % 6; k /= 6; }
 }
@@ -190,7 +190,7 @@ unordered_map<u64, array<int, 2>> pat;
 u64 shapeKey(const St& s) {
   u64 k = 0; int ol = 0;
   for (int x = 0; x < N; x++) if (!linkClosed(s.o, x)) { ol++; k = k * 8 + m6((x ? s.o[x - 1] : 0) - s.o[x]); }
-  k = k * 8 + ol; k = (((k * 4 + s.uM) * 4 + s.uO) * 2 + s.rM) * 2 + s.rO;
+  k = k * 8 + ol; k = (((k * 5 + s.uM) * 5 + s.uO) * 2 + s.rM) * 2 + s.rO;
   if (MODE) k = k * 2 + (__builtin_popcount(s.sm) == N); // nessun animale libero
   return k;
 }
@@ -205,18 +205,24 @@ void buildPat() {
 }
 inline int patVal(const St& s) { auto it = pat.find(shapeKey(s)); if (it == pat.end()) return 0; return it->second[0] >= it->second[1] ? 50 : -50; }
 
-int CARRY = 0, gTokW = 0; // CARRY: gettoni per tutta la partita; gTokW: i gettoni valgono ancora (non e' l'ultimo giro)
+int gRef = 0, gCap = 99, gTB = 0, gTBon = 0, gLeader = -1;
+// valore di fine giro per chi muove: regola 'a parita' di giri vince chi ha usato meno effetti' nel 2o giro sull'1-0
+inline int tv(bool moverWins, int myT, int opT, bool lead, int big) { if (!gTBon) return moverWins ? big : -big; if (moverWins && lead) return big; if (!moverWins && !lead) return -big; return myT > opT ? big : myT < opT ? -big : 0; }
+int CARRY = 0, gTokW = 0, gPlan = 0, gBud[2] = {99, 99}, gUsedG[2] = {0, 0}, gWhoNow = 0; // CARRY: gettoni per tutta la partita; gTokW: i gettoni valgono ancora (non e' l'ultimo giro)
+int budOf(int t, int Rg) { int ex = (gPlan == 2 && Rg > 1) ? gRef : 0; return (t + ex + Rg - 1) / Rg; }
 struct Ctx { int know; bool attn; double br; double tw; };
 inline bool isFx(int e) { return skind[e] == 2 || skind[e] == 3; }
-int abH(int s, int d, int a, int b, const Ctx& c) {
-  if (off[s] == off[s + 1]) return -100 - d;
+int abH(int s, int d, int a, int b, const Ctx& c, bool lead) {
+  if (off[s] == off[s + 1]) { if (!gTBon) return -100 - d; St x; unkey(keys[s], x); return tv(false, x.uM, x.uO, lead, 100 + d); }
   if (d == 0) { int v = 0; if (c.know || c.tw > 0) { St x; unkey(keys[s], x); if (c.know && patEligible(x, c.know)) v = patVal(x); if (c.tw > 0) v += (int)(c.tw * (x.uM - x.uO)); } return v; }
   bool anyNon = false; if (!c.attn) for (int e = off[s]; e < off[s + 1]; e++) if (!isFx(e)) { anyNon = true; break; }
   int best = -1000;
   for (int e = off[s]; e < off[s + 1]; e++) {
     if (!c.attn && anyNon && isFx(e)) continue;
     if (c.br < 1 && best > -1000 && uniform_real_distribution<double>(0, 1)(rng) > c.br) continue;
-    int t = succ[e]; int v = t == -2 ? 100 + d : t == -3 ? -100 - d : -abH(t, d - 1, -b, -a, c);
+    int t = succ[e]; int v;
+    if (t < 0) { if (!gTBon) v = t == -2 ? 100 + d : -100 - d; else { St x; unkey(keys[s], x); v = tv(t == -2, x.uM - (isFx(e) ? 1 : 0), x.uO, lead, 100 + d); } }
+    else v = -abH(t, d - 1, -b, -a, c, !lead);
     best = max(best, v); a = max(a, v); if (a >= b) break;
   }
   return best;
@@ -241,8 +247,11 @@ Dec pickH(int s, int lv) {
   vector<int> cand, sc; int bv = -10000, wv = 10000;
   for (int k = 0; k < nb; k++) {
     int e = b0 + k; if (!c.attn && anyNon && isFx(e)) continue;
+    if (gPlan && CARRY && L.conserve && anyNon && isFx(e) && gUsedG[gWhoNow] >= gBud[gWhoNow]) continue;
     if (L.br < 1 && !cand.empty() && U(rng) > L.br) continue;
-    int t = succ[e]; int v = t == -2 ? 1000 : t == -3 ? -1000 : -abH(t, depth - 1, -10000, 10000, c);
+    int t = succ[e]; int v; bool lead = gWhoNow == gLeader;
+    if (t < 0) { if (!gTBon) v = t == -2 ? 1000 : -1000; else { St x; unkey(keys[s], x); v = tv(t == -2, x.uM - (isFx(e) ? 1 : 0), x.uO, lead, 1000); } }
+    else v = -abH(t, depth - 1, -10000, 10000, c, !lead);
     cand.push_back(e); sc.push_back(v); bv = max(bv, v); wv = min(wv, v);
   }
   D.bestScore = bv; D.worstScore = wv; auto bk = [](int v) { return v >= 50 ? 1 : v <= -50 ? -1 : 0; }; D.perceived = bk(bv) != bk(wv);
@@ -269,7 +278,7 @@ struct PairStat {
 void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& winnerIsA, int* tokOut = nullptr) {
   int s = startState; int who = starterIsA ? 0 : 1; // 0 = A
   { St s0; unkey(keys[s], s0); if (who == 0) { P.tokA += s0.uM; P.tokB += s0.uO; } else { P.tokA += s0.uO; P.tokB += s0.uM; } }
-  int lv[2] = {lvA, lvB};
+  int lv[2] = {lvA, lvB}; gUsedG[0] = gUsedG[1] = 0;
   int lastFlipPh = -1, lastFlipLv = -1; long lastFlipPly = -1; int firstSaw[2] = {-1, -1}, firstLostSaw[2] = {-1, -1};
   int winAtMid = -1, winAtEnd = -1; bool prevFx = false; int prevFxBy = -1; bool prevFxByLoser = false;
   u64 prefix = 1469598103934665603ULL; int res = -1; long ply = 0; long fxUsedBy[2] = {0, 0}; bool fxLosing[2] = {false, false};
@@ -279,7 +288,7 @@ void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& wi
     int winnerNow = val[s] == 1 ? who : 1 - who;
     if (ph >= 1 && winAtMid < 0) { winAtMid = winnerNow; P.reachMid++; }
     if (ph == 2 && winAtEnd < 0) { winAtEnd = winnerNow; P.reachEnd++; if (effFor(st, true) || effFor(st, false)) P.endWithFx++; }
-    Dec D = pickH(s, lv[who]);
+    gWhoNow = who; Dec D = pickH(s, lv[who]);
     int e = D.e;
     if (e < 0) { res = 1 - who; break; }
     // percezione della decisione
@@ -298,14 +307,14 @@ void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& wi
         if (prevFx && prevFxByLoser) P.fxTwist++;
       }
     }
-    if (isFx(e)) { L.fxUsed[ph]++; P.fxTot++; if (ph == 2) P.fxEnd++; fxUsedBy[who]++; if (val[s] == -1) { P.fxByLoser++; fxLosing[who] = true; } }
+    if (isFx(e)) { gUsedG[who]++; L.fxUsed[ph]++; P.fxTot++; if (ph == 2) P.fxEnd++; fxUsedBy[who]++; if (val[s] == -1) { P.fxByLoser++; fxLosing[who] = true; } }
     prevFx = isFx(e); prevFxByLoser = isFx(e) && val[s] == -1;
     if (ply < 8) prefix = (prefix ^ (u64)(e - off[s] + 1)) * 1099511628211ULL;
     int t = succ[e]; if (t == -2) { res = who; break; } if (t == -3) { res = 1 - who; break; }
     s = t; who ^= 1;
   }
   if (res < 0) res = 0;
-  { St fs; unkey(keys[s], fs); int tk[2]; tk[who] = fs.uM; tk[1 - who] = fs.uO; if (tokOut) { tokOut[0] = tk[0]; tokOut[1] = tk[1]; } }
+  { St s0; unkey(keys[startState], s0); int w0 = starterIsA ? 0 : 1; int tk[2]; tk[w0] = s0.uM - fxUsedBy[w0]; tk[1 - w0] = s0.uO - fxUsedBy[1 - w0]; if (tokOut) { tokOut[0] = tk[0]; tokOut[1] = tk[1]; } }
   P.fxA += fxUsedBy[0]; P.fxB += fxUsedBy[1];
   P.plies += ply + 1;
   if (lastFlipPh >= 0) { P.decisive[lastFlipPh]++; P.decisiveLv[lastFlipLv]++; long a = ply - lastFlipPly; P.afterDec += a; P.decGames++; if (a <= 2) P.decLate++; if (a >= 8) P.decEarly++; }
@@ -346,12 +355,16 @@ void rootTable() {
 }
 void matchH(int a, int b, int games) {
   long aw = 0, w20 = 0, lostFirstWon = 0, s1w = 0, n3 = 0, d3 = 0, d3win = 0, t3A = 0, t3B = 0; PairStat PG[4];
+  long draws = 0, byTok = 0, g2up = 0, lost1won = 0, tie11 = 0, at11 = 0, used2A = 0, used2B = 0, n2 = 0;
   for (int g = 0; g < games; g++) {
     rng.seed(99991 + g * 17 + a * 5 + b); int pts[2] = {0, 0}; int starterA = g % 2 == 0; int gi = 1; int tok[2] = {K, K}; int firstW = -1;
     while (pts[0] < 2 && pts[1] < 2) {
       int st;
       if (gi == 1) st = ROOT1; else if (CARRY) st = starterA ? rootTok(tok[0], tok[1]) : rootTok(tok[1], tok[0]); else st = ROOTN;
       gTokW = CARRY && !(pts[0] == 1 && pts[1] == 1);
+      gTBon = gTB && CARRY && gi == 2; gLeader = pts[0] == 1 ? 0 : 1;
+      { for (int w = 0; w < 2; w++) { int Rg = (pts[0] == 1 && pts[1] == 1) ? 1 : gi == 1 ? 3 : (pts[w] == 0 ? 1 : 2); gBud[w] = budOf(tok[w], Rg); } }
+
       int dA = tok[0] - tok[1]; if (gi == 3) { n3++; t3A += tok[0]; t3B += tok[1]; }
       int wA, to[2]; PairStat& P = PG[min(gi, 3)];
       giro(st, a, b, starterA, P, wA, to); P.games++; if (wA) P.aWins++; if (wA == starterA) P.startWins++;
@@ -359,12 +372,21 @@ void matchH(int a, int b, int games) {
       if (gi == 3 && dA) { d3++; if ((dA > 0) == (wA != 0)) d3win++; }
       if (gi == 1) firstW = wA;
       pts[wA ? 0 : 1]++; starterA = !wA; gi++;
+      if (gi == 3) { n2++; used2A += K - tok[0]; used2B += K - tok[1]; }
+      if (gTB && CARRY && gi == 3 && pts[0] == 1 && pts[1] == 1) { at11++;
+        if (tok[0] != tok[1]) { byTok++; int wM = tok[0] > tok[1] ? 0 : 1; if (wM != (wA ? 0 : 1)) g2up++; pts[0] = pts[1] = 0; pts[wM] = 2; gi = 3; break; }
+        tie11++; if (gTB == 2) { draws++; pts[0] = pts[1] = 0; gi = 3; break; } }
+      if (CARRY && pts[0] == 1 && pts[1] == 1) for (int w = 0; w < 2; w++) tok[w] = min(tok[w] + gRef, gCap);
     }
+    if (pts[0] < 2 && pts[1] < 2) continue;
     int wA = pts[0] == 2; if (wA) aw++; if (gi == 3) w20++; if (wA != firstW) lostFirstWon++; if (wA == (g % 2 == 0)) s1w++;
   }
   printf("TREGIRI %s vs %s: vince %s %.1f%% | 2-0 %.0f%%, vince la partita chi perde il 1o giro %.0f%%, chi inizia il 1o giro vince la partita %.1f%% | giro 3 (in %.0f%% delle partite): gettoni a inizio giro %s %.2f %s %.2f, gettoni diversi %.0f%%, chi ne ha di piu' vince il giro %.0f%%\n",
     LV[a].name, LV[b].name, LV[a].name, 100.0 * aw / games, 100.0 * w20 / games, 100.0 * lostFirstWon / games, 100.0 * s1w / games,
     100.0 * n3 / games, LV[a].name, (double)t3A / max(1L, n3), LV[b].name, (double)t3B / max(1L, n3), 100.0 * d3 / max(1L, n3), 100.0 * d3win / max(1L, d3));
+  if (gTB) printf("REGOLA %s vs %s: 1-1 dopo il 2o giro %.0f%% | decisa da chi ha usato meno effetti %.0f%% (di cui vinta da chi ha perso il 2o giro %.0f%%) | pari effetti %.0f%% (%s) | effetti usati nei primi due giri %s %.2f %s %.2f | vince %s %.1f%% patte %.1f%%\n",
+    LV[a].name, LV[b].name, 100.0 * at11 / games, 100.0 * byTok / games, 100.0 * g2up / games, 100.0 * tie11 / games, gTB == 2 ? "patta" : "spareggio",
+    LV[a].name, (double)used2A / max(1L, n2), LV[b].name, (double)used2B / max(1L, n2), LV[a].name, 100.0 * aw / games, 100.0 * draws / games);
   for (int gi = 1; gi <= 3; gi++) { char tg[8]; sprintf(tg, "TG%d", gi); printStats(tg, a, b, PG[gi]); }
   fflush(stdout);
 }
@@ -374,7 +396,7 @@ void clearGraph() {
   vector<signed char>().swap(skind); vector<signed char>().swap(val); vector<int>().swap(dist); unordered_map<u64, array<int, 2>>().swap(pat);
 }
 struct MState { int pair, g, pts[2], starterA, tok[2], firstW, gi, d3, done, d3w; };
-int rootValT[4][4], rootDistT[4][4];
+int rootValT[5][5], rootDistT[5][5];
 void matchStaged(const vector<array<int, 2>>& prs, int games) {
   int P = prs.size(); vector<array<PairStat, 4>> PG(P); vector<MState> ms;
   for (int p = 0; p < P; p++) for (int g = 0; g < games; g++) ms.push_back(MState{p, g, {0, 0}, g % 2 == 0, {K, K}, -1, 1, 0, 0, 0});
@@ -383,12 +405,16 @@ void matchStaged(const vector<array<int, 2>>& prs, int games) {
     int a = prs[m.pair][0], b = prs[m.pair][1];
     rng.seed(99991 + m.g * 17 + a * 5 + b + m.gi * 1000003);
     gTokW = !(m.pts[0] == 1 && m.pts[1] == 1);
+    { int* pts = m.pts; int* tok = m.tok; int gi = m.gi;
+      { for (int w = 0; w < 2; w++) { int Rg = (pts[0] == 1 && pts[1] == 1) ? 1 : gi == 1 ? 3 : (pts[w] == 0 ? 1 : 2); gBud[w] = budOf(tok[w], Rg); } }
+    }
     int dA = m.tok[0] - m.tok[1];
     int wA, to[2]; PairStat& S = PG[m.pair][min(m.gi, 3)];
     giro(st, a, b, m.starterA, S, wA, to); S.games++; if (wA) S.aWins++; if (wA == m.starterA) S.startWins++;
     if (m.gi == 3) { m.d3 = dA; m.d3w = wA; }
     m.tok[0] = to[0]; m.tok[1] = to[1]; if (m.gi == 1) m.firstW = wA;
     m.pts[wA ? 0 : 1]++; m.starterA = !wA; m.gi++;
+    if (m.pts[0] == 1 && m.pts[1] == 1) for (int w = 0; w < 2; w++) m.tok[w] = min(m.tok[w] + gRef, gCap);
     if (m.pts[0] == 2 || m.pts[1] == 2) m.done = 1;
     if (m.gi == 4) m.done = 1;
   };
@@ -398,10 +424,10 @@ void matchStaged(const vector<array<int, 2>>& prs, int games) {
   // tappe successive
   while (true) {
     int best = -1, bs = -1; map<int, int> cnt;
-    for (auto& m : ms) if (!m.done) { int ts = m.starterA ? m.tok[0] : m.tok[1], to = m.starterA ? m.tok[1] : m.tok[0]; cnt[ts * 4 + to]++; }
+    for (auto& m : ms) if (!m.done) { int ts = m.starterA ? m.tok[0] : m.tok[1], to = m.starterA ? m.tok[1] : m.tok[0]; cnt[ts * 5 + to]++; }
     if (cnt.empty()) break;
-    for (auto& [c, n] : cnt) { int sum = c / 4 + c % 4; if (sum > bs) { bs = sum; best = c; } }
-    int ts = best / 4, to = best % 4; St r0 = rootSt(0, 0); r0.uM = ts; r0.uO = to;
+    for (auto& [c, n] : cnt) { int sum = c / 5 + c % 5; if (sum > bs) { bs = sum; best = c; } }
+    int ts = best / 5, to = best % 5; St r0 = rootSt(0, 0); r0.uM = ts; r0.uO = to;
     vector<St> roots{r0}; build(roots); retro(); buildPat(); int r = id[key(r0)]; rootValT[ts][to] = val[r]; rootDistT[ts][to] = dist[r];
     fprintf(stderr, "radice %d/%d: %zu stati, giri da giocare %d\n", ts, to, keys.size(), cnt[best]);
     bool again = true;
@@ -436,9 +462,9 @@ void levelReport() {
   }
 }
 int main(int argc, char** argv) {
-  N = atoi(argv[1]); if (getenv("MODE")) MODE = atoi(getenv("MODE")); if (getenv("K")) K = atoi(getenv("K")); if (getenv("NOOPEN")) NOOPEN = atoi(getenv("NOOPEN")); if (getenv("CARRY")) CARRY = atoi(getenv("CARRY"));
+  N = atoi(argv[1]); if (getenv("MODE")) MODE = atoi(getenv("MODE")); if (getenv("K")) K = atoi(getenv("K")); if (getenv("NOOPEN")) NOOPEN = atoi(getenv("NOOPEN")); if (getenv("CARRY")) CARRY = atoi(getenv("CARRY")); if (getenv("PLAN")) gPlan = atoi(getenv("PLAN")); if (getenv("REFILL")) gRef = atoi(getenv("REFILL")); if (getenv("TB")) gTB = atoi(getenv("TB")); gCap = getenv("CAP") ? atoi(getenv("CAP")) : K;
   RESET = 1;
-  for (int l = 0; l < 3; l++) { char nm[8]; sprintf(nm, "LV%d", l); if (const char* v = getenv(nm)) { Lv& L = LV[l]; sscanf(v, "%d,%lf,%lf,%d,%lf,%d,%lf,%lf", &L.d, &L.lapse, &L.attn, &L.know, &L.prog, &L.conserve, &L.noise, &L.br); } }
+  for (int l = 0; l < 3; l++) { char nm[8]; sprintf(nm, "LV%d", l); if (const char* v = getenv(nm)) { Lv& L = LV[l]; sscanf(v, "%d,%lf,%lf,%d,%lf,%d,%lf,%lf,%lf", &L.d, &L.lapse, &L.attn, &L.know, &L.prog, &L.conserve, &L.noise, &L.br, &L.tw); } }
   for (int l = 0; l < 3; l++) printf("  BOT %s: vista %d, distrazioni %.2f, attenzione effetti %.2f, schemi fino a %d aperti, progresso %.1f, risparmio %d, mossa a caso %.2f, mosse considerate %.2f\n", LV[l].name, LV[l].d, LV[l].lapse, LV[l].attn, LV[l].know, LV[l].prog, LV[l].conserve, LV[l].noise, LV[l].br); int games = argc > 2 ? atoi(argv[2]) : 200; int mgames = argc > 3 ? atoi(argv[3]) : 100;
   if (getenv("STAGED")) { CARRY = 1; memset(LS, 0, sizeof LS); vector<array<int, 2>> prs{{0, 0}, {1, 1}, {2, 2}, {1, 0}, {2, 0}, {2, 1}, {3, 2}}; matchStaged(prs, mgames); levelReport(); return 0; }
   vector<St> roots; roots.push_back(rootSt(0, 1)); roots.push_back(rootSt(0, 0));

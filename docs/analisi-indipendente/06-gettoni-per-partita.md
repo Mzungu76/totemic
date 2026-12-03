@@ -1,5 +1,7 @@
 # Tre effetti per tutta la partita, senza ricarica
 
+> Seguito: `07-gettoni-e-spareggio.md` (bot che pianificano, un gettone in più allo spareggio, regola adottata nell'app il 03/12/2026).
+
 Analisi del 3 dicembre 2026. Ripete lo studio del rapporto 05 (bot «umani» neofita, medio ed esperto) sulla variante chiesta: **3 effetti a giocatore per l'intera partita a Tre giri**, senza ricarica a fine giro. La confronta con la regola del rapporto 05 («Tre effetti per giro», con ricarica).
 
 ## 1. Regola misurata

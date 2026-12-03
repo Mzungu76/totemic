@@ -1,5 +1,9 @@
 # Archivio: gli effetti dei Tre giri (Sonno, Rabbia, Paura)
 
+> **Aggiornamento 03/12/2026.** Sonno e Rabbia sono tornati nei Tre giri con la regola dei **gettoni**: 3 per la partita, ciascuno Sonno o
+> Rabbia, dopo l'apertura, +1 allo spareggio (`docs/versioni.md`, `docs/analisi-indipendente/07-gettoni-e-spareggio.md`). Questo documento
+> resta valido per la Paura e per le regole del 01–02/12/2026.
+
 Dal 2 dicembre 2026 i Tre giri (Tre Lune e Scintilla: contro i bot, in due sullo stesso telefono, online e nel tutorial) si giocano **senza
 effetti**: prima con la regola **Spezza e Sigilla**, poi (stesso giorno) con il **gioco base classico** (`docs/versioni.md`). Questo documento
 conserva tutto ciò che serve per ricostruire gli effetti, se un giorno si vorranno di nuovo. **Il codice degli effetti non è stato cancellato**:

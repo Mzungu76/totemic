@@ -29,15 +29,32 @@ export const withSleep = (g: IState, fireLast = false, rage = false, fear = fals
     ...(v2 ? { v2: true } : {}),
   },
 });
+/** Tre giri: effetti (gettoni) a testa per tutta la partita, e quanti se ne aggiungono allo spareggio (giro 3 sull'1-1), fino a `TOKENS`. */
+export const TOKENS = 3;
+export const TIEBREAK_REFILL = 1;
 /**
- * Partita «Tre giri»: totem allineato al Fuoco con l'apertura a teste singole, gioco classico con Sonno, Rabbia e Paura (uno ciascuno per
- * tutta la partita), al meglio di tre giri.
+ * Partita «Tre giri»: totem allineato al Fuoco con l'apertura a teste singole, poi il gioco base; al meglio di tre giri (`target` 2, Tre Lune)
+ * o un giro solo (`target` 1, Scintilla). Dal 03/12/2026 con i gettoni (docs/analisi-indipendente/07-gettoni-e-spareggio.md): ognuno ha
+ * `tokens` effetti per tutta la partita, ciascuno a scelta Sonno o Rabbia; si usano dopo l'apertura, al posto di una mossa, uno alla volta,
+ * e ogni animale ne riceve al massimo uno per giro. Allo spareggio un gettone in più a testa (fino a `TOKENS`). `tokens` 0 = gioco base senza effetti.
  */
-export const withRounds = (g: IState, target = 2): IState => {
-  // i Tre giri si giocano con il gioco base, senza effetti (Sonno, Rabbia e Paura: docs/effetti-archivio.md) e senza Spezza e Sigilla
-  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, false, false, false);
-  return { ...base, sleep: { ...base.sleep!, used: [true, true], open: g.o.map(() => 0), rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) } } };
+export const withRounds = (g: IState, target = 2, tokens = TOKENS): IState => {
+  const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, tokens > 0, false, false);
+  const tk: [number, number] = [tokens, tokens];
+  return {
+    ...base,
+    sleep: {
+      ...base.sleep!,
+      used: [true, true],
+      ...(tokens > 0 ? { rageUsed: [true, true] as [boolean, boolean], tok: tk, tokG: tk } : {}),
+      open: g.o.map(() => 0),
+      rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) },
+    },
+  };
 };
+/** Tre giri con i gettoni: effetti ancora in mano a quel giocatore (−1 = partita senza gettoni). */
+export const tokensLeft = (s: Pick<IState, 'sleep'>, p: 0 | 1): number => s.sleep?.tok?.[p] ?? -1;
+const spendTok = (t: [number, number], me: 0 | 1): [number, number] => (me === 0 ? [t[0] - 1, t[1]] : [t[0], t[1] - 1]);
 /**
  * «Spezza e Sigilla» (ritirata dall'app, resta per riprenderla: docs/analisi-indipendente/04-spezza-e-sigilla.md): una partita dei Tre giri con
  * la rottura dei gruppi, i sigilli e le teste in lite.
@@ -336,13 +353,19 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !s.spezza && !state.over && state.turn > 0 && !s.used[state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
+  return !!s && !s.spezza && !state.over && state.turn > 0 && hasEffect(state) && s.sleeper < 0 && (s.angry ?? -1) < 0;
+}
+/** Ha ancora il Sonno (o, con i gettoni, almeno un gettone e l'apertura è finita)? */
+function hasEffect(state: Pick<IState, 'current' | 'over' | 'sleep'>, rage = false): boolean {
+  const s = state.sleep!;
+  if (s.tok) return s.tok[state.current] > 0 && !inOpening(state);
+  return rage ? !s.rageUsed![state.current] : !s.used[state.current];
 }
 
 /** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
 export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s?.rage && !state.over && state.turn > 0 && !s.rageUsed![state.current] && s.sleeper < 0 && (s.angry ?? -1) < 0;
+  return !!s?.rage && !state.over && state.turn > 0 && hasEffect(state, true) && s.sleeper < 0 && (s.angry ?? -1) < 0;
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
 /**
@@ -435,7 +458,10 @@ function afterRound(next: IState): IState {
   const w = next.winner as 0 | 1;
   const pts: [number, number] = w === 0 ? [sl.rounds!.pts[0] + 1, sl.rounds!.pts[1]] : [sl.rounds!.pts[0], sl.rounds!.pts[1] + 1];
   const last = next.log[next.log.length - 1];
-  const log = [...next.log.slice(0, -1), { ...last, lapWin: w, lapPts: pts }];
+  // gettoni: allo spareggio (1-1) un gettone in più a testa, fino al massimo iniziale
+  const refill = !!sl.tok && pts[0] === 1 && pts[1] === 1 && (sl.rounds!.target ?? 2) === 2;
+  const tok: [number, number] | undefined = sl.tok && (refill ? [Math.min(TOKENS, sl.tok[0] + TIEBREAK_REFILL), Math.min(TOKENS, sl.tok[1] + TIEBREAK_REFILL)] : sl.tok);
+  const log = [...next.log.slice(0, -1), { ...last, lapWin: w, lapPts: pts, ...(refill ? { lapRefill: true } : {}) }];
   if (pts[w] >= (sl.rounds!.target ?? 2)) return { ...next, log, sleep: { ...sl, rounds: { ...sl.rounds!, pts } } };
   const starter = roundStarter(w);
   return {
@@ -445,7 +471,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
   };
 }
 
@@ -525,7 +551,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       o,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos], fx: [...fxList, 'r'], ...(open ? { open } : {}) },
+      sleep: { ...sl, angry: m.pos, rageUsed, slept: [...sl.slept, m.pos], fx: [...fxList, 'r'], ...(open ? { open } : {}), ...(sl.tok ? { tok: spendTok(sl.tok, me) } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -1 }, gluedBelow: false, gluedAbove: false, rage: m.pos, detached: glued }],
     });
   }
@@ -536,7 +562,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       ...state,
       current: other,
       turn: state.turn + 1,
-      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}) },
+      sleep: { ...sl, sleeper: m.pos, left: 1, used, slept: [...sl.slept, m.pos], ...(sl.rage ? { fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'z' as const] } : {}), ...(sl.tok ? { tok: spendTok(sl.tok, me) } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: 0 }, gluedBelow: false, gluedAbove: false, sleep: m.pos }],
     });
   }
@@ -626,7 +652,13 @@ interface St {
   fz?: number;
   /** Mossa che allinea tutto mentre un animale dorme: il totem si completa al suo risveglio, quindi vince chi l'ha addormentato (chi ha mosso perde). */
   lw?: 0 | 1;
+  /** Tre giri con i gettoni: 1 = attivi (Sonno o Rabbia costano un gettone; `uM`/`rM` non contano); gettoni di chi muove / di chi non muove. */
+  tk?: 1;
+  kM?: number;
+  kO?: number;
 }
+/** I gettoni passano all'altro giocatore a ogni mossa; chi ha appena usato un effetto ne spende uno (`spend`). */
+const TK = (st: St, spend = 0): { tk?: 1; kM?: number; kO?: number } => (st.tk ? { tk: 1, kM: st.kO!, kO: st.kM! - spend } : {});
 
 /** Il flag della versione torneo 2 si porta dietro in ogni stato successivo. */
 const V2F = (st: St): { v2?: 1 } => (st.v2 ? { v2: 1 as const } : {});
@@ -653,8 +685,8 @@ function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: numb
 }
 
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
-  const canSleepHere = canSleepNow && !st.uM && st.sl < 0 && st.an < 0;
-  const canRageHere = canSleepNow && st.rg === 1 && !st.rM && st.sl < 0 && st.an < 0;
+  const canSleepHere = canSleepNow && (st.tk ? st.kM! > 0 : !st.uM) && st.sl < 0 && st.an < 0;
+  const canRageHere = canSleepNow && st.rg === 1 && (st.tk ? st.kM! > 0 : !st.rM) && st.sl < 0 && st.an < 0;
   // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
   const held: { n: St; mv: IMove }[] = [];
   let any = false;
@@ -663,14 +695,14 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st) };
       if (st.sl >= 0 && allZero(r)) n.lw = 1;
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && (closesAngryLink(st.o, r, st.an) || ((st.an2 ?? -1) >= 0 && closesAngryLink(st.o, r, st.an2!)))) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) }, true, { pos: i, steps: 0 }); }
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1) }, true, { pos: i, steps: 0 }); }
   if (canRageHere && st.v2) {
     // versione torneo 2: la testa e un vicino ruotano insieme di uno scatto
     const n = st.o.length;
@@ -691,7 +723,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st) }, true, { pos: i, steps: -1 });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1) }, true, { pos: i, steps: -1 });
   }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
     // Paura: una testa si sposta in verticale (senza mosse a vuoto), può rompere e creare allineamenti; porta con sé il suo segno di effetto
@@ -717,10 +749,11 @@ const keyOf = (st: St): number => {
   let c = 0;
   for (let i = st.o.length - 1; i >= 0; i--) c = c * 6 + st.o[i];
   // quando nessuno ha più il sonno (né la rabbia), quali animali hanno ricevuto un effetto non conta più: stesse posizioni, stessa chiave
-  const done = st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO));
-  const base = ((c * 7 + st.sl + 1) * 4 + st.uM * 2 + st.uO) * 64 + (done ? 0 : st.sm);
-  const k = st.rg ? ((base * 7 + st.an + 1) * 4 + st.rM * 2 + st.rO) * 2 + 1 : base * 2;
+  const done = st.tk ? !st.kM && !st.kO : st.uM && st.uO && (!st.rg || (st.rM && st.rO)) && (!st.fe || (st.fM && st.fO));
+  const base = ((c * 7 + st.sl + 1) * 4 + (st.tk ? 0 : st.uM * 2 + st.uO)) * 64 + (done ? 0 : st.sm);
+  const k = st.rg ? ((base * 7 + st.an + 1) * 4 + (st.tk ? 0 : st.rM * 2 + st.rO)) * 2 + 1 : base * 2;
   const k5 = k * 5 + (st.fe ? 1 + st.fM * 2 + st.fO : 0);
+  if (st.tk) return (k5 * 16 + st.kM! * 4 + st.kO!) * 4 + 3; // con i gettoni (mai insieme alla versione torneo 2)
   return st.v2 ? ((k5 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k5 * 2;
 };
 const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
@@ -738,14 +771,14 @@ function hasMoves(st: St): boolean {
   }
   if (st.sl < 0 && st.an < 0) {
     const free = st.sm !== (1 << st.o.length) - 1; // c'è ancora un animale che non ha ricevuto nessun effetto
-    if (free && (!st.uM || (st.rg === 1 && !st.rM))) return true;
+    if (free && (st.tk ? st.kM! > 0 : !st.uM || (st.rg === 1 && !st.rM))) return true;
   }
   if (st.sl >= 0 && st.sl < st.o.length - 1) return true; // sopra chi dorme c'è un gruppo libero (senza Fuoco): ha sempre scatti
   for (let i = 0; i < st.o.length; i++) if (i !== st.sl && st.o[i] !== 0) return true;
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n) });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n), ...TK(n) });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
@@ -780,7 +813,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.tok ? { tk: 1 as const, kM: sl.tok[state.current], kO: sl.tok[state.current === 0 ? 1 : 0] } : {}) };
 }
 
 /** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */
@@ -861,7 +894,7 @@ export const RAGE_MAESTRO_DEPTH = 9;
 
 /** Mossa del bot «di base» (profondità fissa; con il Maestro esatto se non c'è la Rabbia). */
 export function botSleepMoveBase(state: IState, level: number, rand: () => number): IMove {
-  const all = sleepMoves(state);
+  const all = rootMoves(state);
   const rots = all.filter((m) => m.steps > 0);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
@@ -917,6 +950,32 @@ const RAGE_BUDGET_MS = [0, 0, 350, 5000] as const;
 /** Tre giri (impostati da `botSleepMove`): `rounds` = partita a giri; `conserve` = perdere questo giro non chiude la partita. */
 let conserve = false;
 let rounds = false;
+/** Tre giri con i gettoni: in questo giro il bot ha già speso la sua parte di gettoni (vedi `fxBudgetSpent`), quindi niente effetti. */
+let fxCapped = false;
+/** Le mosse che il bot considera: tutte, tranne gli effetti quando ha già speso la sua parte del giro (se resta almeno una rotazione). */
+function rootMoves(state: IState): IMove[] {
+  const all = sleepMoves(state);
+  if (!fxCapped) return all;
+  const rots = all.filter((m) => m.steps > 0);
+  return rots.length ? rots : all;
+}
+/**
+ * Tre giri con i gettoni: il bot (dal Medio in su) dosa gli effetti come un giocatore che pianifica. Nel giro spende al massimo i gettoni
+ * di inizio giro divisi per i giri che pensa di dover ancora giocare, arrotondando per eccesso: 3 nel primo giro della Tre Lune; nel secondo
+ * 2 se è in vantaggio, 1 se deve vincerlo per forza; 1 allo spareggio e nella Scintilla (tutti). Misure: rapporto 07, «bot che pianificano».
+ */
+export function fxBudgetSpent(state: Pick<IState, 'current' | 'sleep'>): boolean {
+  const sl = state.sleep;
+  const r = sl?.rounds;
+  if (!sl?.tok || !r) return false;
+  const me = state.current;
+  const my = r.pts[me];
+  const their = r.pts[me === 0 ? 1 : 0];
+  const target = r.target ?? 2;
+  const giri = target === 1 || (my === 1 && their === 1) ? 1 : r.lap === 1 ? 3 : my === 0 ? 1 : 2;
+  const start = sl.tokG?.[me] ?? sl.tok[me];
+  return start - sl.tok[me] >= Math.ceil(start / giri);
+}
 /** Tra mosse equivalenti (tutte perse), con `conserve` si tengono gli effetti per i giri successivi. */
 const keepEffects = <T extends { m: IMove }>(xs: T[]): T[] => {
   if (!conserve) return xs;
@@ -931,7 +990,7 @@ const RAGE_MAX_DEPTH = [0, 0, 7, 19] as const;
  * (invece di andare a caso). Il sonno e la rabbia si usano quando servono (vittoria forzata o unica via sicura), di rado per varietà.
  */
 function botRageMove(state: IState, level: number, rand: () => number): IMove {
-  const all = sleepMoves(state);
+  const all = rootMoves(state);
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
   const st = stOf(state);
   const next = nextList(st, all);
@@ -1000,6 +1059,7 @@ export function botSleepMove(state: IState, level: number, rand: () => number): 
   // effetti (servono nei giri successivi) e non li si spende «per varietà».
   conserve = labOpts.conserve && !!r && r.pts[state.current === 0 ? 1 : 0] + 1 < (r.target ?? 2);
   rounds = !!r;
+  fxCapped = level >= 1 && fxBudgetSpent(state);
   if (state.sleep?.rounds && inOpening(state)) return roundsOpeningBot(state, level, rand);
   if (level >= 3 && state.turn > 0 && rand() < MAESTRO_SLIP) return botSleepMoveFor(state, 2, rand);
   return botSleepMoveFor(state, level, rand);
@@ -1068,7 +1128,7 @@ function openingChoice(state: IState, all: IMove[], depth: number, useEffects: b
   /** Stato del gioco con effetti dopo la chiusura dell'apertura, con l'avversario di chi l'ha chiusa a muovere (`par` = mezzi turni dalla radice, 1 = la mossa della radice). */
   const leafSt = (o: number[], par: number): St => {
     const rootMoved = par % 2 === 1; // l'ultima mossa l'ha fatta chi muove alla radice: ora muove l'altro
-    return { ...st0, o, sl: -1, an: -1, uM: rootMoved ? st0.uO : st0.uM, uO: rootMoved ? st0.uM : st0.uO, rM: rootMoved ? st0.rO : st0.rM, rO: rootMoved ? st0.rM : st0.rO, fM: rootMoved ? st0.fO : st0.fM, fO: rootMoved ? st0.fM : st0.fO, ...(st0.v2 ? { an2: -1, fz: -1 } : {}) };
+    return { ...st0, o, sl: -1, an: -1, uM: rootMoved ? st0.uO : st0.uM, uO: rootMoved ? st0.uM : st0.uO, rM: rootMoved ? st0.rO : st0.rM, rO: rootMoved ? st0.rM : st0.rO, fM: rootMoved ? st0.fO : st0.fM, fO: rootMoved ? st0.fM : st0.fO, ...(st0.v2 ? { an2: -1, fz: -1 } : {}), ...(st0.tk ? { kM: rootMoved ? st0.kO : st0.kM, kO: rootMoved ? st0.kM : st0.kO } : {}) };
   };
   /** Esito della chiusura per chi l'ha fatta. */
   const leafVal = (o: number[], par: number): number => {

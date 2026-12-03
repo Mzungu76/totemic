@@ -1,0 +1,8 @@
+n=4 K=4 CARRY=1 REFILL=1 CAP=4: stati della partita 4510475 (indecisi 0) | partita: VINCE chi inizia il 1o giro (127 mezzi turni) | primo giro da solo: vince chi inizia
+  punti 0-0 (chi muove-altro), dopo l'apertura: posizioni 221869 | esito del giro diverso dall'esito della partita 38.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 16.7% | giro perso ma partita vinta 16.0%
+  punti 0-1 (chi muove-altro), dopo l'apertura: posizioni 1363271 | esito del giro diverso dall'esito della partita 34.8% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 21.9% | giro perso ma partita vinta 0.0%
+  punti 1-0 (chi muove-altro), dopo l'apertura: posizioni 1363271 | esito del giro diverso dall'esito della partita 17.8% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 17.8%
+  punti 1-1 (chi muove-altro), dopo l'apertura: posizioni 1530726 | esito del giro diverso dall'esito della partita 0.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 0.0%
+  A perfetto nella partita, B perfetto solo nel giro: vince A 100.0%, giri 3.00 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 4.00/0.00 g3 3.95/1.00
+  entrambi perfetti nella partita: vince A 50.0%, giri 3.00 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 3.00/3.00 g3 2.75/2.75
+  entrambi perfetti solo nel giro: vince A 50.5%, giri 2.43 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 2.03/1.97 g3 1.20/1.22

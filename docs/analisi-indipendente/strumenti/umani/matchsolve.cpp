@@ -28,11 +28,11 @@ struct St { int o[6]; int sm, sl, an, op, first, uM, uO, rM, rO; };
 u64 key(const St& s) {
   u64 k = 0; for (int i = N - 1; i >= 0; i--) k = k * 6 + s.o[i];
   k = (k << N) | s.sm; k = k * 7 + (s.sl + 1); k = k * 7 + (s.an + 1);
-  k = k * 2 + s.op; k = k * 2 + s.first; k = ((((k * 4 + s.uM) * 4 + s.uO) * 2 + s.rM) * 2 + s.rO);
+  k = k * 2 + s.op; k = k * 2 + s.first; k = ((((k * 5 + s.uM) * 5 + s.uO) * 2 + s.rM) * 2 + s.rO);
   return k;
 }
 void unkey(u64 k, St& s) {
-  s.rO = k % 2; k /= 2; s.rM = k % 2; k /= 2; s.uO = k % 4; k /= 4; s.uM = k % 4; k /= 4;
+  s.rO = k % 2; k /= 2; s.rM = k % 2; k /= 2; s.uO = k % 5; k /= 5; s.uM = k % 5; k /= 5;
   s.first = k % 2; k /= 2; s.op = k % 2; k /= 2; s.an = (int)(k % 7) - 1; k /= 7; s.sl = (int)(k % 7) - 1; k /= 7;
   s.sm = k & ((1 << N) - 1); k >>= N; for (int i = 0; i < N; i++) { s.o[i] = k % 6; k /= 6; }
 }
@@ -111,22 +111,30 @@ u64 nkey(const St& g, int mp, int op, int dm) { return ((key(g) * 2 + mp) * 2 + 
 void nunkey(u64 k, St& g, int& mp, int& op, int& dm) { dm = k & 1; k >>= 1; op = k & 1; k >>= 1; mp = k & 1; k >>= 1; unkey(k, g); }
 int getId(u64 k) { auto it = id.find(k); if (it != id.end()) return it->second; int i = keys.size(); id[k] = i; keys.push_back(k); return i; }
 St mkRoot(int tm, int to) { St r; memset(&r, 0, sizeof r); r.sl = r.an = -1; r.uM = tm; r.uO = to; return r; }
+int REF = 0, CAP = 99, TB = 0; const u64 DKEY = ~0ULL; int DID = -1;
 int tokFresh(int t) { return CARRY ? t : K; }
+int tokNx(int t, int a, int b) { return !CARRY ? K : (a == 1 && b == 1) ? min(t + REF, CAP) : t; }
 void build(u64 root) {
   getId(root); off.push_back(0);
   for (size_t i = 0; i < keys.size(); i++) {
     St g; int mp, op, dm; nunkey(keys[i], g, mp, op, dm);
+    if (keys[i] == DKEY) { succ.push_back(i); etype.push_back(0); off.push_back(succ.size()); continue; }
     if (dm) { St r = mkRoot(g.uO, g.uM); succ.push_back(getId(nkey(r, op, mp, 0))); etype.push_back(0); off.push_back(succ.size()); continue; }
     int cnt = 0;
     auto loseGiro = [&](int myTok, int oppTok) { // chi muove perde il giro
       if (op + 1 == 2) { succ.push_back(-3); etype.push_back(2); return; }
-      St r = mkRoot(tokFresh(oppTok), tokFresh(myTok)); succ.push_back(getId(nkey(r, op + 1, mp, 1))); etype.push_back(2);
+      if (TB && op == 0 && mp == 1) { // 1-1 dopo il 2o giro: vince chi ha usato meno effetti (= ha piu' gettoni)
+        if (myTok != oppTok) { succ.push_back(myTok > oppTok ? -2 : -3); etype.push_back(2); return; }
+        if (TB == 2) { succ.push_back(getId(DKEY)); etype.push_back(2); return; } }
+      St r = mkRoot(tokNx(oppTok, op + 1, mp), tokNx(myTok, op + 1, mp)); succ.push_back(getId(nkey(r, op + 1, mp, 1))); etype.push_back(2);
     };
     gen(g, [&](St n, int kind, int win) {
       cnt++;
       if (win > 0) { // n ha gia' i gettoni scambiati: n.uM = avversario
         if (mp + 1 == 2) { succ.push_back(-2); etype.push_back(1); return; }
-        St r = mkRoot(tokFresh(n.uM), tokFresh(n.uO)); succ.push_back(getId(nkey(r, op, mp + 1, 0))); etype.push_back(1); return;
+        if (TB && op == 1 && mp == 0) { if (n.uO != n.uM) { succ.push_back(n.uO > n.uM ? -2 : -3); etype.push_back(1); return; }
+          if (TB == 2) { succ.push_back(getId(DKEY)); etype.push_back(1); return; } }
+        St r = mkRoot(tokNx(n.uM, op, mp + 1), tokNx(n.uO, op, mp + 1)); succ.push_back(getId(nkey(r, op, mp + 1, 0))); etype.push_back(1); return;
       }
       if (win < 0) { loseGiro(n.uO, n.uM); return; }
       succ.push_back(getId(nkey(n, op, mp, 0))); etype.push_back(0);
@@ -138,7 +146,7 @@ void build(u64 root) {
 // retro generico: giro=1 tratta la fine del giro come fine della partita
 void retro(bool giro, vector<signed char>& val, vector<int>& dist) {
   int S = keys.size(); val.assign(S, 0); dist.assign(S, 0);
-  auto term = [&](int e) -> int { if (succ[e] == -2) return 1; if (succ[e] == -3) return -1; if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; return 0; };
+  auto term = [&](int e) -> int { if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; if (succ[e] == -2) return 1; if (succ[e] == -3) return -1; if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; return 0; };
   vector<int> cnt(S), poff(S + 1, 0);
   for (int i = 0; i < S; i++) for (int e = off[i]; e < off[i + 1]; e++) if (!term(e)) poff[succ[e] + 1]++;
   for (int i = 0; i < S; i++) poff[i + 1] += poff[i];
@@ -157,26 +165,26 @@ void retro(bool giro, vector<signed char>& val, vector<int>& dist) {
 }
 mt19937_64 rng(1);
 // valore di una mossa per chi muove: +1 vince, -1 perde
-int mv(int e, const vector<signed char>& val, bool giro) { int t = succ[e]; if (t == -2) return 1; if (t == -3) return -1; if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; return -val[t]; }
+int mv(int e, const vector<signed char>& val, bool giro) { int t = succ[e]; if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; if (t == -2) return 1; if (t == -3) return -1; if (giro && etype[e]) return etype[e] == 1 ? 1 : -1; return -val[t]; }
 int dd(int e, const vector<int>& dist, bool giro) { int t = succ[e]; if (t < 0 || (giro && etype[e])) return 0; return dist[t]; }
 int pickP(int s, bool giro) {
   const auto& val = giro ? gval : mval; const auto& dist = giro ? gdist : mdist;
-  vector<int> w, l; int bw = 1 << 30, bl = -1;
+  vector<int> w, l, dr; int bw = 1 << 30, bl = -1;
   for (int e = off[s]; e < off[s + 1]; e++) { int v = mv(e, val, giro), d = dd(e, dist, giro);
-    if (v > 0) { if (d < bw) { bw = d; w.clear(); } if (d == bw) w.push_back(e); } else { if (d > bl) { bl = d; l.clear(); } if (d == bl) l.push_back(e); } }
-  auto& c = !w.empty() ? w : l; return c[rng() % c.size()];
+    if (v > 0) { if (d < bw) { bw = d; w.clear(); } if (d == bw) w.push_back(e); } else if (v == 0) dr.push_back(e); else { if (d > bl) { bl = d; l.clear(); } if (d == bl) l.push_back(e); } }
+  auto& c = !w.empty() ? w : !dr.empty() ? dr : l; return c[rng() % c.size()];
 }
 int main(int argc, char** argv) {
-  N = atoi(argv[1]); MODE = 3; NOOPEN = 1; RESET = 1; K = getenv("K") ? atoi(getenv("K")) : 3; if (getenv("CARRY")) CARRY = atoi(getenv("CARRY"));
+  N = atoi(argv[1]); MODE = 3; NOOPEN = 1; RESET = 1; K = getenv("K") ? atoi(getenv("K")) : 3; if (getenv("CARRY")) CARRY = atoi(getenv("CARRY")); if (getenv("REFILL")) REF = atoi(getenv("REFILL")); CAP = getenv("CAP") ? atoi(getenv("CAP")) : K; if (getenv("TB")) TB = atoi(getenv("TB"));
   St r0 = mkRoot(K, K); r0.first = 1; build(nkey(r0, 0, 0, 0));
   retro(false, mval, mdist); retro(true, gval, gdist);
-  int S = keys.size(); long nd = 0; for (int i = 0; i < S; i++) if (!mval[i]) nd++;
-  printf("n=%d K=%d CARRY=%d: stati della partita %d (indecisi %ld) | partita: %s (%d mezzi turni) | primo giro da solo: %s\n", N, K, CARRY, S, nd,
-    mval[0] == 1 ? "VINCE chi inizia il 1o giro" : mval[0] == -1 ? "vince chi risponde" : "indecisa", mdist[0], gval[0] == 1 ? "vince chi inizia" : "vince chi risponde");
+  int S = keys.size(); long nd = 0; for (int i = 0; i < S; i++) if (!mval[i]) nd++; { auto it = id.find(DKEY); if (it != id.end()) DID = it->second; }
+  printf("n=%d K=%d CARRY=%d REFILL=%d CAP=%d TB=%d: stati della partita %d (indecisi %ld) | partita: %s (%d mezzi turni) | primo giro da solo: %s\n", N, K, CARRY, REF, CAP, TB, S, nd,
+    mval[0] == 1 ? "VINCE chi inizia il 1o giro" : mval[0] == -1 ? "vince chi risponde" : "PATTA", mdist[0], gval[0] == 1 ? "vince chi inizia" : "vince chi risponde");
   // dove la partita chiede altro rispetto al giro
   long n[4] = {0}, diff[4] = {0}, trap[4] = {0}, both[4] = {0}, sacr[4] = {0}, gw[4] = {0};
   for (int i = 0; i < S; i++) {
-    St g; int mp, op, dm; nunkey(keys[i], g, mp, op, dm); if (dm || !g.op) continue; int pc = mp * 2 + op; n[pc]++;
+    if (keys[i] == DKEY) continue; St g; int mp, op, dm; nunkey(keys[i], g, mp, op, dm); if (dm || !g.op) continue; int pc = mp * 2 + op; n[pc]++;
     if (mval[i] != gval[i]) diff[pc]++;
     if (gval[i] == 1) { gw[pc]++; bool mw = false, tr = false; for (int e = off[i]; e < off[i + 1]; e++) { bool gok = mv(e, gval, true) > 0, mok = mv(e, mval, false) > 0; if (mok) mw = true; if (gok && !mok) tr = true; }
       if (mw) { both[pc]++; if (tr) trap[pc]++; } }
@@ -187,20 +195,25 @@ int main(int argc, char** argv) {
     PN[pc], n[pc], 100.0 * diff[pc] / max(1L, n[pc]), 100.0 * trap[pc] / max(1L, both[pc]), 100.0 * sacr[pc] / max(1L, n[pc]));
   // simulazioni: P = perfetto nella partita, G = perfetto solo nel giro (spende quando serve al giro)
   auto sim = [&](bool aMatch, bool bMatch, const char* lab) {
-    long aw = 0, games = 400, giri = 0, tokAt[4][2] = {{0}}, cntAt[4] = {0};
+    long aw = 0, games = 400, giri = 0, tokAt[4][2] = {{0}}, cntAt[4] = {0}, draws = 0, byTok = 0, g2upset = 0, tokEndDiff = 0;
     for (int gm = 0; gm < games; gm++) {
       rng.seed(100 + gm); int s = 0, who = gm % 2, res = -1, gi = 0; // who 0 = A
       for (int ply = 0; ply < 20000; ply++) {
+        if (s == DID) { res = 2; break; }
         St g; int mp, op, dm; nunkey(keys[s], g, mp, op, dm);
         if (!dm && !g.op && !g.sm && g.sl < 0 && g.an < 0) { bool z = true; for (int i = 0; i < N; i++) if (g.o[i]) z = false;
           if (z) { gi++; int k = min(gi, 3); cntAt[k]++; tokAt[k][who] += g.uM; tokAt[k][1 - who] += g.uO; } }
         int e = pickP(s, who == 0 ? !aMatch : !bMatch);
-        int t = succ[e]; if (t == -2) { res = who; break; } if (t == -3) { res = 1 - who; break; }
+        int t = succ[e];
+        if (TB && ((etype[e] == 1 && op == 1 && mp == 0) || (etype[e] == 2 && op == 0 && mp == 1)) && (t < 0 || t == DID)) {
+          if (t != DID) { byTok++; if ((etype[e] == 1) != (t == -2)) g2upset++; } }
+        if (t == -2) { res = who; break; } if (t == -3) { res = 1 - who; break; }
         s = t; who ^= 1;
       }
-      if (res == 0) aw++; giri += gi;
+      if (res == 0) aw++; if (res == 2) draws++; giri += gi;
     }
-    printf("  %s: vince A %.1f%%, giri %.2f | gettoni a inizio giro (A/B): g1 %.2f/%.2f g2 %.2f/%.2f g3 %.2f/%.2f\n", lab, 100.0 * aw / games, (double)giri / games,
+    printf("  %s: patte %.1f%%, decisa dalla regola dei gettoni %.1f%% (di cui vinta da chi ha perso il 2o giro %.1f%%) | ", lab, 100.0 * draws / games, 100.0 * byTok / games, 100.0 * g2upset / games);
+    printf("%s: vince A %.1f%%, giri %.2f | gettoni a inizio giro (A/B): g1 %.2f/%.2f g2 %.2f/%.2f g3 %.2f/%.2f\n", lab, 100.0 * aw / games, (double)giri / games,
       (double)tokAt[1][0] / max(1L, cntAt[1]), (double)tokAt[1][1] / max(1L, cntAt[1]), (double)tokAt[2][0] / max(1L, cntAt[2]), (double)tokAt[2][1] / max(1L, cntAt[2]), (double)tokAt[3][0] / max(1L, cntAt[3]), (double)tokAt[3][1] / max(1L, cntAt[3]));
   };
   sim(true, false, "A perfetto nella partita, B perfetto solo nel giro");

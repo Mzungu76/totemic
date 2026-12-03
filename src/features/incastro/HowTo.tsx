@@ -234,6 +234,18 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </ul>
         </details>
 
+        <details className="howto__more" open data-testid="incastro-token-rules">
+          <summary>Gli effetti: 3 per la partita</summary>
+          <ul>
+            <li>Ognuno ha 3 effetti per tutta la partita. Ogni effetto è, a scelta, un Sonno o una Rabbia. Quelli usati non tornano nei giri successivi: il numero accanto al nome dice quanti ne restano.</li>
+            <li>Allo spareggio (il terzo giro della Tre Lune, sull’1-1) ognuno riceve un effetto in più, fino a un massimo di 3. Nella Scintilla i 3 effetti valgono per l’unico giro.</li>
+            <li>Si usano solo dopo l’apertura, al posto di girare, uno alla volta (non mentre un altro è in corso). Ogni animale può ricevere un solo effetto per giro, da chiunque.</li>
+            <li>Sonno: tocca la testa e poi la pietra «Zz». L’animale non gira e non si allinea durante la mossa dell’avversario (fa da muro: la testa sopra di lui ruota libera, al massimo 5 scatti), poi si risveglia. Se l’avversario allinea tutto mentre dorme, vince il giro chi l’ha addormentato.</li>
+            <li>Rabbia: tocca la testa e poi la pietra «Grr». Se è allineata si stacca di uno scatto (non si può usare se quello scatto la allineerebbe ad altro); nella mossa dell’avversario non può allinearsi con nessuno. Se l’avversario non ha mosse permesse, perde il giro.</li>
+            <li>Chi non ha mosse possibili (per il Sonno) salta il turno.</li>
+          </ul>
+        </details>
+
         <details className="howto__more" data-testid="incastro-setup-rules">
           <summary>Altre regole</summary>
           <ul>
@@ -247,7 +259,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         <details className="howto__more" data-testid="incastro-sleep-rules">
           <summary>Makoka del giorno: il Sonno</summary>
           <ul>
-            <li>Gli effetti valgono solo negli enigmi del Makoka del giorno che li prevedono. Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita: gli effetti usati non tornano nei giri successivi. Si usano al posto di una mossa, dalla seconda mossa della partita in poi (anche in apertura), uno alla volta; ogni animale riceve al massimo un effetto per giro.</li>
+            <li>Negli enigmi del Makoka del giorno che li prevedono gli effetti sono un Sonno, una Rabbia e una Paura, ciascuno una volta: si usano al posto di una mossa, dalla seconda mossa in poi, uno alla volta; ogni animale riceve al massimo un effetto.</li>
             <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
             <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
             <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince il giro chi l'ha addormentato.</li>
@@ -277,6 +289,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
             <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
             <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
+            <li>Gli effetti sono pochi e valgono per tutta la partita: chi arriva a un giro con più effetti in mano è favorito. Non spenderli tutti nel primo giro; allo spareggio te ne torna uno solo.</li>
             <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
           </ul>
         </details>
