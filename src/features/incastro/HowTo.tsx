@@ -252,6 +252,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
             <li>Due modalità: Tre Lune (al meglio di tre giri, la normale: solo questa vale per la classifica) e Scintilla (un giro solo, chi lo vince vince la partita).</li>
+            <li>Orologio (facoltativo, partite sullo stesso telefono o contro i bot): ognuno ha un tempo per tutta la partita, come agli scacchi. Scorre mentre scegli la mossa e si ferma quando l’hai fatta; chi lo finisce perde la partita. Il tempo dipende dal ritmo scelto (Lampo, Rapido, Normale, Comodo) e dal numero di teste.</li>
             <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
           </ul>
         </details>

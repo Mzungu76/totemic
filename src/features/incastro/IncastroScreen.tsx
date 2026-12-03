@@ -27,7 +27,6 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { PASS_STEPS } from '../../domain/interlock/model';
 import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
@@ -86,8 +85,17 @@ const maxFor = (state: IState, pos: number) => (state.sleep ? sleepMaxSteps(stat
 const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(state, m) : applyMove(state, m));
 
 /** Altezza del totem: 6 = intero; meno blocchi per partite più veloci. */
-const TIME_KEY = 'totem.incastro.time.v1';
-const TIME_OPTIONS: [number, string][] = [[0, 'Libero'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min']];
+const TIME_KEY = 'totem.incastro.time.v2';
+/** Ritmo scelto = secondi di riflessione per mossa; il tempo di partita di ciascuno si ricava dalla lunghezza tipica della partita. */
+const TIME_OPTIONS: [number, string][] = [[0, 'Libero'], [6, 'Lampo'], [12, 'Rapido'], [25, 'Normale'], [45, 'Comodo']];
+/** Mosse a testa in una partita completa (Tre Lune, spareggio compreso) per numero di teste: misurate con i bot, prudenti (circa il 90° percentile). */
+const MOVES_PER_PLAYER: Record<number, number> = { 4: 24, 5: 30, 6: 34 };
+/** Tempo di partita a testa (ms) per un ritmo (s/mossa), un'altezza e la modalità: arrotondato a 15 s, mai meno di 1 minuto. */
+export const matchTimeMs = (secPerMove: number, heads: number, mode: Mode): number => {
+  if (secPerMove <= 0) return 0;
+  const moves = (MOVES_PER_PLAYER[Math.min(6, Math.max(4, heads))] ?? 30) * (mode === 'scintilla' ? 0.45 : 1);
+  return Math.max(60, Math.round((moves * secPerMove) / 15) * 15) * 1000;
+};
 const clockText = (ms: number) => {
   const t = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -167,13 +175,13 @@ export function IncastroScreen() {
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
   const seriesMode = useRef<Mode>(boot ? 'scintilla' : 'lune');
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
-  /** Tempo per turno (secondi, 0 = libero): scelto qui, fissato all'avvio della serie. */
+  /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
     if (boot) return 0;
     const t = readJSON<number>(TIME_KEY, 0);
     return TIME_OPTIONS.some(([v]) => v === t) ? t : 0;
   });
-  /** Tempo per turno della serie in corso (ms, 0 = libero). */
+  /** Tempo di partita a testa della serie in corso (ms, 0 = libero). */
   const [seriesTime, setSeriesTime] = useState(0);
   /** Il gioco (Tre giri) si gioca da 4 a 6 teste: gli effetti valgono da 4 teste. */
   const gameHeight = Math.max(4, height);
@@ -202,7 +210,7 @@ export function IncastroScreen() {
     const sr = NEW_SERIES('single');
     seriesMode.current = mode;
     seriesStamp.current = Date.now();
-    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? timeLimit * 1000)); // (solo per i test: `totem.secretTimeMs`)
+    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, gameHeight, mode))); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
@@ -284,17 +292,17 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Tempo per turno</div>
-            <div className="mtokens" role="radiogroup" aria-label="Tempo per turno">
+            <div className="mlbl" style={{ margin: 0 }}>Orologio</div>
+            <div className="mtokens" role="radiogroup" aria-label="Orologio">
               {TIME_OPTIONS.map(([t, name]) => (
-                <button key={t} type="button" role="radio" aria-checked={timeLimit === t} className={`mtoken ${timeLimit === t ? 'on' : ''}`} onClick={() => setTimeLimit(t)} data-testid={`time-${t}`} style={{ width: 'auto', flex: 1 }}>
+                <button key={t} type="button" role="radio" aria-checked={timeLimit === t} className={`mtoken ${timeLimit === t ? 'on' : ''}`} onClick={() => setTimeLimit(t)} data-testid={`time-${t}`} style={{ width: 'auto', flex: 1, minWidth: 0, padding: '10px 2px', fontSize: '.8rem' }}>
                   {name}
                 </button>
               ))}
             </div>
             {timeLimit > 0 && (
               <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="time-hint">
-                Se il tempo finisce il turno passa all'avversario. Il tempo si ferma solo durante le animazioni.
+                <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, gameHeight, mode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli e si ferma quando muovi. Chi finisce il tempo perde la partita.
               </p>
             )}
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rules-hint">
@@ -335,7 +343,7 @@ export interface PlayProps {
   puzzle?: PuzzleCtx;
   /** Regola della torta: a fine partita si dice chi prepara la prossima. */
   pie?: boolean;
-  /** Tempo per turno in millisecondi (0 o assente = libero). */
+  /** Tempo di partita a testa in millisecondi (0 o assente = libero). */
   limit?: number;
 }
 
@@ -700,41 +708,52 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     });
   }, [subscribeRemote, announce]);
 
-  // tempo per turno (solo partite locali): scade → il turno passa all'avversario
+  // Orologio come agli scacchi (solo partite locali): ognuno ha un tempo per tutta la partita, che scorre mentre sceglie
+  // e si ferma quando muove; chi lo esaurisce perde. Contro un bot l'orologio del bot scorre ma non può far perdere lui.
   const limitMs = remote || puzzle ? 0 : limit;
   const clockPaused = intro || !!lapPop || game.over || closing || replay || limitMs === 0;
-  const deadline = useRef(0);
-  const [leftMs, setLeftMs] = useState(limitMs);
+  const bankRef = useRef<[number, number]>([limitMs, limitMs]);
+  const [bank, setBank] = useState<[number, number]>([limitMs, limitMs]);
+  const [flagged, setFlagged] = useState<0 | 1 | null>(null);
+  const flagRef = useRef<(loser: 0 | 1) => void>(() => undefined);
   useEffect(() => {
-    // a ogni turno (e quando il gioco riparte dopo un annuncio) il tempo ricomincia da capo
-    deadline.current = Date.now() + limitMs;
-  }, [game.turn, limitMs, clockPaused]);
-  const timeoutRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    timeoutRef.current = () => {
+    flagRef.current = (loser) => {
       const cur = gameRef.current;
       if (cur.over) return;
+      const winner: 0 | 1 = loser === 0 ? 1 : 0;
+      const next: IState = { ...cur, over: true, winner };
       sfx('timeout');
-      commit(cur, { pos: -1, steps: PASS_STEPS });
+      gameRef.current = next;
+      setGame(next);
+      setFlagged(loser);
+      setOppGlow(null);
+      setCaption({ text: `${names[loser]} ha finito il tempo: la partita è di ${names[winner]}.`, key: next.turn });
+      onGameOver(winner);
+      timers.current.push(setTimeout(() => setShowEnd(true), 600));
     };
   });
   useEffect(() => {
     if (clockPaused) return;
+    let last = Date.now();
     let lastSec = -1;
     const id = setInterval(() => {
-      const rem = deadline.current - Date.now();
-      setLeftMs(Math.max(0, rem));
-      if (rem <= 0) {
-        deadline.current = Date.now() + limitMs; // evita un doppio scatto mentre arriva il nuovo stato
-        timeoutRef.current();
+      const now = Date.now();
+      const dt = now - last;
+      last = now;
+      const who = gameRef.current.current;
+      const left = Math.max(0, bankRef.current[who] - dt);
+      bankRef.current = who === 0 ? [left, bankRef.current[1]] : [bankRef.current[0], left];
+      setBank(bankRef.current);
+      if (left <= 0 && (who === 0 || human2)) {
+        flagRef.current(who);
         return;
       }
-      const sec = Math.ceil(rem / 1000);
-      if (sec <= 5 && sec !== lastSec && gameRef.current.current === 0) sfx('tick');
+      const sec = Math.ceil(left / 1000);
+      if (sec <= 10 && sec !== lastSec && who === 0) sfx('tick');
       lastSec = sec;
-    }, 250);
+    }, 200);
     return () => clearInterval(id);
-  }, [clockPaused, limitMs, game.turn]);
+  }, [clockPaused, human2]);
 
   // Makoka del giorno: a partita finita si comunica l'esito; negli enigmi con effetti, finite le mosse senza vincere, l'enigma non è risolto
   useEffect(() => {
@@ -1067,9 +1086,23 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
           </div>
         )}
-        {limitMs > 0 && !intro && !game.over && (
-          <div className={`tclock${leftMs <= 10_000 ? ' tclock--low' : ''}`} data-testid="turn-clock" data-who={game.current === 0 ? 'me' : 'opp'} role="timer" aria-label={`Tempo del turno: ${clockText(leftMs)}`}>
-            {clockText(leftMs)}
+        {limitMs > 0 && !intro && (
+          <div className="tclocks" data-testid="chess-clock" role="group" aria-label="Orologi di partita">
+            {([0, 1] as const).map((p) => (
+              <div
+                key={p}
+                className={`tclock${bank[p] <= 30_000 ? ' tclock--low' : ''}${!game.over && game.current === p ? ' tclock--on' : ''}`}
+                data-testid={`clock-${p}`}
+                data-who={p === 0 ? 'me' : 'opp'}
+                data-ms={Math.round(bank[p])}
+                data-running={!game.over && !clockPaused && game.current === p ? 'true' : 'false'}
+                role="timer"
+                aria-label={`Tempo di ${names[p]}: ${clockText(bank[p])}`}
+              >
+                <small>{names[p]}</small>
+                <b>{clockText(bank[p])}</b>
+              </div>
+            ))}
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
@@ -1230,7 +1263,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
               )}
               {!puzzle && <small data-testid="series-score">
-                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : (
+                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : flagged !== null ? `${names[flagged]} ha finito il tempo` : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : (
                   <>
                     <strong className="mk-end__score">Serie {series.wins[0]}–{series.wins[1]}</strong>
                     {' · '}
