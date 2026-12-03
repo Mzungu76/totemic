@@ -177,12 +177,12 @@ int rootId(int sm, int first) { auto it = id.find(key(rootSt(sm, first))); if (i
 // Livelli: vista (profondita'), distrazioni (vista ridotta a 1: vede solo le proprie vittorie immediate), attenzione agli effetti
 // (se manca, nel turno non considera gli effetti, ne' propri ne' avversari), schemi di finale imparati (forma dei collegamenti aperti +
 // effetti rimasti -> esito piu' frequente), gusto per il "progresso" (a parita' chiude collegamenti), risparmio degli effetti (a parita' muove).
-struct Lv { const char* name; int d; double lapse, attn; int know; double prog; int conserve; double noise; double br; };
+struct Lv { const char* name; int d; double lapse, attn; int know; double prog; int conserve; double noise; double br; double tw; };
 Lv LV[] = {
-  {"neofita", 2, 0.30, 0.50, 0, 0.7, 0, 0.05, 0.70},
-  {"medio",   3, 0.10, 0.85, 1, 0.3, 1, 0.02, 0.90},
-  {"esperto", 4, 0.03, 1.00, 2, 0.0, 1, 0.00, 0.97},
-  {"oracolo", 0, 0, 1, 0, 0, 0, 0, 1.0},
+  {"neofita", 2, 0.30, 0.50, 0, 0.7, 0, 0.05, 0.70, 0},
+  {"medio",   3, 0.10, 0.85, 1, 0.3, 1, 0.02, 0.90, 4},
+  {"esperto", 4, 0.03, 1.00, 2, 0.0, 1, 0.00, 0.97, 8},
+  {"oracolo", 0, 0, 1, 0, 0, 0, 0, 1.0, 0},
 };
 const int NL = 4;
 // schemi: chiave della forma -> conteggi esito per chi muove
@@ -205,11 +205,12 @@ void buildPat() {
 }
 inline int patVal(const St& s) { auto it = pat.find(shapeKey(s)); if (it == pat.end()) return 0; return it->second[0] >= it->second[1] ? 50 : -50; }
 
-struct Ctx { int know; bool attn; double br; };
+int CARRY = 0, gTokW = 0; // CARRY: gettoni per tutta la partita; gTokW: i gettoni valgono ancora (non e' l'ultimo giro)
+struct Ctx { int know; bool attn; double br; double tw; };
 inline bool isFx(int e) { return skind[e] == 2 || skind[e] == 3; }
 int abH(int s, int d, int a, int b, const Ctx& c) {
   if (off[s] == off[s + 1]) return -100 - d;
-  if (d == 0) { if (c.know) { St x; unkey(keys[s], x); if (patEligible(x, c.know)) return patVal(x); } return 0; }
+  if (d == 0) { int v = 0; if (c.know || c.tw > 0) { St x; unkey(keys[s], x); if (c.know && patEligible(x, c.know)) v = patVal(x); if (c.tw > 0) v += (int)(c.tw * (x.uM - x.uO)); } return v; }
   bool anyNon = false; if (!c.attn) for (int e = off[s]; e < off[s + 1]; e++) if (!isFx(e)) { anyNon = true; break; }
   int best = -1000;
   for (int e = off[s]; e < off[s + 1]; e++) {
@@ -235,7 +236,7 @@ Dec pickH(int s, int lv) {
   uniform_real_distribution<double> U(0, 1);
   if (U(rng) < L.noise) { D.e = b0 + rnd(nb); return D; }
   int depth = U(rng) < L.lapse ? 1 : L.d;
-  Ctx c{L.know, U(rng) < L.attn, L.br};
+  Ctx c{L.know, U(rng) < L.attn, L.br, gTokW ? L.tw : 0.0};
   bool anyNon = false; for (int k = 0; k < nb; k++) if (!isFx(b0 + k)) anyNon = true;
   vector<int> cand, sc; int bv = -10000, wv = 10000;
   for (int k = 0; k < nb; k++) {
@@ -244,7 +245,7 @@ Dec pickH(int s, int lv) {
     int t = succ[e]; int v = t == -2 ? 1000 : t == -3 ? -1000 : -abH(t, depth - 1, -10000, 10000, c);
     cand.push_back(e); sc.push_back(v); bv = max(bv, v); wv = min(wv, v);
   }
-  D.bestScore = bv; D.worstScore = wv; D.perceived = bv != wv;
+  D.bestScore = bv; D.worstScore = wv; auto bk = [](int v) { return v >= 50 ? 1 : v <= -50 ? -1 : 0; }; D.perceived = bk(bv) != bk(wv);
   vector<int> tie; for (size_t k = 0; k < cand.size(); k++) if (sc[k] == bv) tie.push_back(cand[k]);
   if (tie.size() > 1 && L.conserve) { vector<int> t2; for (int e : tie) if (!isFx(e)) t2.push_back(e); if (!t2.empty()) tie = t2; }
   if (tie.size() > 1 && U(rng) < L.prog) { int mx = -1; for (int e : tie) mx = max(mx, closedAfter(succ[e])); vector<int> t2; for (int e : tie) if (closedAfter(succ[e]) == mx) t2.push_back(e); tie = t2; }
@@ -261,11 +262,13 @@ struct GameRes { int winner; long plies; };
 struct PairStat {
   long games = 0, aWins = 0, startWins = 0, plies = 0, flips[3] = {0}, decisive[3] = {0}, decisiveLv[NL] = {0}, comebackMid = 0, comebackEnd = 0, reachMid = 0, reachEnd = 0;
   long sawWin = 0, sawWinPl = 0, sawEarly = 0, loserSurprise = 0, fxTwist = 0, fxByLoser = 0, fxSave = 0, fxTot = 0, fxEnd = 0, endWithFx = 0;
+  long tokA = 0, tokB = 0, fxA = 0, fxB = 0, endFxMine = 0;
   long visFlip = 0, deepFlip = 0, flipsTot = 0, afterDec = 0, decGames = 0, decLate = 0, decEarly = 0;
   unordered_map<u64, int> pre;
 };
-void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& winnerIsA) {
+void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& winnerIsA, int* tokOut = nullptr) {
   int s = startState; int who = starterIsA ? 0 : 1; // 0 = A
+  { St s0; unkey(keys[s], s0); if (who == 0) { P.tokA += s0.uM; P.tokB += s0.uO; } else { P.tokA += s0.uO; P.tokB += s0.uM; } }
   int lv[2] = {lvA, lvB};
   int lastFlipPh = -1, lastFlipLv = -1; long lastFlipPly = -1; int firstSaw[2] = {-1, -1}, firstLostSaw[2] = {-1, -1};
   int winAtMid = -1, winAtEnd = -1; bool prevFx = false; int prevFxBy = -1; bool prevFxByLoser = false;
@@ -302,6 +305,8 @@ void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& wi
     s = t; who ^= 1;
   }
   if (res < 0) res = 0;
+  { St fs; unkey(keys[s], fs); int tk[2]; tk[who] = fs.uM; tk[1 - who] = fs.uO; if (tokOut) { tokOut[0] = tk[0]; tokOut[1] = tk[1]; } }
+  P.fxA += fxUsedBy[0]; P.fxB += fxUsedBy[1];
   P.plies += ply + 1;
   if (lastFlipPh >= 0) { P.decisive[lastFlipPh]++; P.decisiveLv[lastFlipLv]++; long a = ply - lastFlipPly; P.afterDec += a; P.decGames++; if (a <= 2) P.decLate++; if (a >= 8) P.decEarly++; }
   if (winAtMid >= 0 && winAtMid != res) P.comebackMid++;
@@ -313,30 +318,112 @@ void giro(int startState, int lvA, int lvB, int starterIsA, PairStat& P, int& wi
   winnerIsA = res == 0;
 }
 int ROOT1, ROOTN;
-void pairing(int a, int b, int games) {
-  PairStat P;
-  for (int g = 0; g < games; g++) {
-    rng.seed(777 + g * 31 + a * 7 + b); int wA; giro(ROOT1, a, b, g % 2 == 0, P, wA); P.games++; if (wA) P.aWins++; if (wA == (g % 2 == 0)) P.startWins++;
-  }
-  double G = P.games;
-  printf("GIRO %s vs %s: vince %s %.1f%%, chi inizia %.1f%%, mezzi turni %.1f, varieta' (prime 8 mosse diverse) %.0f%% | ribaltoni/partita: apertura %.2f medio %.2f finale %.2f | fase decisiva: apertura %.0f%% medio %.0f%% finale %.0f%% | rimonte: dal medio %.0f%% dal finale %.0f%% | controllo: vincitore vede la vittoria %.0f%% (in anticipo di %.1f mezzi turni, >=6: %.0f%%), sconfitta a sorpresa %.0f%% | dopo l'ultimo ribaltone %.1f mezzi turni (in volata <=2: %.0f%%, decisa presto >=8: %.0f%%) | ribaltoni visibili (<=3) %.0f%% profondi (>=8) %.0f%% | effetti/giro %.2f di cui finale %.2f, finale con effetti %.0f%%, effetti di chi sta perdendo %.2f, ribaltone subito dopo un effetto di chi perdeva %.2f/giro, vince chi ha usato effetti da sotto %.0f%%\n",
-    LV[a].name, LV[b].name, LV[a].name, 100 * P.aWins / G, 100 * P.startWins / G, P.plies / G, 100.0 * P.pre.size() / G,
+void printStats(const char* tag, int a, int b, PairStat& P) {
+  double G = max(1L, P.games);
+  printf("%s %s vs %s: vince %s %.1f%%, chi inizia %.1f%%, mezzi turni %.1f, varieta' (prime 8 mosse diverse) %.0f%% | ribaltoni/partita: apertura %.2f medio %.2f finale %.2f | fase decisiva: apertura %.0f%% medio %.0f%% finale %.0f%% | rimonte: dal medio %.0f%% dal finale %.0f%% | controllo: vincitore vede la vittoria %.0f%% (in anticipo di %.1f mezzi turni, >=6: %.0f%%), sconfitta a sorpresa %.0f%% | dopo l'ultimo ribaltone %.1f mezzi turni (in volata <=2: %.0f%%, decisa presto >=8: %.0f%%) | ribaltoni visibili (<=3) %.0f%% profondi (>=8) %.0f%% | effetti/giro %.2f di cui finale %.2f, finale con effetti %.0f%%, effetti di chi sta perdendo %.2f, ribaltone subito dopo un effetto di chi perdeva %.2f/giro, vince chi ha usato effetti da sotto %.0f%% | gettoni a inizio giro %s %.2f %s %.2f, effetti usati %s %.2f %s %.2f\n",
+    tag, LV[a].name, LV[b].name, LV[a].name, 100 * P.aWins / G, 100 * P.startWins / G, P.plies / G, 100.0 * P.pre.size() / G,
     P.flips[0] / G, P.flips[1] / G, P.flips[2] / G,
     100.0 * P.decisive[0] / max(1L, P.decisive[0] + P.decisive[1] + P.decisive[2]), 100.0 * P.decisive[1] / max(1L, P.decisive[0] + P.decisive[1] + P.decisive[2]), 100.0 * P.decisive[2] / max(1L, P.decisive[0] + P.decisive[1] + P.decisive[2]),
     100.0 * P.comebackMid / max(1L, P.reachMid), 100.0 * P.comebackEnd / max(1L, P.reachEnd),
     100.0 * P.sawWin / G, (double)P.sawWinPl / max(1L, P.sawWin), 100.0 * P.sawEarly / G, 100.0 * P.loserSurprise / G, (double)P.afterDec / max(1L, P.decGames), 100.0 * P.decLate / max(1L, P.decGames), 100.0 * P.decEarly / max(1L, P.decGames),
     100.0 * P.visFlip / max(1L, P.flipsTot), 100.0 * P.deepFlip / max(1L, P.flipsTot),
-    P.fxTot / G, P.fxEnd / G, 100.0 * P.endWithFx / max(1L, P.reachEnd), P.fxByLoser / G, P.fxTwist / G, 100.0 * P.fxSave / G);
+    P.fxTot / G, P.fxEnd / G, 100.0 * P.endWithFx / max(1L, P.reachEnd), P.fxByLoser / G, P.fxTwist / G, 100.0 * P.fxSave / G,
+    LV[a].name, P.tokA / G, LV[b].name, P.tokB / G, LV[a].name, P.fxA / G, LV[b].name, P.fxB / G);
   fflush(stdout);
 }
-void matchH(int a, int b, int games) {
-  long aw = 0; PairStat P;
+void pairing(int a, int b, int games) {
+  PairStat P;
   for (int g = 0; g < games; g++) {
-    rng.seed(99991 + g * 17 + a * 5 + b); int pts[2] = {0, 0}; int starterA = g % 2 == 0; int gi = 1;
-    while (pts[0] < 2 && pts[1] < 2) { int wA; giro(gi == 1 ? ROOT1 : ROOTN, a, b, starterA, P, wA); pts[wA ? 0 : 1]++; starterA = !wA; gi++; }
-    if (pts[0] == 2) aw++;
+    rng.seed(777 + g * 31 + a * 7 + b); int wA; giro(ROOT1, a, b, g % 2 == 0, P, wA); P.games++; if (wA) P.aWins++; if (wA == (g % 2 == 0)) P.startWins++;
   }
-  printf("TREGIRI %s vs %s: vince %s %.1f%%\n", LV[a].name, LV[b].name, LV[a].name, 100.0 * aw / games); fflush(stdout);
+  printStats("GIRO", a, b, P);
+}
+int rootTok(int a, int b) { St r = rootSt(0, 0); r.uM = a; r.uO = b; auto it = id.find(key(r)); if (it == id.end()) { fprintf(stderr, "radice %d/%d mancante\n", a, b); exit(1); } return it->second; }
+void rootTable() {
+  printf("  RADICI (giro senza divieto della prima mossa, gioco perfetto): chi inizia con a gettoni contro b:");
+  for (int a = 0; a <= K; a++) { printf(" |"); for (int b = 0; b <= K; b++) { int r = rootTok(a, b); printf(" %d/%d %s(%d)", a, b, val[r] == 1 ? "VINCE" : "perde", dist[r]); } }
+  printf("\n");
+}
+void matchH(int a, int b, int games) {
+  long aw = 0, w20 = 0, lostFirstWon = 0, s1w = 0, n3 = 0, d3 = 0, d3win = 0, t3A = 0, t3B = 0; PairStat PG[4];
+  for (int g = 0; g < games; g++) {
+    rng.seed(99991 + g * 17 + a * 5 + b); int pts[2] = {0, 0}; int starterA = g % 2 == 0; int gi = 1; int tok[2] = {K, K}; int firstW = -1;
+    while (pts[0] < 2 && pts[1] < 2) {
+      int st;
+      if (gi == 1) st = ROOT1; else if (CARRY) st = starterA ? rootTok(tok[0], tok[1]) : rootTok(tok[1], tok[0]); else st = ROOTN;
+      gTokW = CARRY && !(pts[0] == 1 && pts[1] == 1);
+      int dA = tok[0] - tok[1]; if (gi == 3) { n3++; t3A += tok[0]; t3B += tok[1]; }
+      int wA, to[2]; PairStat& P = PG[min(gi, 3)];
+      giro(st, a, b, starterA, P, wA, to); P.games++; if (wA) P.aWins++; if (wA == starterA) P.startWins++;
+      if (CARRY) { tok[0] = to[0]; tok[1] = to[1]; }
+      if (gi == 3 && dA) { d3++; if ((dA > 0) == (wA != 0)) d3win++; }
+      if (gi == 1) firstW = wA;
+      pts[wA ? 0 : 1]++; starterA = !wA; gi++;
+    }
+    int wA = pts[0] == 2; if (wA) aw++; if (gi == 3) w20++; if (wA != firstW) lostFirstWon++; if (wA == (g % 2 == 0)) s1w++;
+  }
+  printf("TREGIRI %s vs %s: vince %s %.1f%% | 2-0 %.0f%%, vince la partita chi perde il 1o giro %.0f%%, chi inizia il 1o giro vince la partita %.1f%% | giro 3 (in %.0f%% delle partite): gettoni a inizio giro %s %.2f %s %.2f, gettoni diversi %.0f%%, chi ne ha di piu' vince il giro %.0f%%\n",
+    LV[a].name, LV[b].name, LV[a].name, 100.0 * aw / games, 100.0 * w20 / games, 100.0 * lostFirstWon / games, 100.0 * s1w / games,
+    100.0 * n3 / games, LV[a].name, (double)t3A / max(1L, n3), LV[b].name, (double)t3B / max(1L, n3), 100.0 * d3 / max(1L, n3), 100.0 * d3win / max(1L, d3));
+  for (int gi = 1; gi <= 3; gi++) { char tg[8]; sprintf(tg, "TG%d", gi); printStats(tg, a, b, PG[gi]); }
+  fflush(stdout);
+}
+// ---- versione a tappe (CARRY a 6 teste): un grafo per combinazione di gettoni a inizio giro ----
+void clearGraph() {
+  vector<u64>().swap(keys); unordered_map<u64, int>().swap(id); vector<int>().swap(off); vector<int>().swap(succ);
+  vector<signed char>().swap(skind); vector<signed char>().swap(val); vector<int>().swap(dist); unordered_map<u64, array<int, 2>>().swap(pat);
+}
+struct MState { int pair, g, pts[2], starterA, tok[2], firstW, gi, d3, done, d3w; };
+int rootValT[4][4], rootDistT[4][4];
+void matchStaged(const vector<array<int, 2>>& prs, int games) {
+  int P = prs.size(); vector<array<PairStat, 4>> PG(P); vector<MState> ms;
+  for (int p = 0; p < P; p++) for (int g = 0; g < games; g++) ms.push_back(MState{p, g, {0, 0}, g % 2 == 0, {K, K}, -1, 1, 0, 0, 0});
+  memset(rootValT, 0, sizeof rootValT);
+  auto playOne = [&](MState& m, int st) {
+    int a = prs[m.pair][0], b = prs[m.pair][1];
+    rng.seed(99991 + m.g * 17 + a * 5 + b + m.gi * 1000003);
+    gTokW = !(m.pts[0] == 1 && m.pts[1] == 1);
+    int dA = m.tok[0] - m.tok[1];
+    int wA, to[2]; PairStat& S = PG[m.pair][min(m.gi, 3)];
+    giro(st, a, b, m.starterA, S, wA, to); S.games++; if (wA) S.aWins++; if (wA == m.starterA) S.startWins++;
+    if (m.gi == 3) { m.d3 = dA; m.d3w = wA; }
+    m.tok[0] = to[0]; m.tok[1] = to[1]; if (m.gi == 1) m.firstW = wA;
+    m.pts[wA ? 0 : 1]++; m.starterA = !wA; m.gi++;
+    if (m.pts[0] == 2 || m.pts[1] == 2) m.done = 1;
+    if (m.gi == 4) m.done = 1;
+  };
+  // tappa 1: primi giri
+  { vector<St> roots{rootSt(0, 1)}; build(roots); retro(); buildPat(); int r = rootId(0, 1); fprintf(stderr, "giro 1: %zu stati\n", keys.size());
+    for (auto& m : ms) playOne(m, r); clearGraph(); }
+  // tappe successive
+  while (true) {
+    int best = -1, bs = -1; map<int, int> cnt;
+    for (auto& m : ms) if (!m.done) { int ts = m.starterA ? m.tok[0] : m.tok[1], to = m.starterA ? m.tok[1] : m.tok[0]; cnt[ts * 4 + to]++; }
+    if (cnt.empty()) break;
+    for (auto& [c, n] : cnt) { int sum = c / 4 + c % 4; if (sum > bs) { bs = sum; best = c; } }
+    int ts = best / 4, to = best % 4; St r0 = rootSt(0, 0); r0.uM = ts; r0.uO = to;
+    vector<St> roots{r0}; build(roots); retro(); buildPat(); int r = id[key(r0)]; rootValT[ts][to] = val[r]; rootDistT[ts][to] = dist[r];
+    fprintf(stderr, "radice %d/%d: %zu stati, giri da giocare %d\n", ts, to, keys.size(), cnt[best]);
+    bool again = true;
+    while (again) { again = false; for (auto& m : ms) if (!m.done) { int a2 = m.starterA ? m.tok[0] : m.tok[1], b2 = m.starterA ? m.tok[1] : m.tok[0]; if (a2 == ts && b2 == to) { playOne(m, r); again = true; } } }
+    clearGraph();
+  }
+  printf("  RADICI (gioco perfetto, giri 2-3): chi inizia con a gettoni contro b:");
+  for (int x = 0; x <= K; x++) for (int y = 0; y <= K; y++) if (rootValT[x][y]) printf(" %d/%d %s(%d)", x, y, rootValT[x][y] == 1 ? "VINCE" : "perde", rootDistT[x][y]);
+  printf("\n");
+  for (int p = 0; p < P; p++) {
+    int a = prs[p][0], b = prs[p][1]; long aw = 0, w20 = 0, lostFirstWon = 0, s1w = 0, n3 = 0, d3 = 0, d3win = 0, t3A = 0, t3B = 0;
+    for (auto& m : ms) if (m.pair == p) {
+      int wA = m.pts[0] == 2; if (wA) aw++; if (m.gi == 3) w20++; if (wA != m.firstW) lostFirstWon++; if (wA == (m.g % 2 == 0)) s1w++;
+      if (m.gi == 4) { n3++; if (m.d3) { d3++; if ((m.d3 > 0) == (m.d3w != 0)) d3win++; } }
+    }
+    PairStat& S3 = PG[p][3];
+    printf("TREGIRI %s vs %s: vince %s %.1f%% | 2-0 %.0f%%, vince la partita chi perde il 1o giro %.0f%%, chi inizia il 1o giro vince la partita %.1f%% | giro 3 (in %.0f%% delle partite): gettoni a inizio giro %s %.2f %s %.2f, gettoni diversi %.0f%%, chi ne ha di piu' vince il giro %.0f%%\n",
+      LV[a].name, LV[b].name, LV[a].name, 100.0 * aw / games, 100.0 * w20 / games, 100.0 * lostFirstWon / games, 100.0 * s1w / games,
+      100.0 * n3 / games, LV[a].name, (double)S3.tokA / max(1L, S3.games), LV[b].name, (double)S3.tokB / max(1L, S3.games), 100.0 * d3 / max(1L, n3), 100.0 * d3win / max(1L, d3));
+    for (int gi = 1; gi <= 3; gi++) { char tg[8]; sprintf(tg, "TG%d", gi); printStats(tg, a, b, PG[p][gi]); }
+  }
+  fflush(stdout);
 }
 void levelReport() {
   for (int l = 0; l < NL; l++) {
@@ -349,13 +436,21 @@ void levelReport() {
   }
 }
 int main(int argc, char** argv) {
-  N = atoi(argv[1]); if (getenv("MODE")) MODE = atoi(getenv("MODE")); if (getenv("K")) K = atoi(getenv("K")); if (getenv("NOOPEN")) NOOPEN = atoi(getenv("NOOPEN"));
+  N = atoi(argv[1]); if (getenv("MODE")) MODE = atoi(getenv("MODE")); if (getenv("K")) K = atoi(getenv("K")); if (getenv("NOOPEN")) NOOPEN = atoi(getenv("NOOPEN")); if (getenv("CARRY")) CARRY = atoi(getenv("CARRY"));
   RESET = 1;
   for (int l = 0; l < 3; l++) { char nm[8]; sprintf(nm, "LV%d", l); if (const char* v = getenv(nm)) { Lv& L = LV[l]; sscanf(v, "%d,%lf,%lf,%d,%lf,%d,%lf,%lf", &L.d, &L.lapse, &L.attn, &L.know, &L.prog, &L.conserve, &L.noise, &L.br); } }
   for (int l = 0; l < 3; l++) printf("  BOT %s: vista %d, distrazioni %.2f, attenzione effetti %.2f, schemi fino a %d aperti, progresso %.1f, risparmio %d, mossa a caso %.2f, mosse considerate %.2f\n", LV[l].name, LV[l].d, LV[l].lapse, LV[l].attn, LV[l].know, LV[l].prog, LV[l].conserve, LV[l].noise, LV[l].br); int games = argc > 2 ? atoi(argv[2]) : 200; int mgames = argc > 3 ? atoi(argv[3]) : 100;
+  if (getenv("STAGED")) { CARRY = 1; memset(LS, 0, sizeof LS); vector<array<int, 2>> prs{{0, 0}, {1, 1}, {2, 2}, {1, 0}, {2, 0}, {2, 1}, {3, 2}}; matchStaged(prs, mgames); levelReport(); return 0; }
   vector<St> roots; roots.push_back(rootSt(0, 1)); roots.push_back(rootSt(0, 0));
+  if (CARRY) for (int x = 0; x <= K; x++) for (int y = 0; y <= K; y++) { St r = rootSt(0, 0); r.uM = x; r.uO = y; roots.push_back(r); }
   build(roots); retro(); stats(); buildPat();
-  ROOT1 = rootId(0, 1); ROOTN = rootId(0, 0);
+  ROOT1 = rootId(0, 1); ROOTN = rootId(0, 0); if (CARRY) rootTable();
+  if (getenv("MATCHONLY")) {
+    memset(LS, 0, sizeof LS);
+    int pr[][2] = {{0, 0}, {1, 1}, {2, 2}, {1, 0}, {2, 0}, {2, 1}, {3, 2}};
+    for (auto& q : pr) matchH(q[0], q[1], mgames);
+    levelReport(); return 0;
+  }
   const char* only = getenv("ONLY");
   for (int a = 0; a < NL; a++) for (int b = 0; b < NL; b++) {
     if (a == 3 && b == 3) continue; if ((a == 3 || b == 3) && a != 2 && b != 2) continue;

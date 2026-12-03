@@ -10,6 +10,7 @@ Nessun file del gioco è stato modificato: questa cartella contiene solo i rappo
 | `03-senza-effetti-e-finale.md` / `.pdf` | Rianalisi del gioco senza effetti, confronto tra i due sistemi, diagnosi e soluzione del finale a due collegamenti |
 | `04-spezza-e-sigilla.md` / `.pdf` | Regole nuove per il gioco senza effetti: prove su undici regole, proposta «Spezza e Sigilla» |
 | `05-giocatori-umani.md` | Bot «umani» (neofita, medio, esperto): fasi decisive, percezione, colpi di scena e controllo, classico contro «Tre effetti per giro» |
+| `06-gettoni-per-partita.md` | Variante «3 effetti per tutta la partita, senza ricarica»: solutore esatto della partita intera, bot umani giro per giro, confronto con la ricarica |
 | `fonti.md` | Fonti esterne usate per il confronto con altri giochi |
 | `strumenti/` | Motore C++ indipendente, solutore esatto, agenti, tornei, script di confronto con il motore TypeScript |
 | `dati/` | Risultati grezzi delle esecuzioni e partite registrate (`partite-registrate.tgz`) |
