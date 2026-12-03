@@ -1,0 +1,11 @@
+  EVAL stati 3070391 | profondita' perfetta 79 | medio gioco: quota di mosse vincenti nelle posizioni vinte 50.9% | finale a 2: purezza forma 72.7%, stati con un effetto ancora giocabile 96.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 315
+n=5 MODE=2 POOL=-1: stati 3070391, vince chi muove 71.7%, perde 28.3%, infinito 0.0%, branching 10.3 | partenza: VINCE chi inizia (79 mezzi turni), prime mosse 25 vincenti 3 | finale a 2 aperti: purezza forma 72.7%
+  EVALP eps0.02 vs eps0.02: vince A 0.562 | precisione nel medio gioco (3+ aperti) 98.5% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 2.82/giro
+  eps0.02 vs eps0.02: chi inizia 0.662, mezzi turni 63.1, errori 1.5% | errori decisivi: apertura 9%, 1-2 aperti 30%, 3 aperti 16%, 4+ 46% | per partita: Sonni 1.76, Rabbie 1.34, salti 0.00, animali ancora liberi alla fine 1.90
+  EVALP ab3 vs ab3: vince A 0.477 | precisione nel medio gioco (3+ aperti) 57.1% | finale raggiunto con un effetto disponibile 95.3%, effetti giocati nel finale 1.09/giro
+  ab3 vs ab3: chi inizia 0.490, mezzi turni 23.2, errori 55.1% | errori decisivi: apertura 57%, 1-2 aperti 9%, 3 aperti 17%, 4+ 17% | per partita: Sonni 1.63, Rabbie 1.55, salti 0.00, animali ancora liberi alla fine 1.82
+  EVALP ab2 vs ab4: vince A 0.130 | precisione nel medio gioco (3+ aperti) 55.3% | finale raggiunto con un effetto disponibile 91.5%, effetti giocati nel finale 1.30/giro
+  ab2 vs ab4: chi inizia 0.500, mezzi turni 25.6, errori 54.2% | errori decisivi: apertura 53%, 1-2 aperti 11%, 3 aperti 17%, 4+ 19% | per partita: Sonni 1.79, Rabbie 1.72, salti 0.00, animali ancora liberi alla fine 1.49
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 1.82/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 18.9, errori 4.9% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 1.41, Rabbie 1.21, salti 0.00, animali ancora liberi alla fine 2.38

@@ -1,0 +1,9 @@
+  EVAL stati 3070391 | profondita' perfetta 79 | medio gioco: quota di mosse vincenti nelle posizioni vinte 50.9% | finale a 2: purezza forma 72.7%, stati con un effetto ancora giocabile 96.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 315
+n=5 MODE=2 POOL=-1: stati 3070391, vince chi muove 71.7%, perde 28.3%, infinito 0.0%, branching 10.3 | partenza: VINCE chi inizia (79 mezzi turni), prime mosse 25 vincenti 3 | finale a 2 aperti: purezza forma 72.7%
+  EVALP eps0.02 vs eps0.02: vince A 0.540 | precisione nel medio gioco (3+ aperti) 98.5% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 2.82/giro
+  eps0.02 vs eps0.02: chi inizia 0.660, mezzi turni 63.0, errori 1.5% | errori decisivi: apertura 9%, 1-2 aperti 29%, 3 aperti 17%, 4+ 45% | per partita: Sonni 1.78, Rabbie 1.33, salti 0.00, animali ancora liberi alla fine 1.89
+  EVALP ab3 vs ab3: vince A 0.490 | precisione nel medio gioco (3+ aperti) 57.9% | finale raggiunto con un effetto disponibile 96.0%, effetti giocati nel finale 1.10/giro
+  ab3 vs ab3: chi inizia 0.490, mezzi turni 23.3, errori 54.8% | errori decisivi: apertura 57%, 1-2 aperti 10%, 3 aperti 16%, 4+ 17% | per partita: Sonni 1.63, Rabbie 1.60, salti 0.00, animali ancora liberi alla fine 1.77
+  PARTITA eps0.02 vs eps0.02: chi inizia il 1o giro vince la partita 54.3%, chi vince il 1o giro vince la partita 77.7%, chi inizia un giro lo vince 61.8%, giri 2.63, mezzi turni 160 | effetti usati giro1 3.00 giro2 3.10 giro3 2.94 | animali liberi a inizio giro1 5.00 giro2 5.00 giro3 5.00
+  PARTITA ab3 vs ab3: chi inizia il 1o giro vince la partita 54.5%, chi vince il 1o giro vince la partita 75.5%, chi inizia un giro lo vince 48.5%, giri 2.48, mezzi turni 56 | effetti usati giro1 3.15 giro2 3.10 giro3 3.03 | animali liberi a inizio giro1 5.00 giro2 5.00 giro3 5.00

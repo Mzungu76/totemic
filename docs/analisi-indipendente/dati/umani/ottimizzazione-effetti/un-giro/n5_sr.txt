@@ -1,0 +1,11 @@
+  EVAL stati 4751707 | profondita' perfetta 79 | medio gioco: quota di mosse vincenti nelle posizioni vinte 50.9% | finale a 2: purezza forma 72.7%, stati con un effetto ancora giocabile 96.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 490
+n=5 MODE=2 POOL=-1: stati 4751707, vince chi muove 71.3%, perde 28.7%, infinito 0.0%, branching 11.3 | partenza: VINCE chi inizia (79 mezzi turni), prime mosse 25 vincenti 3 | finale a 2 aperti: purezza forma 72.7%
+  EVALP eps0.02 vs eps0.02: vince A 0.562 | precisione nel medio gioco (3+ aperti) 98.5% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 2.77/giro
+  eps0.02 vs eps0.02: chi inizia 0.662, mezzi turni 62.4, errori 1.5% | errori decisivi: apertura 10%, 1-2 aperti 30%, 3 aperti 16%, 4+ 45% | per partita: Sonni 1.76, Rabbie 1.31, salti 0.00, animali ancora liberi alla fine 1.93
+  EVALP ab3 vs ab3: vince A 0.483 | precisione nel medio gioco (3+ aperti) 57.7% | finale raggiunto con un effetto disponibile 90.0%, effetti giocati nel finale 0.65/giro
+  ab3 vs ab3: chi inizia 0.477, mezzi turni 20.9, errori 46.0% | errori decisivi: apertura 58%, 1-2 aperti 9%, 3 aperti 16%, 4+ 17% | per partita: Sonni 1.68, Rabbie 1.55, salti 0.00, animali ancora liberi alla fine 1.78
+  EVALP ab2 vs ab4: vince A 0.160 | precisione nel medio gioco (3+ aperti) 55.7% | finale raggiunto con un effetto disponibile 86.0%, effetti giocati nel finale 0.91/giro
+  ab2 vs ab4: chi inizia 0.520, mezzi turni 23.7, errori 46.0% | errori decisivi: apertura 50%, 1-2 aperti 14%, 3 aperti 18%, 4+ 17% | per partita: Sonni 1.84, Rabbie 1.79, salti 0.00, animali ancora liberi alla fine 1.37
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 1.49/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 17.3, errori 5.3% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 1.55, Rabbie 1.21, salti 0.00, animali ancora liberi alla fine 2.24

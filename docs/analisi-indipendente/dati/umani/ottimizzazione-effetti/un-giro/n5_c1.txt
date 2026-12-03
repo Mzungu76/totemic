@@ -1,0 +1,11 @@
+  EVAL stati 1920358 | profondita' perfetta 105 | medio gioco: quota di mosse vincenti nelle posizioni vinte 17.9% | finale a 2: purezza forma 89.8%, stati con un effetto ancora giocabile 96.9%
+  stati senza mosse vere (salto o Rabbia che blocca): 224
+n=5 MODE=1 POOL=-1: stati 1920358, vince chi muove 77.1%, perde 22.9%, infinito 0.0%, branching 11.4 | partenza: VINCE chi inizia (105 mezzi turni), prime mosse 25 vincenti 2 | finale a 2 aperti: purezza forma 89.8%
+  EVALP eps0.02 vs eps0.02: vince A 0.542 | precisione nel medio gioco (3+ aperti) 98.3% | finale raggiunto con un effetto disponibile 21.5%, effetti giocati nel finale 0.21/giro
+  eps0.02 vs eps0.02: chi inizia 0.578, mezzi turni 79.3, errori 1.7% | errori decisivi: apertura 11%, 1-2 aperti 7%, 3 aperti 13%, 4+ 68% | per partita: Sonni 1.90, Rabbie 3.08, salti 0.00, animali ancora liberi alla fine 0.02
+  EVALP ab3 vs ab3: vince A 0.470 | precisione nel medio gioco (3+ aperti) 23.2% | finale raggiunto con un effetto disponibile 72.0%, effetti giocati nel finale 1.13/giro
+  ab3 vs ab3: chi inizia 0.550, mezzi turni 24.8, errori 72.1% | errori decisivi: apertura 44%, 1-2 aperti 10%, 3 aperti 20%, 4+ 26% | per partita: Sonni 2.87, Rabbie 2.06, salti 0.00, animali ancora liberi alla fine 0.07
+  EVALP ab2 vs ab4: vince A 0.135 | precisione nel medio gioco (3+ aperti) 23.5% | finale raggiunto con un effetto disponibile 73.0%, effetti giocati nel finale 1.18/giro
+  ab2 vs ab4: chi inizia 0.525, mezzi turni 25.8, errori 71.7% | errori decisivi: apertura 43%, 1-2 aperti 11%, 3 aperti 21%, 4+ 25% | per partita: Sonni 2.79, Rabbie 2.19, salti 0.01, animali ancora liberi alla fine 0.03
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 63.0%, effetti giocati nel finale 0.88/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 24.3, errori 3.9% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 3.03, Rabbie 1.97, salti 0.00, animali ancora liberi alla fine 0.00

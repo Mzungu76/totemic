@@ -1,0 +1,5 @@
+  EVAL stati 250917 | profondita' perfetta 49 | medio gioco: quota di mosse vincenti nelle posizioni vinte 47.9% | finale a 2: purezza forma 71.5%, stati con un effetto ancora giocabile 98.6%
+  stati senza mosse vere (salto o Rabbia che blocca): 160
+n=4 MODE=2 POOL=-1: stati 250917, vince chi muove 72.5%, perde 27.5%, infinito 0.0%, branching 8.5 | partenza: VINCE chi inizia (49 mezzi turni), prime mosse 20 vincenti 3 | finale a 2 aperti: purezza forma 71.5%
+  PARTITA eps0.02 vs eps0.02: chi inizia il 1o giro vince la partita 55.7%, chi vince il 1o giro vince la partita 76.7%, chi inizia un giro lo vince 70.0%, giri 2.32, mezzi turni 98 | effetti usati giro1 3.43 giro2 3.33 giro3 3.47 | animali liberi a inizio giro1 4.00 giro2 4.00 giro3 4.00
+  PARTITA ab3 vs ab3: chi inizia il 1o giro vince la partita 48.0%, chi vince il 1o giro vince la partita 78.5%, chi inizia un giro lo vince 48.6%, giri 2.51, mezzi turni 48 | effetti usati giro1 2.79 giro2 2.81 giro3 2.83 | animali liberi a inizio giro1 4.00 giro2 4.00 giro3 4.00

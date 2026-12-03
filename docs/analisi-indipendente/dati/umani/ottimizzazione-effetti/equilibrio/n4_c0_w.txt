@@ -1,0 +1,5 @@
+  EVAL stati 1967 | profondita' perfetta 39 | medio gioco: quota di mosse vincenti nelle posizioni vinte 19.9% | finale a 2: purezza forma 100.0%, stati con un effetto ancora giocabile 0.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 0
+n=4 MODE=0 POOL=-1: stati 1967, vince chi muove 85.7%, perde 14.3%, infinito 0.0%, branching 9.4 | partenza: VINCE chi inizia (39 mezzi turni), prime mosse 20 vincenti 2 | finale a 2 aperti: purezza forma 100.0%
+  PARTITA eps0.02 vs eps0.02: chi inizia il 1o giro vince la partita 64.0%, chi vince il 1o giro vince la partita 82.7%, chi inizia un giro lo vince 73.9%, giri 2.25, mezzi turni 76 | effetti usati giro1 0.00 giro2 0.00 giro3 0.00 | animali liberi a inizio giro1 4.00 giro2 4.00 giro3 4.00
+  PARTITA ab3 vs ab3: chi inizia il 1o giro vince la partita 51.0%, chi vince il 1o giro vince la partita 79.5%, chi inizia un giro lo vince 49.5%, giri 2.48, mezzi turni 29 | effetti usati giro1 0.00 giro2 0.00 giro3 0.00 | animali liberi a inizio giro1 4.00 giro2 4.00 giro3 4.00
