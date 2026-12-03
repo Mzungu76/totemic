@@ -1,0 +1,11 @@
+  EVAL stati 465951 | profondita' perfetta 61 | medio gioco: quota di mosse vincenti nelle posizioni vinte 34.2% | finale a 2: purezza forma 80.9%, stati con un effetto ancora giocabile 52.4%
+  stati senza mosse vere (salto o Rabbia che blocca): 45
+n=5 MODE=3 POOL=-1: stati 465951, vince chi muove 79.7%, perde 20.3%, infinito 0.0%, branching 10.4 | partenza: VINCE chi inizia (61 mezzi turni), prime mosse 25 vincenti 3 | finale a 2 aperti: purezza forma 80.9%
+  EVALP eps0.02 vs eps0.02: vince A 0.527 | precisione nel medio gioco (3+ aperti) 98.4% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 1.43/giro
+  eps0.02 vs eps0.02: chi inizia 0.698, mezzi turni 49.7, errori 1.5% | errori decisivi: apertura 18%, 1-2 aperti 11%, 3 aperti 24%, 4+ 46% | per partita: Sonni 0.86, Rabbie 0.81, salti 0.00, animali ancora liberi alla fine 3.33
+  EVALP ab3 vs ab3: vince A 0.537 | precisione nel medio gioco (3+ aperti) 44.2% | finale raggiunto con un effetto disponibile 63.0%, effetti giocati nel finale 0.38/giro
+  ab3 vs ab3: chi inizia 0.497, mezzi turni 18.1, errori 63.0% | errori decisivi: apertura 59%, 1-2 aperti 8%, 3 aperti 13%, 4+ 21% | per partita: Sonni 0.93, Rabbie 0.72, salti 0.00, animali ancora liberi alla fine 3.35
+  EVALP ab2 vs ab4: vince A 0.140 | precisione nel medio gioco (3+ aperti) 43.5% | finale raggiunto con un effetto disponibile 57.5%, effetti giocati nel finale 0.46/giro
+  ab2 vs ab4: chi inizia 0.510, mezzi turni 19.6, errori 62.5% | errori decisivi: apertura 57%, 1-2 aperti 9%, 3 aperti 15%, 4+ 20% | per partita: Sonni 0.96, Rabbie 0.84, salti 0.00, animali ancora liberi alla fine 3.20
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 0.95/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 16.7, errori 5.5% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 0.79, Rabbie 0.73, salti 0.00, animali ancora liberi alla fine 3.48

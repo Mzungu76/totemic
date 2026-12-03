@@ -419,3 +419,15 @@ ancorata al Fuoco. Niente Sonno, Rabbia e Paura, niente Spezza e Sigilla.
   12.426 a 5). Scala dei livelli controllata: 4 teste Difficile–Medio 19/20; 6 teste Difficile–Medio 10/10, Medio–Facile 20/20, Facile–livello 0 19/20.
 - **Online.** Protocollo 8, stanze con `rules: 'classico'`; quelle salvate con Spezza o con gli effetti si chiudono.
 - **Effetti**: ancora solo nel Makoka del giorno; documentazione in `docs/effetti-archivio.md`.
+
+## Tre giri con i gettoni: 3 effetti per la partita, +1 allo spareggio (03/12/2026)
+Su richiesta dell'autore, dopo le analisi 05–07 (`docs/analisi-indipendente/07-gettoni-e-spareggio.md`), i Tre giri (Tre Lune e Scintilla:
+contro i bot, in due sullo stesso telefono, online e nel tutorial) tornano ad avere gli effetti, con una regola nuova.
+- **Regola.**
+  - Ognuno ha **3 gettoni per tutta la partita**. Ogni gettone è, a scelta, un **Sonno** o una **Rabbia** (le regole dei due effetti non cambiano; niente Paura).
+  - I gettoni si usano solo **dopo l'apertura**, al posto di una mossa, uno alla volta. Ogni animale riceve al massimo un effetto **per giro**.
+  - Gli effetti usati non tornano a fine giro. Fa eccezione lo **spareggio** (giro 3 sull'1-1): **+1 gettone a testa**, fino a 3. Nella Scintilla i 3 gettoni valgono per l'unico giro.
+- **Perché** (misure nel rapporto 07). Con la ricarica a ogni giro mancava la strategia tra i giri; senza ricarica lo spareggio rischiava di giocarsi a secco. Il gettone dello spareggio garantisce un finale con almeno un effetto (100% dei finali, rimonte nel finale 31% tra esperti) e lascia un vantaggio a chi ha risparmiato (69%) senza decidere da solo. Il merito resta (esperto contro medio 86%). Con 4 gettoni il merito calava (76%). La regola «a parità vince chi ha usato meno effetti» è stata provata e scartata: anti-climax, patte, sacrificio del primo giro.
+- **Codice.** `withRounds(g, target, tokens = TOKENS)`, `tok`/`tokG` in `SleepState`, `TIEBREAK_REFILL`, `tokensLeft`, `fxBudgetSpent` (bot che dosano i gettoni tra i giri), registro `lapRefill`. `withRounds(…, 0)` resta il gioco base senza effetti (test).
+- **Interfaccia.** Accanto al nome, le icone di Sonno e Rabbia con il numero di gettoni (tocco: spiegazione). Pietre «Zz» e «Grr» nel cerchio dopo l'apertura, popup di fine giro con gli effetti in mano e l'annuncio della ricarica, «Come si gioca», tutorial, «Rivedi» (giudizio con la ricerca limitata del gioco con la Rabbia).
+- **Online.** Protocollo 9, stanze con `rules: 'gettoni'`; quelle salvate con le regole di prima si chiudono.

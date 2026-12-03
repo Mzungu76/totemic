@@ -1,0 +1,16 @@
+n=5 K=4 CARRY=1: stati della partita 64776113 (indecisi 0) | partita: VINCE chi inizia il 1o giro (169 mezzi turni) | primo giro da solo: vince chi inizia
+  punti 0-0 (chi muove-altro), dopo l'apertura: posizioni 3656852 | esito del giro diverso dall'esito della partita 24.3% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 9.3% | giro perso ma partita vinta 6.6%
+  punti 0-1 (chi muove-altro), dopo l'apertura: posizioni 20054619 | esito del giro diverso dall'esito della partita 29.1% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 33.0% | giro perso ma partita vinta 0.0%
+  punti 1-0 (chi muove-altro), dopo l'apertura: posizioni 20054619 | esito del giro diverso dall'esito della partita 18.3% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 18.3%
+  punti 1-1 (chi muove-altro), dopo l'apertura: posizioni 20712914 | esito del giro diverso dall'esito della partita 0.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 0.0%
+  A perfetto nella partita, B perfetto solo nel giro: vince A 100.0%, giri 3.00 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 3.00/0.00 g3 2.25/0.00
+  entrambi perfetti nella partita: vince A 50.0%, giri 3.00 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 1.50/1.50 g3 0.46/0.46
+  entrambi perfetti solo nel giro: vince A 50.0%, giri 2.66 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 1.48/1.52 g3 0.60/0.62
+n=5 K=4 CARRY=0: stati della partita 14645983 (indecisi 0) | partita: VINCE chi inizia il 1o giro (227 mezzi turni) | primo giro da solo: vince chi inizia
+  punti 0-0 (chi muove-altro), dopo l'apertura: posizioni 3656852 | esito del giro diverso dall'esito della partita 0.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 0.0%
+  punti 0-1 (chi muove-altro), dopo l'apertura: posizioni 3656852 | esito del giro diverso dall'esito della partita 80.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 0.0%
+  punti 1-0 (chi muove-altro), dopo l'apertura: posizioni 3656852 | esito del giro diverso dall'esito della partita 20.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 20.0%
+  punti 1-1 (chi muove-altro), dopo l'apertura: posizioni 3656852 | esito del giro diverso dall'esito della partita 0.0% | giro vinto e partita vinta: c'e' una mossa che vince il giro ma perde la partita 0.0% | giro perso ma partita vinta 0.0%
+  A perfetto nella partita, B perfetto solo nel giro: vince A 50.0%, giri 2.58 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 4.00/4.00 g3 4.00/4.00
+  entrambi perfetti nella partita: vince A 50.0%, giri 2.92 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 4.00/4.00 g3 4.00/4.00
+  entrambi perfetti solo nel giro: vince A 50.0%, giri 3.00 | gettoni a inizio giro (A/B): g1 4.00/4.00 g2 4.00/4.00 g3 4.00/4.00

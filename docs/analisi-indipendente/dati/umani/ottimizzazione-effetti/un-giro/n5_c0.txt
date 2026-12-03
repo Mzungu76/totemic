@@ -1,0 +1,11 @@
+  EVAL stati 12427 | profondita' perfetta 51 | medio gioco: quota di mosse vincenti nelle posizioni vinte 18.5% | finale a 2: purezza forma 100.0%, stati con un effetto ancora giocabile 0.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 0
+n=5 MODE=0 POOL=-1: stati 12427, vince chi muove 86.3%, perde 13.7%, infinito 0.0%, branching 11.5 | partenza: VINCE chi inizia (51 mezzi turni), prime mosse 25 vincenti 5 | finale a 2 aperti: purezza forma 100.0%
+  EVALP eps0.02 vs eps0.02: vince A 0.532 | precisione nel medio gioco (3+ aperti) 98.5% | finale raggiunto con un effetto disponibile 0.0%, effetti giocati nel finale 0.00/giro
+  eps0.02 vs eps0.02: chi inizia 0.738, mezzi turni 43.6, errori 1.4% | errori decisivi: apertura 23%, 1-2 aperti 11%, 3 aperti 19%, 4+ 47% | per partita: Sonni 0.00, Rabbie 0.00, salti 0.00, animali ancora liberi alla fine 5.00
+  EVALP ab3 vs ab3: vince A 0.553 | precisione nel medio gioco (3+ aperti) 31.3% | finale raggiunto con un effetto disponibile 0.0%, effetti giocati nel finale 0.00/giro
+  ab3 vs ab3: chi inizia 0.500, mezzi turni 14.2, errori 66.8% | errori decisivi: apertura 65%, 1-2 aperti 6%, 3 aperti 11%, 4+ 18% | per partita: Sonni 0.00, Rabbie 0.00, salti 0.00, animali ancora liberi alla fine 5.00
+  EVALP ab2 vs ab4: vince A 0.185 | precisione nel medio gioco (3+ aperti) 30.4% | finale raggiunto con un effetto disponibile 0.0%, effetti giocati nel finale 0.00/giro
+  ab2 vs ab4: chi inizia 0.495, mezzi turni 16.0, errori 65.2% | errori decisivi: apertura 62%, 1-2 aperti 7%, 3 aperti 12%, 4+ 19% | per partita: Sonni 0.00, Rabbie 0.00, salti 0.00, animali ancora liberi alla fine 5.00
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 0.0%, effetti giocati nel finale 0.00/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 16.2, errori 5.7% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 0.00, Rabbie 0.00, salti 0.00, animali ancora liberi alla fine 5.00

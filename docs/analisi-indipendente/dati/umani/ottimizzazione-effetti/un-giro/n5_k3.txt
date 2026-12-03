@@ -1,0 +1,11 @@
+  EVAL stati 5111392 | profondita' perfetta 104 | medio gioco: quota di mosse vincenti nelle posizioni vinte 65.3% | finale a 2: purezza forma 67.2%, stati con un effetto ancora giocabile 98.0%
+  stati senza mosse vere (salto o Rabbia che blocca): 574
+n=5 MODE=3 POOL=-1: stati 5111392, vince chi muove 68.0%, perde 32.0%, infinito 0.0%, branching 11.4 | partenza: vince il SECONDO (104 mezzi turni), prime mosse 25 vincenti 0 | finale a 2 aperti: purezza forma 67.2%
+  EVALP eps0.02 vs eps0.02: vince A 0.555 | precisione nel medio gioco (3+ aperti) 98.3% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 4.01/giro
+  eps0.02 vs eps0.02: chi inizia 0.380, mezzi turni 77.1, errori 1.6% | errori decisivi: apertura 14%, 1-2 aperti 20%, 3 aperti 24%, 4+ 42% | per partita: Sonni 2.35, Rabbie 2.15, salti 0.00, animali ancora liberi alla fine 0.50
+  EVALP ab3 vs ab3: vince A 0.510 | precisione nel medio gioco (3+ aperti) 60.2% | finale raggiunto con un effetto disponibile 85.7%, effetti giocati nel finale 0.92/giro
+  ab3 vs ab3: chi inizia 0.523, mezzi turni 23.1, errori 42.3% | errori decisivi: apertura 49%, 1-2 aperti 14%, 3 aperti 18%, 4+ 20% | per partita: Sonni 2.55, Rabbie 1.84, salti 0.00, animali ancora liberi alla fine 0.61
+  EVALP ab2 vs ab4: vince A 0.155 | precisione nel medio gioco (3+ aperti) 56.8% | finale raggiunto con un effetto disponibile 85.0%, effetti giocati nel finale 1.21/giro
+  ab2 vs ab4: chi inizia 0.505, mezzi turni 25.0, errori 43.5% | errori decisivi: apertura 44%, 1-2 aperti 17%, 3 aperti 21%, 4+ 18% | per partita: Sonni 2.69, Rabbie 2.01, salti 0.01, animali ancora liberi alla fine 0.30
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 1.97/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 20.8, errori 4.7% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 2.17, Rabbie 1.56, salti 0.00, animali ancora liberi alla fine 1.27

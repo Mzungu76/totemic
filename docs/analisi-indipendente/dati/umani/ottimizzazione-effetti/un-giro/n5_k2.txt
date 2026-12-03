@@ -1,0 +1,11 @@
+  EVAL stati 3196664 | profondita' perfetta 84 | medio gioco: quota di mosse vincenti nelle posizioni vinte 58.6% | finale a 2: purezza forma 69.8%, stati con un effetto ancora giocabile 92.4%
+  stati senza mosse vere (salto o Rabbia che blocca): 350
+n=5 MODE=3 POOL=-1: stati 3196664, vince chi muove 67.5%, perde 32.5%, infinito 0.0%, branching 11.4 | partenza: vince il SECONDO (84 mezzi turni), prime mosse 25 vincenti 0 | finale a 2 aperti: purezza forma 69.8%
+  EVALP eps0.02 vs eps0.02: vince A 0.550 | precisione nel medio gioco (3+ aperti) 98.4% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 3.15/giro
+  eps0.02 vs eps0.02: chi inizia 0.385, mezzi turni 63.3, errori 1.6% | errori decisivi: apertura 18%, 1-2 aperti 24%, 3 aperti 15%, 4+ 44% | per partita: Sonni 2.18, Rabbie 1.31, salti 0.00, animali ancora liberi alla fine 1.51
+  EVALP ab3 vs ab3: vince A 0.500 | precisione nel medio gioco (3+ aperti) 58.9% | finale raggiunto con un effetto disponibile 74.0%, effetti giocati nel finale 0.54/giro
+  ab3 vs ab3: chi inizia 0.533, mezzi turni 20.7, errori 42.8% | errori decisivi: apertura 53%, 1-2 aperti 11%, 3 aperti 18%, 4+ 17% | per partita: Sonni 1.93, Rabbie 1.49, salti 0.00, animali ancora liberi alla fine 1.59
+  EVALP ab2 vs ab4: vince A 0.125 | precisione nel medio gioco (3+ aperti) 54.9% | finale raggiunto con un effetto disponibile 69.5%, effetti giocati nel finale 0.69/giro
+  ab2 vs ab4: chi inizia 0.505, mezzi turni 22.7, errori 43.9% | errori decisivi: apertura 48%, 1-2 aperti 13%, 3 aperti 21%, 4+ 18% | per partita: Sonni 2.05, Rabbie 1.62, salti 0.01, animali ancora liberi alla fine 1.32
+  EVALP ab4 vs eps0: vince A 0.000 | precisione nel medio gioco (3+ aperti) 100.0% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 1.30/giro
+  ab4 vs eps0: chi inizia 0.500, mezzi turni 17.4, errori 5.6% | errori decisivi: apertura 100%, 1-2 aperti 0%, 3 aperti 0%, 4+ 0% | per partita: Sonni 1.55, Rabbie 1.19, salti 0.02, animali ancora liberi alla fine 2.26

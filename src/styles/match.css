@@ -716,6 +716,9 @@
 .mseat__fx.ready { filter: drop-shadow(0 0 4px rgba(255,214,100,.7)) drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .mseat__chips { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
 .mseat.r .mseat__chips { justify-content: flex-end; }
+.mseat__fx.mseat__tok { width: auto; height: 22px; display: inline-flex; align-items: center; gap: 1px; color: inherit; }
+.mseat__tok b { font: 800 .78rem/1 var(--font-body, inherit); margin-left: 3px; }
+.mseat__tok.used b { opacity: .6; }
 .mseat__zz.rg { background: #ffd9c4; color: #8a3a1c; }
 .mseat__zz.rg.used { background: #d8d4cb; color: #8a8478; text-decoration: line-through; }
 .ring__zz.ring__rg { filter: drop-shadow(0 0 7px rgba(255,150,110,.85)); }

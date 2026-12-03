@@ -142,25 +142,34 @@ describe('MatchCore (Tre giri)', () => {
     expect(b.seriesWinner).toBe(1 - (real.winner as number));
   });
 
-  it('si gioca il gioco base: Spezza (−3) e gli effetti non sono mosse legali', () => {
+  it('gettoni: dopo l’apertura Sonno (0) e Rabbia (−1) viaggiano con la mossa e costano un gettone; Spezza (−3) non è legale', () => {
     const { m } = twoPlayers('lune', 4);
     let s = replay(m.data.game!);
     let seq = 0;
+    // in apertura niente effetti
+    expect(m.move(s.current, seq, 0, 0).ok).toBe(false);
     for (const pos of [0, 1, 2, 3]) {
       expect(m.move(s.current, seq++, pos, pos === 3 ? 1 : 2).ok).toBe(true);
       s = replay(m.data.game!);
     }
-    expect(sleepMoves(s).every((x) => x.steps > 0)).toBe(true);
     expect(m.move(s.current, seq, 1, -3, 1).ok).toBe(false);
-    expect(m.move(s.current, seq, 0, 0).ok).toBe(false);
+    const who = s.current;
+    expect(m.move(who, seq, 1, 0).ok).toBe(true);
+    expect(m.view().game!.moves.at(-1)).toEqual({ pos: 1, steps: 0 });
+    s = replay(m.data.game!);
+    expect(s.sleep!.sleeper).toBe(1);
+    expect(s.sleep!.tok![who]).toBe(2);
+    expect(s.sleep!.tok![1 - who]).toBe(3);
   });
 
-  it('le stanze salvate con gli effetti o con Spezza (protocolli 6 e 7) si chiudono', () => {
+  it('le stanze salvate con le regole di prima (protocolli 6, 7 e 8) si chiudono', () => {
     const { m } = twoPlayers('lune', 4);
     const old = JSON.parse(JSON.stringify(m.snapshot())) as MatchData;
     delete old.game!.rules;
     expect(MatchCore.restore(old).view().phase).toBe('closed');
     old.game!.rules = 'spezza';
+    expect(MatchCore.restore(old).view().phase).toBe('closed');
+    old.game!.rules = 'classico';
     expect(MatchCore.restore(old).view().phase).toBe('closed');
   });
 });

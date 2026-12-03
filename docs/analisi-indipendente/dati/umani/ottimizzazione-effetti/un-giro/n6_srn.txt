@@ -1,0 +1,9 @@
+  EVAL stati 33777817 | profondita' perfetta 93 | medio gioco: quota di mosse vincenti nelle posizioni vinte 51.4% | finale a 2: purezza forma 73.2%, stati con un effetto ancora giocabile 92.9%
+  stati senza mosse vere (salto o Rabbia che blocca): 560
+n=6 MODE=2 POOL=-1: stati 33777817, vince chi muove 71.8%, perde 28.2%, infinito 0.0%, branching 12.2 | partenza: VINCE chi inizia (93 mezzi turni), prime mosse 30 vincenti 5 | finale a 2 aperti: purezza forma 73.2%
+  EVALP eps0.02 vs eps0.02: vince A 0.513 | precisione nel medio gioco (3+ aperti) 98.5% | finale raggiunto con un effetto disponibile 100.0%, effetti giocati nel finale 2.68/giro
+  eps0.02 vs eps0.02: chi inizia 0.587, mezzi turni 71.2, errori 1.7% | errori decisivi: apertura 12%, 1-2 aperti 27%, 3 aperti 13%, 4+ 48% | per partita: Sonni 1.74, Rabbie 1.32, salti 0.00, animali ancora liberi alla fine 2.93
+  EVALP ab3 vs ab3: vince A 0.540 | precisione nel medio gioco (3+ aperti) 52.6% | finale raggiunto con un effetto disponibile 84.0%, effetti giocati nel finale 0.81/giro
+  ab3 vs ab3: chi inizia 0.510, mezzi turni 25.7, errori 59.3% | errori decisivi: apertura 57%, 1-2 aperti 7%, 3 aperti 12%, 4+ 24% | per partita: Sonni 1.78, Rabbie 1.58, salti 0.00, animali ancora liberi alla fine 2.63
+  EVALP ab2 vs ab4: vince A 0.140 | precisione nel medio gioco (3+ aperti) 51.1% | finale raggiunto con un effetto disponibile 81.3%, effetti giocati nel finale 1.02/giro
+  ab2 vs ab4: chi inizia 0.507, mezzi turni 28.2, errori 58.3% | errori decisivi: apertura 53%, 1-2 aperti 9%, 3 aperti 13%, 4+ 25% | per partita: Sonni 1.90, Rabbie 1.77, salti 0.00, animali ancora liberi alla fine 2.33

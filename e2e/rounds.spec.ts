@@ -25,7 +25,7 @@ async function start(page: Page, opp: string, h: number, mode = 'lune') {
 }
 
 test.describe('Variante «Tre giri»', () => {
-  test('si sceglie nelle regole: totem allineato, senza effetti, giro 1 di 3', async ({ page }) => {
+  test('si sceglie nelle regole: totem allineato, 3 effetti a testa, giro 1 di 3', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
@@ -35,9 +35,37 @@ test.describe('Variante «Tre giri»', () => {
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');
     await expect(page.getByTestId('round-pill')).toHaveText('Tre Lune · giro 1 · 0–0');
     await expect(page.getByTestId('zz-ready-0')).toHaveCount(0);
+    await expect(page.getByTestId('tok-0')).toHaveAttribute('data-left', '3');
+    await expect(page.getByTestId('tok-1')).toHaveAttribute('data-left', '3');
+    // in apertura nessun effetto: il cerchio offre solo le rotazioni
+    await page.getByTestId('hit-2').click();
+    await expect(page.getByTestId('ring')).toBeVisible();
+    await expect(page.getByTestId('stone-zz')).toHaveCount(0);
+    await expect(page.getByTestId('stone-rage')).toHaveCount(0);
+    // toccando i gettoni si apre la spiegazione
+    await page.getByTestId('stone-0').click({ force: true });
+    await page.getByTestId('tok-0').click();
+    await expect(page.getByTestId('effect-help')).toHaveAttribute('data-effect', 'tok');
+    await expect(page.getByTestId('effect-help')).toContainText('spareggio');
+    await page.getByTestId('effect-help-close').click();
   });
 
-  test('gioco base: toccando una testa a metà gruppo gira tutto il gruppo, niente sigilli', async ({ page }) => {
+  test('gettoni: dopo l’apertura Sonno o Rabbia al posto della mossa, ciascuno costa un gettone', async ({ page }) => {
+    await prepare(page, 4, '0,2,2,4');
+    const board = await start(page, 'opp-4', 4);
+    await expect(board).toHaveAttribute('data-current', '0');
+    await page.getByTestId('hit-2').click(); // il bisonte, allineato al lupo
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-sleep', 'offered');
+    await expect(page.getByTestId('ring')).toHaveAttribute('data-rage', 'offered');
+    await page.getByTestId('stone-zz').click({ force: true });
+    await page.getByTestId('stone-zz').click({ force: true }); // conferma
+    await expect(page.getByTestId('sleep-status')).toContainText('dorme');
+    await expect(page.getByTestId('tok-0')).toHaveAttribute('data-left', '2');
+    await expect(page.getByTestId('tok-1')).toHaveAttribute('data-left', '3');
+    await expect(board).toHaveAttribute('data-current', '1');
+  });
+
+  test('toccando una testa a metà gruppo gira tutto il gruppo, niente sigilli', async ({ page }) => {
     await prepare(page, 4, '0,0,3,3');
     const board = await start(page, 'opp-4', 4);
     await page.getByTestId('hit-4').click(); // la testa più in alto del gruppo Lupo–Puma: gira tutto il gruppo
@@ -54,6 +82,7 @@ test.describe('Variante «Tre giri»', () => {
     await page.getByTestId('stone-1').dispatchEvent('click');
     await expect(page.getByTestId('lap-pop')).toBeVisible({ timeout: 6000 });
     await expect(page.getByTestId('lap-pop')).toContainText('vince il giro 1');
+    await expect(page.getByTestId('lap-tok')).toContainText('3');
     await page.getByTestId('lap-ok').click();
     await expect(page.getByTestId('lap-pop')).toHaveCount(0);
     await expect(page.getByTestId('round-pill')).toHaveText(/Tre Lune · giro 2 · (1–0|0–1)/);

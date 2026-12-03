@@ -193,7 +193,7 @@ export function IncastroScreen() {
       setGame(mk(forced ? createGameFrom(forced, 1) : createGame(s, sr.loser ?? undefined, height, height > 3)));
       return;
     }
-    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): il gioco base dal totem allineato con l'apertura, senza effetti
+    // Tre Lune (al meglio di tre giri) o Scintilla (un giro solo): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -246,7 +246,7 @@ export function IncastroScreen() {
             <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
               Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
               <br />
-              Totem allineato sul Fuoco · senza effetti · {mode === 'lune' ? 'al meglio di tre giri' : 'un giro solo'}.
+              Totem allineato sul Fuoco · {mode === 'lune' ? '3 effetti a testa per la partita (+1 allo spareggio) · al meglio di tre giri' : '3 effetti a testa · un giro solo'}.
             </p>
             <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
             <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
@@ -298,7 +298,7 @@ export function IncastroScreen() {
               </p>
             )}
             <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rules-hint">
-              {mode === 'lune' ? 'Tre Lune: al meglio di tre giri. Chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita; il giro successivo lo inizia chi ha perso.' : 'Scintilla: un giro solo, chi completa il totem vince la partita. Non vale per la classifica.'} Ogni giro parte dal totem allineato sul Fuoco: finché una testa non si è mai mossa si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha un Sonno, una Rabbia e una Paura per tutta la partita, da usare al posto di una mossa.
+              {mode === 'lune' ? 'Tre Lune: al meglio di tre giri. Chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita; il giro successivo lo inizia chi ha perso.' : 'Scintilla: un giro solo, chi completa il totem vince la partita. Non vale per la classifica.'} Ogni giro parte dal totem allineato sul Fuoco: finché una testa non si è mai mossa si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha 3 effetti per tutta la partita, ciascuno a scelta un Sonno o una Rabbia, da usare dopo l’apertura al posto di una mossa{mode === 'lune' ? '; allo spareggio (terzo giro, sull’1-1) uno in più a testa, fino a 3' : ''}.
             </p>
             <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
               Gioca
@@ -458,7 +458,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const puzzleDone = useRef(false);
   /** Mix: chi chiude il primo giro vince il Sonno; il popup compare a rotazione finita e ferma il gioco finché non si chiude. */
   /** Tre giri: popup di fine giro (a rotazione finita); ferma il gioco finché non si chiude. */
-  const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean } | null>(null);
+  const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean; tok?: [number, number]; refill?: boolean } | null>(null);
   const closeLap = useCallback(() => setLapPop(null), []);
   const myTurn = !game.over && !botTurn && !intro && !lapPop && (!remote || game.current === 0);
 
@@ -665,9 +665,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const key = next.turn;
         const pts = lw.lapPts!;
         const nextLap = next.sleep.rounds.lap;
-        setCaption((c) => ({ text: `${c && c.key === next.turn ? `${c.text} ` : ''}${names[lw.lapWin!]} completa il totem e vince il giro ${nextLap - 1} (${pts[0]}–${pts[1]}). Il giro ${nextLap} lo inizia ${names[next.current]}.`, key: next.turn }));
+        setCaption((c) => ({ text: `${c && c.key === next.turn ? `${c.text} ` : ''}${names[lw.lapWin!]} completa il totem e vince il giro ${nextLap - 1} (${pts[0]}–${pts[1]}). Il giro ${nextLap} lo inizia ${names[next.current]}.${lw.lapRefill ? ' Spareggio: un effetto in più a testa (al massimo 3).' : ''}`, key: next.turn }));
         const animMs = stepMs === 0 ? 0 : Math.min(3000, Math.max(1, lw.move.steps) * stepMs) + 80;
-        setLapPop({ key, winner: lw.lapWin!, pts, nextLap, starter: next.current, shown: false });
+        setLapPop({ key, winner: lw.lapWin!, pts, nextLap, starter: next.current, shown: false, tok: next.sleep.tok, refill: !!lw.lapRefill });
         timers.current.push(setTimeout(() => setLapPop((p) => (p?.key === key ? { ...p, shown: true } : p)), animMs + Math.max(400, 900 * k)));
       }
     },
@@ -924,8 +924,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     else if (sel !== null && ui.steps !== null) coachStep = 'turn';
     else if (myMoves === 0) coachStep = 'tap';
     else if (myMoves === 1) coachStep = opening ? 'open' : 'align';
-    else if (myMoves === 2) coachStep = effectsLeft ? 'effects' : opening ? 'open' : 'align';
-    else coachStep = opening ? 'open' : 'align';
+    else coachStep = opening ? 'open' : effectsLeft ? 'effects' : 'align'; // gli effetti si usano dopo l'apertura
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia l’avversario: guarda come gira.',
@@ -934,7 +933,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     opp: 'Ora gioca l’avversario.',
     open: 'Finché una testa resta sul Fuoco si gira una testa sola e nessuno può vincere. Occhio a chi chiude l’apertura: spesso lascia il vantaggio all’altro.',
     align: 'Apertura finita: ora le teste vicine con la stessa direzione sono allineate e girano insieme. Ogni rotazione si ferma al primo allineamento.',
-    effects: 'Puoi anche spezzare: tocca una testa a metà di un gruppo (o la base ferma sul Fuoco) e girano solo lei e quelle sopra. Accanto al giunto spezzato compare un cartello di divieto: lì non si spezza più; le due teste restano in lite (arrabbiate, dello stesso colore) e l’avversario non può riallinearle subito.',
+    effects: 'Dopo l’apertura puoi usare un effetto al posto di girare: tocca una testa e scegli la pietra «Zz» (Sonno: non gira e non si allinea per la mossa dell’avversario) o «Grr» (Rabbia: si stacca e non può allinearsi). Hai 3 effetti per tutta la partita: il numero accanto al tuo nome dice quanti ne restano.',
     goal: 'Chi allinea tutto il totem al Fuoco vince il giro. Nella Tre Lune vince chi ne vince due. Buona partita!',
   };
 
@@ -1050,12 +1049,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: seatZz(0), rg: game.sleep?.rage ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: seatZz(0), tk: game.sleep?.tok?.[0], rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
                 zz: seatZz(1),
-                rg: game.sleep?.rage ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
+                tk: game.sleep?.tok?.[1],
+                rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
               },
@@ -1147,6 +1147,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           nextLap={lapPop.nextLap}
           starter={names[lapPop.starter]}
           starterMe={lapPop.starter === 0 && !human2}
+          tok={lapPop.tok}
+          refill={lapPop.refill}
           auto={lapPop.winner === 1 && !human2}
           onClose={closeLap}
         />
