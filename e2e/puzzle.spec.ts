@@ -133,15 +133,15 @@ test('Makoka del giorno: uscire a metà del tentativo ufficiale vale come fallit
 });
 
 test('Makoka del giorno con gli effetti: si dice quali effetti hai e, finite le mosse senza vincere, l\'enigma non è risolto', async ({ page }) => {
-  const day = '2026-12-03'; // giovedì: la Paura
+  const day = '2026-12-03'; // giovedì: la Rabbia (la Paura non è più negli enigmi)
   const p = puzzleFor(day);
-  expect(p.fx).toEqual({ fear: true });
+  expect(p.fx).toEqual({ rage: true });
   await open(page, day);
-  await expect(page.getByTestId('puzzle-fx')).toContainText('la Paura');
+  await expect(page.getByTestId('puzzle-fx')).toContainText('la Rabbia');
   await expect(page.getByTestId('puzzle-goal')).toContainText(String(p.moves));
   await page.getByTestId('puzzle-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
-  await expect(page.getByTestId('fe-ready-0')).toBeVisible(); // la Paura è tua
+  await expect(page.getByTestId('rg-ready-0')).toBeVisible(); // la Rabbia è tua
   // si gioca senza effetti: una rotazione qualsiasi a ogni turno, finché finiscono le mosse
   for (let i = 0; i < p.moves + 2 && !(await page.getByTestId('incastro-end').count()); i++) {
     await myTurn(page);

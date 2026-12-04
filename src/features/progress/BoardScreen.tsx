@@ -7,7 +7,7 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { gradeOf, MILESTONES, seasonOf } from '../../domain/progress/rules';
-import { BOARD_SIZE, boardStanding, SPIRIT_LABEL, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
+import { BOARD_SIZE, boardStanding, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
 import { COSTANZA_MAX, costanza, isProvisional } from '../../domain/progress/score';
 import { streakState } from '../../domain/progress/streak';
 import { NIcon, TabBar } from '../../components/night';
@@ -64,7 +64,7 @@ export function BoardScreen() {
       <Face src={r.src} size={38} style={r.me && frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
       <span className="n-lrow__name">
         {r.me ? `${r.name} · tu` : r.name}
-        <small>{r.me ? grade.name : r.spirit ? SPIRIT_LABEL : ''}</small>
+        {r.me && <small>{grade.name}</small>}
       </span>
       <i className="n-d">{fmt(r.points)}</i>
     </li>
@@ -140,10 +140,6 @@ export function BoardScreen() {
               {full ? 'Mostra meno' : `Mostra tutta la classifica (${board.length})`}
             </button>
           )}
-          <p className="n-set__hint" data-testid="board-spirits-note" style={{ textAlign: 'center' }}>
-            «{SPIRIT_LABEL}» sono personaggi del gioco, non persone: tengono compagnia finché non arrivano abbastanza giocatori veri.
-          </p>
-
           <section className="n-card n-glass" aria-label="Il tuo grado">
             <div className="n-grade">
               <b className="n-d" data-testid="board-grade">

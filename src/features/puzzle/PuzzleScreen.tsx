@@ -29,7 +29,7 @@ const order = (n: number) => totemFor(n);
 const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 'esperta'];
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
 
-/** «il Sonno», «il Sonno e la Paura», «la Rabbia»… */
+/** «il Sonno», «il Sonno e la Rabbia», «la Rabbia» (la Paura resta solo per i dati vecchi). */
 function fxNames(fx: NonNullable<Puzzle['fx']>): string {
   const names = [fx.sleep && 'il Sonno', fx.rage && 'la Rabbia', fx.fear && 'la Paura'].filter(Boolean) as string[];
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? '';

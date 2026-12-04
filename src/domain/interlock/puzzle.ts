@@ -81,9 +81,9 @@ export const FX_FROM = '2026-12-02';
 /** Giorno della settimana UTC → [altezza, effetti] degli enigmi con effetti. */
 const FX_PLAN: Partial<Record<number, [number, PuzzleFx]>> = {
   2: [4, { sleep: true }], // martedì: Sonno
-  4: [4, { fear: true }], // giovedì: Paura
+  4: [4, { rage: true }], // giovedì: Rabbia
   5: [4, { rage: true }], // venerdì: Rabbia
-  6: [4, { sleep: true, fear: true }], // sabato: due effetti
+  6: [4, { sleep: true, rage: true }], // sabato: due effetti
 };
 
 /** Le Magie dell'enigma di un giorno, senza calcolarlo (per il calendario). */

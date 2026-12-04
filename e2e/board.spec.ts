@@ -15,7 +15,7 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await expect(page.getByTestId('board-training')).toContainText('Allenamento (simulato): 1100');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
   await expect(page.getByTestId('board-how')).toContainText('5 punti per ogni giorno');
-  await expect(page.getByTestId('board-spirits-note')).toContainText('non persone');
+  await expect(page.getByText('competitor')).toHaveCount(0); // niente etichetta sugli spiriti
   await expect(page.getByTestId('board-full')).toContainText('Mostra tutta la classifica (500)');
   await page.getByTestId('board-full').click();
   await expect(page.locator('.n-brow')).toHaveCount(500);
