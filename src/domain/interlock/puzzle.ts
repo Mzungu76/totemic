@@ -86,6 +86,12 @@ const FX_PLAN: Partial<Record<number, [number, PuzzleFx]>> = {
   6: [4, { sleep: true, fear: true }], // sabato: due effetti
 };
 
+/** Le Magie dell'enigma di un giorno, senza calcolarlo (per il calendario). */
+export function fxOfDay(dateKey: string): PuzzleFx | null {
+  const plan = FX_PLAN[new Date(`${dateKey}T00:00:00Z`).getUTCDay()];
+  return plan && dateKey >= FX_FROM ? plan[1] : null;
+}
+
 /** Lo stato di partenza di un enigma: tocca a te; con gli effetti li hai solo tu. */
 export function puzzleGame(p: Pick<Puzzle, 'o' | 'fx'>): IState {
   const g = { ...createGameFrom(p.o, 0), turn: 1 };

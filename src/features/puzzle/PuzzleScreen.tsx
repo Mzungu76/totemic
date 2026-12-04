@@ -12,7 +12,11 @@ import { applySleepMove } from '../../domain/interlock/sleep';
 import { Play, type PuzzleCtx } from '../incastro/IncastroScreen';
 import { Replay } from '../incastro/Replay';
 import { renderShareCard } from './shareCard';
-import { MButton, MIconButton } from '../incastro/ui';
+import { NIcon, Sheet, TabBar } from '../../components/night';
+import { totemFor } from '../../domain/model/constants';
+import { Tile } from '../incastro/HowTo';
+import { PlaySheet } from '../home/PlaySheet';
+import { FxIcons, MonthCal } from './MonthCal';
 import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';
 import { MILESTONES } from '../../domain/progress/rules';
 import { streakState } from '../../domain/progress/streak';
@@ -20,6 +24,8 @@ import { awardDaily } from '../progress/progressStore';
 import { takeRequestedDay } from './dayRequest';
 import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, type PuzzleDays } from './puzzleStore';
 
+const FX_NAME = { sleep: 'Sonno', rage: 'Rabbia', fear: 'Paura' } as const;
+const order = (n: number) => totemFor(n);
 const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 'esperta'];
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
 
@@ -33,7 +39,15 @@ export function PuzzleScreen() {
   const { go, settings, toast } = useApp();
   const realToday = useMemo(() => dateKeyOf(), []);
   // il giorno aperto: oggi (con il tentativo ufficiale) o un giorno passato scelto dall'album (solo allenamento)
-  const [today] = useState(() => takeRequestedDay() ?? realToday);
+  const [today, setToday] = useState(() => takeRequestedDay() ?? realToday);
+  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [play, setPlay] = useState(false);
+  const [how, setHow] = useState(false);
+  const pick = (k: string) => {
+    if (k === today) return;
+    setPuzzle(null);
+    setToday(k);
+  };
   const isPast = today !== realToday;
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [days, setDays] = useState<PuzzleDays>(loadDays);
@@ -181,93 +195,148 @@ export function PuzzleScreen() {
   const spent = isPast || officialSpent(days, today);
   const sk = streakState(days, realToday);
   const streak = sk.streak;
-  const nextMilestone = MILESTONES.find((m) => sk.best < m.days) ?? null;
+  const nextMilestone = MILESTONES.find((m) => Math.max(sk.best, streak) < m.days) ?? null;
+  const prevDays = [...MILESTONES].reverse().find((m) => streak >= m.days)?.days ?? 0;
+  const fxKinds = puzzle?.fx ? (['sleep', 'rage', 'fear'] as const).filter((k) => puzzle.fx![k]) : [];
+  const dateLabel = new Date(`${today}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const playedToday = !!days[realToday]?.solved;
   return (
     <main className="mscreen" data-testid="puzzle">
       {solutionView}
       <CampStage />
-      <div className="mdim" style={{ background: 'rgba(7,14,26,.6)' }} />
-      <div className="mtop">
-        <MIconButton icon="back" label="Indietro" onClick={() => go('home')} data-testid="puzzle-back" />
-        <span className="mpill">Makoka del giorno</span>
-        <span style={{ width: 40 }} aria-hidden />
-      </div>
-      <div className="mscroll" style={{ zIndex: 10 }}>
-        <div className="mpanel mcol pz" style={{ padding: '16px 14px' }}>
-          {puzzle ? (
-            <>
-              <div className="pz__no">
-                N° {puzzle.id} · {new Date(`${puzzle.dateKey}T00:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' })}
-              </div>
-              <h1 className="pz__goal" data-testid="puzzle-goal">
-                Allinea il totem in <b>{puzzle.moves}</b> {puzzle.moves === 1 ? 'mossa' : 'mosse'}
-              </h1>
-              {puzzle.fx ? (
-                <p className="pz__sub" data-testid="puzzle-fx">
-                  Enigma con Magie: hai {fxNames(puzzle.fx)}, il Maestro nessuno. Con le sole rotazioni non ce la fai: vinci entro {puzzle.moves} mosse o l'enigma non è risolto.
-                </p>
-              ) : (
-                <p className="pz__sub">Tocca a te. Il Maestro gioca alla perfezione: se sbagli, ti punisce.</p>
-              )}
-              <div className="pz__level" aria-label={`Livello ${LEVELS[puzzle.level - 1]}`}>
-                {Array.from({ length: 7 }, (_, i) => (
-                  <i key={i} className={i < puzzle.level ? 'on' : ''} />
-                ))}
-                <span>{LEVELS[puzzle.level - 1]}</span>
-              </div>
-              {spent ? (
-                <>
-                  <p className={today0?.solved ? 'pz__done' : 'pz__sub'} data-testid={today0?.solved ? 'puzzle-solved' : 'puzzle-failed'}>
-                    {today0?.solved ? `Tentativo ufficiale: risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : isPast && !today0 ? 'Giorno non giocato' : isPast ? 'Tentativo ufficiale di quel giorno: non riuscito' : 'Tentativo ufficiale di oggi: non riuscito'}
-                  </p>
-                  <MButton tone="pri" onClick={start} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
-                    Allenati
-                  </MButton>
-                  <p className="pz__sub">{isPast ? 'Giorno passato: ci si allena senza stelle né punti.' : "L'allenamento non viene salvato."}</p>
-                  <button type="button" className="pz__link" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
-                    Vedi la soluzione
-                  </button>
-                  <button type="button" className="pz__link" onClick={() => go('album')} data-testid="puzzle-album">
-                    Album delle stelle
-                  </button>
-                </>
-              ) : (
-                <>
-                  <MButton tone="pri" onClick={start} data-testid="puzzle-start" style={{ fontSize: '1.3rem' }}>
-                    Inizia
-                  </MButton>
-                  <p className="pz__sub" data-testid="puzzle-once">Hai un solo tentativo ufficiale al giorno: conta il primo. Se esci prima della fine, vale come fallito. Poi potrai allenarti e vedere la soluzione.</p>
-                  <button type="button" className="pz__link" onClick={() => go('album')} data-testid="puzzle-album">
-                    Album delle stelle
-                  </button>
-                </>
-              )}
-              <div className="pz__week" aria-label="Ultimi sette giorni">
-                {lastDays(days, realToday).map(({ key, result: r }) => (
-                  <span key={key} className={`pz__day${r?.solved ? ' ok' : r ? ' tried' : ''}${sk.graceDays.includes(key) ? ' grace' : ''}${key === realToday ? ' today' : ''}`} title={key}>
-                    <b>{dayName(key).slice(0, 2)}</b>
-                    <i>{r?.solved ? '★' : sk.graceDays.includes(key) ? '◇' : r ? '·' : ''}</i>
-                  </span>
-                ))}
-              </div>
-              <p className="pz__streak" data-testid="puzzle-streak">
-                Serie: <b>{streak}</b> {streak === 1 ? 'giorno' : 'giorni'}
-                {sk.graces > 0 && <span data-testid="puzzle-graces"> · {sk.graces} {sk.graces === 1 ? 'giorno di grazia' : 'giorni di grazia'}</span>}
-              </p>
-              {nextMilestone && (
-                <p className="pz__sub" data-testid="puzzle-next-ms">
-                  Prossimo traguardo: {nextMilestone.days} giorni ({nextMilestone.name}, cornice per il profilo).
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="onl__wait" role="status">
-              <span className="onl__spin" aria-hidden />
-              <b>Preparo il Makoka del giorno…</b>
+      <div className="mdim" style={{ background: 'rgba(4,12,16,.72)' }} />
+      <div className="n-page n-daily">
+        <div className="n-page__in">
+          <header className="n-phead">
+            <div>
+              <h1 className="n-d">Makoka del giorno</h1>
             </div>
-          )}
+            <button type="button" className="n-round" aria-label="Come funziona" onClick={() => setHow(true)} data-testid="puzzle-how">
+              <NIcon name="help" size={20} stroke={2.6} />
+            </button>
+          </header>
+
+          <section className="n-day n-glass n-glass--hi" aria-label="L'enigma del giorno">
+            {puzzle ? (
+              <>
+                <div className="n-day__preview" aria-hidden>
+                  {[...puzzle.o].map((o, pos) => ({ o, pos })).reverse().map(({ o, pos }) => (
+                    <Tile key={pos} animal={order(puzzle.blocks)[pos]} tile={[0, 2, 5, 6, 7, 10][o % 6]} width={92} />
+                  ))}
+                </div>
+                <div className="n-day__info">
+                  <span className="n-lbl">
+                    {dateLabel} · N° {puzzle.id}
+                  </span>
+                  <span className="n-day__kind">
+                    {fxKinds.length ? (
+                      <>
+                        <FxIcons fx={puzzle.fx!} size={28} />
+                        <b className="n-d">{fxKinds.map((k) => FX_NAME[k]).join(' e ')}</b>
+                      </>
+                    ) : (
+                      <b className="n-d">Classico</b>
+                    )}
+                  </span>
+                  <span className="n-day__goal" data-testid="puzzle-goal">
+                    Vinci in <b>{puzzle.moves}</b> {puzzle.moves === 1 ? 'mossa' : 'mosse'}
+                  </span>
+                  <span className="n-day__lvl" aria-label={`Livello ${LEVELS[puzzle.level - 1]}`}>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <i key={i} className={i < puzzle.level ? 'on' : ''} />
+                    ))}
+                    <small>{LEVELS[puzzle.level - 1]}</small>
+                  </span>
+                </div>
+                {puzzle.fx && (
+                  <p className="n-day__note" data-testid="puzzle-fx">
+                    Hai {fxNames(puzzle.fx)}, Luna Grigia nessuna. Senza Magie non ce la fai: vinci entro {puzzle.moves} mosse.
+                  </p>
+                )}
+                {spent && (
+                  <p className={`n-day__state${today0?.solved ? ' ok' : ''}`} data-testid={today0?.solved ? 'puzzle-solved' : 'puzzle-failed'}>
+                    {today0?.solved ? `Risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : isPast && !today0 ? 'Giorno non giocato: si recupera in allenamento' : isPast ? 'Quel giorno non è andata' : 'Oggi non è andata: domani ci riprovi'}
+                  </p>
+                )}
+                <button type="button" className={`n-cta${spent ? ' n-cta--soft' : ''} n-day__go`} onClick={start} data-testid="puzzle-start">
+                  <NIcon name="play" size={22} />
+                  {spent ? 'Allenati' : 'GIOCA'}
+                </button>
+                {spent ? (
+                  <button type="button" className="n-link n-day__link" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
+                    Vedi la soluzione
+                    <NIcon name="chev" size={14} stroke={2.6} />
+                  </button>
+                ) : (
+                  <p className="n-day__note" data-testid="puzzle-once">
+                    Hai un solo tentativo ufficiale al giorno: conta il primo, e uscire a metà vale come fallito.
+                  </p>
+                )}
+                {isPast && (
+                  <button type="button" className="n-link n-day__link" onClick={() => pick(realToday)} data-testid="puzzle-today">
+                    Torna a oggi
+                    <NIcon name="chev" size={14} stroke={2.6} />
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="n-day__wait" role="status">
+                <span className="onl__spin" aria-hidden />
+                <b>Preparo il Makoka del giorno…</b>
+              </div>
+            )}
+          </section>
+
+          <section className="n-streak n-glass" aria-label="Serie di giorni">
+            <span className="n-streak__ico" aria-hidden>
+              <svg viewBox="0 0 24 24" width={30} height={30}>
+                <path d="M12 2c1 3.500-1.500 5-1.500 8 0 1.500 1 2.500 2 2.500 1.500 0 2-1.200 2-2.500 2 1.500 3.500 4 3.500 6.500A6 6 0 0 1 6 16.500C6 11 12 8 12 2z" fill={streak > 0 ? '#ef5b3f' : 'rgba(251,241,220,.25)'} stroke="#1d130d" strokeWidth={1.6} strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="n-streak__txt">
+              <span className="n-streak__row" data-testid="puzzle-streak">
+                <b className="n-d">{streak}</b> {streak === 1 ? 'giorno di fila' : 'giorni di fila'}
+                {sk.graces > 0 && (
+                  <span className="n-streak__grace" data-testid="puzzle-graces" title="Giorni di grazia: coprono un giorno saltato">
+                    {'◇'.repeat(sk.graces)} <span className="sr-only">{sk.graces === 1 ? 'giorno di grazia' : 'giorni di grazia'}</span>
+                  </span>
+                )}
+              </span>
+              {nextMilestone && (
+                <>
+                  <span className="n-streak__bar" aria-hidden>
+                    <i style={{ width: `${Math.min(100, Math.round(((streak - prevDays) / Math.max(1, nextMilestone.days - prevDays)) * 100))}%`, background: nextMilestone.color }} />
+                  </span>
+                  <small className="n-muted" data-testid="puzzle-next-ms">
+                    {playedToday ? 'Domani' : 'Oggi'}: {streak + 1} {streak + 1 === 1 ? 'giorno' : 'giorni'} · a {nextMilestone.days} la cornice {nextMilestone.name}
+                  </small>
+                </>
+              )}
+            </span>
+          </section>
+
+          <div className="n-card n-glass">
+            <MonthCal month={month} days={days} today={realToday} selected={today} onMonth={setMonth} onPick={pick} />
+          </div>
+          <button type="button" className="n-link" onClick={() => go('album')} data-testid="puzzle-album">
+            Album delle stelle
+            <NIcon name="chev" size={14} stroke={2.6} />
+          </button>
         </div>
       </div>
+      <TabBar active="puzzle" onPlay={() => setPlay(true)} />
+      {play && <PlaySheet onClose={() => setPlay(false)} />}
+      {how && (
+        <Sheet title="Come funziona" onClose={() => setHow(false)} testid="puzzle-how-sheet">
+          <ul className="n-how">
+            <li>Ogni giorno un totem a metà partita: tocca a te e c’è una vittoria sicura. Luna Grigia risponde alla perfezione.</li>
+            <li>Conta solo il primo tentativo: le stelle dipendono dalle mosse. Uscire a metà vale come fallito.</li>
+            <li>Martedì, giovedì, venerdì e sabato l’enigma ha le Magie: senza non si vince.</li>
+            <li>Ogni giorno risolto allunga la serie; ogni 7 giorni di fila guadagni un giorno di grazia, che copre un giorno saltato.</li>
+            <li>I giorni passati si recuperano in allenamento, senza stelle né punti.</li>
+          </ul>
+        </Sheet>
+      )}
     </main>
   );
 }
