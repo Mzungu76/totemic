@@ -18,6 +18,14 @@ export interface Profile {
   face: number;
   /** Bravura dichiarata dal giocatore (da convalidare con il server quando ci saranno gli account). */
   rating?: number;
+  /** Codice amico (pubblico): serve per aggiungersi agli amici a fine partita. */
+  code?: string;
+}
+
+/** Credenziali del giocatore (id e segreto, dati dal server alla prima registrazione). Non si mostrano mai agli altri. */
+export interface Auth {
+  id: string;
+  secret: string;
 }
 
 export type Phase = 'waiting' | 'playing' | 'over' | 'closed';
@@ -50,7 +58,7 @@ export interface MatchView {
 }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; token: string | null; profile: Profile }
+  | { t: 'hello'; v: number; token: string | null; profile: Profile; auth?: Auth }
   | { t: 'move'; seq: number; pos: number; steps: number; to?: number }
   | { t: 'ready' }
   /** Messaggio rapido: l'indice in QUICK_MESSAGES. */
@@ -103,4 +111,80 @@ export const WAITING_MS = 30 * 60_000;
 export const ABANDON_MS = 15 * 60_000;
 
 export const ROOM_CODE_RE = /^[A-Z2-9]{5}$/;
+/** Codice amico: sei caratteri, senza 0/O/1/I. */
+export const FRIEND_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+
+// ───────────── giocatori, amici e classifica (Durable Object «players») ─────────────
+
+/** POST /api/me: registra (senza id) o aggiorna il giocatore; a ogni chiamata il server lo segna «in linea». */
+export interface MeRequest {
+  id?: string;
+  secret?: string;
+  nick: string;
+  face: number;
+  /** Solo alla registrazione: la bravura già guadagnata in questo browser (il server la limita). */
+  rating?: number;
+  games?: number;
+  /** Giorni della stagione in cui si è giocato: il server tiene solo quelli vicini a oggi. */
+  days?: string[];
+}
+export interface FriendInfo {
+  code: string;
+  nick: string;
+  face: number;
+  rating: number;
+  /** Punteggio della stagione (bravura + costanza). */
+  score: number;
+  /** In linea adesso (l'app è aperta). */
+  online: boolean;
+  /** Ultima volta visto (ms). */
+  seen: number;
+}
+export interface InviteInfo {
+  from: { code: string; nick: string; face: number };
+  room: string;
+  config: MatchConfig;
+  at: number;
+}
+export interface MeResponse {
+  id: string;
+  /** Solo alla registrazione. */
+  secret?: string;
+  code: string;
+  rating: number;
+  games: number;
+  /** Giorni della stagione corrente che il server conosce. */
+  days: number;
+  friends: FriendInfo[];
+  invites: InviteInfo[];
+}
+/** POST /api/friends: `add` (codice) o `remove` (codice); risponde con gli amici. */
+export interface FriendsRequest extends Auth {
+  add?: string;
+  remove?: string;
+}
+/** POST /api/invite: sfida un amico in una stanza già creata, oppure (`drop`) cancella l'invito ricevuto da quel codice. */
+export interface InviteRequest extends Auth {
+  to?: string;
+  room?: string;
+  config?: MatchConfig;
+  drop?: string;
+}
+export interface BoardRow {
+  code: string;
+  nick: string;
+  face: number;
+  score: number;
+}
+/** GET /api/board: i migliori della stagione (giocatori veri che hanno giocato nel mese). */
+export interface BoardResponse {
+  season: string;
+  top: BoardRow[];
+}
+/** Un giocatore è «in linea» se l'app si è fatta sentire da poco. */
+export const ONLINE_MS = 75_000;
+/** Un invito vale per questo tempo. */
+export const INVITE_MS = 10 * 60_000;
+/** Bravura massima accettata alla registrazione (quella guadagnata prima degli account). */
+export const SIGNUP_RATING_MAX = 1600;
 export const NICK_MAX = 14;

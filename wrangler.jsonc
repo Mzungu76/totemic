@@ -16,10 +16,14 @@
 	"durable_objects": {
 		"bindings": [
 			{ "name": "ROOMS", "class_name": "MatchDO" },
-			{ "name": "LOBBY", "class_name": "LobbyDO" }
+			{ "name": "LOBBY", "class_name": "LobbyDO" },
+			{ "name": "PLAYERS", "class_name": "PlayersDO" }
 		]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchDO", "LobbyDO"] }],
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["MatchDO", "LobbyDO"] },
+		{ "tag": "v2", "new_sqlite_classes": ["PlayersDO"] }
+	],
 	"observability": {
 		"enabled": true
 	},

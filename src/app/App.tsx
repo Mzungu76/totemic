@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppContext, type AppContextValue } from './AppContext';
 import { useHashRoute } from './routes';
 import { loadSettings, saveSettings, systemPrefersReducedMotion, type Settings } from '../services/settings';
@@ -13,6 +13,10 @@ import { PuzzleScreen } from '../features/puzzle/PuzzleScreen';
 import { BoardScreen } from '../features/progress/BoardScreen';
 import { AlbumScreen } from '../features/puzzle/AlbumScreen';
 import { LearnScreen } from '../features/learn/LearnScreen';
+import { FriendsScreen } from '../features/friends/FriendsScreen';
+import { InviteBanner } from '../features/friends/InviteBanner';
+import { useProfile } from '../features/profile/profile';
+import { startAccountSync, syncAccount } from '../services/account';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -36,6 +40,18 @@ export function App() {
   }, [toastMsg]);
 
   useEffect(() => onUpdateAvailable((apply) => setUpdateApply(() => apply)), []);
+
+  // il giocatore sul server: registrazione, bravura, amici e sfide; nome e volto nuovi si mandano subito
+  const profile = useProfile();
+  useEffect(() => startAccountSync(), []);
+  const firstProfile = useRef(true);
+  useEffect(() => {
+    if (firstProfile.current) {
+      firstProfile.current = false;
+      return;
+    }
+    void syncAccount();
+  }, [profile.nick, profile.face]);
 
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   useEffect(() => {
@@ -80,6 +96,9 @@ export function App() {
     case 'board':
       screen = <BoardScreen />;
       break;
+    case 'friends':
+      screen = <FriendsScreen />;
+      break;
     case 'settings': // le opzioni ora stanno nel Profilo
     case 'profile':
       screen = <ProfileScreen />;
@@ -91,6 +110,7 @@ export function App() {
   return (
     <AppContext.Provider value={ctx}>
       {screen}
+      {route !== 'incastro' && route !== 'online' && <InviteBanner />}
       {toastMsg && (
         <div className="toast" role="status" aria-live="polite">
           {toastMsg}

@@ -4,11 +4,12 @@
 interface __BaseEnv_Env {
 	ROOMS: DurableObjectNamespace<import("./worker/index").MatchDO>;
 	LOBBY: DurableObjectNamespace<import("./worker/index").LobbyDO>;
+	PLAYERS: DurableObjectNamespace<import("./worker/index").PlayersDO>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
 		mainModule: typeof import("./worker/index");
-		durableNamespaces: "MatchDO" | "LobbyDO";
+		durableNamespaces: "MatchDO" | "LobbyDO" | "PlayersDO";
 	}
 	interface Env extends __BaseEnv_Env {}
 }
