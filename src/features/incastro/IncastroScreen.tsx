@@ -25,7 +25,7 @@ import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/pro
 import { HowTo } from './HowTo';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { awardMessage, awardSeries } from '../progress/progressStore';
+import { awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
 import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
@@ -103,7 +103,7 @@ export const matchTimeMs = (secPerMove: number, heads: number, mode: Mode): numb
 const al = (name: string) => withArticle(name).replace(/^il /, 'al ').replace(/^l'/, "all'");
 /** Spazio in basso riservato alla tua barra e al pannello del turno (sopra la barra). */
 const BAR_SPACE = 92;
-const DOCK_SPACE = 86;
+const DOCK_SPACE = 52;
 /** Telefono basso (iPhone SE…): barre e pannello più compatti. */
 const SHORT_H = 700;
 /** In orizzontale su un telefono: barre a sinistra, pannello a destra, il totem al centro con tutta l'altezza. */
@@ -178,7 +178,7 @@ const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 
 export function IncastroScreen() {
-  const { go, back, settings, toast } = useApp();
+  const { go, back, settings } = useApp();
   // «Prova con una partita guidata»: parte subito, contro Lepre Veloce, una Scintilla (una Luna sola) con 4 teste; comincia il giocatore
   const [boot] = useState(peekTutorialRequest);
   useEffect(() => {
@@ -198,6 +198,7 @@ export function IncastroScreen() {
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
   const seriesMode = useRef<Mode>(boot ? 'scintilla' : 'lune');
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
+  const [award, setAward] = useState<{ points: number; delta: number } | null>(null);
   /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
     if (boot) return 0;
@@ -237,6 +238,7 @@ export function IncastroScreen() {
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
+    setAward(null);
     writeJSON(OPP_KEY, nextOpp);
     writeJSON(MODE_KEY, mode);
     writeJSON(HEIGHT_KEY, height);
@@ -252,7 +254,8 @@ export function IncastroScreen() {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
     if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
-    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta, true));
+    // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
+    if (a.points > 0 || a.delta !== 0) setAward(a);
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {
@@ -340,7 +343,7 @@ export function IncastroScreen() {
       </main>
     );
   }
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} />;
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} />;
 }
 
 export interface PlayProps {
@@ -368,6 +371,8 @@ export interface PlayProps {
   pie?: boolean;
   /** Tempo di partita a testa in millisecondi (0 o assente = libero). */
   limit?: number;
+  /** Punti ed Elo di allenamento guadagnati con la serie (si mostrano nella scheda finale). */
+  award?: { points: number; delta: number } | null;
 }
 
 export interface PuzzleCtx {
@@ -399,7 +404,7 @@ export interface RemotePlay {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0 }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -1158,7 +1163,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   if (replay) return <Replay initial={initial ?? game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || (remote && remote.forfeitWinner !== null) ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1169,8 +1174,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         locked={locked}
         provisional={provisional}
         sealed={sealed}
-        insetTop={vk === 'land' ? safe.top + 14 : infoInset}
-        insetBottom={vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 78 + 64 : safe.bottom + BAR_SPACE + DOCK_SPACE}
+        insetTop={vk === 'land' ? safe.top + 14 : vk === 'short' ? safe.top + 106 : safe.top + 124}
+        insetBottom={vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 72 + 40 : safe.bottom + BAR_SPACE + DOCK_SPACE}
         center
         effects={fx}
         intro={phase === 'drop' ? k : 0}
@@ -1265,12 +1270,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
       {/* tutti i messaggi in una fascia sotto la barra, sopra il totem: non coprono mai le teste */}
       <div className="minfo" ref={infoRef}>
-        {!intro && openDone && !opening && !game.over && (
-          <div className="mopening mopening--done" data-testid="opening-done" role="status">
-            <b>Fine apertura</b>
-            <span>{game.sleep?.tok ? 'ora gli allineamenti legano · Magie sbloccate' : 'ora gli allineamenti legano'}</span>
-          </div>
-        )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
         {!intro && !game.over && game.sleep?.fireLast && sel !== null && myTurn && fireBlocked(game, sel) && (
           <div className="minfo__msg" data-testid="firelast-note" role="status">
@@ -1296,37 +1295,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 <small>Chi non ha mosse legali perde: il totem si chiude da solo.</small>
               </>
             )}
-          </div>
-        )}
-        {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
-          <div className="sleepstat festat" data-testid="fear-status-v2" role="status">
-            <b>Paura</b>{' '}
-            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non gira per questa mossa`).join('; ')}.
-          </div>
-        )}
-        {statusKind === 'fear' && (
-          <div className="sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
-            <b>Paura</b>{' '}
-            {ui.fearHead == null
-              ? 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
-              : ui.fearTo == null
-                ? `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
-                : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
-          </div>
-        )}
-        {statusKind === 'rage' && (
-          <div className="sleepstat rgstat" data-testid="rage-status" role="status">
-            <b>Grr</b> {withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
-          </div>
-        )}
-        {statusKind === 'sleep' && (
-          <div className="sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
-          </div>
-        )}
-        {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
-          <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
-            {caption.text}
           </div>
         )}
       </div>
@@ -1363,31 +1331,21 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <div className="n-dock__turn" data-testid="dock-choice">
             {armedMagic ? (
               <>
-                <span className="n-dock__big n-dock__big--magic">
-                  {armedMagic === 'sleep' ? 'Sonno' : 'Rabbia'} {al(nameAt(game, (ui.sleepPick ?? 0) as number))}
+                <span className="n-dock__line n-dock__line--magic">
+                  <b>
+                    {armedMagic === 'sleep' ? 'Sonno' : 'Rabbia'} {al(nameAt(game, (ui.sleepPick ?? 0) as number))}
+                  </b>{' '}
+                  · {magicText(armedMagic)}
                 </span>
-                <span className="n-dock__line">{magicText(armedMagic)}</span>
               </>
             ) : ui.steps !== null ? (
               <>
-                {info && info.members.length > 1 && !ui.split && <span className="n-dock__group">Allineati: girano insieme</span>}
-                <span className="n-dock__big" data-kind={stepLine?.cls}>
-                  {ui.steps} {ui.steps === 1 ? 'scatto' : 'scatti'}
-                </span>
                 {stepLine && (
                   <span className={`n-dock__line n-dock__line--${stepLine.cls}`} data-testid="step-line">
+                    {info && info.members.length > 1 && !ui.split ? 'Girano insieme · ' : ''}
                     {stepLine.text}
                   </span>
                 )}
-                <span className="n-dock__legend" aria-hidden>
-                  <span>
-                    <i className="c-below">▼</i> allinea sotto
-                  </span>
-                  <span>
-                    <i className="c-above">▲</i> allinea sopra
-                  </span>
-                  <span style={{ opacity: 0.7 }}>◇ libero</span>
-                </span>
               </>
             ) : (
               <span className="n-dock__line">Gruppo fermo sul Fuoco: puoi usargli una Magia</span>
@@ -1423,17 +1381,54 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         )}
 
+        {!intro && openDone && !opening && !game.over && (
+          <div className="mopening mopening--done n-dock__open" data-testid="opening-done" role="status">
+            <b>Fine apertura</b>
+            <span>{game.sleep?.tok ? 'ora gli allineamenti legano · Magie sbloccate' : 'ora gli allineamenti legano'}</span>
+          </div>
+        )}
+        {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
+          <div className="n-dock__status sleepstat festat" data-testid="fear-status-v2" role="status">
+            <b>Paura</b>{' '}
+            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non gira per questa mossa`).join('; ')}.
+          </div>
+        )}
+        {statusKind === 'fear' && (
+          <div className="n-dock__status sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
+            <b>Paura</b>{' '}
+            {ui.fearHead == null
+              ? 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
+              : ui.fearTo == null
+                ? `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
+                : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
+          </div>
+        )}
+        {statusKind === 'rage' && (
+          <div className="n-dock__status sleepstat rgstat" data-testid="rage-status" role="status">
+            <b>Grr</b> {withArticle(nameAt(game, angryIdx)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno.
+          </div>
+        )}
+        {statusKind === 'sleep' && (
+          <div className="n-dock__status sleepstat" data-testid="sleep-status" role="status">
+            <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
+          </div>
+        )}
             <div className={`tbanner n-turn ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
               {game.current === 1 && !human2 && <Dots />}
               {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
             </div>
+            {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
+          <div key={caption.key} className="n-dock__note" data-testid="caption" aria-live="polite">
+            {caption.text}
+          </div>
+        )}
             {game.current === 0 || human2 ? (
-              <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
+              !(caption && !statusKind && !game.sleep?.frightened?.length && game.log.at(-1)?.sleep === undefined && !ui.want) && <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
                 {game.turn === 0 && !ui.want ? (game.sleep?.rounds ? 'Apertura: gira una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`) : ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : opening ? 'Apertura: tocca una testa e girala' : showSleepMedal || showRageMedal ? 'Tocca una testa per girarla · trascina una Magia' : 'Tocca una testa per girarla'}
               </span>
             ) : (
               <>
-                {intentText && <span className="n-dock__hint">{intentText}</span>}
+                {intentText && !caption && <span className="n-dock__hint">{intentText}</span>}
                 {!remote && (
                   <span className="n-dock__quick">
                     {QUICK_DOCK.map((t) => (
@@ -1470,6 +1465,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           mine={lapPop.winner === 0 && !human2}
           pts={lapPop.pts}
           names={[names[0], names[1]]}
+          faces={[faceSrc[0], faceSrc[1]]}
           nextLap={lapPop.nextLap}
           starter={names[lapPop.starter]}
           starterMe={lapPop.starter === 0 && !human2}
@@ -1524,84 +1520,112 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
       {((game.over && showEnd) || (remote && remote.forfeitWinner !== null)) && (
-        <div className="mk-end" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
-          {(!puzzle || youWon) && (
-            <div className="mk" role="img" aria-label="Makoka" data-testid="makoka">
-              {'MAKOKA'.split('').map((l, i) => (
-                <span key={i} style={{ ['--i' as string]: i }}>
-                  {l}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className={`mk-end__who ${human2 ? '' : youWon ? 'win' : 'loss'}`} role="status" aria-live="polite">
-            <Face src={faceSrc[endWinner === 1 ? 1 : 0]} size={60} />
-            <div>
-              {puzzle ? (
-                <>
-                  <b data-testid="winner">{puzzle.result?.solved ? `Risolto!${puzzle.practice ? '' : ` ${'★'.repeat(puzzle.result.stars)}${'☆'.repeat(3 - puzzle.result.stars)}`}` : 'Non ci sei riuscito'}</b>
-                  <small data-testid="series-score">
-                    {puzzle.result?.solved
-                      ? `${puzzle.result.used} mosse (ne bastavano ${puzzle.moves})${puzzle.practice ? ' · allenamento: non viene salvato' : ''}`
-                      : puzzle.practice
-                        ? 'Allenamento: non viene salvato. Riprova!'
-                        : 'Era il tentativo ufficiale di oggi. Ora puoi allenarti: non viene salvato.'}
-                  </small>
-                </>
-              ) : series.done ? (
-                <b data-testid="winner">
-                  {series.fmt === 'single' ? (youWon ? 'Hai vinto!' : `Vince ${showWinner}!`) : series.wins[0] > series.wins[1] && !human2 ? `Hai vinto la serie ${series.wins[0]}–${series.wins[1]}!` : `${names[series.wins[0] > series.wins[1] ? 0 : 1]} vince la serie ${Math.max(...series.wins)}–${Math.min(...series.wins)}!`}
-                </b>
-              ) : (
-                <b data-testid="winner">{youWon ? 'Partita tua!' : `Partita a ${showWinner}`}</b>
-              )}
-              {!puzzle && <small data-testid="series-score">
-                {series.done ? (series.fmt === 'single' ? remote?.forfeitWinner != null ? (endWinner === 0 ? 'L’avversario ha lasciato la partita' : 'Hai lasciato la partita') : flagged !== null ? `${names[flagged]} ha finito il tempo` : `${game.log.length} mosse` : 'Chi arriva a due partite vince la serie.') : (
-                  <>
-                    <strong className="mk-end__score">Serie {series.wins[0]}–{series.wins[1]}</strong>
-                    {' · '}
-                    {pie ? `Nella partita ${series.game + 1} prepara il totem ${names[series.game % 2]}.` : `La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}
-                  </>
-                )}
-              </small>}
-            </div>
-          </div>
-          <div className="mk-end__sigils">
-            <div className="sigil">
-              <button type="button" className="sigil__b" onClick={() => setReplay(true)} data-testid="replay-open" aria-label="Rivedi la partita">
-                <MIcon name="replay" size={26} />
-              </button>
-              <span>Rivedi</span>
-            </div>
-            <div className="sigil">
-              {puzzle ? (
-                <button type="button" className="sigil__b big" onClick={youWon && !puzzle.practice ? puzzle.onShare : puzzle.onRetry} data-testid={youWon && !puzzle.practice ? 'puzzle-share' : 'puzzle-retry'} aria-label={youWon && !puzzle.practice ? 'Condividi' : 'Riprova'}>
-                  <MIcon name={youWon && !puzzle.practice ? 'share' : 'rot'} size={36} />
-                </button>
-              ) : series.done ? (
-                <button type="button" className="sigil__b big" onClick={onRestart} data-testid="rematch" aria-label="Rivincita" disabled={remote?.iAmReady}>
-                  <MIcon name="rot" size={38} />
-                </button>
-              ) : (
-                <button type="button" className="sigil__b big" onClick={onNext} data-testid="next-game" aria-label="Prossima partita" disabled={remote?.iAmReady}>
-                  <MIcon name="rot" size={38} />
-                </button>
-              )}
-              <span>{puzzle ? (youWon && !puzzle.practice ? 'Condividi' : 'Riprova') : remote?.iAmReady ? 'Attendo…' : series.done ? 'Rivincita' : 'Prossima'}</span>
-            </div>
-            {puzzle && (
-              <div className="sigil">
-                <button type="button" className="sigil__b" onClick={puzzle.onSolution} data-testid="puzzle-solution" aria-label="Vedi la soluzione">
-                  <MIcon name="eye" size={26} />
-                </button>
-                <span>Soluzione</span>
+        <div className="n-end" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
+          <div className="n-end__top">
+            {(!puzzle || youWon) && (
+              <div className="mk" role="img" aria-label="Makoka" data-testid="makoka">
+                {'MAKOKA'.split('').map((l, i) => (
+                  <span key={i} style={{ ['--i' as string]: i }}>
+                    {l}
+                  </span>
+                ))}
               </div>
             )}
-            <div className="sigil">
-              <button type="button" className="sigil__b" onClick={onHome} data-testid="end-home" aria-label="Home">
-                <MIcon name="home" size={26} />
+            <b className={`n-end__winner ${human2 ? '' : youWon ? 'win' : 'loss'}`} data-testid="winner" role="status" aria-live="polite">
+              {puzzle
+                ? puzzle.result?.solved
+                  ? `Risolto!${puzzle.practice ? '' : ` ${'★'.repeat(puzzle.result.stars)}${'☆'.repeat(3 - puzzle.result.stars)}`}`
+                  : 'Non ci sei riuscito'
+                : series.done
+                  ? series.fmt === 'single'
+                    ? youWon
+                      ? 'Hai vinto!'
+                      : `Vince ${showWinner}!`
+                    : series.wins[0] > series.wins[1] && !human2
+                      ? `Hai vinto la serie ${series.wins[0]}–${series.wins[1]}!`
+                      : `${names[series.wins[0] > series.wins[1] ? 0 : 1]} vince la serie ${Math.max(...series.wins)}–${Math.min(...series.wins)}!`
+                  : youWon
+                    ? 'Partita tua!'
+                    : `Partita a ${showWinner}`}
+            </b>
+            <small className="n-end__sub" data-testid="series-score">
+              {puzzle
+                ? puzzle.result?.solved
+                  ? `${puzzle.result.used} mosse (ne bastavano ${puzzle.moves})${puzzle.practice ? ' · allenamento: non viene salvato' : ''}`
+                  : puzzle.practice
+                    ? 'Allenamento: non viene salvato. Riprova!'
+                    : 'Era il tentativo ufficiale di oggi. Ora puoi allenarti: non viene salvato.'
+                : series.done
+                  ? series.fmt === 'single'
+                    ? remote?.forfeitWinner != null
+                      ? endWinner === 0
+                        ? 'L’avversario ha lasciato la partita'
+                        : 'Hai lasciato la partita'
+                      : flagged !== null
+                        ? `${names[flagged]} ha finito il tempo`
+                        : `${game.log.length} mosse`
+                    : 'Chi arriva a due partite vince la serie.'
+                  : (
+                    <>
+                      <strong className="mk-end__score">Serie {series.wins[0]}–{series.wins[1]}</strong>
+                      {' · '}
+                      {pie ? `Nella partita ${series.game + 1} prepara il totem ${names[series.game % 2]}.` : `La partita ${series.game + 1} la inizia ${names[endWinner === 0 ? 1 : 0]}.`}
+                    </>
+                  )}
+            </small>
+          </div>
+          <div className="n-end__sheet n-glass">
+            {!puzzle && !human2 && (
+              <div className="n-end__opp">
+                <span className="n-mbar__face">
+                  <Face src={faceSrc[1]} size={40} />
+                  {remote && <i className={`n-mbar__dot${remote.oppConnected ? '' : ' off'}`} />}
+                </span>
+                <span>
+                  <b>{remote ? (remote.oppConnected ? `${names[1]} è ancora qui` : `${names[1]} si è scollegato`) : series.done ? `Ancora una con ${names[1]}?` : `Si continua con ${names[1]}`}</b>
+                  <small>{series.done ? 'Stesse regole · nuovo sorteggio' : 'La serie non è finita'}</small>
+                </span>
+                {remote?.iAmReady && <Dots />}
+              </div>
+            )}
+            {award && (
+              <div className="n-end__award" data-testid="end-award">
+                <span>Allenamento</span>
+                <b className={award.delta >= 0 ? 'up' : 'down'}>
+                  {award.delta >= 0 ? '+' : ''}
+                  {award.delta}
+                </b>
+                {award.points > 0 && <span className="n-chip">+{award.points} esperienza</span>}
+              </div>
+            )}
+            {puzzle ? (
+              <button type="button" className="n-cta" onClick={youWon && !puzzle.practice ? puzzle.onShare : puzzle.onRetry} data-testid={youWon && !puzzle.practice ? 'puzzle-share' : 'puzzle-retry'}>
+                <MIcon name={youWon && !puzzle.practice ? 'share' : 'rot'} size={26} />
+                {youWon && !puzzle.practice ? 'CONDIVIDI' : 'RIPROVA'}
               </button>
-              <span>Home</span>
+            ) : series.done ? (
+              <button type="button" className="n-cta" onClick={onRestart} data-testid="rematch" aria-label="Rivincita" disabled={remote?.iAmReady}>
+                <MIcon name="rot" size={26} />
+                {remote?.iAmReady ? 'IN ATTESA…' : 'RIVINCITA'}
+              </button>
+            ) : (
+              <button type="button" className="n-cta" onClick={onNext} data-testid="next-game" aria-label="Prossima partita" disabled={remote?.iAmReady}>
+                <MIcon name="rot" size={26} />
+                {remote?.iAmReady ? 'IN ATTESA…' : 'PROSSIMA PARTITA'}
+              </button>
+            )}
+            <div className="n-end__row">
+              <button type="button" className="n-btn" onClick={() => setReplay(true)} data-testid="replay-open" aria-label="Rivedi la partita">
+                <MIcon name="replay" size={20} /> Rivedi
+              </button>
+              {puzzle && (
+                <button type="button" className="n-btn" onClick={puzzle.onSolution} data-testid="puzzle-solution" aria-label="Vedi la soluzione">
+                  <MIcon name="eye" size={20} /> Soluzione
+                </button>
+              )}
+              <button type="button" className="n-btn" onClick={onHome} data-testid="end-home" aria-label="Home">
+                <MIcon name="home" size={20} /> Home
+              </button>
             </div>
           </div>
         </div>
