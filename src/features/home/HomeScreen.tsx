@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { TABBAR_SPACE, TabBar, useSafeInsets } from '../../components/night';
+import { vibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion } from '../../services/settings';
 import { readJSON, storageAvailable, writeJSON } from '../../services/localStorage';
 import { ProfileModal, useHasProfile } from '../profile/profile';
@@ -51,12 +52,12 @@ export function HomeScreen() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    if (hit.power >= 1) navigator.vibrate?.(hit.power > 1 ? [40, 60, 90] : 28);
+    if (hit.power >= 1) vibrate(hit.power > 1 ? 'title' : 'letter', settings.vibration);
     return () => {
       cancelAnimationFrame(raf);
       shake(0, 0);
     };
-  }, [hit, reduced, shake]);
+  }, [hit, reduced, shake, settings.vibration]);
   return (
     <main className="mscreen" data-testid="home">
       <h1 className="sr-only">Makoka</h1>
