@@ -1,6 +1,6 @@
 /**
- * Il foglio che si apre da GIOCA: Classificata, Sfida un amico, Allenamento, e «Prima volta? Impara in un minuto».
- * Con «Come si gioca» aperto da qui (o la prima volta che si apre l'app) si può partire con la partita guidata.
+ * Il foglio che si apre da GIOCA: Classificata, Sfida un amico, Allenamento, e «Prima volta? Impara in un minuto» (le sei scene di Impara).
+ * Da Impara, da «Come si gioca» e dall'introduzione della prima apertura si può partire con la partita guidata.
  */
 import { useApp } from '../../app/AppContext';
 import { ONLINE_AVAILABLE } from '../../app/routes';
@@ -8,7 +8,7 @@ import { NIcon, Sheet, SheetOption } from '../../components/night';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
 
-export function PlaySheet({ onClose, onHelp }: { onClose: () => void; onHelp: () => void }) {
+export function PlaySheet({ onClose }: { onClose: () => void }) {
   const { go } = useApp();
   return (
     <Sheet title="Gioca" onClose={onClose} testid="play-sheet">
@@ -17,7 +17,7 @@ export function PlaySheet({ onClose, onHelp }: { onClose: () => void; onHelp: ()
       )}
       {ONLINE_AVAILABLE && <SheetOption icon="link" color="var(--n-opp)" title="Sfida un amico" sub="Crea una stanza e mandagli il link" onClick={() => go('online')} testid="play-friend" />}
       <SheetOption icon="target" color="var(--n-violet)" title="Allenamento" sub="Contro gli spiriti del campo · non conta" onClick={() => go('incastro')} testid="play-training" />
-      <button type="button" className="n-link" onClick={onHelp} data-testid="home-help">
+      <button type="button" className="n-link" onClick={() => go('learn')} data-testid="home-help">
         Prima volta? Impara in un minuto
         <NIcon name="chev" size={14} stroke={2.6} />
       </button>

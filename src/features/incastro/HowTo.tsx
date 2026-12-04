@@ -5,15 +5,15 @@
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
 import { Modal } from '../../components/Modal';
-import { ATLAS_COLS, ATLAS_ROWS, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
 import { SacredFireSprite } from '../../rendering/scene/SacredFire';
 import { MButton, MIcon } from './ui';
 
 type Animal = (typeof ANIMAL_IDS)[number];
 
 /** Una vista (tessera) di una testa dall'atlante: 0 = di fronte, 3 = di profilo a destra, 9 = di profilo a sinistra. */
-function Tile({ animal, tile = 0, width = 128, style }: { animal: Animal; tile?: number; width?: number; style?: CSSProperties }) {
-  const atlas = BLOCK_SPRITES[animal];
+export function Tile({ animal, tile = 0, width = 128, style, look }: { animal: Animal; tile?: number; width?: number; style?: CSSProperties; look?: 'sleep' | 'rage' }) {
+  const atlas = (look === 'sleep' ? BLOCK_SLEEP_SPRITES : look === 'rage' ? BLOCK_RAGE_SPRITES : BLOCK_SPRITES)[animal];
   const h = (width * TILE_H) / TILE_W;
   return (
     <span
@@ -70,7 +70,7 @@ function Lock() {
   );
 }
 
-function Finger() {
+export function Finger() {
   return (
     <span className="howto__finger" aria-hidden>
       <i />
