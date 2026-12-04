@@ -81,7 +81,10 @@ test.describe('Makoka online', () => {
     expect([ta, tb].filter((t) => t.includes('Hai vinto'))).toHaveLength(1);
     // ci si può aggiungere agli amici direttamente dalla fine della partita
     await expect(a.getByTestId('end-befriend')).toBeEnabled();
-    if (process.env.SHOTS) await a.waitForTimeout(2500), await a.screenshot({ path: 'test-results/online-end.png' });
+    if (process.env.SHOTS) {
+      await a.waitForTimeout(2500);
+      await a.screenshot({ path: 'test-results/online-end.png' });
+    }
     await a.getByTestId('end-befriend').click();
     await expect(a.getByTestId('end-befriend')).toBeDisabled();
     await expect(a.getByTestId('end-befriend')).toContainText('Amici!');
