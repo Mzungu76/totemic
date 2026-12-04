@@ -15,6 +15,7 @@ async function prepare(page: Page, seed = 4) {
 async function begin(page: Page, opp: number, height = 4) {
   await page.goto('/');
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId(`opp-${opp}`).click();
   await page.getByTestId(`height-${height}`).click();
   await page.getByTestId('incastro-start').click();

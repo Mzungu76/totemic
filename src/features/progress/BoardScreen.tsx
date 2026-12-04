@@ -158,7 +158,7 @@ export function BoardScreen() {
 
           <h2 className="brd__h">Come funziona il punteggio</h2>
           <ul className="brd__how">
-            <li>Punteggio = bravura ufficiale + costanza. La bravura parte da 1.000 e cambia a ogni partita Tre Lune (al meglio di tre giri) contro un altro giocatore online, in base al risultato e alla sua forza, come negli scacchi. Le partite Scintilla e quelle contro i bot non la toccano.</li>
+            <li>Punteggio = bravura ufficiale + costanza. La bravura parte da 1.000 e cambia a ogni partita Tre Lune (al meglio di tre Lune) contro un altro giocatore online, in base al risultato e alla sua forza, come negli scacchi. Le partite Scintilla e quelle contro i bot non la toccano.</li>
             <li>Allenamento: una seconda scala, simulata, che cambia solo con le partite Tre Lune contro i bot (Facile 800, Medio 1.200, Difficile 1.500, Maestro 2.100). Serve a capire a che punto sei arrivato; non conta in classifica.</li>
             <li>Il Makoka del giorno è allenamento puro: dà esperienza e serie di giorni, ma non cambia nessuna bravura.</li>
             <li>Online conta il livello dell'avversario. Nelle prime 20 partite ciascuna scala è provvisoria e si muove di più.</li>

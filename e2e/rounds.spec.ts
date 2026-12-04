@@ -15,6 +15,7 @@ async function prepare(page: Page, seed = 4, start?: string) {
 async function start(page: Page, opp: string, h: number, mode = 'lune') {
   await page.goto('/');
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId(`mode-${mode}`).click();
   await page.getByTestId(opp).click();
   await page.getByTestId(`height-${h}`).click();
@@ -29,11 +30,12 @@ test.describe('Variante «Tre giri»', () => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
-    await expect(page.getByTestId('rules-hint')).toContainText('tre giri');
+    await page.getByTestId('play-training').click();
+    await expect(page.getByTestId('rules-hint')).toContainText('tre Lune');
     await expect(page.getByTestId('height-3')).toHaveCount(0);
     const board = await start(page, 'opp-4', 5);
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');
-    await expect(page.getByTestId('round-pill')).toHaveText('Tre Lune · giro 1 · 0–0');
+    await expect(page.getByTestId('round-pill')).toHaveText('Tre Lune · Luna 1 di 3 · 0–0');
     await expect(page.getByTestId('zz-ready-0')).toHaveCount(0);
     await expect(page.getByTestId('tok-0')).toHaveAttribute('data-left', '3');
     await expect(page.getByTestId('tok-1')).toHaveAttribute('data-left', '3');
@@ -81,11 +83,11 @@ test.describe('Variante «Tre giri»', () => {
     await page.getByTestId('hit-4').click(); // la testa in cima torna al Fuoco: totem completo
     await page.getByTestId('stone-1').dispatchEvent('click');
     await expect(page.getByTestId('lap-pop')).toBeVisible({ timeout: 6000 });
-    await expect(page.getByTestId('lap-pop')).toContainText('vince il giro 1');
+    await expect(page.getByTestId('lap-pop')).toContainText('vince la Luna 1');
     await expect(page.getByTestId('lap-tok')).toContainText('3');
     await page.getByTestId('lap-ok').click();
     await expect(page.getByTestId('lap-pop')).toHaveCount(0);
-    await expect(page.getByTestId('round-pill')).toHaveText(/Tre Lune · giro 2 · (1–0|0–1)/);
+    await expect(page.getByTestId('round-pill')).toHaveText(/Tre Lune · Luna 2 di 3 · (1–0|0–1)/);
     await expect(board).toHaveAttribute('data-over', 'false');
     await expect(board).toHaveAttribute('data-o', '0,0,0,0');
   });

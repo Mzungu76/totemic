@@ -9,30 +9,30 @@ import { MButton } from './ui';
 type Kind = 'sleep' | 'rage' | 'fear' | 'tok';
 const EFFECT_HELP: Record<Kind, string[]> = {
   tok: [
-    'Ognuno ha 3 effetti per tutta la partita. Ogni effetto è, a tua scelta, un Sonno (pietra «Zz») o una Rabbia (pietra «Grr»): tocca la testa e poi la pietra. Gli effetti usati non tornano nei giri successivi.',
-    'Allo spareggio (il terzo giro, sull’1-1) ognuno riceve un effetto in più, fino a un massimo di 3.',
-    'Si usano solo dopo l’apertura, al posto di girare, uno alla volta. Ogni animale può ricevere un solo effetto per giro.',
+    'Ognuno ha 3 Magie per tutta la partita. Ogni Magia è, a tua scelta, un Sonno (pietra «Zz») o una Rabbia (pietra «Grr»): tocca la testa e poi la pietra. Le Magie usate non tornano nelle Lune successive.',
+    'Allo spareggio (la terza Luna, sull’1-1) ognuno riceve una Magia in più, fino a un massimo di 3.',
+    'Si usano solo dopo l’apertura, al posto di girare, una alla volta. Ogni animale può ricevere una sola Magia per Luna.',
     'Sonno: l’animale non gira e non si allinea durante la mossa dell’avversario, poi si risveglia. Rabbia: se è allineato si stacca di uno scatto, e nella mossa dell’avversario non può allinearsi con nessuno.',
   ],
   sleep: [
     'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
     "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
-    'Ogni animale può ricevere un solo effetto per partita.',
+    'Ogni animale può ricevere una sola Magia per partita.',
   ],
   rage: [
     'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato (con un vicino o, la base, con il Fuoco), si stacca subito di uno scatto; non si può usare su un animale che, ruotando di uno scatto, si allineerebbe con un’altra testa o con il Fuoco.',
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
-    'Ogni animale può ricevere un solo effetto per partita.',
+    'Ogni animale può ricevere una sola Magia per partita.',
   ],
   fear: [
     "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
     "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere e creare allineamenti.",
-    "L'effetto finisce subito: resta solo lo spostamento. Ogni animale può ricevere un solo effetto per partita.",
+    "La Magia finisce subito: resta solo lo spostamento. Ogni animale può ricevere una sola Magia per partita.",
   ],
 };
 const STATE_TXT: Record<Exclude<Kind, 'tok'>, [string, string]> = { sleep: ['ha ancora il sonno', 'sonno già usato'], rage: ['ha ancora la rabbia', 'rabbia già usata'], fear: ['ha ancora la paura', 'paura già usata'] };
 
-const tokTxt = (k: number): string => (k === 0 ? 'nessun effetto rimasto' : k === 1 ? '1 effetto rimasto' : `${k} effetti rimasti`);
+const tokTxt = (k: number): string => (k === 0 ? 'nessuna Magia rimasta' : k === 1 ? '1 Magia rimasta' : `${k} Magie rimaste`);
 
 export interface SeatInfo {
   name: string;
@@ -80,7 +80,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
               </button>
             );
             const tk = s.tk !== undefined && (
-              <button type="button" className={`mseat__fx mseat__tok ${s.tk > 0 ? 'ready' : 'used'}${s.lk ? ' locked' : ''}`} data-testid={`tok-${i}`} data-left={s.tk} data-locked={s.lk ? 'true' : undefined} title={s.lk ? `${tokTxt(s.tk)}: si usano dopo l’apertura` : tokTxt(s.tk)} aria-label={`Effetti: come funzionano (${tokTxt(s.tk)})`} onClick={open('tok', i)}>
+              <button type="button" className={`mseat__fx mseat__tok ${s.tk > 0 ? 'ready' : 'used'}${s.lk ? ' locked' : ''}`} data-testid={`tok-${i}`} data-left={s.tk} data-locked={s.lk ? 'true' : undefined} title={s.lk ? `${tokTxt(s.tk)}: si usano dopo l’apertura` : tokTxt(s.tk)} aria-label={`Magie: come funzionano (${tokTxt(s.tk)})`} onClick={open('tok', i)}>
                 <EffectMedal kind="sleep" size={20} used={s.tk === 0} />
                 <EffectMedal kind="rage" size={20} used={s.tk === 0} />
                 <b>×{s.tk}</b>
@@ -110,7 +110,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
     </div>
     {info &&
       createPortal(
-        <Modal title={info.kind === 'tok' ? 'Effetti' : EFFECT_LABEL[info.kind]} onClose={() => setInfo(null)}>
+        <Modal title={info.kind === 'tok' ? 'Magie' : EFFECT_LABEL[info.kind]} onClose={() => setInfo(null)}>
           <div data-testid="effect-help" data-effect={info.kind} style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {info.kind === 'tok' ? (
@@ -121,7 +121,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
               ) : (
                 <EffectMedal kind={info.kind} size={44} />
               )}
-              <b style={{ font: '400 1.3rem/1.1 var(--font-display)' }}>{info.kind === 'tok' ? 'Effetti' : EFFECT_LABEL[info.kind]}</b>
+              <b style={{ font: '400 1.3rem/1.1 var(--font-display)' }}>{info.kind === 'tok' ? 'Magie' : EFFECT_LABEL[info.kind]}</b>
               <small style={{ fontWeight: 800 }}>
                 {seats[info.seat].name}: {infoTxt}
               </small>

@@ -119,8 +119,8 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <div className="howto__word" aria-hidden>MAKOKA</div>
         </div>
       }
-      title="Chi allinea tutto il totem fa MAKOKA e vince il giro"
-      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco. Chi vince due giri vince la partita."
+      title="Chi allinea tutto il totem fa MAKOKA e vince la Luna"
+      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco. Chi vince due Lune vince la partita."
     />,
     <Slide
       key="s2"
@@ -225,23 +225,23 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         </div>
 
         <details className="howto__more" open data-testid="incastro-rounds-rules">
-          <summary>I tre giri</summary>
+          <summary>Le tre Lune</summary>
           <ul>
-            <li>Tre Lune, la modalità normale: la partita è al meglio di tre giri, chi completa il totem vince il giro e un punto, chi arriva a 2 punti vince la partita. Scintilla: un giro solo.</li>
-            <li>Ogni giro parte dal totem tutto allineato sul Fuoco. Apertura: finché una testa non si è mai mossa, ogni mossa gira una testa sola (da 1 a 5 scatti); una testa si può girare più volte, ma senza tornare al Fuoco (al massimo 5 scatti in tutto). In apertura non ci sono allineamenti e nessuno può completare il totem.</li>
+            <li>Tre Lune, la modalità normale: la partita è al meglio di tre Lune, chi completa il totem vince la Luna e un punto, chi arriva a 2 punti vince la partita. Scintilla: una Luna sola.</li>
+            <li>Ogni Luna parte dal totem tutto allineato sul Fuoco. Apertura: finché una testa non si è mai mossa, ogni mossa gira una testa sola (da 1 a 5 scatti); una testa si può girare più volte, ma senza tornare al Fuoco (al massimo 5 scatti in tutto). In apertura non ci sono allineamenti e nessuno può completare il totem.</li>
             <li>Quando ogni testa si è mossa almeno una volta si gioca il classico: le teste allineate girano insieme, la base allineata al Fuoco non si muove più, ogni rotazione (1–5 scatti) si ferma al primo allineamento.</li>
-            <li>A fine giro il totem torna allineato sul Fuoco e il giro successivo lo inizia chi ha perso. Il primo giro lo inizia la sorte (nel meglio di tre, chi ha perso la partita precedente).</li>
+            <li>A fine Luna il totem torna allineato sul Fuoco e la Luna successiva la inizia chi ha perso. La prima Luna la inizia la sorte (nel meglio di tre, chi ha perso la partita precedente).</li>
           </ul>
         </details>
 
         <details className="howto__more" open data-testid="incastro-token-rules">
-          <summary>Gli effetti: 3 per la partita</summary>
+          <summary>Le Magie: 3 per la partita</summary>
           <ul>
-            <li>Ognuno ha 3 effetti per tutta la partita. Ogni effetto è, a scelta, un Sonno o una Rabbia. Quelli usati non tornano nei giri successivi: il numero accanto al nome dice quanti ne restano.</li>
-            <li>Allo spareggio (il terzo giro della Tre Lune, sull’1-1) ognuno riceve un effetto in più, fino a un massimo di 3. Nella Scintilla i 3 effetti valgono per l’unico giro.</li>
-            <li>Si usano solo dopo l’apertura, al posto di girare, uno alla volta (non mentre un altro è in corso). Ogni animale può ricevere un solo effetto per giro, da chiunque.</li>
+            <li>Ognuno ha 3 Magie per tutta la partita. Ogni Magia è, a scelta, un Sonno o una Rabbia. Quelle usate non tornano nelle Lune successive: il numero accanto al nome dice quante ne restano.</li>
+            <li>Allo spareggio (la terza Luna della Tre Lune, sull’1-1) ognuno riceve una Magia in più, fino a un massimo di 3. Nella Scintilla le 3 Magie valgono per l’unica Luna.</li>
+            <li>Si usano solo dopo l’apertura, al posto di girare, una alla volta (non mentre un’altra è in corso). Ogni animale può ricevere una sola Magia per Luna, da chiunque.</li>
             <li>Sonno: tocca la testa e poi la pietra «Zz». L’animale non gira e non si allinea durante la mossa dell’avversario (fa da muro: la testa sopra di lui ruota libera, al massimo 5 scatti), poi si risveglia. Se l’avversario allinea tutto mentre dorme, vince il giro chi l’ha addormentato.</li>
-            <li>Rabbia: tocca la testa e poi la pietra «Grr». Se è allineata si stacca di uno scatto (non si può usare se quello scatto la allineerebbe ad altro); nella mossa dell’avversario non può allinearsi con nessuno. Se l’avversario non ha mosse permesse, perde il giro.</li>
+            <li>Rabbia: tocca la testa e poi la pietra «Grr». Se è allineata si stacca di uno scatto (non si può usare se quello scatto la allineerebbe ad altro); nella mossa dell’avversario non può allinearsi con nessuno. Se l’avversario non ha mosse permesse, perde la Luna.</li>
             <li>Chi non ha mosse possibili (per il Sonno) salta il turno.</li>
           </ul>
         </details>
@@ -251,19 +251,19 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <ul>
             <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
-            <li>Due modalità: Tre Lune (al meglio di tre giri, la normale: solo questa vale per la classifica) e Scintilla (un giro solo, chi lo vince vince la partita).</li>
+            <li>Due modalità: Tre Lune (al meglio di tre Lune, la normale: solo questa vale per la classifica) e Scintilla (una Luna sola, chi lo vince vince la partita).</li>
             <li>Orologio (facoltativo, partite sullo stesso telefono o contro i bot): ognuno ha un tempo per tutta la partita, come agli scacchi. Scorre mentre scegli la mossa e si ferma quando l’hai fatta; chi lo finisce perde la partita. Il tempo dipende dal ritmo scelto (Lampo, Rapido, Normale, Comodo) e dal numero di teste.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia il primo giro.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia la prima Luna.</li>
           </ul>
         </details>
 
         <details className="howto__more" data-testid="incastro-sleep-rules">
           <summary>Makoka del giorno: il Sonno</summary>
           <ul>
-            <li>Negli enigmi del Makoka del giorno che li prevedono gli effetti sono un Sonno, una Rabbia e una Paura, ciascuno una volta: si usano al posto di una mossa, dalla seconda mossa in poi, uno alla volta; ogni animale riceve al massimo un effetto.</li>
+            <li>Negli enigmi del Makoka del giorno che le prevedono le Magie sono un Sonno, una Rabbia e una Paura, ciascuna una volta: si usano al posto di una mossa, dalla seconda mossa in poi, una alla volta; ogni animale riceve al massimo una Magia.</li>
             <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
             <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
-            <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince il giro chi l'ha addormentato.</li>
+            <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince la Luna chi l'ha addormentato.</li>
             <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia).</li>
           </ul>
         </details>
@@ -272,7 +272,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <summary>Makoka del giorno: la Rabbia</summary>
           <ul>
             <li>Tocca la testa e poi la pietra «Grr». Se è allineata (con una testa o, la base, con il Fuoco) si stacca subito di uno scatto; non si può usare se quello scatto la allineerebbe a qualcos'altro.</li>
-            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde il giro.</li>
+            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde la Luna.</li>
           </ul>
         </details>
 
@@ -290,7 +290,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
             <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
             <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
-            <li>Gli effetti sono pochi e valgono per tutta la partita: chi arriva a un giro con più effetti in mano è favorito. Non spenderli tutti nel primo giro; allo spareggio te ne torna uno solo.</li>
+            <li>Le Magie sono poche e valgono per tutta la partita: chi arriva a una Luna con più Magie in mano è favorito. Non spenderle tutte nella prima Luna; allo spareggio te ne torna una sola.</li>
             <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
           </ul>
         </details>

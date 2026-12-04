@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('opzioni: nuovo stile, le scelte restano e il sottotitolo della home è quello nuovo', async ({ page }) => {
+test('opzioni nel Profilo: le scelte restano, si cambia il volto', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })); });
   await page.goto('/');
-  await expect(page.getByText('Sei tu il migliore sciamano?')).toBeVisible();
-  await page.getByTestId('open-settings').click();
+  await page.getByTestId('home-profile').click();
   await expect(page.getByTestId('settings')).toBeVisible();
   await expect(page.locator('[role="radio"][aria-checked="true"]').first()).toBeVisible();
   await page.getByTestId('speed-fast').click();
@@ -13,11 +12,10 @@ test('opzioni: nuovo stile, le scelte restano e il sottotitolo della home è que
   await expect(page.getByTestId('speed-fast')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('ruler-true')).toHaveCount(0); // l'opzione «Aiuti sul totem» non c'è più: gli aiuti sul cerchio sono sempre attivi
   // si cambia il volto anche da qui
-  await page.getByTestId('settings-profile').click();
+  await page.getByTestId('open-profile').click();
   await page.getByTestId('profile-nick').fill('Mzu');
   await page.getByTestId('profile-save').click();
-  await page.getByTestId('settings-back').click();
-  await expect(page.getByTestId('open-profile')).toContainText('Mzu');
+  await expect(page.getByTestId('profile-name')).toHaveText('Mzu');
 });
 
 test('opzioni: la vibrazione si può spegnere e la scelta resta', async ({ page }) => {

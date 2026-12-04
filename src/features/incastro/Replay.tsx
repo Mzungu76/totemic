@@ -164,7 +164,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
     return `${who} gira ${withArticle(nameAt(before, info.lo))}${group} di ${stepsText(entry.move.steps)}${glue}.${broke}${wake}${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
   })();
   // Tre giri: chi ha vinto il giro e il punteggio
-  const caption = entry?.lapWin !== undefined && entry.lapPts ? `${caption0} ${seats[entry.lapWin].name} vince il giro (${entry.lapPts[0]}–${entry.lapPts[1]}).` : caption0;
+  const caption = entry?.lapWin !== undefined && entry.lapPts ? `${caption0} ${seats[entry.lapWin].name} vince la Luna (${entry.lapPts[0]}–${entry.lapPts[1]}).` : caption0;
   const verdict = cur > 0 ? verdicts[cur - 1] : null;
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
   const verdictText = verdict === 'win' ? `mossa vincente${horizon}` : verdict === 'err' ? `errore${horizon}` : initial.sleep?.rage ? 'nessuna vittoria forzata in vista' : 'mossa neutra';

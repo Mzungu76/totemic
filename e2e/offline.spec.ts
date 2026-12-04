@@ -16,6 +16,7 @@ test('PWA: manifest presente e partita giocabile offline dopo il primo caricamen
   await page.reload();
   await expect(page.getByTestId('home')).toBeVisible();
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toBeVisible();

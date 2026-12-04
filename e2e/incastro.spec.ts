@@ -15,6 +15,7 @@ async function prepare(page: Page, seed = 5) {
 async function begin(page: Page, opp: number, fmt: 'single' | 'bo3' = 'single', height?: number) {
   await page.goto('/');
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId(`opp-${opp}`).click();
   void fmt; // (il formato «meglio di tre» non c'è più: ogni partita è singola)
   if (height) await page.getByTestId(`height-${height}`).click();
@@ -81,12 +82,13 @@ test.describe('Nim a incastro', () => {
     await prepare(page);
     await page.goto('/');
     await page.getByTestId('play').click();
+    await page.getByTestId('play-training').click();
     await expect(page.getByTestId('incastro-setup')).toBeVisible();
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await expect(page.locator('[data-testid^="mode-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-rules')).toContainText('allinea tutto il totem');
-    await expect(page.getByTestId('incastro-rounds-rules')).toContainText('al meglio di tre giri');
+    await expect(page.getByTestId('incastro-rounds-rules')).toContainText('al meglio di tre Lune');
     await expect(page.getByTestId('incastro-fear-rules')).toContainText('cambia posto');
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('una moneta');
     await page.getByTestId('incastro-strategy').locator('summary').click();
@@ -264,10 +266,11 @@ test.describe('Nim a incastro', () => {
     await page.addInitScript(() => localStorage.removeItem('totem.secretClassic'));
     await page.goto('/');
     await page.getByTestId('play').click();
+    await page.getByTestId('play-training').click();
     await expect(page.locator('[data-testid^="height-"]')).toHaveCount(3);
     await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('rules-hint')).toBeVisible();
-    await expect(page.getByTestId('rules-hint')).toContainText('tre giri');
+    await expect(page.getByTestId('rules-hint')).toContainText('tre Lune');
     await expect(page.locator('[data-testid^="rules-"]:not([data-testid="rules-hint"])')).toHaveCount(0); // nessuna variante da scegliere
     await expect(page.getByTestId('mode-caos')).toHaveCount(0);
     await expect(page.getByTestId('pie-on')).toHaveCount(0);
@@ -313,19 +316,20 @@ test.describe('Nim a incastro', () => {
     });
   }
 
-  test('profilo: volto e soprannome si scelgono dalla home e restano', async ({ page }) => {
+  test('profilo: volto e soprannome si scelgono dal Profilo e restano', async ({ page }) => {
     await prepare(page);
     await page.goto('/');
-    await expect(page.getByRole('img', { name: 'MAKOKA' })).toBeVisible();
+    await page.getByTestId('home-profile').click();
     await page.getByTestId('open-profile').click();
     await page.getByTestId('profile-nick').fill('Cuor di Lupo');
     await page.getByTestId('face-7').click();
     await page.getByTestId('profile-save').click();
-    await expect(page.getByTestId('open-profile')).toContainText('Cuor di Lupo');
+    await expect(page.getByTestId('profile-name')).toHaveText('Cuor di Lupo');
     await page.reload();
-    await expect(page.getByTestId('open-profile')).toContainText('Cuor di Lupo');
+    await expect(page.getByTestId('profile-name')).toHaveText('Cuor di Lupo');
     // il nome compare anche in partita
     await page.getByTestId('play').click();
+    await page.getByTestId('play-training').click();
     await page.getByTestId('opp-4').click();
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('turn-label')).toContainText('Cuor di Lupo');

@@ -22,7 +22,7 @@ export const BOT_CHARS: readonly BotChar[] = [
   { name: 'Lepre Veloce', level: 'Facile', src: urlOf('bot-lepre') },
   { name: 'Fiume Calmo', level: 'Medio', src: urlOf('bot-fiume') },
   { name: 'Falco Notturno', level: 'Difficile', src: urlOf('bot-falco') },
-  { name: 'Nonno Luna Grigia', level: 'Maestro', src: urlOf('bot-nonno') },
+  { name: 'Luna Grigia', level: 'Maestro', src: urlOf('bot-nonno') },
 ];
 /** Il secondo giocatore sullo stesso telefono. */
 export const GUEST = { name: 'Ospite', src: PLAYER_FACES[11].src };
