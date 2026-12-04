@@ -4,7 +4,7 @@
  * Per gli oggetti che si vedono molto piccoli si usa una versione ridotta (a metà, un quarto…) fatta con una riduzione
  * progressiva: da lontano non sfarfallano.
  */
-import { BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, BLOCK_POSE_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
+import { BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, EAR_MASKS, BLOCK_POSE_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TENT_ATLAS } from '../sprites/blockSprites';
 import { allSceneryUrls } from '../sprites/scenery';
 
 const cache = new Map<string, HTMLImageElement>();
@@ -27,7 +27,7 @@ export const isDrawable = (im: HTMLImageElement | null): im is HTMLImageElement 
 export const sceneImagesReady: Promise<void> =
   typeof Image === 'undefined'
     ? Promise.resolve()
-    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), ...Object.values(BLOCK_RAGE_SPRITES).map((a) => a.href), ...Object.values(BLOCK_FEAR_SPRITES).map((a) => a.href), ...Object.values(BLOCK_BLINK_SPRITES), ...Object.values(BLOCK_POSE_SPRITES), TENT_ATLAS.href, ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
+    : Promise.all([...Object.values(BLOCK_SPRITES).map((a) => a.href), ...Object.values(BLOCK_SLEEP_SPRITES).map((a) => a.href), ...Object.values(BLOCK_RAGE_SPRITES).map((a) => a.href), ...Object.values(BLOCK_FEAR_SPRITES).map((a) => a.href), ...Object.values(BLOCK_BLINK_SPRITES), ...Object.values(BLOCK_POSE_SPRITES), TENT_ATLAS.href, ...Object.values(EAR_MASKS), ...allSceneryUrls()].map((u) => getImage(u)?.decode().catch(() => undefined))).then(() => undefined);
 
 let allLoaded = false;
 void sceneImagesReady.then(() => {
@@ -273,5 +273,28 @@ export function lapImage(im: HTMLImageElement): CanvasImageSource {
     }
     lapPending.set(im, c);
   }
+  return c;
+}
+
+const ears = new WeakMap<object, HTMLCanvasElement>();
+
+/**
+ * Solo le orecchie (corna, piume) di un atlante, o di una sua versione elaborata (spenta, arrabbiata…):
+ * `atlasHref` dice di quale atlante è fatta l'immagine, la sua maschera ritaglia i pixel. Null finché non è pronta.
+ */
+export function earsImage(src: CanvasImageSource, atlasHref: string): HTMLCanvasElement | null {
+  const done = ears.get(src);
+  if (done) return done;
+  const mask = getImage(EAR_MASKS[atlasHref] ?? '');
+  if (!isDrawable(mask) || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = mask.naturalWidth;
+  c.height = mask.naturalHeight;
+  const cx = c.getContext('2d');
+  if (!cx) return null;
+  cx.drawImage(src, 0, 0, c.width, c.height);
+  cx.globalCompositeOperation = 'destination-in';
+  cx.drawImage(mask, 0, 0);
+  ears.set(src, c);
   return c;
 }
