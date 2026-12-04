@@ -89,7 +89,8 @@ test('«riduci animazioni»: niente si muove da solo in home, nella ricerca e in
   await setup(page, true);
   const still = async () => {
     await page.waitForTimeout(800);
-    return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => `${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty} ${(a.effect as KeyframeEffect).target?.className}`));
+    // solo le animazioni CSS (quelle che girano da sole): le transizioni durano 1 ms e non contano
+    return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && 'animationName' in a).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).target?.className}`));
   };
   await page.goto('/');
   expect(await still()).toEqual([]);
