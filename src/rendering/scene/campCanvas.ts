@@ -9,7 +9,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, BLOCK_POSE_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
-import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
+import { earsImage, getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
 import { blinkFrame, drawIdle, poseFrame } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
@@ -551,6 +551,9 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
       drawPlinth(ctx, v);
       const k = SPRITE_UNITS / TILE_H;
       const tw = TILE_W * k;
+      // orecchie davanti: dopo tutte le teste, di ogni testa (tranne quella in cima) si ridisegnano solo orecchie, corna e piume
+      const earPass: (() => void)[] = [];
+      const topIndex = Math.max(...p.blocks.map((x) => x.stackIndex));
       [...p.blocks]
         .sort((a, b) => a.stackIndex - b.stackIndex)
         .forEach((b) => {
@@ -565,6 +568,8 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const imRage = rageAtlas ? getImage(rageAtlas.href) : null;
           const fearAtlas = b.frightened && !b.asleep && !b.angry ? BLOCK_FEAR_SPRITES[b.animal] : undefined;
           const imFear = fearAtlas ? getImage(fearAtlas.href) : null;
+          // l'atlante da cui viene l'immagine disegnata (per la sua maschera delle orecchie)
+          const rawHref = b.dim ? atlas.href : b.asleep ? (sleepAtlas && isDrawable(imSleep) ? sleepAtlas.href : atlas.href) : rageAtlas && isDrawable(imRage) ? rageAtlas.href : fearAtlas && isDrawable(imFear) ? fearAtlas.href : atlas.href;
           const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? (b.feud ? tintedImage(imRage, b.feud, FEUD_TINT) : ragedImage(imRage, RAGE_TINT)) : b.feud ? tintedImage(im0, b.feud, FEUD_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
           const opening = b.openFade ?? 0;
@@ -616,9 +621,13 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const frontIm = frontHref ? getImage(frontHref) : null;
           const frontTile = pf >= 0 ? pf : bf;
           const frontOk = isDrawable(frontIm) && frontIm instanceof HTMLImageElement;
+          let earMode = false;
           const draw = (over?: GlobalCompositeOperation, extra = 1) => {
             ctx.globalCompositeOperation = over ?? 'source-over';
-            const layer = (src: CanvasImageSource, k2: number, frontSrc: CanvasImageSource | null) => {
+            const layer = (src0: CanvasImageSource, k2: number, front0: CanvasImageSource | null, href = rawHref) => {
+              const src = earMode ? earsImage(src0, href) : src0;
+              const frontSrc = earMode && front0 ? earsImage(front0, frontHref ?? '') : front0;
+              if (!src) return;
               const put = (view: number, k3: number) => {
                 ctx.globalAlpha = alpha * extra * k2 * k3;
                 if (view === 0 && frontSrc) tile(ctx, frontSrc, 2, 1, frontTile, -tw / 2, dy, tw, SPRITE_UNITS);
@@ -630,13 +639,14 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             };
             const frontSrc = frontOk ? (frontIm as HTMLImageElement) : null;
             if (desat) {
-              layer(desat, 1, frontSrc && lapImage(frontSrc));
+              layer(desat, 1, frontSrc && lapImage(frontSrc), atlas.href);
               if (opening < 1) layer(im, 1 - opening, frontSrc);
             } else layer(im, 1, frontSrc);
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
           };
           const sel = p.selected.has(i);
+          const paint = () => {
           if (sel) {
             // luce che pulsa attorno al blocco scelto
             const pulse = reduced ? 1 : 0.5 + 0.5 * Math.sin((time / 1100) * TAU);
@@ -664,9 +674,20 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           }
           // la testa lascia il Fuoco per la prima volta: riprende colore con un lampo caldo
           if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
+          };
+          paint();
+          if (i !== topIndex)
+            earPass.push(() => {
+              earMode = true;
+              paint();
+              earMode = false;
+            });
           if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
           if (alive) drawIdle(ctx, b.animal, i, dy, time, front * alpha, bf >= 0);
         });
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+      earPass.forEach((f) => f());
       // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
       const bonds = p.bonds ?? [];
       const groups = jointGroups(bonds);

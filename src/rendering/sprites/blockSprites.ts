@@ -109,3 +109,16 @@ export const SPRITE_CX = 234.5;
 
 /** Tenda dell'accampamento: un atlante 3×2 (vista k = porta girata di k·60°), tessere 300×265. */
 export const TENT_ATLAS = { href: FILES['../../assets/art/tent-atlas.webp'], cols: 3, rows: 2, tw: 300, th: 265 };
+
+/**
+ * Maschere «orecchie» (src/assets/art/ears/<atlante>.png, scripts/art/earMasks.py): per ogni atlante, i pixel della
+ * fascia alta che non sono il palo (orecchie, corna, piume). Indice: url dell'atlante → url della maschera.
+ */
+const EAR_FILES = import.meta.glob('../../assets/art/ears/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const EAR_MASKS: Record<string, string> = Object.fromEntries(
+  Object.entries(FILES).flatMap(([path, href]) => {
+    const name = path.split('/').pop()!.replace(/\.webp$/, '');
+    const mask = EAR_FILES[`../../assets/art/ears/${name}.png`];
+    return mask ? [[href, mask]] : [];
+  }),
+);
