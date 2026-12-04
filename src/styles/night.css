@@ -123,7 +123,7 @@
 .n-opt__txt b { font: 400 1.25rem/1.1 var(--font-display); }
 .n-opt__txt small { color: var(--n-muted); font-weight: 800; font-size: 13px; }
 .n-opt__go { color: var(--n-muted); flex: none; }
-.n-link { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 0 0; border: 0; background: none; color: var(--n-text); font: 900 14px var(--font-body); opacity: 0.75; cursor: pointer; }
+.n-link { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--n-text); font: 900 14px var(--font-body); opacity: 0.75; cursor: pointer; }
 
 /* ── pagina con intestazione (Profilo) ── */
 .n-page { position: absolute; inset: 0; z-index: 10; overflow-y: auto; padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + var(--n-tabbar-h) + 44px) calc(var(--safe-left) + 14px); color: var(--n-text); font-family: var(--font-body); font-weight: 700; }
@@ -519,7 +519,8 @@
 .n-cal__nav { display: flex; gap: 6px; }
 .n-cal__nav .n-round { width: 34px; height: 34px; }
 .n-cal__nav .n-round:disabled { opacity: 0.35; }
-.n-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.n-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.n-cal__grid > * { min-width: 0; }
 .n-cal__wd { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 34px; font-size: 11px; color: var(--n-muted); }
 .n-cal__wd > span { display: flex; gap: 1px; }
 .n-cal__fx { display: inline-block; vertical-align: middle; }
@@ -676,3 +677,7 @@
 .n-btn--gold { background: var(--n-me); color: var(--n-ink); border-color: var(--n-ink); }
 @keyframes n-invite-in { from { transform: translateY(20px); opacity: 0; } }
 .reduce-motion .n-invite { animation: none; }
+
+/* R8: i gettoni delle Magie sono piccoli da vedere, ma si toccano con un'area più grande */
+.n-gems { position: relative; }
+.n-gems::after { content: ''; position: absolute; inset: -14px -10px; }
