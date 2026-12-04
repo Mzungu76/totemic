@@ -71,6 +71,35 @@ function buildFear(): Partial<Record<AnimalId, BlockAtlas>> {
 }
 export const BLOCK_FEAR_SPRITES = buildFear();
 
+/**
+ * Battito di ciglia (solo vista frontale): src/assets/art/<animale>-blink-atlas.webp, 2 tessere affiancate
+ * (0 = occhi socchiusi, 1 = occhi chiusi), uguali alla tessera frontale tranne gli occhi: scripts/art/importBlink.py.
+ */
+function buildBlink(): Partial<Record<AnimalId, string>> {
+  const out: Partial<Record<AnimalId, string>> = {};
+  for (const animal of NAMES) {
+    const href = FILES[`../../assets/art/${animal}-blink-atlas.webp`];
+    if (href) out[animal] = href;
+  }
+  return out;
+}
+export const BLOCK_BLINK_SPRITES = buildBlink();
+
+/**
+ * Pose degli animali vivi (solo vista frontale): src/assets/art/<animale>-pose-atlas.webp, 2 tessere affiancate uguali alla
+ * tessera frontale tranne la parte che si muove: Aquila ali alzate/abbassate, Gufo ciuffi alzati/abbassati, Lupo, Puma e
+ * Orso orecchio sinistro/destro piegato (scripts/art/importPose.py; ordine in POSE_TILES di scene/animalFx.ts).
+ */
+function buildPose(): Partial<Record<AnimalId, string>> {
+  const out: Partial<Record<AnimalId, string>> = {};
+  for (const animal of NAMES) {
+    const href = FILES[`../../assets/art/${animal}-pose-atlas.webp`];
+    if (href) out[animal] = href;
+  }
+  return out;
+}
+export const BLOCK_POSE_SPRITES = buildPose();
+
 export const SPRITE_W = 469;
 export const SPRITE_H = 320;
 /** Altezza del disegno in unità del mondo: supera il passo dei blocchi, così il blocco sopra copre la sommità del sottostante. */

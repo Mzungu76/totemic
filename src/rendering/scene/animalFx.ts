@@ -1,6 +1,7 @@
 /**
  * Animali vivi: piccole animazioni a riposo sulle teste del totem, solo con la testa ferma e girata verso di noi.
- * Luccichio negli occhi (tutti), occhi che brillano al buio (Gufo, Puma), fiato nel freddo della notte (Lupo, Bisonte, Orso)
+ * Battito di ciglia e pose (fotogrammi disegnati, vedi `blinkFrame` e `poseFrame`): l'Aquila batte le ali, il Gufo drizza
+ * o abbassa i ciuffi, Lupo, Puma e Orso scattano con un orecchio. Poi, disegnati qui: luccichio negli occhi (tutti), occhi che brillano al buio (Gufo, Puma), fiato nel freddo della notte (Lupo, Bisonte, Orso)
  * e luce che corre lungo le corna (Bisonte). Si disegnano sopra la testa, sul canvas dell'accampamento.
  */
 import { SPRITE_UNITS, TILE_H, TILE_W } from '../sprites/blockSprites';
@@ -26,6 +27,52 @@ const hash = (s: number) => {
   const x = Math.sin(s * 127.1) * 43758.5453;
   return x - Math.floor(x);
 };
+/**
+ * Battito di ciglia: quale fotogramma mostrare ora (-1 = occhi aperti, 0 = socchiusi, 1 = chiusi). Ogni testa batte ogni
+ * 4-7 secondi con i suoi tempi (socchiusi 50 ms, chiusi 80 ms, socchiusi 60 ms); ogni tanto un doppio battito.
+ */
+export function blinkFrame(i: number, time: number): number {
+  const period = 4200 + hash(i + 1) * 3000;
+  const t = time + hash(i + 7) * period;
+  const ph = t % period;
+  const one = (q: number) => (q < 0 ? -1 : q < 50 ? 0 : q < 130 ? 1 : q < 190 ? 0 : -1);
+  const f = one(ph);
+  if (f >= 0) return f;
+  return hash(i * 13 + Math.floor(t / period)) > 0.65 ? one(ph - 300) : -1;
+}
+
+/** Tessere dell'atlante delle pose (scripts/art/importPose.py): 0 e 1. */
+export const POSE_TILES: Record<string, [string, string]> = { eagle: ['ali alzate', 'ali abbassate'], owl: ['ciuffi alzati', 'ciuffi abbassati'], wolf: ['orecchio sinistro', 'orecchio destro'], puma: ['orecchio sinistro', 'orecchio destro'], bear: ['orecchio sinistro', 'orecchio destro'] };
+
+/** Sequenza di fotogrammi: [fino a (ms), tessera] in ordine; -1 = posa normale. */
+type Seq = [number, number][];
+const at0 = (seq: Seq, q: number) => {
+  for (const [end, f] of seq) if (q < end) return f;
+  return -1;
+};
+/** Aquila: due colpi d'ala (su, giù, su, giù), in poco più di mezzo secondo. */
+const FLAP: Seq = [[90, 0], [150, -1], [250, 1], [310, -1], [400, 0], [460, -1], [560, 1], [620, -1]];
+/** Gufo: drizza i ciuffi due volte, oppure li abbassa per un attimo come chi si rilassa. */
+const PERK: Seq = [[120, 0], [200, -1], [320, 0]];
+const RELAX: Seq = [[900, 1]];
+
+/**
+ * Posa del momento per un animale (-1 = normale, altrimenti la tessera dell'atlante delle pose). Ogni testa ha il suo ritmo
+ * (ogni 5-10 secondi) e ogni volta sceglie a caso, sempre uguale per lo stesso istante: orecchio, doppio scatto, ciuffi su o giù.
+ */
+export function poseFrame(animal: string, i: number, time: number): number {
+  if (!(animal in POSE_TILES)) return -1;
+  const period = (animal === 'eagle' ? 7200 : animal === 'owl' ? 6400 : 5200) + hash(i + 21) * 3000;
+  const t = time + hash(i + 17) * period;
+  const q = t % period;
+  const r = hash(i * 7 + Math.floor(t / period) * 3 + 1);
+  if (animal === 'eagle') return at0(FLAP, q);
+  if (animal === 'owl') return at0(r > 0.45 ? PERK : RELAX, q);
+  // orecchio: un piccolo scatto (piegato 140 ms), a volte due
+  const side = r < 0.5 ? 0 : 1;
+  return at0(hash(r * 97) > 0.6 ? [[140, side], [220, -1], [340, side]] : [[140, side]], q);
+}
+
 function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -52,13 +99,13 @@ function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
  * Occhi che luccicano, occhi che brillano al buio, fiato nel freddo, corna che si accendono. `front` (0..1) dice quanto la testa
  * è girata verso di noi: gli effetti si vedono solo di fronte e sfumano mentre la vista cambia. Ogni testa ha i suoi tempi (`i`).
  */
-export function drawIdle(ctx: CanvasRenderingContext2D, animal: string, i: number, dy: number, time: number, front: number) {
+export function drawIdle(ctx: CanvasRenderingContext2D, animal: string, i: number, dy: number, time: number, front: number, eyesShut = false) {
   const f = FEATURES[animal];
   if (!f || front <= 0) return;
-  // luccichio che attraversa gli occhi
+  // luccichio che attraversa gli occhi (non a occhi chiusi)
   const gp = 3400 + hash(i + 11) * 1800;
   const gph = ((time + hash(i + 5) * gp) % gp) / 520;
-  if (gph < 1) {
+  if (gph < 1 && !eyesShut) {
     const a = Math.sin(gph * Math.PI) * front;
     f.eyes.forEach(([ex, ey], k) => {
       const p = at(ex + 5, ey - 6, dy);
@@ -66,7 +113,7 @@ export function drawIdle(ctx: CanvasRenderingContext2D, animal: string, i: numbe
     });
   }
   // occhi che brillano (Gufo, Puma)
-  if (f.glow) {
+  if (f.glow && !eyesShut) {
     const pulse = 0.55 + 0.45 * Math.sin(time / 900 + i);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';

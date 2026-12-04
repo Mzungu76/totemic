@@ -6,12 +6,12 @@
  */
 import { INK } from '../art/AnimalEmblem';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
-import { ATLAS_COLS, ATLAS_ROWS, BLOCK_FEAR_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
+import { ATLAS_COLS, ATLAS_ROWS, BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, BLOCK_POSE_SPRITES, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, SPRITE_UNITS, TENT_ATLAS, TILE_H, TILE_W } from '../sprites/blockSprites';
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
-import { drawIdle } from './animalFx';
+import { blinkFrame, drawIdle, poseFrame } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 
 /** Intensità della tinta delle teste impaurite (0 = nessuna). */
@@ -605,24 +605,34 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const desat = opening > 0 && plain && im0 instanceof HTMLImageElement ? lapImage(im0) : null;
           // scia: la vista appena passata resta un attimo, solo nei giri veloci
           const trail = Math.min(0.32, Math.max(0, (Math.abs(vel) - 3) / 14));
+          // animali vivi: a riposo, con la testa girata verso di noi
+          const front = a === 0 ? 1 - blend : c === 0 ? blend : 0;
+          const alive = !reduced && plain && !b.lapPending && !moving && !p.intro && front > 0;
+          // pose (ali, ciuffi, orecchie) e battito di ciglia: la tessera frontale si prende dai fotogrammi disegnati;
+          // durante una posa niente battito (le due cose non si mescolano)
+          const pf = alive && front > 0.5 ? poseFrame(b.animal, i, time) : -1;
+          const bf = alive && front > 0.5 && pf < 0 ? blinkFrame(i, time) : -1;
+          const frontHref = pf >= 0 ? BLOCK_POSE_SPRITES[b.animal] : bf >= 0 ? BLOCK_BLINK_SPRITES[b.animal] : undefined;
+          const frontIm = frontHref ? getImage(frontHref) : null;
+          const frontTile = pf >= 0 ? pf : bf;
+          const frontOk = isDrawable(frontIm) && frontIm instanceof HTMLImageElement;
           const draw = (over?: GlobalCompositeOperation, extra = 1) => {
             ctx.globalCompositeOperation = over ?? 'source-over';
-            const layer = (src: CanvasImageSource, k2: number) => {
-              ctx.globalAlpha = alpha * extra * k2;
-              tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, a, -tw / 2, dy, tw, SPRITE_UNITS);
-              if (blend > 0) {
-                ctx.globalAlpha = alpha * extra * k2 * blend;
-                tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, c, -tw / 2, dy, tw, SPRITE_UNITS);
-              }
-              if (trail > 0) {
-                ctx.globalAlpha = alpha * extra * k2 * trail;
-                tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, slot(f - Math.sign(vel)), -tw / 2, dy, tw, SPRITE_UNITS);
-              }
+            const layer = (src: CanvasImageSource, k2: number, frontSrc: CanvasImageSource | null) => {
+              const put = (view: number, k3: number) => {
+                ctx.globalAlpha = alpha * extra * k2 * k3;
+                if (view === 0 && frontSrc) tile(ctx, frontSrc, 2, 1, frontTile, -tw / 2, dy, tw, SPRITE_UNITS);
+                else tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, view, -tw / 2, dy, tw, SPRITE_UNITS);
+              };
+              put(a, 1);
+              if (blend > 0) put(c, blend);
+              if (trail > 0) put(slot(f - Math.sign(vel)), trail);
             };
+            const frontSrc = frontOk ? (frontIm as HTMLImageElement) : null;
             if (desat) {
-              layer(desat, 1);
-              if (opening < 1) layer(im, 1 - opening);
-            } else layer(im, 1);
+              layer(desat, 1, frontSrc && lapImage(frontSrc));
+              if (opening < 1) layer(im, 1 - opening, frontSrc);
+            } else layer(im, 1, frontSrc);
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
           };
@@ -655,11 +665,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           // la testa lascia il Fuoco per la prima volta: riprende colore con un lampo caldo
           if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
           if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
-          // animali vivi: piccole animazioni solo a riposo, con la testa girata verso di noi
-          if (!reduced && plain && !moving && !p.intro) {
-            const front = a === 0 ? 1 - blend : c === 0 ? blend : 0;
-            if (front > 0) drawIdle(ctx, b.animal, i, dy, time, front * alpha);
-          }
+          if (alive) drawIdle(ctx, b.animal, i, dy, time, front * alpha, bf >= 0);
         });
       // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
       const bonds = p.bonds ?? [];
