@@ -1,96 +1,74 @@
-import { useMemo, useState } from 'react';
+/**
+ * Home: solo il totem, grande e centrato nello spazio libero, e la barra in basso con GIOCA al centro.
+ * Il totem si muove da solo (giri delle teste e Magie con i loro effetti scenici, vedi homeShow).
+ */
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
-import { InstallButton } from '../../app/InstallButton';
-import { ONLINE_AVAILABLE } from '../../app/routes';
+import { TABBAR_SPACE, TabBar, useSafeInsets } from '../../components/night';
+import { systemPrefersReducedMotion } from '../../services/settings';
 import { readJSON, storageAvailable, writeJSON } from '../../services/localStorage';
-import { HelpModal } from '../incastro/IncastroScreen';
-import { requestTutorial } from '../incastro/tutorial';
-import { MButton, MIconButton } from '../incastro/ui';
-import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from '../profile/profile';
-import { frameOf, useProgress } from '../progress/progressStore';
+import { ProfileModal, useHasProfile } from '../profile/profile';
+import { MagicFx, useHomeShow } from './homeShow';
+import { HowToPlay, PlaySheet } from './PlaySheet';
 
 /** Segna che l'introduzione automatica è già stata mostrata. */
 const INTRO_KEY = 'makoka.intro.v1';
 
 export function HomeScreen() {
-  const { go, updateSettings, toast, settings } = useApp();
+  const { settings } = useApp();
   const canStore = useMemo(() => storageAvailable(), []);
-  const profile = useProfile();
   const hasProfile = useHasProfile();
-  const frame = frameOf(useProgress().best);
+  const safe = useSafeInsets();
   const [editing, setEditing] = useState(false);
-  // la prima volta che si apre l'app si apre da solo «Come si gioca», con il pulsante per la partita guidata; poi solo dal «?»
+  const [play, setPlay] = useState(false);
+  // la prima volta che si apre l'app si apre da solo «Come si gioca», con il pulsante per la partita guidata; poi da GIOCA
   const [help, setHelp] = useState(() => {
     if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return false;
     writeJSON(INTRO_KEY, true); // si segna subito: anche chiudendo l'app a metà non si ripresenta
     return true;
   });
-  const shareApp = () => {
-    const url = window.location.origin;
-    const text = 'Makoka: il gioco dei totem. Sei tu il migliore sciamano?';
-    if (typeof navigator.share === 'function') void navigator.share({ title: 'Makoka', text, url }).catch(() => undefined);
-    else void navigator.clipboard?.writeText(`${text} ${url}`).then(() => toast('Link copiato'), () => toast('Non riesco a copiare il link'));
-  };
+  const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
+  const show = useHomeShow(!reduced);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const shake = useCallback((x: number, y: number) => {
+    const el = stageRef.current;
+    if (el) el.style.transform = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+  }, []);
   return (
     <main className="mscreen" data-testid="home">
-      <CampStage insetTop={200} insetBottom={160} ambient />
-      <div className="mtop mtop--home">
-        <button type="button" className={`pchip${hasProfile ? '' : ' pchip--new'}`} style={frame ? { boxShadow: `0 3px 0 var(--ink), 0 0 0 3px ${frame.color}` } : undefined} onClick={() => setEditing(true)} data-testid="open-profile" aria-label={`Il tuo profilo: ${profile.nick}. Tocca per cambiare volto e soprannome`}>
-          <Face src={PLAYER_FACES[profile.face].src} size={34} />
-          <span>{profile.nick}</span>
+      <h1 className="sr-only">Makoka</h1>
+      <div ref={stageRef} className="n-shake" style={{ position: 'absolute', inset: 0 }}>
+        <CampStage
+          blocks={show.blocks}
+          locked={show.locked}
+          effects={show.effects}
+          insetTop={safe.top + 22}
+          insetBottom={safe.bottom + TABBAR_SPACE + 22}
+          ambient
+          overlay={(api) => <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />}
+        />
+      </div>
+      <div className="n-floor" aria-hidden />
+      {!hasProfile && (
+        <button type="button" className="n-coach" onClick={() => setEditing(true)} data-testid="profile-coach">
+          <b>Benvenuto!</b>
+          Scegli il tuo nome e il tuo volto
         </button>
-        {!hasProfile && (
-          <button type="button" className="coach-bubble coach-bubble--home" onClick={() => setEditing(true)} data-testid="profile-coach">
-            <b>Benvenuto!</b> Scegli il tuo nome e il tuo volto
-          </button>
-        )}
-        <div className="mtop__right">
-          <InstallButton icon />
-          <MIconButton icon="crown" label="Classifica" onClick={() => go('board')} data-testid="home-board" />
-          <MIconButton icon="share" label="Condividi Makoka" onClick={shareApp} data-testid="home-share" />
-          <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="home-help" />
-          <MIconButton icon="gear" label="Opzioni" onClick={() => go('settings')} data-testid="open-settings" />
-        </div>
-      </div>
-      <div className="mlayer mhome">
-        <p className="mauthor" data-testid="home-author">
-          Autore: D. Mansetti
-        </p>
-        <div className="mlogo" role="img" aria-label="MAKOKA">
-          MAKOKA
-        </div>
-        <p className="mtag">
-          Sei tu il migliore sciamano?
-        </p>
-        <nav className="mhome__menu" aria-label="Menu principale">
-          {ONLINE_AVAILABLE && (
-            <MButton tone="gld" onClick={() => go('online')} data-testid="home-online">
-              Gioca online
-            </MButton>
-          )}
-          <MButton onClick={() => go('puzzle')} data-testid="home-puzzle">
-            Makoka del giorno
-          </MButton>
-          <MButton tone="pri" onClick={() => go('incastro')} data-testid="play" className="mhome__play">
-            Gioca
-          </MButton>
-          {!canStore && <p className="mhint mhome__hint">Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
-        </nav>
-      </div>
-      {editing && <ProfileModal onClose={() => setEditing(false)} />}
-      {help && (
-        <HelpModal
-          n={6}
-          onClose={() => setHelp(false)}
-          onTutorial={() => {
-            requestTutorial();
-            updateSettings({ tutorialSeen: false });
-            setHelp(false);
-            go('incastro');
+      )}
+      {!canStore && <p className="n-badge" style={{ position: 'absolute', zIndex: 20, top: safe.top + 12, left: 12, right: 12, whiteSpace: 'normal', color: 'var(--n-text)' }}>Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
+      <TabBar onPlay={() => setPlay(true)} profileDot={!hasProfile} />
+      {play && (
+        <PlaySheet
+          onClose={() => setPlay(false)}
+          onHelp={() => {
+            setPlay(false);
+            setHelp(true);
           }}
         />
       )}
+      {editing && <ProfileModal onClose={() => setEditing(false)} />}
+      {help && <HowToPlay onClose={() => setHelp(false)} />}
     </main>
   );
 }

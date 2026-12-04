@@ -4,13 +4,17 @@ import { MButton, MIcon, MIconButton } from '../features/incastro/ui';
 import { promptInstall, useInstallKind } from './install';
 
 /** «Installa l'app»: compare solo se si può installare. Su iPhone apre le istruzioni illustrate. */
-export function InstallButton({ tone = 'cre', style, icon = false }: { tone?: 'cre' | 'gld'; style?: React.CSSProperties; /** Solo l'icona (per la barra in alto). */ icon?: boolean }) {
+export function InstallButton({ tone = 'cre', style, icon = false, row }: { tone?: 'cre' | 'gld'; style?: React.CSSProperties; /** Solo l'icona (per la barra in alto). */ icon?: boolean; /** Riga di un elenco nello stile «notte» (Profilo): l'icona e il testo. */ row?: React.ReactNode }) {
   const kind = useInstallKind();
   const [help, setHelp] = useState(false);
   if (!kind) return null;
   return (
     <>
-      {icon ? (
+      {row ? (
+        <button type="button" className="n-row" onClick={() => (kind === 'prompt' ? void promptInstall() : setHelp(true))} data-testid="install-app">
+          {row}
+        </button>
+      ) : icon ? (
         <MIconButton icon="download" label="Installa l'app" onClick={() => (kind === 'prompt' ? void promptInstall() : setHelp(true))} data-testid="install-app" />
       ) : (
         <MButton tone={tone} onClick={() => (kind === 'prompt' ? void promptInstall() : setHelp(true))} data-testid="install-app" style={style}>

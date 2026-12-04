@@ -20,6 +20,7 @@ for (const vp of VIEWPORTS) {
     });
     await page.goto('/');
     await page.getByTestId('play').click();
+    await page.getByTestId('play-training').click();
     await page.getByTestId('opp-4').click();
     await page.getByTestId('incastro-start').click();
     await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 8000 });

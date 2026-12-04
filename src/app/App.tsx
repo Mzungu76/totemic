@@ -5,7 +5,7 @@ import { loadSettings, saveSettings, systemPrefersReducedMotion, type Settings }
 import { onUpdateAvailable } from './pwa';
 import { configureAudio, setMusicScene, unlockAudio } from '../services/audio';
 import { HomeScreen } from '../features/home/HomeScreen';
-import { SettingsScreen } from '../features/settings/SettingsScreen';
+import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { CampScreen } from '../features/camp/CampScreen';
 import { IncastroScreen } from '../features/incastro/IncastroScreen';
 import { OnlineScreen } from '../features/online/OnlineScreen';
@@ -76,8 +76,9 @@ export function App() {
     case 'board':
       screen = <BoardScreen />;
       break;
-    case 'settings':
-      screen = <SettingsScreen />;
+    case 'settings': // le opzioni ora stanno nel Profilo
+    case 'profile':
+      screen = <ProfileScreen />;
       break;
     default:
       screen = <HomeScreen />;

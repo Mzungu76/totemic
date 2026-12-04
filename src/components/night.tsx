@@ -1,0 +1,206 @@
+/**
+ * Componenti dello stile «notte al campo»: icone, barra in basso con GIOCA al centro, foglio che sale dal basso.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useApp } from '../app/AppContext';
+import type { Route } from '../app/routes';
+import { dateKeyOf } from '../domain/interlock/puzzle';
+import { loadDays, officialSpent } from '../features/puzzle/puzzleStore';
+
+export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book';
+
+const PATHS: Record<NIco, ReactNode> = {
+  calendar: <path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h14a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM3.5 10h17M8.5 3v4M15.5 3v4" />,
+  trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M10 17h4" />,
+  friends: (
+    <>
+      <circle cx="9" cy="8.5" r="3.5" />
+      <circle cx="17" cy="9.5" r="2.8" />
+      <path d="M3 20a6 6 0 0 1 12 0M15 14.5a5 5 0 0 1 6.5 4.8" />
+    </>
+  ),
+  profile: (
+    <>
+      <circle cx="12" cy="8.5" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </>
+  ),
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  chev: <path d="M9 5l7 7-7 7" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+    </>
+  ),
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.4 9.4a2.7 2.7 0 1 1 3.7 2.5c-.9.4-1.2 1-1.2 1.9M12 17v.1" />
+    </>
+  ),
+  share: <path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />,
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />,
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  book: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" />,
+};
+
+export function NIcon({ name, size = 24, stroke = 2.4 }: { name: NIco; size?: number; stroke?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/** Vero se la Makoka del giorno di oggi non è ancora stata tentata (pallino rosso sulla voce «Del giorno»). */
+export function useDailyPending(): boolean {
+  return useMemo(() => !officialSpent(loadDays(), dateKeyOf()), []);
+}
+
+type Tab = 'puzzle' | 'board' | 'friends' | 'profile';
+const TABS: { id: Tab; label: string; icon: NIco; route: Route; testid: string }[] = [
+  { id: 'puzzle', label: 'Del giorno', icon: 'calendar', route: 'puzzle', testid: 'home-puzzle' },
+  { id: 'board', label: 'Classifica', icon: 'trophy', route: 'board', testid: 'home-board' },
+  { id: 'friends', label: 'Amici', icon: 'friends', route: 'online', testid: 'home-friends' },
+  { id: 'profile', label: 'Profilo', icon: 'profile', route: 'profile', testid: 'home-profile' },
+];
+
+/** Barra in basso: due voci, GIOCA al centro (rialzato), due voci. */
+export function TabBar({ active, onPlay, profileDot = false }: { active?: Tab; onPlay: () => void; profileDot?: boolean }) {
+  const { go } = useApp();
+  const daily = useDailyPending();
+  const item = (t: (typeof TABS)[number]) => (
+    <button key={t.id} type="button" className="n-tab" aria-current={active === t.id ? 'page' : undefined} onClick={() => go(t.route)} data-testid={t.testid}>
+      {((t.id === 'puzzle' && daily) || (t.id === 'profile' && profileDot)) && <i className="n-tab__dot" aria-hidden />}
+      <NIcon name={t.icon} />
+      <span>{t.label}</span>
+    </button>
+  );
+  return (
+    <nav className="n-tabbar n-glass n-glass--hi" aria-label="Sezioni">
+      {item(TABS[0])}
+      {item(TABS[1])}
+      <span aria-hidden />
+      {item(TABS[2])}
+      {item(TABS[3])}
+      <button type="button" className="n-play" onClick={onPlay} aria-label="Gioca" data-testid="play">
+        <svg viewBox="0 0 24 24" width={30} height={30} aria-hidden>
+          <path d="M8 5.5v13l10.5-6.5z" fill="#fff" stroke="#1d130d" strokeWidth={1.6} strokeLinejoin="round" />
+        </svg>
+        <span>GIOCA</span>
+      </button>
+    </nav>
+  );
+}
+
+/** Foglio che sale dal basso, con il titolo e la X. Esc o un tocco fuori lo chiudono; il focus resta dentro. */
+export function Sheet({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const el = ref.current;
+    const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('button, [href], input, select, [tabindex]:not([tabindex="-1"])') ?? []);
+    focusables()[1]?.focus(); // la prima voce, non la X
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') {
+        const f = focusables();
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) {
+          e.preventDefault();
+          f[f.length - 1].focus();
+        } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+          e.preventDefault();
+          f[0].focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      prev?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="n-sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} className="n-sheet n-glass n-glass--hi" role="dialog" aria-modal="true" aria-label={title} data-testid={testid}>
+        <span className="n-sheet__grip" aria-hidden />
+        <div className="n-sheet__head">
+          <h2>{title}</h2>
+          <button type="button" className="n-round" aria-label="Chiudi" onClick={onClose} data-testid={testid ? `${testid}-close` : undefined}>
+            <NIcon name="close" size={18} stroke={2.8} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Voce grande di un foglio: icona colorata, titolo, una riga sotto, freccia. */
+export function SheetOption({ icon, color, title, sub, onClick, testid, extra }: { icon: NIco; color: string; title: string; sub: string; onClick: () => void; testid?: string; extra?: ReactNode }) {
+  return (
+    <button type="button" className="n-opt" style={{ ['--opt' as string]: color }} onClick={onClick} data-testid={testid}>
+      <span className="n-opt__ico">
+        <NIcon name={icon} size={28} />
+      </span>
+      <span className="n-opt__txt">
+        <b>{title}</b>
+        <small>{sub}</small>
+        {extra}
+      </span>
+      <span className="n-opt__go">
+        <NIcon name="chev" size={20} stroke={2.6} />
+      </span>
+    </button>
+  );
+}
+
+/** Scelta a segmenti (opzioni del Profilo). */
+export function Segmented<T extends string | boolean | null>({ id, label, value, options, onChange }: { id: string; label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="n-seg" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={String(v)} type="button" role="radio" aria-checked={value === v} data-testid={`${id}-${String(v)}`} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Margini di sicurezza dello schermo (notch, barra home) in px, letti dal CSS. */
+export function useSafeInsets(): { top: number; bottom: number } {
+  const [v, setV] = useState({ top: 0, bottom: 0 });
+  useLayoutEffect(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(probe);
+    const read = () => {
+      const cs = getComputedStyle(probe);
+      const top = parseFloat(cs.paddingTop) || 0;
+      const bottom = parseFloat(cs.paddingBottom) || 0;
+      setV((p) => (p.top === top && p.bottom === bottom ? p : { top, bottom }));
+    };
+    read();
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('resize', read);
+      probe.remove();
+    };
+  }, []);
+  return v;
+}
+
+/** Spazio occupato in basso dalla barra con GIOCA (barra 66 + margine 14 + GIOCA che sporge 26). */
+export const TABBAR_SPACE = 106;

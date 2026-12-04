@@ -94,15 +94,15 @@ export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, a
           <span>{names[1]}</span>
         </div>
         <h2 id="lap-title" className="reward__title">
-          {mine ? 'Hai vinto' : `${who} vince`} il giro {nextLap - 1}!
+          {mine ? 'Hai vinto' : `${who} vince`} la Luna {nextLap - 1}!
         </h2>
         <p className="reward__sub">
-          Il totem torna allineato sul Fuoco. Il giro {nextLap}
-          {nextLap === 3 ? ', l’ultimo,' : ''} {starterMe ? 'lo inizi tu' : `lo inizia ${starter}`}. {tok ? (refill ? 'Spareggio: un effetto in più a testa (al massimo 3).' : 'Gli effetti già usati non tornano.') : ''}
+          Il totem torna allineato sul Fuoco. La Luna {nextLap}
+          {nextLap === 3 ? ', l’ultima,' : ''} {starterMe ? 'la inizi tu' : `la inizia ${starter}`}. {tok ? (refill ? 'Spareggio: una Magia in più a testa (al massimo 3).' : 'Le Magie già usate non tornano.') : ''}
         </p>
         {tok && (
           <p className="reward__sub" data-testid="lap-tok">
-            Effetti in mano: {names[0]} {tok[0]} · {names[1]} {tok[1]}
+            Magie in mano: {names[0]} {tok[0]} · {names[1]} {tok[1]}
           </p>
         )}
         {!auto && (

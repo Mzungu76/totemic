@@ -14,6 +14,7 @@ const setup = (ms?: number) => async ({ page }: { page: import('@playwright/test
 test('orologio di partita: due cronometri, scorre solo per chi deve muovere, a zero si perde', async ({ page }) => {
   await setup(4000)({ page });
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId('opp-4').click(); // due persone sullo stesso telefono
   await page.getByTestId('height-4').click();
   for (const t of [0, 6, 12, 25, 45]) await expect(page.getByTestId(`time-${t}`)).toBeVisible();
@@ -39,6 +40,7 @@ test('orologio di partita: due cronometri, scorre solo per chi deve muovere, a z
 test('orologio libero: nessun cronometro', async ({ page }) => {
   await setup()({ page });
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-3').click();
   await expect(page.getByTestId('time-0')).toHaveAttribute('aria-checked', 'true');

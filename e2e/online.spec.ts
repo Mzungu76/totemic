@@ -52,6 +52,7 @@ test.describe('Makoka online', () => {
     test.setTimeout(120_000); // una mossa alla volta di un solo scatto: con il Sonno le partite sono un po' più lunghe e sotto carico serve più tempo
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('play').click();
     await a.getByTestId('home-online').click();
     await a.getByTestId('o-height-4').click();
     await a.getByTestId('o-mode-scintilla').click(); // un giro solo: la partita resta corta
@@ -60,6 +61,7 @@ test.describe('Makoka online', () => {
     const code = (await a.getByTestId('room-code-big').textContent())!.trim();
     expect(code).toMatch(/^[A-Z2-9]{5}$/);
 
+    await b.getByTestId('play').click();
     await b.getByTestId('home-online').click();
     await b.getByTestId('room-code').fill(code.toLowerCase());
     await b.getByTestId('room-join').click();
@@ -90,14 +92,17 @@ test.describe('Makoka online', () => {
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);
     const c = await newPlayer(browser, 'Carlo', 4);
+    await a.getByTestId('play').click();
     await a.getByTestId('home-online').click();
     await a.getByTestId('o-height-4').click();
     await a.getByTestId('room-create').click();
     const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('play').click();
     await b.getByTestId('home-online').click();
     await b.getByTestId('room-code').fill(code);
     await b.getByTestId('room-join').click();
     await expect(b.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await c.getByTestId('play').click();
     await c.getByTestId('home-online').click();
     await c.getByTestId('room-code').fill(code);
     await c.getByTestId('room-join').click();
@@ -112,6 +117,7 @@ test.describe('Makoka online', () => {
     const a = await newPlayer(browser, 'Lia', 5);
     const b = await newPlayer(browser, 'Moro', 6);
     for (const p of [a, b]) {
+      await p.getByTestId('play').click();
       await p.getByTestId('home-online').click();
       await p.getByTestId('o-height-4').click();
       await p.getByTestId('o-mode-scintilla').click();
@@ -127,10 +133,12 @@ test.describe('Makoka online', () => {
   test('chi ricarica la pagina torna al proprio posto con la partita com\'era', async ({ browser }) => {
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('play').click();
     await a.getByTestId('home-online').click();
     await a.getByTestId('o-height-4').click();
     await a.getByTestId('room-create').click();
     const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('play').click();
     await b.getByTestId('home-online').click();
     await b.getByTestId('room-code').fill(code);
     await b.getByTestId('room-join').click();

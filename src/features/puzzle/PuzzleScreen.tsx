@@ -204,7 +204,7 @@ export function PuzzleScreen() {
               </h1>
               {puzzle.fx ? (
                 <p className="pz__sub" data-testid="puzzle-fx">
-                  Enigma con effetti: hai {fxNames(puzzle.fx)}, il Maestro nessuno. Con le sole rotazioni non ce la fai: vinci entro {puzzle.moves} mosse o l'enigma non è risolto.
+                  Enigma con Magie: hai {fxNames(puzzle.fx)}, il Maestro nessuno. Con le sole rotazioni non ce la fai: vinci entro {puzzle.moves} mosse o l'enigma non è risolto.
                 </p>
               ) : (
                 <p className="pz__sub">Tocca a te. Il Maestro gioca alla perfezione: se sbagli, ti punisce.</p>

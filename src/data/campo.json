@@ -4,7 +4,7 @@
  "boardSize": 500,
  "realPlayers": 0,
  "players": [
-  {"id":"s001","name":"Nonno Luna Grigia","pace":295,"regularity":0.9,"face":"bot-nonno"},
+  {"id":"s001","name":"Luna Grigia","pace":295,"regularity":0.9,"face":"bot-nonno"},
   {"id":"s002","name":"Falco Notturno","pace":240,"regularity":0.9,"face":"bot-falco"},
   {"id":"s003","name":"Fiume Calmo","pace":160,"regularity":0.9,"face":"bot-fiume"},
   {"id":"s004","name":"Lepre Veloce","pace":100,"regularity":0.9,"face":"bot-lepre"},

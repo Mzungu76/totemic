@@ -156,7 +156,7 @@ function Hub() {
           </div>
           <div className="mlbl" style={{ margin: 0 }}>Modalità</div>
           <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Modalità">
-            {([['lune', 'Tre Lune', 'al meglio di tre giri · vale per la classifica'], ['scintilla', 'Scintilla', 'un giro solo · senza punti']] as const).map(([m, name, sub]) => (
+            {([['lune', 'Tre Lune', 'al meglio di tre Lune · vale per la classifica'], ['scintilla', 'Scintilla', 'una Luna sola · senza punti']] as const).map(([m, name, sub]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} className={`mtoken wide mmode ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)} data-testid={`o-mode-${m}`} disabled={busy !== null} style={{ borderRadius: 16 }}>
                 <span className="mopp">
                   <span>

@@ -10,6 +10,7 @@ import './styles/screens.css';
 import './styles/game.css';
 import './styles/scene.css';
 import './styles/match.css';
+import './styles/night.css';
 import { App } from './app/App';
 import { registerServiceWorker } from './app/pwa';
 import './app/install'; // ascolta subito l'evento di installazione, prima che React parta

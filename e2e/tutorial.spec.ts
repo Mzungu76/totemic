@@ -8,19 +8,21 @@ test('nuovo giocatore: la home lo invita a scegliere nome e volto', async ({ pag
   await expect(page.getByTestId('howto-tutorial')).toBeVisible();
   await page.getByTestId('incastro-help-close').click();
   await expect(page.getByTestId('profile-coach')).toBeVisible();
-  await expect(page.getByTestId('home-author')).toHaveText('Autore: D. Mansetti');
   await page.getByTestId('profile-coach').click();
   await page.getByTestId('profile-nick').fill('Dario');
   await page.getByTestId('profile-save').click();
   await expect(page.getByTestId('profile-coach')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('profile-coach')).toHaveCount(0);
-  await expect(page.getByTestId('open-profile')).toContainText('Dario');
+  await page.getByTestId('home-profile').click();
+  await expect(page.getByTestId('profile-name')).toHaveText('Dario');
+  await expect(page.getByTestId('home-author')).toHaveText('Autore: D. Mansetti');
 });
 
 test('Come si gioca: cinque schede con disegni, la guida si apre dalla home', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })));
   await page.goto('/');
+  await page.getByTestId('play').click();
   await page.getByTestId('home-help').click();
   const rules = page.getByTestId('incastro-rules');
   await expect(rules).toBeVisible();
@@ -40,6 +42,7 @@ test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non
   await page.goto('/');
   await page.getByTestId('incastro-help-close').click(); // l'introduzione della prima apertura
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-4').click();
   await page.getByTestId('incastro-start').click();
@@ -60,6 +63,7 @@ test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non
   await page.reload();
   await expect(page.getByTestId('play')).toBeVisible();
   await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
@@ -72,6 +76,7 @@ test('«Prova con una partita guidata» dalla home parte subito', async ({ page 
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
   });
   await page.goto('/');
+  await page.getByTestId('play').click();
   await page.getByTestId('home-help').click();
   await page.getByTestId('howto-tutorial').click();
   await expect(page.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
@@ -96,6 +101,7 @@ test('home: l\'icona Condividi copia il link dell\'app quando la condivisione di
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
   await page.goto('/');
+  await page.getByTestId('home-profile').click();
   await page.getByTestId('home-share').click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Sei tu il migliore sciamano?');
 });
