@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { EFFECT_LABEL, EFFECT_SRC } from '../../components/EffectIcon';
 import { NIcon } from '../../components/night';
 import { Face } from '../profile/profile';
+import { QUICK_MESSAGES } from '../../online/protocol';
 import { SeatChips, type SeatInfo } from './Seats';
 
 export type MagicKind = 'sleep' | 'rage';
@@ -212,7 +213,7 @@ export function Dots() {
   );
 }
 
-export const QUICK_MESSAGES = ['Ciao!', 'Bella mossa!', 'Ben fatto', 'Uff…', 'Ci penso', 'Grazie!', 'Rivincita?'];
+export { QUICK_MESSAGES };
 /** Le tre frasi offerte direttamente mentre gioca l'avversario. */
 export const QUICK_DOCK = ['Ben fatto', 'Uff…', 'Ci penso'];
 

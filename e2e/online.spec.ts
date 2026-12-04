@@ -153,4 +153,45 @@ test.describe('Makoka online', () => {
     await expect(b.getByTestId('turn-label')).toContainText('Bruno');
     await expect(b.getByTestId('turn-label')).toContainText('Anna');
   });
+
+  test('avversario trovato, messaggi rapidi attraverso il server e giocatori collegati', async ({ browser }) => {
+    // con le animazioni: compare la scheda «Avversario trovato»
+    const player = async (nick: string, face: number) => {
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: false });
+      const page = await ctx.newPage();
+      await page.addInitScript(
+        ([n, f]) => {
+          localStorage.setItem('totem.settings.v1', JSON.stringify({ tutorialSeen: true }));
+          localStorage.setItem('totem.profile.v1', JSON.stringify({ nick: n, face: f }));
+          localStorage.setItem('makoka.h2h.v1', JSON.stringify({ 'bruno#9': [2, 1] }));
+        },
+        [nick, face] as const,
+      );
+      await page.goto('/');
+      return page;
+    };
+    const a = await player('Anna', 2);
+    const b = await player('Bruno', 9);
+    await a.getByTestId('play').click();
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-4').click();
+    await a.getByTestId('room-create').click();
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('play').click();
+    await b.getByTestId('home-online').click();
+    await expect(b.getByTestId('online-count')).toBeVisible({ timeout: 15_000 });
+    expect(Number(await b.getByTestId('online-count').getAttribute('data-n'))).toBeGreaterThanOrEqual(1); // Anna aspetta al tavolo
+    await b.getByTestId('room-code').fill(code);
+    await b.getByTestId('room-join').click();
+    await expect(a.getByTestId('match-intro')).toBeVisible({ timeout: 15_000 });
+    await expect(a.getByTestId('intro-h2h')).toHaveText('Tra voi: 2–1 per te');
+    await expect(b.getByTestId('intro-h2h')).toHaveText('Prima sfida tra voi');
+    await expect(a.getByTestId('intro-starter')).toContainText('La prima Luna');
+    await expect(a.getByTestId('match-intro')).toHaveCount(0, { timeout: 8_000 }); // si chiude da sola
+    await b.getByTestId('match-intro').click({ timeout: 2_000 }).catch(() => undefined);
+    await a.getByTestId('quick-btn').click();
+    await a.getByTestId('quick-1').click();
+    await expect(a.getByTestId('bubble-me')).toHaveText('Bella mossa!');
+    await expect(b.getByTestId('bubble-opp')).toHaveText('Bella mossa!', { timeout: 10_000 });
+  });
 });

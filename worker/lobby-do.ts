@@ -1,22 +1,43 @@
 /**
- * Coda per «Trova avversario»: due giocatori con le stesse scelte (altezza e formato) vengono accoppiati. Il lobby crea la
- * stanza (MatchDO) e dice a entrambi il codice; poi si ricollegano alla stanza come per una stanza privata.
+ * Il Durable Object unico per tutta la parte «chi c'è»:
+ *  - la coda di «Trova avversario»: due giocatori con le stesse scelte (altezza e modalità) e bravura vicina vengono accoppiati;
+ *    la fascia di bravura si allarga con l'attesa (src/online/queue.ts) e un allarme riprova ogni pochi secondi.
+ *    Il lobby crea la stanza (MatchDO) e dice a entrambi il codice; poi si ricollegano alla stanza come per una stanza privata.
+ *  - il conteggio dei giocatori collegati (GET /stats): chi è in coda più chi siede a un tavolo (ogni stanza lo comunica qui).
  * Chi aspetta resta in un WebSocket in sospensione: se chiude, esce dalla coda da solo.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { PROTOCOL_VERSION, type MatchConfig, type QueueClientMsg, type QueueServerMsg } from '../src/online/protocol';
+import { PROTOCOL_VERSION, type MatchConfig, type QueueClientMsg, type QueueServerMsg, type StatsResponse } from '../src/online/protocol';
 import { cleanConfig } from '../src/online/match';
+import { pairAll, pickOpponent, type QueueEntry } from '../src/online/queue';
 import { newCode } from './util';
 
-interface Waiter {
-  key: string;
+interface Waiter extends QueueEntry {
   config: MatchConfig;
 }
+
+/** Ogni stanza dice quanti giocatori ha collegati; una voce vecchia (stanza dimenticata) non conta più. */
+interface RoomCount {
+  n: number;
+  at: number;
+}
+const ROOM_TTL = 3 * 60 * 60_000;
+const RETRY_MS = 3000;
 
 const keyOf = (c: MatchConfig) => `${c.height}-${c.mode}`;
 
 export class LobbyDO extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith('/stats')) return Response.json({ online: await this.online() } satisfies StatsResponse, { headers: { 'cache-control': 'no-store' } });
+    if (url.pathname.endsWith('/room') && request.method === 'POST') {
+      const body = (await request.json().catch(() => null)) as { room?: string; n?: number } | null;
+      if (body?.room) {
+        if (body.n && body.n > 0) await this.ctx.storage.put(`room:${body.room}`, { n: Math.min(2, body.n), at: Date.now() } satisfies RoomCount);
+        else await this.ctx.storage.delete(`room:${body.room}`);
+      }
+      return new Response(null, { status: 204 });
+    }
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Serve un WebSocket', { status: 426 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -25,8 +46,45 @@ export class LobbyDO extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private async online(): Promise<number> {
+    const now = Date.now();
+    const rooms = await this.ctx.storage.list<RoomCount>({ prefix: 'room:' });
+    let n = 0;
+    const old: string[] = [];
+    for (const [k, v] of rooms) {
+      if (now - v.at > ROOM_TTL) old.push(k);
+      else n += v.n;
+    }
+    if (old.length) await this.ctx.storage.delete(old);
+    return n + this.waiters().length;
+  }
+
+  private waiters(): { ws: WebSocket; w: Waiter }[] {
+    return this.ctx
+      .getWebSockets()
+      .map((ws) => ({ ws, w: ws.deserializeAttachment() as Waiter | null }))
+      .filter((x): x is { ws: WebSocket; w: Waiter } => !!x.w);
+  }
+
   private reply(ws: WebSocket, msg: QueueServerMsg): void {
-    ws.send(JSON.stringify(msg));
+    try {
+      ws.send(JSON.stringify(msg));
+    } catch {
+      /* già chiusa */
+    }
+  }
+
+  /** Crea la stanza per due giocatori e li manda lì. */
+  private async match(a: WebSocket, b: WebSocket, config: MatchConfig): Promise<boolean> {
+    const room = newCode();
+    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config }) }));
+    if (!res.ok) return false;
+    for (const w of [a, b]) {
+      this.reply(w, { t: 'matched', room });
+      w.serializeAttachment(null);
+      w.close(1000, 'accoppiati');
+    }
+    return true;
   }
 
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
@@ -43,24 +101,26 @@ export class LobbyDO extends DurableObject<Env> {
     }
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
     const config: MatchConfig = cleanConfig(msg.config);
-    const me: Waiter = { key: keyOf(config), config };
-    const other = this.ctx.getWebSockets().find((w) => {
-      if (w === ws) return false;
-      const a = w.deserializeAttachment() as Waiter | null;
-      return a?.key === me.key;
-    });
-    if (!other) {
-      ws.serializeAttachment(me);
-      return this.reply(ws, { t: 'waiting' });
+    const r = Number(msg.profile?.rating);
+    const now = Date.now();
+    const me: Waiter = { key: keyOf(config), config, rating: Number.isFinite(r) ? Math.max(400, Math.min(3000, Math.round(r))) : 1000, at: now };
+    const others = this.waiters().filter((x) => x.ws !== ws);
+    const k = pickOpponent(me, others.map((x) => x.w), now);
+    if (k >= 0 && (await this.match(ws, others[k].ws, config))) return;
+    ws.serializeAttachment(me);
+    this.reply(ws, { t: 'waiting' });
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + RETRY_MS);
+  }
+
+  /** Ogni pochi secondi: la fascia di chi aspetta si è allargata, forse adesso qualcuno si può accoppiare. */
+  async alarm(): Promise<void> {
+    const list = this.waiters();
+    if (list.length < 2) {
+      if (list.length) await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
+      return;
     }
-    const room = newCode();
-    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config }) }));
-    if (!res.ok) return this.reply(ws, { t: 'error', message: 'Non riesco a creare la partita. Riprova.' });
-    for (const w of [ws, other]) {
-      this.reply(w, { t: 'matched', room });
-      w.serializeAttachment(null);
-      w.close(1000, 'accoppiati');
-    }
+    for (const [i, j] of pairAll(list.map((x) => x.w), Date.now())) await this.match(list[i].ws, list[j].ws, list[i].w.config);
+    if (this.waiters().length) await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
   }
 
   async webSocketClose(): Promise<void> {

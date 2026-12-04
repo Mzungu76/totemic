@@ -260,7 +260,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         <details className="howto__more" data-testid="incastro-sleep-rules">
           <summary>Makoka del giorno: il Sonno</summary>
           <ul>
-            <li>Negli enigmi del Makoka del giorno che le prevedono le Magie sono un Sonno, una Rabbia e una Paura, ciascuna una volta: si usano al posto di una mossa, dalla seconda mossa in poi, una alla volta; ogni animale riceve al massimo una Magia.</li>
+            <li>Negli enigmi del Makoka del giorno che le prevedono (martedì, giovedì, venerdì e sabato) hai un Sonno, una Rabbia o tutti e due, ciascuno una volta: si usano al posto di una mossa, dalla seconda mossa in poi, una alla volta; ogni animale riceve al massimo una Magia.</li>
             <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
             <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
             <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince la Luna chi l'ha addormentato.</li>
@@ -273,13 +273,6 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <ul>
             <li>Tocca la testa e poi la pietra «Grr». Se è allineata (con una testa o, la base, con il Fuoco) si stacca subito di uno scatto; non si può usare se quello scatto la allineerebbe a qualcos'altro.</li>
             <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde la Luna.</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-fear-rules">
-          <summary>Makoka del giorno: la Paura</summary>
-          <ul>
-            <li>Tocca la testa, la pietra «Paura» e poi il posto dove spostarla: la testa cambia posto nel totem e guarda sempre dalla stessa parte, le altre scivolano. La mossa deve cambiare davvero il totem.</li>
           </ul>
         </details>
 

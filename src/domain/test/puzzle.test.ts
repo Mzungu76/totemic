@@ -107,7 +107,7 @@ describe('niente mossa vincente ovvia', () => {
 
 describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
   it('martedì, giovedì, venerdì e sabato: si vince in 2–3 mosse solo usando gli effetti, con una sola prima mossa giusta', () => {
-    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08'];
+    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08', '2026-12-10', '2026-12-12', '2026-12-17', '2026-12-19'];
     for (const key of days) {
       const p = puzzleFor(key);
       expect(p.fx).toBeTruthy();
@@ -135,6 +135,7 @@ describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
     expect(puzzleFor('2026-12-01').fx).toBeUndefined(); // martedì, ma prima del 2 dicembre
     expect(puzzleFor('2026-12-07').fx).toBeUndefined(); // lunedì
     expect(puzzleFor('2026-12-06').fx).toBeUndefined(); // domenica
-    expect(puzzleFor('2026-12-05').fx).toEqual({ sleep: true, fear: true }); // sabato: due effetti
+    expect(puzzleFor('2026-12-05').fx).toEqual({ sleep: true, rage: true });
+    expect(puzzleFor('2026-12-03').fx).toEqual({ rage: true }); // giovedì: niente Paura negli enigmi // sabato: due effetti
   });
 });

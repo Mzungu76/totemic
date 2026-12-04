@@ -9,6 +9,7 @@ import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, botMoveFor, groupFor, createGameFrom, movesFor, createGame, firstMoveSteps, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { MagicFx, type MagicShot } from '../../components/MagicFx';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
@@ -34,7 +35,7 @@ import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
 import { useEffectHelp, type SeatInfo } from './Seats';
 import { EFFECT_SRC } from '../../components/EffectIcon';
-import { Bubble, Dots, FirstTimeCard, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
+import { Bubble, Dots, FirstTimeCard, QUICK_MESSAGES, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
 import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
 
@@ -100,6 +101,8 @@ const al = (name: string) => withArticle(name).replace(/^il /, 'al ').replace(/^
 /** Spazio in basso riservato alla tua barra e al pannello del turno (sopra la barra). */
 const BAR_SPACE = 92;
 const DOCK_SPACE = 24;
+/** Durata degli effetti scenici di una Magia (come in home). */
+const MAGIC_MS = 2600;
 /** Partita guidata: lo spazio del fumetto di Luna Grigia sopra il totem. */
 const COACH_SPACE = 84;
 /** Telefono basso (iPhone SE…): barre e pannello più compatti. */
@@ -196,7 +199,7 @@ export function IncastroScreen() {
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
   const seriesMode = useRef<Mode>(boot ? 'scintilla' : 'lune');
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
-  const [award, setAward] = useState<{ points: number; delta: number } | null>(null);
+  const [award, setAward] = useState<EndAward | null>(null);
   /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
     if (boot) return 0;
@@ -254,7 +257,7 @@ export function IncastroScreen() {
     if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
-    if (a.points > 0 || a.delta !== 0) setAward(a);
+    if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
   }, [series.done]); // eslint-disable-line react-hooks/exhaustive-deps
   const onGameOver = (winner: 0 | 1) =>
     setSeries((prev) => {
@@ -404,7 +407,7 @@ export interface PlayProps {
   /** Tempo di partita a testa in millisecondi (0 o assente = libero). */
   limit?: number;
   /** Punti ed Elo di allenamento guadagnati con la serie (si mostrano nella scheda finale). */
-  award?: { points: number; delta: number } | null;
+  award?: EndAward | null;
 }
 
 export interface PuzzleCtx {
@@ -431,8 +434,26 @@ export interface RemotePlay {
   subscribe: (cb: (s: IState) => void) => () => void;
   oppConnected: boolean;
   iAmReady: boolean;
+  /** L'avversario ha chiesto la rivincita (o la prossima partita). */
+  oppReady: boolean;
   /** Se la serie è finita perché l'avversario (o io) ha abbandonato: chi vince (0 = io). */
   forfeitWinner: 0 | 1 | null;
+  /** Messaggi rapidi attraverso il server: indice in QUICK_MESSAGES. */
+  say: (i: number) => void;
+  /** Ascolta i messaggi rapidi dell'avversario. */
+  onSaid: (cb: (i: number) => void) => () => void;
+  /** «Nuova sfida»: si lascia la stanza e si cerca un altro avversario. */
+  onNew: () => void;
+}
+
+/** Il risultato della serie per la scheda di fine partita: bravura (online) o allenamento (contro gli spiriti). */
+export interface EndAward {
+  points: number;
+  delta: number;
+  label: string;
+  /** Bravura prima e dopo (online). */
+  from?: number;
+  to?: number;
 }
 
 
@@ -550,6 +571,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const myTurn = !game.over && !botTurn && !intro && !lapPop && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
+  // effetti scenici delle Magie, gli stessi della home (con «riduci animazioni» niente)
+  const [shot, setShot] = useState<MagicShot | null>(null);
+  const magicFx = (kind: 'sleep' | 'rage', pos: number, storm?: boolean) => {
+    if (reduced) return;
+    const s: MagicShot = { kind, pos, t0: performance.now(), dur: MAGIC_MS, storm };
+    setShot(s);
+    timers.current.push(setTimeout(() => setShot((p) => (p === s ? null : p)), MAGIC_MS));
+  };
+  const shake = useCallback((x: number, y: number) => {
+    const el = mainRef.current?.querySelector<HTMLElement>('.mstage');
+    if (el) el.style.transform = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+  }, []);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   // il gruppo che sta girando l'avversario (online o bot): si illumina d'azzurro per tutta la rotazione
   const [oppGlow, setOppGlow] = useState<{ lo: number; hi: number } | null>(null);
@@ -601,6 +634,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const sendQuick = (text: string) => {
     say('me', text);
+    if (remote) remote.say(QUICK_MESSAGES.indexOf(text as (typeof QUICK_MESSAGES)[number]));
     // contro gli spiriti del campo a volte rispondono (online i messaggi arriveranno dal server)
     if (!remote && !human2 && BOT_REPLY[text] && Math.random() < 0.6) bubbleTimer.current.push(setTimeout(() => say('opp', BOT_REPLY[text]), 1400));
   };
@@ -653,6 +687,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setOppGlow(null);
         setStuck({ loser, animal: animalAt(state, animal) });
         setFx([{ id: `${next.turn}-rage`, pos: animal, kind: 'touch' }]);
+        magicFx('rage', animal, true);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         const hold = Math.max(300, 3400 * k); // il tempo di leggere perché la partita finisce
         const maxSteps = Math.max(...next.o.map((v) => (6 - v) % 6));
@@ -677,6 +712,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         firstRef.current('rage', ev.player, nameAt(state, ev.rage!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
+        magicFx('rage', ev.rage!);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1200);
       } else if (state && next.log.at(-1)?.sleep !== undefined) {
@@ -688,6 +724,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         firstRef.current('sleep', ev.player, nameAt(state, ev.sleep!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
+        magicFx('sleep', ev.sleep!);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1200);
         if (next.over) {
@@ -799,6 +836,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   useEffect(() => {
     gameRef.current = game;
   }, [game]);
+  const onSaid = remote?.onSaid;
+  useEffect(() => {
+    if (!onSaid) return;
+    return onSaid((i) => {
+      if (QUICK_MESSAGES[i]) say('opp', QUICK_MESSAGES[i]);
+    });
+  }, [onSaid]); // eslint-disable-line react-hooks/exhaustive-deps
   const subscribeRemote = remote?.subscribe;
   useEffect(() => {
     if (!subscribeRemote) return;
@@ -1293,6 +1337,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           }
           return (
             <>
+              <MagicFx shot={shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} testId="match-magic" />
               {spot}
               {body}
             </>
@@ -1627,15 +1672,20 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                   {remote && <i className={`n-mbar__dot${remote.oppConnected ? '' : ' off'}`} />}
                 </span>
                 <span>
-                  <b>{remote ? (remote.oppConnected ? `${names[1]} è ancora qui` : `${names[1]} si è scollegato`) : series.done ? `Ancora una con ${names[1]}?` : `Si continua con ${names[1]}`}</b>
+                  <b data-testid="end-opp-state">{remote ? (!remote.oppConnected ? `${names[1]} si è scollegato` : remote.oppReady ? (series.done ? `${names[1]} vuole la rivincita` : `${names[1]} è pronto`) : remote.iAmReady ? `Aspetto ${names[1]}…` : `${names[1]} è ancora qui`) : series.done ? `Ancora una con ${names[1]}?` : `Si continua con ${names[1]}`}</b>
                   <small>{series.done ? 'Stesse regole · nuovo sorteggio' : 'La serie non è finita'}</small>
                 </span>
-                {remote?.iAmReady && <Dots />}
+                {remote && (remote.iAmReady || remote.oppReady) && <Dots />}
               </div>
             )}
             {award && (
               <div className="n-end__award" data-testid="end-award">
-                <span>Allenamento</span>
+                <span>{award.label}</span>
+                {award.from !== undefined && award.to !== undefined && (
+                  <span className="n-end__rating">
+                    <s>{award.from.toLocaleString('it-IT')}</s> <b className="n-d">{award.to.toLocaleString('it-IT')}</b>
+                  </span>
+                )}
                 <b className={award.delta >= 0 ? 'up' : 'down'}>
                   {award.delta >= 0 ? '+' : ''}
                   {award.delta}
@@ -1660,6 +1710,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               </button>
             )}
             <div className="n-end__row">
+              {remote && series.done && (
+                <button type="button" className="n-btn" onClick={remote.onNew} data-testid="end-new" aria-label="Nuova sfida">
+                  <MIcon name="rot" size={20} /> Nuova sfida
+                </button>
+              )}
               <button type="button" className="n-btn" onClick={() => setReplay(true)} data-testid="replay-open" aria-label="Rivedi la partita">
                 <MIcon name="replay" size={20} /> Rivedi
               </button>

@@ -53,6 +53,8 @@ export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; profile: Profile }
   | { t: 'move'; seq: number; pos: number; steps: number; to?: number }
   | { t: 'ready' }
+  /** Messaggio rapido: l'indice in QUICK_MESSAGES. */
+  | { t: 'say'; i: number }
   | { t: 'ping' };
 
 export type ErrorCode = 'bad-version' | 'full' | 'closed' | 'not-joined' | 'not-your-turn' | 'illegal' | 'stale' | 'bad-message';
@@ -61,11 +63,30 @@ export type ServerMsg =
   | { t: 'welcome'; v: number; seat: number; token: string; view: MatchView }
   | { t: 'state'; view: MatchView }
   | { t: 'error'; code: ErrorCode; message: string }
+  /** Un messaggio rapido di chi siede in `seat`. */
+  | { t: 'said'; seat: number; i: number }
   | { t: 'pong' };
 
 /** Messaggi della coda per «Trova avversario». */
 export type QueueClientMsg = { t: 'join'; v: number; config: MatchConfig; profile: Profile } | { t: 'cancel' } | { t: 'ping' };
 export type QueueServerMsg = { t: 'waiting' } | { t: 'matched'; room: string } | { t: 'error'; message: string } | { t: 'pong' };
+
+/** I messaggi rapidi della partita (gli stessi per tutti: viaggia solo l'indice). */
+export const QUICK_MESSAGES = ['Ciao!', 'Bella mossa!', 'Ben fatto', 'Uff…', 'Ci penso', 'Grazie!', 'Rivincita?'] as const;
+/** Pausa minima tra due messaggi rapidi dello stesso giocatore. */
+export const SAY_GAP_MS = 1200;
+
+/** GET /api/stats */
+export interface StatsResponse {
+  /** Giocatori collegati: in coda o seduti a un tavolo. */
+  online: number;
+}
+
+/**
+ * Fascia di bravura in cui la coda cerca un avversario, dopo `ms` di attesa: parte stretta e si allarga piano.
+ * Due giocatori si accoppiano se la differenza sta nella fascia più larga dei due.
+ */
+export const searchWindow = (ms: number): number => Math.min(900, 60 + Math.floor(Math.max(0, ms) / 1000) * 12);
 
 export interface CreateRoomRequest {
   config: MatchConfig;

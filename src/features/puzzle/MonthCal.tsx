@@ -118,9 +118,6 @@ export function MonthCal({ month, days, today, selected, onPick, onMonth, testid
           <FxIcons fx={{ rage: true }} size={15} /> Rabbia
         </span>
         <span>
-          <FxIcons fx={{ fear: true }} size={15} /> Paura
-        </span>
-        <span>
           <Stars n={3} /> risolto
         </span>
       </div>
