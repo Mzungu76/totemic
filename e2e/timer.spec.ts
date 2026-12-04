@@ -46,5 +46,5 @@ test('orologio libero: nessun cronometro', async ({ page }) => {
   await expect(page.getByTestId('time-0')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
-  await expect(page.getByTestId('chess-clock')).toHaveCount(0);
+  await expect(page.getByTestId('clock-0')).toHaveCount(0);
 });

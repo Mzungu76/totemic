@@ -54,6 +54,8 @@ interface Props {
   ringId?: string;
   /** Paura in corso: niente anello né pietre degli scatti, solo la colonna in basso con «Conferma» e «annulla»; non c'è un gruppo su cui tenere premuto. */
   dockOnly?: boolean;
+  /** Niente colonna degli effetti e «annulla»: stanno nel pannello del turno e nella barra del giocatore. */
+  noDock?: boolean;
 }
 
 const N = 6;
@@ -81,7 +83,7 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, ringId }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, noDock = false, ringId }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
   const armed = fear?.chosen ? fear.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
@@ -324,7 +326,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
         );
       })}
 
-      {!bare && dockBlock}
+      {!bare && !noDock && dockBlock}
     </div>
   );
 }

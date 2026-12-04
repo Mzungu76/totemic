@@ -31,7 +31,10 @@ import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpen
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
-import { Seats } from './Seats';
+import { useEffectHelp, type SeatInfo } from './Seats';
+import { EFFECT_SRC } from '../../components/EffectIcon';
+import { Bubble, Dots, FirstTimeCard, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QUICK_DOCK, QuickMessages, type MagicKind } from './MatchHud';
+import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
@@ -96,6 +99,26 @@ export const matchTimeMs = (secPerMove: number, heads: number, mode: Mode): numb
   const moves = (MOVES_PER_PLAYER[Math.min(6, Math.max(4, heads))] ?? 30) * (mode === 'scintilla' ? 0.45 : 1);
   return Math.max(60, Math.round((moves * secPerMove) / 15) * 15) * 1000;
 };
+/** «il Gufo» → «al Gufo», «l'Aquila» → «all'Aquila». */
+const al = (name: string) => withArticle(name).replace(/^il /, 'al ').replace(/^l'/, "all'");
+/** Spazio in basso riservato alla tua barra e al pannello del turno (sopra la barra). */
+const BAR_SPACE = 92;
+const DOCK_SPACE = 86;
+/** Telefono basso (iPhone SE…): barre e pannello più compatti. */
+const SHORT_H = 700;
+/** In orizzontale su un telefono: barre a sinistra, pannello a destra, il totem al centro con tutta l'altezza. */
+const LANDSCAPE = '(orientation: landscape) and (max-height: 520px)';
+function useViewportKind(): 'land' | 'short' | 'tall' {
+  const read = () => (typeof window === 'undefined' ? 'tall' : window.matchMedia?.(LANDSCAPE).matches ? 'land' : window.innerHeight < SHORT_H ? 'short' : 'tall');
+  const [kind, setKind] = useState<'land' | 'short' | 'tall'>(read);
+  useEffect(() => {
+    const on = () => setKind(read());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return kind;
+}
+const BOT_REPLY: Record<string, string> = { 'Ciao!': 'Ciao! Buona partita', 'Bella mossa!': 'Grazie!', 'Ben fatto': 'Grazie!', 'Uff…': 'Coraggio!', 'Ci penso': 'Fai con calma', 'Grazie!': 'Figurati', 'Rivincita?': 'Volentieri!' };
 const clockText = (ms: number) => {
   const t = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -398,7 +421,26 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     updateSettings({ tutorialSeen: true });
   };
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
+  const safe = useSafeInsets();
+  const vk = useViewportKind();
   const stepMs = stepDuration(settings) * 2.2;
+  /** Messaggi rapidi: il fumetto di chi ha scritto. */
+  const [bubble, setBubble] = useState<{ who: 'me' | 'opp'; text: string; key: number } | null>(null);
+  const bubbleTimer = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** La scheda «Prima volta» quando l'avversario usa una Magia su di te. */
+  const [firstTime, setFirstTime] = useState<{ kind: MagicKind; who: string; animal: string } | null>(() => {
+    // solo per i test: `totem.secretFirstTime` = «rage» o «sleep» mostra subito la scheda
+    try {
+      const k = window.localStorage.getItem('totem.secretFirstTime');
+      return k === 'rage' || k === 'sleep' ? { kind: k, who: names[1], animal: 'Lupo' } : null;
+    } catch {
+      return null;
+    }
+  });
+  /** Magia trascinata: su quale testa si trova il dito (null = fuori dal totem). */
+  const [dragMagic, setDragMagic] = useState<{ k: MagicKind; pos: number | null } | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const blockRectRef = useRef<((pos: number) => { left: number; top: number; width: number; height: number }) | null>(null);
   /** Unità di tempo (ms) e scala delle animazioni: nei test si riducono. */
   const base = testNumber('totem.secretBotDelay') ?? 1000;
   const k = reduced ? 0.02 : Math.max(0.04, base / 1000);
@@ -411,7 +453,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const [linger, setLinger] = useState<{ pos: number; key: number } | null>(null);
   /** Il totem parte sempre sotto la fascia dei messaggi: lo spazio riservato cresce se i messaggi sono più alti (e non si restringe più, per non far ballare il totem). */
   const infoRef = useRef<HTMLDivElement>(null);
-  const [infoInset, setInfoInset] = useState(182);
+  const [infoInset, setInfoInset] = useState(150);
   useEffect(() => {
     const el = infoRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -424,7 +466,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -504,6 +546,28 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     [],
   );
 
+  /** La prima volta che l'avversario usa una Magia su di te: una scheda la spiega (nei test solo se richiesta). */
+  const firstRef = useRef<(kind: MagicKind, player: 0 | 1, animal: string) => void>(() => undefined);
+  useEffect(() => {
+    firstRef.current = (kind, player, animal) => {
+      if (player !== 1 || human2 || puzzle) return;
+      if (testNumber('totem.secretBotDelay') !== null && testNumber('totem.firstTime') === null) return;
+      if (firstTimeSeen()[kind]) return;
+      setFirstTime({ kind, who: names[1], animal });
+    };
+  });
+  useEffect(() => () => bubbleTimer.current.forEach(clearTimeout), []);
+  const say = (who: 'me' | 'opp', text: string) => {
+    const key = Date.now();
+    setBubble({ who, text, key });
+    bubbleTimer.current.push(setTimeout(() => setBubble((b) => (b?.key === key ? null : b)), 2800));
+  };
+  const sendQuick = (text: string) => {
+    say('me', text);
+    // contro gli spiriti del campo a volte rispondono (online i messaggi arriveranno dal server)
+    if (!remote && !human2 && BOT_REPLY[text] && Math.random() < 0.6) bubbleTimer.current.push(setTimeout(() => say('opp', BOT_REPLY[text]), 1400));
+  };
+
   /** Cosa succede dopo una mossa (didascalia, effetti, fine partita): uguale per le mosse locali e per quelle dal server. */
   const announce = useCallback(
     (state: IState | null, next: IState) => {
@@ -573,6 +637,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
         setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
+        firstRef.current('rage', ev.player, nameAt(state, ev.rage!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -583,6 +648,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
         setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non gira e non si allinea.${skip}`, key: next.turn });
+        firstRef.current('sleep', ev.player, nameAt(state, ev.sleep!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
@@ -887,6 +953,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
+      if (ui.want) patch({ want: undefined });
       if (inOpening(game)) {
         setNotice(`In apertura ogni testa gira da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
         return;
@@ -896,10 +963,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
     // un gruppo fermo (allineato al Fuoco) si può comunque addormentare: il cerchio mostra solo la pietra «Zz»
-    if (sel !== g.lo || ui.tap !== pos || ui.split) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false });
+    const w = ui.want;
+    const wantOk = w === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : w === 'rage' ? rageAvailable && canRageAnimal(game, pos) : false;
+    if (w && wantOk) patch({ sel: g.lo, steps: null, tap: pos, sleepPick: pos, spKind: w, split: false, want: undefined });
+    else if (sel !== g.lo || ui.tap !== pos || ui.split || w) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false, want: undefined });
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined });
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
   const confirmFear = () => {
     if (!ui.fearing) return;
@@ -934,6 +1004,71 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     commit(game, m);
   };
+
+  /** Il cerchio degli spiriti (e il pannello del turno) è aperto. */
+  const ringShown = sel !== null && myTurn && !!info && !ui.fearing && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)));
+  /** Quali medaglioni stanno nella tua barra: il Sonno dove c'è (non nei Tre Lune senza Magie né in Spezza), la Rabbia dove c'è. */
+  const showSleepMedal = !!game.sleep && !game.sleep.spezza && (!!game.sleep.tok || !game.sleep.rounds);
+  const showRageMedal = !!game.sleep?.rage;
+  const medalState = (k: MagicKind) => {
+    const available = k === 'sleep' ? sleepAvailable : rageAvailable;
+    const offered = ringShown && (k === 'sleep' ? sleepOffered : rageOffered);
+    return { available, offered, chosen: offered && ui.sleepPick !== null && ui.spKind === k };
+  };
+  /** La testa sotto il dito (coordinate dello schermo), o null. */
+  const headAt = (x: number, y: number): number | null => {
+    const rectOf = blockRectRef.current;
+    const box = mainRef.current?.getBoundingClientRect();
+    if (!rectOf || !box) return null;
+    const lx = x - box.left;
+    const ly = y - box.top;
+    let best: number | null = null;
+    let bestD = Infinity;
+    for (let pos = 0; pos < game.o.length; pos++) {
+      const r = rectOf(pos);
+      const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
+      const cy = r.top + r.height - bodyH / 2;
+      if (lx < r.left + r.width * 0.05 || lx > r.left + r.width * 0.95) continue;
+      const d = Math.abs(ly - cy);
+      if (d < bodyH * 0.75 && d < bestD) {
+        best = pos;
+        bestD = d;
+      }
+    }
+    return best;
+  };
+  const magicOk = (k: MagicKind, pos: number) => (k === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : rageAvailable && canRageAnimal(game, pos));
+  const magicWhyNot = (k: MagicKind): string =>
+    opening ? 'Le Magie si usano dopo l’apertura, al posto di girare.' : (game.sleep?.tok?.[0] ?? 1) === 0 ? 'Hai finito le Magie per questa partita.' : k === 'sleep' && !sleepAvailable ? 'Il Sonno ora non si può usare.' : 'La Rabbia ora non si può usare.';
+  const tapMedal = (k: MagicKind) => {
+    const m = medalState(k);
+    if (m.offered) {
+      if (m.chosen) confirmSleep();
+      else patch({ sleepPick: ui.tap ?? sel, spKind: k, steps: null, fearing: false, fearTo: null });
+      return;
+    }
+    if (!myTurn) return;
+    if (!m.available) {
+      setNotice(magicWhyNot(k));
+      return;
+    }
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, split: false, want: ui.want === k ? undefined : k });
+  };
+  const dropMedal = (k: MagicKind, at: { x: number; y: number }) => {
+    setDragMagic(null);
+    const pos = headAt(at.x, at.y);
+    if (pos === null || !myTurn) return;
+    if (!magicOk(k, pos)) {
+      setNotice(`${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} ora non può ricevere ${k === 'sleep' ? 'il Sonno' : 'la Rabbia'}: ha già avuto una Magia, oppure la Rabbia lo allineerebbe.`);
+      return;
+    }
+    const m: IMove = { pos, steps: k === 'rage' ? -1 : 0 };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, want: undefined });
+    if (remote) remote.send(m);
+    else commit(game, m);
+  };
+  const magicText = (k: MagicKind) =>
+    k === 'sleep' ? `Nel turno di ${names[1]} non gira e non si allinea.` : `Si stacca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`;
 
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
@@ -976,10 +1111,54 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const youWon = (game.over || remote?.forfeitWinner != null) && endWinner === 0 && !human2;
   const score = series.fmt === 'bo3' ? ` · ${series.wins[0]}–${series.wins[1]}` : '';
 
+  const seatInfos: [SeatInfo, SeatInfo] = [
+    { name: names[0], src: faceSrc[0], zz: seatZz(0), tk: game.sleep?.tok?.[0], lk: opening, rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+    {
+      name: names[1],
+      src: faceSrc[1],
+      zz: seatZz(1),
+      tk: game.sleep?.tok?.[1],
+      lk: opening,
+      rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
+      fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
+      sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
+    },
+  ];
+  const effHelp = useEffectHelp(seatInfos);
+  const rounds = game.sleep?.rounds;
+  const moonsOf = (p: 0 | 1) => (rounds && (rounds.target ?? 2) > 1 ? { won: rounds.pts[p], need: rounds.target ?? 2 } : null);
+  const clockOf = (p: 0 | 1) => (limitMs > 0 && !intro ? { ms: bank[p], running: !game.over && !clockPaused && game.current === p, text: clockText(bank[p]), label: `Tempo di ${names[p]}: ${clockText(bank[p])}` } : null);
+  const roundText = puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : rounds ? (rounds.target === 1 ? 'Scintilla' : `Luna ${rounds.lap} di 3`) : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola';
+  const showTurn = !intro && !game.over && !(remote && remote.forfeitWinner !== null);
+  /** Cosa sta facendo l'avversario (bot): «gira il Gufo di 2 scatti», «addormenta il Lupo»… */
+  const intentText = (() => {
+    const m = ui.intent;
+    if (!m || game.current !== 1) return null;
+    if (m.steps === 0) return `${names[1]} addormenta ${withArticle(nameAt(game, m.pos))}`;
+    if (m.steps === -1) return `${names[1]} fa arrabbiare ${withArticle(nameAt(game, m.pos))}`;
+    if (m.steps < 0) return null;
+    const g = grpOf(game, m.pos);
+    return `${names[1]} gira ${withArticle(nameAt(game, g ? g.lo : m.pos))} di ${steps(m.steps)}`;
+  })();
+  /** Il pannello del turno con gli scatti scelti: dove si allinea la testa. */
+  const stepLine = (() => {
+    if (!info || ui.steps === null) return null;
+    const st = ui.steps;
+    const win = ui.split ? false : game.sleep ? rotationFinishes(game, info.lo, st) : isFinished(turnGroup(game.o, { pos: info.lo, steps: st }));
+    if (win) return { cls: 'win', text: 'Chiude il totem!' };
+    const below = !ui.split && st === info.below;
+    const above = st === info.above;
+    if (below && above) return { cls: 'both', text: '▼▲ Si allinea sopra e sotto' };
+    if (below) return { cls: 'below', text: info.lo === 0 ? '▼ Si allinea al Fuoco' : `▼ Si allinea ${al(nameAt(game, info.lo - 1))} sotto` };
+    if (above) return { cls: 'above', text: `▲ Si allinea ${al(nameAt(game, info.hi + 1))} sopra` };
+    return { cls: 'free', text: '◇ Nessun allineamento' };
+  })();
+  const armedMagic: MagicKind | null = ringShown && ui.sleepPick !== null && (ui.spKind === 'sleep' || ui.spKind === 'rage') ? ui.spKind : null;
+
   if (replay) return <Replay initial={initial ?? game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
   return (
-    <main className="mscreen" data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -990,13 +1169,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         locked={locked}
         provisional={provisional}
         sealed={sealed}
-        insetTop={infoInset}
-        insetBottom={0}
+        insetTop={vk === 'land' ? safe.top + 14 : infoInset}
+        insetBottom={vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 78 + 64 : safe.bottom + BAR_SPACE + DOCK_SPACE}
+        center
         effects={fx}
         intro={phase === 'drop' ? k : 0}
         victory={game.over && celebrate}
         halo={ui.fearing ? null : info ? { lo: info.lo, hi: info.hi, tone: 'me' } : intentInfo ? { lo: intentInfo.lo, hi: intentInfo.hi, tone: 'opp' } : oppGlow ? { ...oppGlow, tone: 'opp' } : null}
         overlay={(api) => {
+          blockRectRef.current = api.blockRect;
           let body = null;
           if (ui.fearing && myTurn) {
             // Paura: niente anello; in basso la pietra «Paura» (scegli la testa → scegli il posto → conferma) e «annulla»
@@ -1040,6 +1221,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
+                noDock={!ui.fearing && !fearOffered}
                 sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
                 rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
                 fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
@@ -1064,73 +1246,29 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         }}
       />
 
-      <div className="mtop">
-        <MIconButton icon="menu" label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn" />
-        <span className="mpill" data-testid="round-pill">
-          {puzzle ? (puzzle.practice ? 'Allenamento' : 'Makoka del giorno') : game.sleep?.rounds ? (game.sleep.rounds.target === 1 ? 'Scintilla' : `Tre Lune · Luna ${game.sleep.rounds.lap} di 3 · ${game.sleep.rounds.pts[0]}–${game.sleep.rounds.pts[1]}`) : series.fmt === 'bo3' ? `Partita ${series.game} di 3${score}` : 'Partita singola'}
+      <PlayerBar side="top" seat={seatInfos[1]} index={1} active={showTurn && game.current === 1} moons={moonsOf(1)} clock={clockOf(1)} online={remote ? remote.oppConnected : null} open={effHelp.open} />
+      <div className="n-mrow">
+        <button type="button" className="n-round n-mrow__btn" aria-label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn">
+          <NIcon name="menu" size={19} />
+        </button>
+        <span className="n-mrow__chip" data-testid="round-pill" aria-label={rounds && rounds.target !== 1 ? `Tre Lune · Luna ${rounds.lap} di 3 · ${rounds.pts[0]}–${rounds.pts[1]}` : undefined}>
+          {rounds && rounds.target !== 1 && !puzzle ? (
+            <>
+              <b>Luna {rounds.lap}</b> di 3
+            </>
+          ) : (
+            roundText
+          )}
         </span>
-        <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
+        {!puzzle && !human2 ? <QuickMessages onSend={sendQuick} /> : <span className="n-mrow__btn" aria-hidden />}
       </div>
 
       {/* tutti i messaggi in una fascia sotto la barra, sopra il totem: non coprono mai le teste */}
       <div className="minfo" ref={infoRef}>
-        <div data-testid="turn-label">
-          <Seats
-            active={intro ? null : game.current}
-            seats={[
-              { name: names[0], src: faceSrc[0], zz: seatZz(0), tk: game.sleep?.tok?.[0], lk: opening, rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
-              {
-                name: names[1],
-                src: faceSrc[1],
-                zz: seatZz(1),
-                tk: game.sleep?.tok?.[1],
-                lk: opening,
-                rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
-                fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
-                sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
-              },
-            ]}
-          />
-        </div>
-        {!intro && !game.over && !(remote && remote.forfeitWinner !== null) && (
-          <div className={`tbanner ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
-            {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
-          </div>
-        )}
-        {!intro && opening && !game.over && (
-          <div className="mopening" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
-            <b>Apertura</b>
-            <span>{openLeft === 1 ? 'manca 1 testa' : `mancano ${openLeft} teste`}</span>
-            <span className="mopening__dots" aria-hidden>
-              {game.o.map((_, pos) => (
-                <i key={pos} className={game.sleep!.open![animalAt(game, pos)] === 0 ? '' : 'on'} />
-              ))}
-            </span>
-          </div>
-        )}
         {!intro && openDone && !opening && !game.over && (
           <div className="mopening mopening--done" data-testid="opening-done" role="status">
             <b>Fine apertura</b>
             <span>{game.sleep?.tok ? 'ora gli allineamenti legano · Magie sbloccate' : 'ora gli allineamenti legano'}</span>
-          </div>
-        )}
-        {limitMs > 0 && !intro && (
-          <div className="tclocks" data-testid="chess-clock" role="group" aria-label="Orologi di partita">
-            {([0, 1] as const).map((p) => (
-              <div
-                key={p}
-                className={`tclock${bank[p] <= 30_000 ? ' tclock--low' : ''}${!game.over && game.current === p ? ' tclock--on' : ''}`}
-                data-testid={`clock-${p}`}
-                data-who={p === 0 ? 'me' : 'opp'}
-                data-ms={Math.round(bank[p])}
-                data-running={!game.over && !clockPaused && game.current === p ? 'true' : 'false'}
-                role="timer"
-                aria-label={`Tempo di ${names[p]}: ${clockText(bank[p])}`}
-              >
-                <small>{names[p]}</small>
-                <b>{clockText(bank[p])}</b>
-              </div>
-            ))}
           </div>
         )}
         {intro && <div className="minfo__msg">Si prepara il totem…</div>}
@@ -1186,17 +1324,144 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
-        {!intro && game.turn === 0 && !game.over && !ui.intent && (
-          <div className="minfo__msg" data-testid="first-rule">
-            {game.sleep?.rounds ? 'Apertura: si gira una testa sola, da 1 a 5 scatti, senza tornare al Fuoco.' : `Prima mossa della partita: ${firstMoveText(n)}.`}
-          </div>
-        )}
         {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
           <div key={caption.key} className="minfo__msg" data-testid="caption" aria-live="polite">
             {caption.text}
           </div>
         )}
       </div>
+
+      {/* tu: la tua barra in basso, con i medaglioni delle Magie */}
+      <div data-testid="turn-label" style={{ display: 'contents' }}>
+        <span className="sr-only">
+          {seatInfos[1].name} {seatInfos[1].sub}
+        </span>
+        <PlayerBar side="bottom" seat={seatInfos[0]} index={0} active={showTurn && game.current === 0} moons={moonsOf(0)} clock={clockOf(0)} open={effHelp.open}>
+          {(showSleepMedal || showRageMedal) && (
+            <MagicMedals
+              medals={{ ...(showSleepMedal ? { sleep: medalState('sleep') } : {}), ...(showRageMedal ? { rage: medalState('rage') } : {}) }}
+              onTap={tapMedal}
+              onDrag={(mk, at) => setDragMagic(at ? { k: mk, pos: headAt(at.x, at.y) } : null)}
+              onDrop={dropMedal}
+            />
+          )}
+        </PlayerBar>
+      </div>
+
+      {/* sopra la tua barra: di chi è il turno, la scelta degli scatti, la Magia trascinata */}
+      <div className="n-dock" data-testid="turn-dock">
+        {dragMagic ? (
+          <div className="n-dock__magic n-glass" data-testid="magic-preview">
+            <img src={EFFECT_SRC[dragMagic.k]} alt="" width={44} height={44} />
+            <span>
+              <b>{dragMagic.pos === null ? (dragMagic.k === 'sleep' ? 'Sonno' : 'Rabbia') : `${dragMagic.k === 'sleep' ? 'Sonno' : 'Rabbia'} ${al(nameAt(game, dragMagic.pos))}`}</b>
+              <small>{dragMagic.pos === null ? 'Portala su una testa' : magicOk(dragMagic.k, dragMagic.pos) ? magicText(dragMagic.k) : 'Questa testa ora non può riceverla'}</small>
+            </span>
+            <em>{dragMagic.pos !== null && magicOk(dragMagic.k, dragMagic.pos) ? `Lascia ${withArticle(nameAt(game, dragMagic.pos)).replace(/^il /, 'sul ').replace(/^l'/, "sull'")} per usarla · fuori per annullare` : 'Fuori dal totem per annullare'}</em>
+          </div>
+        ) : ringShown ? (
+          <div className="n-dock__turn" data-testid="dock-choice">
+            {armedMagic ? (
+              <>
+                <span className="n-dock__big n-dock__big--magic">
+                  {armedMagic === 'sleep' ? 'Sonno' : 'Rabbia'} {al(nameAt(game, (ui.sleepPick ?? 0) as number))}
+                </span>
+                <span className="n-dock__line">{magicText(armedMagic)}</span>
+              </>
+            ) : ui.steps !== null ? (
+              <>
+                {info && info.members.length > 1 && !ui.split && <span className="n-dock__group">Allineati: girano insieme</span>}
+                <span className="n-dock__big" data-kind={stepLine?.cls}>
+                  {ui.steps} {ui.steps === 1 ? 'scatto' : 'scatti'}
+                </span>
+                {stepLine && (
+                  <span className={`n-dock__line n-dock__line--${stepLine.cls}`} data-testid="step-line">
+                    {stepLine.text}
+                  </span>
+                )}
+                <span className="n-dock__legend" aria-hidden>
+                  <span>
+                    <i className="c-below">▼</i> allinea sotto
+                  </span>
+                  <span>
+                    <i className="c-above">▲</i> allinea sopra
+                  </span>
+                  <span style={{ opacity: 0.7 }}>◇ libero</span>
+                </span>
+              </>
+            ) : (
+              <span className="n-dock__line">Gruppo fermo sul Fuoco: puoi usargli una Magia</span>
+            )}
+            <span className="n-dock__actions">
+              <button type="button" className="n-round n-dock__cancel" aria-label="Annulla" onClick={cancel} data-testid="stone-0">
+                <NIcon name="undo" size={24} />
+              </button>
+              {(armedMagic || ui.steps !== null) && (
+                <button type="button" className="n-cta n-cta--gold n-dock__go" onClick={confirm} data-testid="confirm-move">
+                  {armedMagic ? (
+                    `USA ${armedMagic === 'sleep' ? 'IL SONNO' : 'LA RABBIA'}`
+                  ) : (
+                    <>
+                      <NIcon name="spin" size={22} stroke={3} /> GIRA DI {ui.steps}
+                    </>
+                  )}
+                </button>
+              )}
+            </span>
+          </div>
+        ) : showTurn ? (
+          <div className="n-dock__wait">
+            {!intro && opening && !game.over && (
+          <div className="mopening n-dock__open" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
+            <b>Apertura</b>
+            <span>{openLeft === 1 ? 'manca 1 testa' : `mancano ${openLeft} teste`}</span>
+            <span className="mopening__dots" aria-hidden>
+              {game.o.map((_, pos) => (
+                <i key={pos} className={game.sleep!.open![animalAt(game, pos)] === 0 ? '' : 'on'} />
+              ))}
+            </span>
+          </div>
+        )}
+
+            <div className={`tbanner n-turn ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
+              {game.current === 1 && !human2 && <Dots />}
+              {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
+            </div>
+            {game.current === 0 || human2 ? (
+              <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
+                {game.turn === 0 && !ui.want ? (game.sleep?.rounds ? 'Apertura: gira una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`) : ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : opening ? 'Apertura: tocca una testa e girala' : showSleepMedal || showRageMedal ? 'Tocca una testa per girarla · trascina una Magia' : 'Tocca una testa per girarla'}
+              </span>
+            ) : (
+              <>
+                {intentText && <span className="n-dock__hint">{intentText}</span>}
+                {!remote && (
+                  <span className="n-dock__quick">
+                    {QUICK_DOCK.map((t) => (
+                      <button key={t} type="button" className="n-chip" onClick={() => sendQuick(t)}>
+                        {t}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+      {bubble && <Bubble key={bubble.key} who={bubble.who} text={bubble.text} />}
+      {effHelp.modal}
+      {firstTime && (
+        <FirstTimeCard
+          kind={firstTime.kind}
+          who={firstTime.who}
+          animal={firstTime.animal}
+          article={withArticle(firstTime.animal)}
+          onClose={() => {
+            markFirstTime(firstTime.kind);
+            setFirstTime(null);
+          }}
+        />
+      )}
 
       {lapPop?.shown && (
         <LapPopup
@@ -1250,7 +1515,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       {menu && (
         <Modal title="Partita" onClose={() => setMenu(false)}>
           <div style={{ display: 'grid', gap: 10 }}>
-            <MButton tone="tea" onClick={() => (setMenu(false), setHelp(true))}>Come si gioca</MButton>
+            <MButton tone="tea" onClick={() => (setMenu(false), setHelp(true))} data-testid="incastro-help">Come si gioca</MButton>
             <MButton onClick={() => setMenu(false)}>Torna alla partita</MButton>
             {!remote && <MButton onClick={() => (setMenu(false), onChange())} data-testid="incastro-change">Cambia avversario</MButton>}
             <MButton tone="pri" onClick={onHome} data-testid="leave">{remote ? 'Lascia la partita' : 'Esci'}</MButton>

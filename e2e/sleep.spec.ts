@@ -174,6 +174,7 @@ test.describe('Variante Sonno', () => {
   test('le regole in «Come si gioca» spiegano il Sonno', async ({ page }) => {
     await prepare(page, 4);
     await begin(page, 4);
+    await page.getByTestId('match-menu-btn').click();
     await page.getByTestId('incastro-help').click();
     await expect(page.getByTestId('incastro-sleep-rules')).toContainText('dorme durante la mossa dell');
     await page.getByTestId('incastro-help-close').click();

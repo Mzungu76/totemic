@@ -35,7 +35,8 @@ test.describe('Variante «Tre giri»', () => {
     await expect(page.getByTestId('height-3')).toHaveCount(0);
     const board = await start(page, 'opp-4', 5);
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');
-    await expect(page.getByTestId('round-pill')).toHaveText('Tre Lune · Luna 1 di 3 · 0–0');
+    await expect(page.getByTestId('round-pill')).toHaveAttribute('aria-label', 'Tre Lune · Luna 1 di 3 · 0–0');
+    await expect(page.getByTestId('round-pill')).toHaveText('Luna 1 di 3');
     await expect(page.getByTestId('zz-ready-0')).toHaveCount(0);
     await expect(page.getByTestId('tok-0')).toHaveAttribute('data-left', '3');
     await expect(page.getByTestId('tok-1')).toHaveAttribute('data-left', '3');
@@ -87,7 +88,7 @@ test.describe('Variante «Tre giri»', () => {
     await expect(page.getByTestId('lap-tok')).toContainText('3');
     await page.getByTestId('lap-ok').click();
     await expect(page.getByTestId('lap-pop')).toHaveCount(0);
-    await expect(page.getByTestId('round-pill')).toHaveText(/Tre Lune · Luna 2 di 3 · (1–0|0–1)/);
+    await expect(page.getByTestId('round-pill')).toHaveAttribute('aria-label', /Tre Lune · Luna 2 di 3 · (1–0|0–1)/);
     await expect(board).toHaveAttribute('data-over', 'false');
     await expect(board).toHaveAttribute('data-o', '0,0,0,0');
   });

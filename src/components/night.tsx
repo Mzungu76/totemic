@@ -7,7 +7,7 @@ import type { Route } from '../app/routes';
 import { dateKeyOf } from '../domain/interlock/puzzle';
 import { loadDays, officialSpent } from '../features/puzzle/puzzleStore';
 
-export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book';
+export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book' | 'chat' | 'menu' | 'undo' | 'spin';
 
 const PATHS: Record<NIco, ReactNode> = {
   calendar: <path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h14a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM3.5 10h17M8.5 3v4M15.5 3v4" />,
@@ -51,6 +51,10 @@ const PATHS: Record<NIco, ReactNode> = {
   share: <path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />,
   download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />,
   pencil: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  chat: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 10h.01M12 10h.01M16 10h.01" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  spin: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
   book: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" />,
 };
 
