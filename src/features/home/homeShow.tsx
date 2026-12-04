@@ -54,9 +54,11 @@ interface ShowState {
   hit: { n: number; power: number };
   /** Quante volte il nome si è completato (l'onda di luce su tutta la parola). */
   full: number;
+  /** Il nome, dopo essersi mostrato, se ne va piano. */
+  gone: boolean;
 }
 
-const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null, lit: [false, false, false, false, false, false], glow: [0, 0, 0, 0, 0, 0], hit: { n: 0, power: 0 }, full: 0 };
+const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null, lit: [false, false, false, false, false, false], glow: [0, 0, 0, 0, 0, 0], hit: { n: 0, power: 0 }, full: 0, gone: false };
 /** Fermo (riduci animazioni): il nome è già scritto. */
 const STILL: ShowState = { ...INITIAL, lit: [true, true, true, true, true, true] };
 
@@ -65,6 +67,8 @@ const INTRO_GAP_MS = 420;
 const INTRO_FIRST_MS = 350;
 const LETTER_AFTER_MS = 620;
 const INTRO_MS = INTRO_FIRST_MS + 5 * INTRO_GAP_MS + LETTER_AFTER_MS + 900;
+/** Quanto resta il nome intero prima di sparire (dall'arrivo dell'ultima lettera). */
+const TITLE_STAY_MS = 4200;
 
 /** Blocchi, giunti e effetti della vetrina, aggiornati dal copione. `on` = false: totem fermo. */
 export function useHomeShow(on: boolean) {
@@ -96,7 +100,6 @@ export function useHomeShow(on: boolean) {
           later(at, () =>
             setSt((p) => ({ ...p, o: p.o.map((v, i) => (s.spin.includes(i) ? v + N : v)), locked: p.locked.map((l, i) => (s.unlock.includes(i) ? false : l)) })),
           );
-          later(at + LETTER_AFTER_MS, () => brighten(s.spin));
           later(at + SPIN_SETTLE_MS, () =>
             setSt((p) => ({ ...p, locked: ALL_LOCKED, effects: s.glue.map((pos) => ({ id: `${g}-${s.at}-${pos}`, kind: 'glue' as const, pos })) })),
           );
@@ -112,6 +115,7 @@ export function useHomeShow(on: boolean) {
         cycle();
       });
     };
+    later(INTRO_FIRST_MS + 5 * INTRO_GAP_MS + LETTER_AFTER_MS + TITLE_STAY_MS, () => setSt((p) => ({ ...p, gone: true })));
     later(INTRO_MS, cycle);
     return () => timers.forEach((t) => clearTimeout(t));
   }, [on]);
@@ -126,7 +130,7 @@ export function useHomeShow(on: boolean) {
       }),
     [angles, cur.magic],
   );
-  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot, lit: cur.lit, glow: cur.glow, hit: cur.hit, full: cur.full };
+  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot, lit: cur.lit, glow: cur.glow, hit: cur.hit, full: cur.full, gone: cur.gone };
 }
 
 const WORD = 'MAKOKA';
@@ -136,8 +140,9 @@ const SPARKS = Array.from({ length: 10 }, (_, k) => k);
 /**
  * Il nome del gioco in verticale accanto al totem, una lettera per testa (M all'Orso, l'ultima A all'Aquila).
  * Quando la sua testa gira la lettera piomba giù con un lampo: onda d'urto, scintille e un raggio di luce verso la testa.
+ * Il nome completo resta qualche secondo, poi svanisce piano, dall'alto in basso.
  */
-export function TotemTitle({ lit, glow, full, rect }: { lit: boolean[]; glow: number[]; full: number; rect: (pos: number) => { left: number; top: number; width: number; height: number } }) {
+export function TotemTitle({ lit, glow, full, gone, rect }: { lit: boolean[]; glow: number[]; full: number; gone: boolean; rect: (pos: number) => { left: number; top: number; width: number; height: number } }) {
   const r0 = rect(0);
   const r1 = rect(1);
   const step = Math.abs(r0.top - r1.top) || r0.height * 0.6;
@@ -146,7 +151,7 @@ export function TotemTitle({ lit, glow, full, rect }: { lit: boolean[]; glow: nu
   // una colonna sola a sinistra del totem, fuori dalle ali dell'Aquila
   const x = Math.max(size * 0.5 + 4, r0.left - r0.width * 0.08 - size * 0.42);
   return (
-    <div key={full} className={`n-title${full ? ' is-full' : ''}`} aria-hidden data-testid="home-title">
+    <div key={full} className={`n-title${full ? ' is-full' : ''}${gone ? ' is-gone' : ''}`} aria-hidden data-testid="home-title">
       {WORD.split('').map((ch, i) => {
         const r = rect(i);
         // centro della testa: la parte bassa dello sprite (sopra c'è lo spazio per orecchie e corna)

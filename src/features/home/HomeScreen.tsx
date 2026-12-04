@@ -71,7 +71,7 @@ export function HomeScreen() {
           center
           overlay={(api) => (
             <>
-              <TotemTitle lit={show.lit} glow={show.glow} full={show.full} rect={api.blockRect} />
+              <TotemTitle lit={show.lit} glow={show.glow} full={show.full} gone={show.gone} rect={api.blockRect} />
               <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />
             </>
           )}

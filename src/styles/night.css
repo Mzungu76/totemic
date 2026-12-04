@@ -722,6 +722,13 @@
   0%, 100% { text-shadow: 0 0.07em 0 #1d130d, 0 0 0.2em rgba(255, 200, 70, 0.8), 0 0 0.45em rgba(255, 170, 40, 0.4); }
   50% { text-shadow: 0 0.07em 0 #1d130d, 0 0 0.32em rgba(255, 226, 122, 1), 0 0 0.85em rgba(255, 170, 40, 0.75); }
 }
+/* il nome se ne va piano: si spegne, sale un poco e sfuma, dall'Aquila all'Orso */
+.n-title.is-gone .is-lit > .n-title__l { animation: n-title-out 1600ms ease-in-out calc((5 - var(--i)) * 140ms) both; }
+@keyframes n-title-out {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(-90deg) scale(1); filter: blur(0) brightness(1); }
+  30% { opacity: 1; filter: blur(0) brightness(1.5); }
+  100% { opacity: 0; transform: translate(-50%, -50%) translateY(-0.25em) rotate(-90deg) scale(0.92); filter: blur(5px) brightness(1); }
+}
 /* onda d'urto */
 .n-title__ring { position: absolute; left: 0; top: 0; width: 1.3em; height: 1.3em; margin: -0.65em 0 0 -0.65em; border-radius: 50%; border: 0.07em solid #ffe9a8; box-shadow: 0 0 0.3em #ffc94a, inset 0 0 0.3em #ffc94a; opacity: 0; animation: n-title-ring 700ms ease-out 260ms both; }
 .n-title__ring--2 { animation-delay: 380ms; animation-duration: 900ms; border-width: 0.035em; }
