@@ -33,6 +33,7 @@ export function PlayerBar({
   online,
   open,
   children,
+  tag,
 }: {
   side: 'top' | 'bottom';
   seat: SeatInfo;
@@ -45,10 +46,13 @@ export function PlayerBar({
   online?: boolean | null;
   open: (kind: 'sleep' | 'rage' | 'fear' | 'tok', seat: number) => () => void;
   children?: ReactNode;
+  /** Etichetta della barra accesa («Tocca a te»). */
+  tag?: ReactNode;
 }) {
   const me = side === 'bottom';
   return (
     <div className={`n-mbar n-mbar--${side}${active ? ' on' : ''}`} data-seat={index} data-active={active ? 'true' : 'false'}>
+      {me && tag}
       <span className="n-mbar__face">
         <Face src={seat.src} size={me ? 46 : 42} />
         {online != null && <i className={`n-mbar__dot${online ? '' : ' off'}`} aria-label={online ? 'collegato' : 'scollegato'} />}
@@ -56,7 +60,7 @@ export function PlayerBar({
       <span className="n-mbar__who">
         <span className="n-mbar__name">
           <b>{seat.name}</b>
-          {seat.sub && <small>{seat.sub}</small>}
+          {seat.sub && <small className={tag ? 'sr-only' : undefined}>{seat.sub}</small>}
         </span>
         <span className="n-mbar__row">
           {moons && (
@@ -69,6 +73,7 @@ export function PlayerBar({
           {!me && <SeatChips s={seat} i={index} open={open} gems />}
         </span>
       </span>
+      {!me && tag}
       {me && (
         <span className="n-mbar__magic">
           {children}

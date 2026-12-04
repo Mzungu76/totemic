@@ -19,11 +19,15 @@ test('nuovo giocatore: la home lo invita a scegliere nome e volto', async ({ pag
   await expect(page.getByTestId('home-author')).toHaveText('Autore: D. Mansetti');
 });
 
-test('Come si gioca: cinque schede con disegni, la guida si apre dalla home', async ({ page }) => {
+test('Impara: sei scene, poi il regolamento con le cinque schede disegnate', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true })));
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId('home-help').click();
+  await expect(page.getByTestId('learn')).toBeVisible();
+  await expect(page.locator('[data-testid^="learn-scene-"]')).toHaveCount(6);
+  await expect(page.getByTestId('learn-guided')).toBeVisible();
+  await page.getByTestId('learn-rules').click();
   const rules = page.getByTestId('incastro-rules');
   await expect(rules).toBeVisible();
   await expect(rules.locator('.howto__slide')).toHaveCount(5);
@@ -70,7 +74,7 @@ test('partita guidata: i suggerimenti seguono le mosse e si possono saltare; non
   await expect(page.getByTestId('coach')).toHaveCount(0);
 });
 
-test('«Prova con una partita guidata» dalla home parte subito', async ({ page }) => {
+test('«Partita guidata» da Impara parte subito', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretBotDelay', '40');
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
@@ -78,7 +82,7 @@ test('«Prova con una partita guidata» dalla home parte subito', async ({ page 
   await page.goto('/');
   await page.getByTestId('play').click();
   await page.getByTestId('home-help').click();
-  await page.getByTestId('howto-tutorial').click();
+  await page.getByTestId('learn-guided').click();
   await expect(page.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
   // una Scintilla da 4 teste, senza passare dalla schermata di creazione: comincia il giocatore, dall'apertura

@@ -12,6 +12,7 @@ import { OnlineScreen } from '../features/online/OnlineScreen';
 import { PuzzleScreen } from '../features/puzzle/PuzzleScreen';
 import { BoardScreen } from '../features/progress/BoardScreen';
 import { AlbumScreen } from '../features/puzzle/AlbumScreen';
+import { LearnScreen } from '../features/learn/LearnScreen';
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -60,6 +61,9 @@ export function App() {
   switch (route) {
     case 'camp':
       screen = <CampScreen />;
+      break;
+    case 'learn':
+      screen = <LearnScreen />;
       break;
     case 'incastro':
       screen = <IncastroScreen />;

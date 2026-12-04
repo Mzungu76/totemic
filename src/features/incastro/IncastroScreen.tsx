@@ -20,12 +20,13 @@ import { totemBlocks } from './totemBlocks';
 import { SpiritRing } from './SpiritRing';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
-import { MButton, MIcon, MIconButton } from './ui';
+import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
 import { HowTo } from './HowTo';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
+import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
 import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
@@ -33,19 +34,14 @@ import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
 import { useEffectHelp, type SeatInfo } from './Seats';
 import { EFFECT_SRC } from '../../components/EffectIcon';
-import { Bubble, Dots, FirstTimeCard, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QUICK_DOCK, QuickMessages, type MagicKind } from './MatchHud';
+import { Bubble, Dots, FirstTimeCard, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
 import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
 const OPP_KEY = 'totem.incastro.opp.v1';
-const OPPONENTS = [
-  { name: 'Facile', hint: '' },
-  { name: 'Medio', hint: '' },
-  { name: 'Difficile', hint: '' },
-  { name: 'Maestro', hint: 'Non sbaglia mai' },
-  { name: 'Due persone', hint: 'Si passa il telefono' },
-] as const;
+/** Una riga per ogni spirito del campo (Allenamento). */
+const BOT_TAG = ['Muove svelta, sbaglia spesso.', 'Paziente, ma si distrae.', 'Vede lontano. Sbaglia poco.', 'Non sbaglia mai.'] as const;
 /** Riquadro che copre i blocchi lo…hi (il gruppo che gira). */
 function groupRect(api: { blockRect: (pos: number) => { left: number; top: number; width: number; height: number } }, lo: number, hi: number) {
   const a = api.blockRect(lo);
@@ -103,7 +99,9 @@ export const matchTimeMs = (secPerMove: number, heads: number, mode: Mode): numb
 const al = (name: string) => withArticle(name).replace(/^il /, 'al ').replace(/^l'/, "all'");
 /** Spazio in basso riservato alla tua barra e al pannello del turno (sopra la barra). */
 const BAR_SPACE = 92;
-const DOCK_SPACE = 52;
+const DOCK_SPACE = 24;
+/** Partita guidata: lo spazio del fumetto di Luna Grigia sopra il totem. */
+const COACH_SPACE = 84;
 /** Telefono basso (iPhone SE…): barre e pannello più compatti. */
 const SHORT_H = 700;
 /** In orizzontale su un telefono: barre a sinistra, pannello a destra, il totem al centro con tutta l'altezza. */
@@ -211,6 +209,7 @@ export function IncastroScreen() {
   const gameHeight = Math.max(4, height);
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
+  const me = PLAYER_FACES[useProfile().face];
   const seriesStamp = useRef(0);
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
   const mk = (g: IState): IState => (g.o.length > 3 ? withSleep(g, false, true, false, false) : g);
@@ -268,76 +267,109 @@ export function IncastroScreen() {
     return (
       <main className="mscreen" data-testid="incastro-setup">
         <CampStage />
-        <div className="mdim" style={{ background: 'rgba(7,14,26,.55)' }} />
-        <div className="mtop">
-          <MIconButton icon="back" label="Indietro" onClick={back} data-testid="incastro-back" />
-          <span className="mpill">Makoka</span>
-          <MIconButton icon="help" label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help" />
-        </div>
-        <div className="mscroll" style={{ zIndex: 10 }}>
-          <div className="mpanel mcol" style={{ padding: '14px 12px' }}>
-            <h1 className="mh1">Chi vince il totem?</h1>
-            <p className="msub" style={{ textAlign: 'center', margin: 0 }}>
-              Giri un gruppo di blocchi. Chi allinea tutto il totem fa Makoka e vince.
-              <br />
-              Totem allineato sul Fuoco · {mode === 'lune' ? '3 Magie a testa per la partita (+1 allo spareggio) · al meglio di tre Lune' : '3 Magie a testa · una Luna sola'}.
-            </p>
-            <div className="mlbl" style={{ margin: 0 }}>Avversario</div>
-            <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Avversario">
-              {OPPONENTS.map((o, k) => (
-                <button key={o.name} type="button" role="radio" aria-checked={opp === k} className={`mtoken wide mmode ${opp === k ? 'on' : ''}`} onClick={() => setOpp(k)} data-testid={`opp-${k}`} style={{ borderRadius: 16 }}>
-                  <span className="mopp">
-                    <Face src={k < 4 ? BOT_CHARS[k].src : GUEST.src} size={46} />
-                    <span>
-                      <b>{k < 4 ? BOT_CHARS[k].name : o.name}</b>
-                      <small>{k < 4 ? (o.hint ? `${o.name} · ${o.hint}` : o.name) : o.hint}</small>
+        <div className="mdim" style={{ background: 'rgba(4,12,16,.78)' }} />
+        <div className="n-page n-train">
+          <div className="n-page__in">
+            <header className="n-phead">
+              <button type="button" className="n-round" aria-label="Indietro" onClick={back} data-testid="incastro-back">
+                <span style={{ display: 'flex', transform: 'scaleX(-1)' }}>
+                  <NIcon name="chev" size={20} stroke={2.8} />
+                </span>
+              </button>
+              <div>
+                <h1 className="n-d">Allenamento</h1>
+                <p className="n-muted">Contro gli spiriti del campo. Non conta in classifica.</p>
+              </div>
+              <button type="button" className="n-round" aria-label="Come si gioca" onClick={() => setHelp(true)} data-testid="incastro-help">
+                <NIcon name="help" size={20} stroke={2.6} />
+              </button>
+            </header>
+
+            <div className="n-seg" role="radiogroup" aria-label="Modalità">
+              {(['lune', 'scintilla'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`mode-${m}`}>
+                  {m === 'lune' ? (
+                    <>
+                      <i className="n-moon on" aria-hidden /> Tre Lune
+                    </>
+                  ) : (
+                    'Scintilla · una Luna'
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="n-bots" role="radiogroup" aria-label="Avversario">
+              {BOT_CHARS.map((b, k) => (
+                <button key={b.name} type="button" role="radio" aria-checked={opp === k} className="n-bot n-glass" onClick={() => setOpp(k)} data-testid={`opp-${k}`}>
+                  <Face src={b.src} size={50} />
+                  <span className="n-bot__txt">
+                    <b className="n-d">{b.name}</b>
+                    <small>{BOT_TAG[k]}</small>
+                  </span>
+                  <span className="n-bot__lvl" aria-label={`Bravura ${BOT_RATING[k]}, livello ${k + 1} su 4`}>
+                    <b>{BOT_RATING[k].toLocaleString('it-IT')}</b>
+                    <span className="n-bot__dots" aria-hidden>
+                      {[0, 1, 2, 3].map((d) => (
+                        <i key={d} className={d <= k ? 'on' : ''} />
+                      ))}
                     </span>
                   </span>
                 </button>
               ))}
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Altezza del totem</div>
-            <div className="mtokens" role="radiogroup" aria-label="Altezza del totem">
-              {HEIGHTS.filter((h) => h >= (testClassic() ? 3 : 4)).map((h) => (
-                <button key={h} type="button" role="radio" aria-checked={(testClassic() ? height : gameHeight) === h} className={`mtoken mmode ${(testClassic() ? height : gameHeight) === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`height-${h}`} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
-                  <b>{h}</b>
-                  <small>{HEIGHT_LABEL[h]}</small>
-                </button>
-              ))}
+
+            <span className="n-lbl">Altri modi</span>
+            <div className="n-more">
+              <button type="button" className="n-more__card n-glass" onClick={() => go('learn')} data-testid="setup-learn">
+                <Face src={BOT_CHARS[3].src} size={40} />
+                <b className="n-d">Partita guidata</b>
+                <small>Con Luna Grigia</small>
+              </button>
+              <button type="button" role="radio" aria-checked={opp === 4} className="n-more__card n-glass" onClick={() => setOpp(4)} data-testid="opp-4">
+                <span className="n-more__faces">
+                  <Face src={me.src} size={36} />
+                  <Face src={GUEST.src} size={36} />
+                </span>
+                <b className="n-d">In due</b>
+                <small>Un telefono, a turno</small>
+              </button>
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Modalità</div>
-            <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Modalità">
-              {([['lune', 'al meglio di tre Lune · vale per la classifica'], ['scintilla', 'una Luna sola · partita veloce, senza punti']] as const).map(([m, sub]) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} className={`mtoken wide mmode ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)} data-testid={`mode-${m}`} style={{ borderRadius: 16 }}>
-                  <span className="mopp">
-                    <span>
-                      <b>{MODE_NAME[m]}</b>
-                      <small>{sub}</small>
-                    </span>
-                  </span>
-                </button>
-              ))}
+
+            <div className="n-opts n-glass">
+              <span className="n-lbl">Teste del totem</span>
+              <div className="n-seg" role="radiogroup" aria-label="Altezza del totem">
+                {HEIGHTS.filter((h) => h >= (testClassic() ? 3 : 4)).map((h) => (
+                  <button key={h} type="button" role="radio" aria-checked={(testClassic() ? height : gameHeight) === h} onClick={() => setHeight(h)} data-testid={`height-${h}`}>
+                    {h} <small>{HEIGHT_LABEL[h]}</small>
+                  </button>
+                ))}
+              </div>
+              <span className="n-lbl">Orologio</span>
+              <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Orologio">
+                {TIME_OPTIONS.map(([t, name]) => (
+                  <button key={t} type="button" role="radio" aria-checked={timeLimit === t} onClick={() => setTimeLimit(t)} data-testid={`time-${t}`}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {timeLimit > 0 && (
+                <p className="n-set__hint" data-testid="time-hint">
+                  <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, gameHeight, mode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli, si ferma quando muovi. Chi lo finisce perde.
+                </p>
+              )}
             </div>
-            <div className="mlbl" style={{ margin: 0 }}>Orologio</div>
-            <div className="mtokens" role="radiogroup" aria-label="Orologio">
-              {TIME_OPTIONS.map(([t, name]) => (
-                <button key={t} type="button" role="radio" aria-checked={timeLimit === t} className={`mtoken ${timeLimit === t ? 'on' : ''}`} onClick={() => setTimeLimit(t)} data-testid={`time-${t}`} style={{ width: 'auto', flex: 1, minWidth: 0, padding: '10px 2px', fontSize: '.8rem' }}>
-                  {name}
-                </button>
-              ))}
-            </div>
-            {timeLimit > 0 && (
-              <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="time-hint">
-                <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, gameHeight, mode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli e si ferma quando muovi. Chi finisce il tempo perde la partita.
-              </p>
-            )}
-            <p className="msub" style={{ margin: 0, textAlign: 'center' }} data-testid="rules-hint">
-              {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune. Chi completa il totem vince la Luna e un punto, chi arriva a 2 punti vince la partita; la Luna successiva la inizia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince la partita. Non vale per la classifica.'} Ogni Luna parte dal totem allineato sul Fuoco: finché una testa non si è mai mossa si gira una testa sola (senza tornare al Fuoco), poi si gioca il classico (1–5 scatti, le teste allineate restano unite). Ognuno ha 3 Magie per tutta la partita, ciascuna a scelta un Sonno o una Rabbia, da usare dopo l’apertura al posto di una mossa{mode === 'lune' ? '; allo spareggio (terza Luna, sull’1-1) una in più a testa, fino a 3' : ''}.
+
+            <p className="n-set__hint n-train__rule" data-testid="rules-hint">
+              {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune, vince chi ne prende due. La Luna dopo la comincia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince.'} 3 Magie a testa per tutta la partita{mode === 'lune' ? ', +1 allo spareggio' : ''}.
             </p>
-            <MButton tone="pri" onClick={() => start(opp)} data-testid="incastro-start" style={{ fontSize: '1.2rem' }}>
-              Gioca
-            </MButton>
           </div>
+        </div>
+        <div className="n-train__go">
+          <button type="button" className="n-cta" onClick={() => start(opp)} data-testid="incastro-start">
+            <NIcon name="play" size={22} />
+            {opp < 4 ? `GIOCA CONTRO ${BOT_CHARS[opp].name.split(' ')[0].toUpperCase()}` : 'GIOCA IN DUE'}
+          </button>
         </div>
         {help && <HelpModal n={height} onClose={() => setHelp(false)} />}
       </main>
@@ -1095,15 +1127,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     else coachStep = opening ? 'open' : effectsLeft ? 'effects' : 'align'; // gli effetti si usano dopo l'apertura
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
-    first: 'Comincia l’avversario: guarda come gira.',
-    tap: 'Il totem parte tutto allineato sul Fuoco. Apertura: si gira una testa alla volta. Tocca la testa che pulsa.',
-    turn: 'Tocca la pietra con le frecce ↻ per girare (1–5 scatti, in senso orario).',
-    opp: 'Ora gioca l’avversario.',
-    open: 'Finché una testa resta sul Fuoco si gira una testa sola e nessuno può vincere. Occhio a chi chiude l’apertura: spesso lascia il vantaggio all’altro.',
-    align: 'Apertura finita: ora le teste vicine con la stessa direzione sono allineate e girano insieme. Ogni rotazione si ferma al primo allineamento.',
-    effects: 'Dopo l’apertura puoi usare una Magia al posto di girare: tocca una testa e scegli la pietra «Zz» (Sonno: non gira e non si allinea per la mossa dell’avversario) o «Grr» (Rabbia: si stacca e non può allinearsi). Hai 3 Magie per tutta la partita: il numero accanto al tuo nome dice quante ne restano.',
-    goal: 'Chi allinea tutto il totem al Fuoco vince la Luna. Nella Tre Lune vince chi ne vince due. Buona partita!',
+    first: 'Comincia lui. Guarda come gira.',
+    tap: 'Apertura: si gira una testa alla volta. Tocca quella che pulsa.',
+    turn: 'Scegli quanti scatti sul cerchio, poi premi «GIRA».',
+    opp: 'Ora tocca a lui.',
+    open: 'Finché una testa è sul Fuoco si gira una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
+    align: 'Apertura finita: le teste vicine che guardano dalla stessa parte sono allineate e girano insieme.',
+    effects: 'Al posto di girare puoi usare una Magia: trascina un medaglione su una testa. Sonno la ferma, Rabbia la stacca. Ne hai 3 per tutta la partita.',
+    goal: 'Allinea tutto il totem al Fuoco e la Luna è tua. Buona partita!',
   };
+  const COACH_ORDER = Object.keys(COACH_TEXT) as NonNullable<typeof coachStep>[];
 
   const endWinner: 0 | 1 = remote?.forfeitWinner ?? (game.winner === 1 ? 1 : 0);
   const showWinner = game.over || remote?.forfeitWinner != null ? names[endWinner] : '';
@@ -1162,6 +1195,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   if (replay) return <Replay initial={initial ?? game0} final={game} seats={[{ name: names[0], src: faceSrc[0] }, { name: names[1], src: faceSrc[1] }]} reduced={reduced} stepMs={stepMs || 240} onClose={() => setReplay(false)} />;
 
+  // di chi è il turno: un'etichetta sulla barra accesa (niente scritte sopra il Fuoco)
+  const turnTag = (
+    <div className={`tbanner n-turn n-mbar__tag ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
+      {game.current === 1 && !human2 && <Dots />}
+      {game.current === 0 ? (
+        human2 ? `Tocca a ${names[0]}` : 'Tocca a te'
+      ) : human2 ? (
+        `Tocca a ${names[1]}`
+      ) : (
+        <>
+          <span className="sr-only">Tocca a {names[1]}</span>
+          <span aria-hidden>il suo turno</span>
+        </>
+      )}
+    </div>
+  );
   return (
     <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || (remote && remote.forfeitWinner !== null) ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
       <TurnStage
@@ -1174,7 +1223,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         locked={locked}
         provisional={provisional}
         sealed={sealed}
-        insetTop={vk === 'land' ? safe.top + 14 : vk === 'short' ? safe.top + 106 : safe.top + 124}
+        insetTop={vk === 'land' ? safe.top + 14 : (vk === 'short' ? safe.top + 106 : safe.top + 124) + (coachOn ? COACH_SPACE : 0)}
         insetBottom={vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 72 + 40 : safe.bottom + BAR_SPACE + DOCK_SPACE}
         center
         effects={fx}
@@ -1251,11 +1300,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         }}
       />
 
-      <PlayerBar side="top" seat={seatInfos[1]} index={1} active={showTurn && game.current === 1} moons={moonsOf(1)} clock={clockOf(1)} online={remote ? remote.oppConnected : null} open={effHelp.open} />
+      <PlayerBar side="top" seat={seatInfos[1]} index={1} active={showTurn && game.current === 1} moons={moonsOf(1)} clock={clockOf(1)} online={remote ? remote.oppConnected : null} open={effHelp.open} tag={showTurn && game.current === 1 && !game.over ? turnTag : undefined} />
       <div className="n-mrow">
         <button type="button" className="n-round n-mrow__btn" aria-label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn">
           <NIcon name="menu" size={19} />
         </button>
+        <span className="n-mrow__mid">
         <span className="n-mrow__chip" data-testid="round-pill" aria-label={rounds && rounds.target !== 1 ? `Tre Lune · Luna ${rounds.lap} di 3 · ${rounds.pts[0]}–${rounds.pts[1]}` : undefined}>
           {rounds && rounds.target !== 1 && !puzzle ? (
             <>
@@ -1264,6 +1314,25 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           ) : (
             roundText
           )}
+        </span>
+            {!intro && opening && !game.over && (
+          <div className="mopening n-mrow__open" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
+            <b>Apertura</b>
+            <span className="sr-only">{openLeft === 1 ? 'manca 1 testa' : `mancano ${openLeft} teste`}</span>
+            <span className="mopening__dots" aria-hidden>
+              {game.o.map((_, pos) => (
+                <i key={pos} className={game.sleep!.open![animalAt(game, pos)] === 0 ? '' : 'on'} />
+              ))}
+            </span>
+          </div>
+        )}
+
+        {!intro && openDone && !opening && !game.over && (
+          <div className="mopening mopening--done n-mrow__open" data-testid="opening-done" role="status">
+            <b>Fine apertura</b>
+            <span>{game.sleep?.tok ? 'ora gli allineamenti legano · Magie sbloccate' : 'ora gli allineamenti legano'}</span>
+          </div>
+        )}
         </span>
         {!puzzle && !human2 ? <QuickMessages onSend={sendQuick} /> : <span className="n-mrow__btn" aria-hidden />}
       </div>
@@ -1304,7 +1373,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         <span className="sr-only">
           {seatInfos[1].name} {seatInfos[1].sub}
         </span>
-        <PlayerBar side="bottom" seat={seatInfos[0]} index={0} active={showTurn && game.current === 0} moons={moonsOf(0)} clock={clockOf(0)} open={effHelp.open}>
+        <PlayerBar side="bottom" seat={seatInfos[0]} index={0} active={showTurn && game.current === 0} moons={moonsOf(0)} clock={clockOf(0)} open={effHelp.open} tag={showTurn && game.current === 0 && !game.over ? turnTag : undefined}>
           {(showSleepMedal || showRageMedal) && (
             <MagicMedals
               medals={{ ...(showSleepMedal ? { sleep: medalState('sleep') } : {}), ...(showRageMedal ? { rage: medalState('rage') } : {}) }}
@@ -1369,24 +1438,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         ) : showTurn ? (
           <div className="n-dock__wait">
-            {!intro && opening && !game.over && (
-          <div className="mopening n-dock__open" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
-            <b>Apertura</b>
-            <span>{openLeft === 1 ? 'manca 1 testa' : `mancano ${openLeft} teste`}</span>
-            <span className="mopening__dots" aria-hidden>
-              {game.o.map((_, pos) => (
-                <i key={pos} className={game.sleep!.open![animalAt(game, pos)] === 0 ? '' : 'on'} />
-              ))}
-            </span>
-          </div>
-        )}
-
-        {!intro && openDone && !opening && !game.over && (
-          <div className="mopening mopening--done n-dock__open" data-testid="opening-done" role="status">
-            <b>Fine apertura</b>
-            <span>{game.sleep?.tok ? 'ora gli allineamenti legano · Magie sbloccate' : 'ora gli allineamenti legano'}</span>
-          </div>
-        )}
         {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
           <div className="n-dock__status sleepstat festat" data-testid="fear-status-v2" role="status">
             <b>Paura</b>{' '}
@@ -1413,32 +1464,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
           </div>
         )}
-            <div className={`tbanner n-turn ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
-              {game.current === 1 && !human2 && <Dots />}
-              {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
-            </div>
             {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
-          <div key={caption.key} className="n-dock__note" data-testid="caption" aria-live="polite">
-            {caption.text}
-          </div>
-        )}
-            {game.current === 0 || human2 ? (
-              !(caption && !statusKind && !game.sleep?.frightened?.length && game.log.at(-1)?.sleep === undefined && !ui.want) && <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
-                {game.turn === 0 && !ui.want ? (game.sleep?.rounds ? 'Apertura: gira una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`) : ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : opening ? 'Apertura: tocca una testa e girala' : showSleepMedal || showRageMedal ? 'Tocca una testa per girarla · trascina una Magia' : 'Tocca una testa per girarla'}
+              <div key={caption.key} className="sr-only" data-testid="caption" aria-live="polite">
+                {caption.text}
+              </div>
+            )}
+            {intentText && !caption && <span className="sr-only">{intentText}</span>}
+            {(game.current === 0 || human2) && !game.over && (game.turn === 0 || ui.want) && !coachStep && (
+              <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
+                {ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : game.sleep?.rounds ? 'Apertura: gira una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`}
               </span>
-            ) : (
-              <>
-                {intentText && !caption && <span className="n-dock__hint">{intentText}</span>}
-                {!remote && (
-                  <span className="n-dock__quick">
-                    {QUICK_DOCK.map((t) => (
-                      <button key={t} type="button" className="n-chip" onClick={() => sendQuick(t)}>
-                        {t}
-                      </button>
-                    ))}
-                  </span>
-                )}
-              </>
             )}
           </div>
         ) : null}
@@ -1480,12 +1515,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       {coachStep && (
         <div className="coach" data-testid="coach" data-step={coachStep} role="status">
           <Face src={BOT_CHARS[3].src} size={46} />
-          <p>{COACH_TEXT[coachStep]}</p>
+          <div className="coach__txt">
+            <span className="coach__who">
+              <b>Luna Grigia</b>
+              <span className="coach__dots" aria-hidden>
+                {COACH_ORDER.map((k) => (
+                  <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep) ? 'on' : ''} />
+                ))}
+              </span>
+            </span>
+            <p>{COACH_TEXT[coachStep]}</p>
+          </div>
           <div className="coach__btns">
             {coachStep === 'goal' ? (
-              <MButton tone="gld" small onClick={finishTutorial} data-testid="coach-done">
+              <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
                 Ho capito
-              </MButton>
+              </button>
             ) : (
               <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
                 Salta

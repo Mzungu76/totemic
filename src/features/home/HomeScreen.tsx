@@ -60,13 +60,7 @@ export function HomeScreen() {
       {!canStore && <p className="n-badge" style={{ position: 'absolute', zIndex: 20, top: safe.top + 12, left: 12, right: 12, whiteSpace: 'normal', color: 'var(--n-text)' }}>Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
       <TabBar onPlay={() => setPlay(true)} profileDot={!hasProfile} />
       {play && (
-        <PlaySheet
-          onClose={() => setPlay(false)}
-          onHelp={() => {
-            setPlay(false);
-            setHelp(true);
-          }}
-        />
+        <PlaySheet onClose={() => setPlay(false)} />
       )}
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
       {help && <HowToPlay onClose={() => setHelp(false)} />}

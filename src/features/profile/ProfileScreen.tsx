@@ -181,13 +181,7 @@ export function ProfileScreen() {
       </div>
       <TabBar active="profile" onPlay={() => setPlay(true)} profileDot={!hasProfile} />
       {play && (
-        <PlaySheet
-          onClose={() => setPlay(false)}
-          onHelp={() => {
-            setPlay(false);
-            setHelp(true);
-          }}
-        />
+        <PlaySheet onClose={() => setPlay(false)} />
       )}
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
       {help && <HowToPlay onClose={() => setHelp(false)} />}
