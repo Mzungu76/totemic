@@ -6,6 +6,7 @@ import { useApp } from '../app/AppContext';
 import type { Route } from '../app/routes';
 import { dateKeyOf } from '../domain/interlock/puzzle';
 import { loadDays, officialSpent } from '../features/puzzle/puzzleStore';
+import { useAccount } from '../services/account';
 
 export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book' | 'chat' | 'menu' | 'undo' | 'spin';
 
@@ -75,7 +76,7 @@ type Tab = 'puzzle' | 'board' | 'friends' | 'profile';
 const TABS: { id: Tab; label: string; icon: NIco; route: Route; testid: string }[] = [
   { id: 'puzzle', label: 'Del giorno', icon: 'calendar', route: 'puzzle', testid: 'home-puzzle' },
   { id: 'board', label: 'Classifica', icon: 'trophy', route: 'board', testid: 'home-board' },
-  { id: 'friends', label: 'Amici', icon: 'friends', route: 'online', testid: 'home-friends' },
+  { id: 'friends', label: 'Amici', icon: 'friends', route: 'friends', testid: 'home-friends' },
   { id: 'profile', label: 'Profilo', icon: 'profile', route: 'profile', testid: 'home-profile' },
 ];
 
@@ -83,9 +84,10 @@ const TABS: { id: Tab; label: string; icon: NIco; route: Route; testid: string }
 export function TabBar({ active, onPlay, profileDot = false }: { active?: Tab; onPlay: () => void; profileDot?: boolean }) {
   const { go } = useApp();
   const daily = useDailyPending();
+  const invites = useAccount().me?.invites.length ?? 0;
   const item = (t: (typeof TABS)[number]) => (
     <button key={t.id} type="button" className="n-tab" aria-current={active === t.id ? 'page' : undefined} onClick={() => go(t.route)} data-testid={t.testid}>
-      {((t.id === 'puzzle' && daily) || (t.id === 'profile' && profileDot)) && <i className="n-tab__dot" aria-hidden />}
+      {((t.id === 'puzzle' && daily) || (t.id === 'profile' && profileDot) || (t.id === 'friends' && invites > 0)) && <i className="n-tab__dot" aria-hidden />}
       <NIcon name={t.icon} />
       <span>{t.label}</span>
     </button>

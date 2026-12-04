@@ -3,7 +3,7 @@
  * Si ricollega da solo con attesa crescente, ricorda il proprio gettone (così un ricaricamento riporta al proprio posto)
  * e a ogni collegamento riceve lo stato corrente. Non conosce React: l'interfaccia si iscrive con `subscribe`.
  */
-import { PROTOCOL_VERSION, type ClientMsg, type MatchView, type Profile, type ServerMsg } from '../online/protocol';
+import { PROTOCOL_VERSION, type Auth, type ClientMsg, type MatchView, type Profile, type ServerMsg } from '../online/protocol';
 
 export type Status = 'connecting' | 'open' | 'failed';
 
@@ -27,6 +27,8 @@ export interface SocketLike {
 export interface ClientOptions {
   room: string;
   profile: Profile;
+  /** Credenziali del giocatore: la stanza le passa al server per la bravura. */
+  auth?: Auth | null;
   /** Dove si ricorda il gettone; senza, non si ricorda. */
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
   createSocket?: (url: string) => SocketLike;
@@ -76,7 +78,7 @@ export class MatchClient {
     this.socket = sock;
     sock.onopen = () => {
       this.everOpened = true;
-      this.sendRaw({ t: 'hello', v: PROTOCOL_VERSION, token: this.readToken(), profile: this.opts.profile });
+      this.sendRaw({ t: 'hello', v: PROTOCOL_VERSION, token: this.readToken(), profile: this.opts.profile, ...(this.opts.auth ? { auth: this.opts.auth } : {}) });
       if (this.ping) clearInterval(this.ping);
       this.ping = setInterval(() => this.sendRaw({ t: 'ping' }), 25_000);
     };

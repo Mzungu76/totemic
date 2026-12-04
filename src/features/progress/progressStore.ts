@@ -78,8 +78,10 @@ function add(p: Progress, points: number, dateKey: string): Progress {
 }
 
 /** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e il giorno di gioco (la costanza). */
-function rate(p: Progress, official: boolean, opp: number, score: number, dateKey: string): { p: Progress; delta: number } {
-  const { next, delta } = applyScore(official ? p.rating : p.training, opp, score);
+function rate(p: Progress, official: boolean, opp: number, score: number, dateKey: string, remote = false): { p: Progress; delta: number } {
+  const { next: n, delta } = applyScore(official ? p.rating : p.training, opp, score);
+  // con l'account la bravura ufficiale la decide il server: qui si calcola solo la variazione da mostrare
+  const next = official && remote ? p.rating : n;
   const season = seasonOf(dateKey);
   const days = p.active[season] ?? [];
   return { p: { ...p, ...(official ? { rating: next } : { training: next }), active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } }, delta };
@@ -96,7 +98,7 @@ export interface SeriesAward {
  * Serie finita (contro un bot o online): **solo il meglio di tre conta**, la partita singola non dà punti né Elo. Aggiorna la bravura (senza tetti: ci pensa l'Elo) e i punti esperienza (con i tetti giornalieri).
  * `oppRating` è il livello dell'avversario online; contro i bot si usa il loro livello fisso. Una serie conta una volta sola.
  */
-export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boolean, dateKey: string, oppRating = START_RATING): SeriesAward {
+export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boolean, dateKey: string, oppRating = START_RATING, remote = false): SeriesAward {
   if (!bo3) return { points: 0, delta: 0 }; // punti ed Elo solo con le serie al meglio di tre: la partita singola è allenamento
   let p = getProgress();
   if (p.awarded.includes(key)) return { points: 0, delta: 0 };
@@ -105,7 +107,7 @@ export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boole
   const used = s.kind === 'bot' ? day.bot : day.online;
   const pts = Math.max(0, Math.min(seriesPoints(s, won, bo3), cap - used));
   p = add({ ...p, awarded: [...p.awarded, key], day: { ...day, [s.kind]: used + pts } }, pts, dateKey);
-  const r = rate(p, s.kind === 'online', s.kind === 'bot' ? BOT_RATING[Math.max(0, Math.min(3, s.level))] : oppRating, won ? 1 : 0, dateKey);
+  const r = rate(p, s.kind === 'online', s.kind === 'bot' ? BOT_RATING[Math.max(0, Math.min(3, s.level))] : oppRating, won ? 1 : 0, dateKey, remote);
   save(r.p);
   return { points: pts, delta: r.delta };
 }
@@ -135,6 +137,13 @@ export function awardDaily(dateKey: string, solved: boolean, stars: number, stre
   const days = p.active[season] ?? [];
   save({ ...p, active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } });
   return { points, milestone, delta: 0 };
+}
+
+/** La bravura ufficiale arrivata dal server (con l'account è lui a deciderla). */
+export function setOfficialRating(b: Bravura): void {
+  const p = getProgress();
+  if (p.rating.rating === b.rating && p.rating.games === b.games) return;
+  save({ ...p, rating: { rating: b.rating, games: b.games } });
 }
 
 /** Cornice del profilo: il traguardo più alto raggiunto. */

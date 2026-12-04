@@ -444,6 +444,8 @@ export interface RemotePlay {
   onSaid: (cb: (i: number) => void) => () => void;
   /** «Nuova sfida»: si lascia la stanza e si cerca un altro avversario. */
   onNew: () => void;
+  /** «Aggiungi agli amici» a fine partita (se l'avversario ha un codice amico e non è già tra gli amici). */
+  befriend?: { done: boolean; add: () => void };
 }
 
 /** Il risultato della serie per la scheda di fine partita: bravura (online) o allenamento (contro gli spiriti). */
@@ -1713,6 +1715,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               {remote && series.done && (
                 <button type="button" className="n-btn" onClick={remote.onNew} data-testid="end-new" aria-label="Nuova sfida">
                   <MIcon name="rot" size={20} /> Nuova sfida
+                </button>
+              )}
+              {remote?.befriend && series.done && (
+                <button type="button" className="n-btn" onClick={remote.befriend.add} disabled={remote.befriend.done} data-testid="end-befriend" aria-label={remote.befriend.done ? 'Amici' : 'Aggiungi agli amici'}>
+                  <NIcon name="friends" size={20} /> {remote.befriend.done ? 'Amici!' : 'Amico'}
                 </button>
               )}
               <button type="button" className="n-btn" onClick={() => setReplay(true)} data-testid="replay-open" aria-label="Rivedi la partita">

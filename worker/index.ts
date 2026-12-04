@@ -5,13 +5,18 @@
  *   GET  /api/rooms/:code/ws    WebSocket verso la stanza (protocollo in src/online/protocol.ts)
  *   GET  /api/queue/ws          WebSocket della coda «Trova avversario»
  *   GET  /api/stats             quanti giocatori sono collegati → { online }
- * Ogni stanza è un Durable Object (MatchDO); la coda è un unico Durable Object (LobbyDO).
+ *   POST /api/me                registra o aggiorna il giocatore → bravura, amici, inviti
+ *   POST /api/friends           aggiunge o toglie un amico
+ *   POST /api/invite            sfida un amico (o cancella un invito)
+ *   GET  /api/board             i migliori della stagione
+ * Ogni stanza è un Durable Object (MatchDO); la coda è un unico Durable Object (LobbyDO); i giocatori stanno in PlayersDO.
  */
 import { ROOM_CODE_RE, type CreateRoomRequest, type CreateRoomResponse } from '../src/online/protocol';
 import { newCode } from './util';
 
 export { MatchDO } from './match-do';
 export { LobbyDO } from './lobby-do';
+export { PlayersDO } from './players-do';
 
 export default {
   async fetch(request, env) {
@@ -37,6 +42,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`https://room/${code}/ws`, request));
     }
     if (url.pathname === '/api/queue/ws') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(request);
+    if (['/api/me', '/api/friends', '/api/invite', '/api/board'].includes(url.pathname)) return env.PLAYERS.get(env.PLAYERS.idFromName('main')).fetch(request);
     if (url.pathname === '/api/stats') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/stats'));
     return new Response('Not found', { status: 404 });
   },

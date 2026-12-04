@@ -10,6 +10,7 @@ import { derive } from '../../online/derive';
 import { MatchClient, forgetRoom } from '../../client/matchClient';
 import { PROTOCOL_VERSION, ROOM_CODE_RE, searchWindow, type CreateRoomResponse, type MatchConfig, type Mode, type Profile, type QueueServerMsg } from '../../online/protocol';
 import { readJSON, writeJSON } from '../../services/localStorage';
+import { accountAuth, addFriend, myFriendCode, syncAccount, useAccount } from '../../services/account';
 import { Play, type EndAward, type RemotePlay } from '../incastro/IncastroScreen';
 import { NIcon } from '../../components/night';
 import { Face, PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
@@ -330,7 +331,7 @@ function Hub() {
 function RoomScreen({ code }: { code: string }) {
   const { settings } = useApp();
   const profile = useProfile();
-  const client = useMemo(() => new MatchClient({ room: code, profile: { ...profile, rating: getProgress().rating.rating }, storage: safeStorage() }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const client = useMemo(() => new MatchClient({ room: code, profile: { ...profile, rating: getProgress().rating.rating, ...(myFriendCode() ? { code: myFriendCode()! } : {}) }, auth: accountAuth(), storage: safeStorage() }), [code]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => client.close(), [client]);
   const st = useSyncExternalStore(client.subscribe, client.getState);
   const leave = useCallback(() => {
@@ -512,9 +513,12 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     if (opp) recordHeadToHead(opp.profile.nick, opp.profile.face, won, `${client.room}-${view.series.game}`);
     const before = getProgress().rating.rating;
     const official = view.config.mode === 'lune'; // classifica solo con Tre Lune
-    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, won, official, dateKeyOf(), opp?.profile.rating);
+    // con l'account la bravura la aggiorna il server: qui si mostra la variazione e poi ci si risincronizza
+    const remote = official && accountAuth() !== null;
+    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, won, official, dateKeyOf(), opp?.profile.rating, remote);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- il risultato arriva una volta, a serie finita
-    if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: official ? 'Bravura' : 'Esperienza', ...(official ? { from: before, to: getProgress().rating.rating } : {}) });
+    if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: official ? 'Bravura' : 'Esperienza', ...(official ? { from: before, to: before + a.delta } : {}) });
+    if (remote) window.setTimeout(() => void syncAccount(), 1500);
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameId = view.game!.id;
 
@@ -534,6 +538,12 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const onNew = useCallback(() => {
     onLeave();
   }, [onLeave]);
+  // a fine partita ci si può aggiungere agli amici (se l'avversario ha un account)
+  const acc = useAccount().me;
+  const oppCode = opp?.profile.code;
+  const [added, setAdded] = useState(false);
+  const isFriend = !!oppCode && !!acc?.friends.some((f) => f.code === oppCode);
+  const befriend = oppCode && acc && oppCode !== acc.code && (!isFriend || added) ? { done: added || isFriend, add: () => void addFriend(oppCode).then((r) => r.ok && setAdded(true)) } : undefined;
   // il «game0» con cui Play parte resta quello del primo montaggio di questa partita
   const [first] = useState(derived);
   const remote: RemotePlay = {
@@ -548,6 +558,7 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     say,
     onSaid,
     onNew,
+    befriend,
   };
   if (!derived || !first) return null;
   const sr = { fmt: 'single' as const, wins: derived.wins, game: view.series.game, loser: null, done: view.series.done };

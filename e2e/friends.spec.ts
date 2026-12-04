@@ -1,0 +1,141 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { applySleepMove, sleepMoves } from '../src/domain/interlock/sleep';
+import { replay } from '../src/online/match';
+import { PROTOCOL_VERSION, type MatchView, type MeResponse, type ServerMsg } from '../src/online/protocol';
+
+async function newPlayer(browser: Browser, nick: string, face: number): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: false });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const page = await ctx.newPage();
+  await page.addInitScript(
+    ([n, f]) => {
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+      localStorage.setItem('totem.profile.v1', JSON.stringify({ nick: n, face: f }));
+    },
+    [nick, face] as const,
+  );
+  await page.goto('/');
+  return page;
+}
+
+const codeOf = async (p: Page) => {
+  await p.goto('/#/friends');
+  await expect(p.getByTestId('friends-code')).toHaveText(/^[A-Z2-9]{6}$/);
+  return (await p.getByTestId('friends-code').textContent())!;
+};
+
+test.describe('Amici', () => {
+  test('codice amico e link, amicizia reciproca, sfida con invito, classifica degli amici', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Dani', 0);
+    const b = await newPlayer(browser, 'Kiara', 20);
+    const ca = await codeOf(a);
+    const cb = await codeOf(b);
+    await expect(a.getByTestId('friends-empty')).toBeVisible();
+
+    // Kiara apre il link di Dani: il codice è già pronto, basta aggiungerlo
+    await b.goto(`/#/friends/${ca}`);
+    await expect(b.getByTestId('friends-from-link')).toBeVisible();
+    await expect(b.getByTestId('friend-input')).toHaveValue(ca);
+    await b.getByTestId('friend-add').click();
+    await expect(b.getByTestId(`friend-${ca}`)).toContainText('Dani');
+    await expect(b.getByTestId(`friend-seen-${ca}`)).toContainText('in linea');
+    // un codice inesistente dà un errore chiaro
+    await b.getByTestId('friend-input').fill('ZZZZZZ');
+    await b.getByTestId('friend-add').click();
+    await expect(b.getByTestId('friends-error')).toContainText('Nessun giocatore');
+
+    // l'amicizia è reciproca
+    await a.reload();
+    await expect(a.getByTestId(`friend-${cb}`)).toContainText('Kiara');
+
+    // Dani sfida Kiara: entra nella stanza ad aspettarla; a Kiara arriva l'invito
+    await a.getByTestId(`friend-challenge-${cb}`).click();
+    await expect(a.getByTestId('room-code-big')).toBeVisible();
+    await b.reload();
+    await expect(b.getByTestId(`invite-${ca}`)).toContainText('Dani ti sfida');
+    await expect(b.getByTestId('invite-banner')).toBeVisible();
+    await b.getByTestId(`invite-play-${ca}`).click();
+    await expect(b.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await expect(a.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    await expect(b.getByTestId('invite-banner')).toHaveCount(0);
+
+    // in Classifica, «Amici»: tu e i tuoi amici
+    await b.goto('/#/board');
+    await b.getByTestId('board-tab-friends').click();
+    await expect(b.getByTestId(`board-player-${ca}`)).toContainText('Dani');
+    await expect(b.getByTestId('board-me')).toBeVisible();
+    // e «Mondo» mostra anche i giocatori veri della stagione
+    await b.getByTestId('board-tab-world').click();
+    await expect(b.getByTestId('board-me')).toBeVisible();
+
+    // togliere un amico chiede conferma
+    await b.goto('/#/friends');
+    await b.getByTestId(`friend-remove-${ca}`).click();
+    await b.getByTestId(`friend-remove-yes-${ca}`).click();
+    await expect(b.getByTestId('friends-empty')).toBeVisible();
+  });
+
+  test('senza amici la scheda «Amici» della classifica invita ad aggiungerli', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Solo', 3);
+    await a.goto('/#/board');
+    await a.getByTestId('board-tab-friends').click();
+    await expect(a.getByTestId('board-no-friends')).toBeVisible();
+    await a.getByTestId('board-add-friends').click();
+    await expect(a.getByTestId('friends')).toBeVisible();
+  });
+
+  test('a fine partita Tre Lune la bravura la aggiorna il server, per entrambi', async ({ request, baseURL }) => {
+    const reg = async (nick: string) => (await (await request.post('/api/me', { data: { nick, face: 1, rating: 1000, games: 0 } })).json()) as MeResponse;
+    const p = [await reg('Uno'), await reg('Due')];
+    const { room } = (await (await request.post('/api/rooms', { data: { config: { height: 4, mode: 'lune' } } })).json()) as { room: string };
+    const ws = p.map(() => new WebSocket(`${baseURL!.replace('http', 'ws')}/api/rooms/${room}/ws`));
+    const views: (MatchView | null)[] = [null, null];
+    const seats = [-1, -1];
+    await Promise.all(
+      ws.map(
+        (w, i) =>
+          new Promise<void>((ok) => {
+            w.onmessage = (ev) => {
+              const m = JSON.parse(String(ev.data)) as ServerMsg;
+              if (m.t === 'welcome') {
+                seats[i] = m.seat;
+                views[i] = m.view;
+                ok();
+              } else if (m.t === 'state') views[i] = m.view;
+            };
+            w.onopen = () => w.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token: null, profile: { nick: i ? 'Due' : 'Uno', face: 1, rating: 1000, code: p[i].code }, auth: { id: p[i].id, secret: p[i].secret } }));
+          }),
+      ),
+    );
+    // si gioca con il motore: chi può chiudere il giro lo chiude, altrimenti la prima rotazione
+    for (let k = 0; k < 400; k++) {
+      await new Promise((r) => setTimeout(r, 30));
+      const v = views[0];
+      if (!v?.game || v.series.done) {
+        if (v?.series.done) break;
+        continue;
+      }
+      const state = replay(v.game);
+      const who = state.current;
+      const i = seats.indexOf(who);
+      if (views[i]?.game?.moves.length !== v.game.moves.length) continue;
+      const moves = sleepMoves(state).filter((m) => m.steps > 0);
+      const win = moves.find((m) => {
+        const n = applySleepMove(state, m);
+        return n.over || (n.sleep?.rounds?.lap ?? 0) > (state.sleep?.rounds?.lap ?? 0);
+      });
+      const m = win ?? moves[0];
+      ws[i].send(JSON.stringify({ t: 'move', seq: v.game.moves.length, pos: m.pos, steps: m.steps }));
+      await expect.poll(() => views[0]?.game?.moves.length ?? 0).toBeGreaterThan(v.game.moves.length);
+    }
+    expect(views[0]?.series.done).toBe(true);
+    const winner = views[0]!.seriesWinner;
+    const winnerIdx = seats.indexOf(winner);
+    ws.forEach((w) => w.close());
+    const after = await Promise.all(p.map(async (x) => (await (await request.post('/api/me', { data: { id: x.id, secret: x.secret, nick: 'x', face: 1 } })).json()) as MeResponse));
+    expect(after[winnerIdx].rating).toBe(1020);
+    expect(after[1 - winnerIdx].rating).toBe(980);
+    expect(after[0].games).toBe(1);
+    expect(after[0].days).toBe(1);
+  });
+});

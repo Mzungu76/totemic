@@ -1,8 +1,10 @@
 /**
- * Classifica della stagione (il mese) e traguardi. Per ora i compagni sono i 500 «spiriti del campo», personaggi del gioco che
- * guadagnano punti ogni giorno: non sono persone, e la schermata lo dice. Quando ci saranno abbastanza giocatori veri li affiancheranno.
+ * Classifica della stagione (il mese) e traguardi. «Mondo»: i giocatori veri della stagione (dal server) insieme agli «spiriti del campo»,
+ * personaggi del gioco che guadagnano punti ogni giorno e tengono piena la classifica. «Amici»: tu e i tuoi amici.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { BoardRow } from '../../online/protocol';
+import { fetchBoard, useAccount } from '../../services/account';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
@@ -26,7 +28,10 @@ interface Row {
   src: string;
   spirit: boolean;
   me?: boolean;
+  code?: string;
 }
+
+type BoardTab = 'world' | 'friends';
 
 export function BoardScreen() {
   const { go } = useApp();
@@ -40,11 +45,31 @@ export function BoardScreen() {
   const fmt = (n: number) => n.toLocaleString('it-IT');
   const sk = useMemo(() => streakState(loadDays(), today), [today]);
   const best = Math.max(pr.best, sk.best);
+  const [tab, setTab] = useState<BoardTab>('world');
+  const acc = useAccount().me;
+  const [server, setServer] = useState<BoardRow[]>([]);
+  useEffect(() => {
+    let live = true;
+    void fetchBoard().then((b) => live && b && setServer(b.top));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const myCode = acc?.code;
+  const friends = acc?.friends;
   const rows: Row[] = useMemo(() => {
-    const all: Row[] = visibleSpirits().map((sp) => ({ name: sp.name, points: spiritScore(sp, season, dayNo), src: faceOf(sp), spirit: true }));
+    const face = (f: number) => PLAYER_FACES[f % PLAYER_FACES.length].src;
+    const all: Row[] =
+      tab === 'world'
+        ? [
+            ...visibleSpirits().map((sp) => ({ name: sp.name, points: spiritScore(sp, season, dayNo), src: faceOf(sp), spirit: true })),
+            ...server.filter((r) => r.code !== myCode).map((r) => ({ name: r.nick, points: r.score, src: face(r.face), spirit: false, code: r.code })),
+          ]
+        : (friends ?? []).map((f) => ({ name: f.nick, points: f.score, src: face(f.face), spirit: false, code: f.code }));
     all.push({ name: profile.nick, points: mine, src: PLAYER_FACES[profile.face].src, spirit: false, me: true });
     return all.sort((a, b) => b.points - a.points || Number(!!b.me) - Number(!!a.me));
-  }, [season, dayNo, mine, profile.nick, profile.face]);
+  }, [tab, server, myCode, friends, season, dayNo, mine, profile.nick, profile.face]);
+  const noFriends = tab === 'friends' && rows.length < 2;
   const { rank, inBoard, missing } = boardStanding(rows.filter((r) => !r.me).map((r) => r.points), mine, BOARD_SIZE);
   const board = rows.slice(0, BOARD_SIZE);
   const [full, setFull] = useState(false);
@@ -59,7 +84,7 @@ export function BoardScreen() {
   const nextMs = MILESTONES.find((m) => best < m.days) ?? null;
 
   const line = (r: Row, i: number) => (
-    <li key={`${r.name}-${i}`} className={`n-brow n-lrow${r.me ? ' me' : ''}`} data-testid={r.me ? 'board-me' : undefined}>
+    <li key={`${r.code ?? r.name}-${i}`} className={`n-brow n-lrow${r.me ? ' me' : ''}`} data-testid={r.me ? 'board-me' : r.code ? `board-player-${r.code}` : undefined}>
       <b className="n-lrow__pos n-d">{i + 1}</b>
       <Face src={r.src} size={38} style={r.me && frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
       <span className="n-lrow__name">
@@ -94,18 +119,27 @@ export function BoardScreen() {
           </header>
 
           <div className="n-seg" role="radiogroup" aria-label="Classifica">
-            <button type="button" role="radio" aria-checked>
+            <button type="button" role="radio" aria-checked={tab === 'world'} onClick={() => (setTab('world'), setFull(false))} data-testid="board-tab-world">
               Mondo
             </button>
-            <button type="button" role="radio" aria-checked={false} disabled title="Arriva con gli amici online">
-              Amici · presto
+            <button type="button" role="radio" aria-checked={tab === 'friends'} onClick={() => (setTab('friends'), setFull(false))} data-testid="board-tab-friends">
+              Amici
             </button>
           </div>
 
+          {noFriends ? (
+            <section className="n-card n-glass" data-testid="board-no-friends">
+              <p className="n-set__hint">Qui vedi come vai rispetto ai tuoi amici. Aggiungili con il loro codice amico, o manda il tuo.</p>
+              <button type="button" className="n-btn" onClick={() => go('friends')} data-testid="board-add-friends">
+                <NIcon name="friends" size={18} /> Aggiungi amici
+              </button>
+            </section>
+          ) : (
+          <>
           <ol className="n-podium" aria-label="I primi tre">
             {[1, 0, 2].map((i) =>
               podium[i] ? (
-                <li key={i} className={`n-brow n-podium__p p${i + 1}${podium[i].me ? ' me' : ''}`} data-testid={podium[i].me ? 'board-me' : undefined}>
+                <li key={i} className={`n-brow n-podium__p p${i + 1}${podium[i].me ? ' me' : ''}`} data-testid={podium[i].me ? 'board-me' : podium[i].code ? `board-player-${podium[i].code}` : undefined}>
                   <span className="n-podium__face">
                     {i === 0 && (
                       <svg className="n-podium__crown" viewBox="0 0 24 24" width={26} height={26} aria-hidden>
@@ -139,6 +173,8 @@ export function BoardScreen() {
             <button type="button" className="n-link" onClick={() => setFull((f) => !f)} data-testid="board-full">
               {full ? 'Mostra meno' : `Mostra tutta la classifica (${board.length})`}
             </button>
+          )}
+          </>
           )}
           <section className="n-card n-glass" aria-label="Il tuo grado">
             <div className="n-grade">

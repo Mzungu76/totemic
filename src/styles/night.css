@@ -374,8 +374,8 @@
 .n-end__opp small { font-size: 12px; font-weight: 800; color: var(--n-muted); }
 .n-end__opp .n-dots { color: var(--n-opp); }
 .n-end .n-cta:disabled { opacity: 0.6; cursor: default; }
-.n-end__row { display: flex; gap: 8px; }
-.n-end__row .n-btn { flex: 1; min-height: 46px; }
+.n-end__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.n-end__row .n-btn { min-height: 58px; padding: 6px 4px; flex-direction: column; gap: 3px; font-size: 0.8rem; line-height: 1.1; text-align: center; }
 .n-match--land .n-end__sheet { left: auto; right: calc(var(--safe-right) + 10px); width: min(320px, 38vw); }
 .n-match--land .n-end__top { left: calc(var(--safe-left) + 10px); right: auto; width: min(320px, 38vw); }
 @media (prefers-reduced-motion: reduce) { .n-end__winner, .n-end__sub, .n-end__sheet { animation-duration: 0.01s; animation-delay: 0s; } }
@@ -650,3 +650,29 @@
 .n-end__rating { display: inline-flex; align-items: baseline; gap: 6px; }
 .n-end__rating s { color: var(--n-muted); font-weight: 800; }
 .n-end__rating b { font-size: 1.2rem; }
+
+/* ───────── Amici (R7b) ───────── */
+.n-fr-row { display: flex; align-items: center; gap: 12px; }
+.n-fr-row__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.n-fr-row__txt b { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-fr-row__txt small { font-size: 0.8rem; }
+.n-fr-code { font-size: 1.45rem; letter-spacing: 3px; color: var(--n-me); text-shadow: 0 0 14px rgba(255, 201, 74, 0.45); }
+.n-fr-btns { display: flex; gap: 10px; }
+.n-fr-btns > * { flex: 1; }
+.n-fr-inv .n-cta { min-height: 50px; font-size: 1.15rem; }
+.n-fr-face { position: relative; flex: none; display: flex; }
+.n-fr-dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--n-ok); border: 2px solid var(--n-night); box-shadow: 0 0 8px var(--n-ok); }
+.n-lrow__name small.n-fr-on { color: var(--n-ok); }
+.n-fr-small { min-height: 38px; padding: 0 14px; border-radius: 14px; font-size: 0.85rem; }
+.n-fr-go { background: rgba(255, 201, 74, 0.16); border-color: rgba(255, 201, 74, 0.6); color: #ffd257; }
+.n-fr-del { background: rgba(239, 91, 63, 0.18); border-color: rgba(239, 91, 63, 0.6); }
+.n-fr-x { width: 32px; height: 32px; background: rgba(251, 241, 220, 0.06); }
+.n-friends .n-btn:disabled { opacity: 0.5; }
+.n-invite { position: fixed; z-index: 60; left: calc(var(--safe-left) + 10px); right: calc(var(--safe-right) + 10px); bottom: calc(var(--safe-bottom) + var(--n-tabbar-h) + 46px); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 22px; color: var(--n-text); font-family: var(--font-body); font-weight: 700; animation: n-invite-in 0.35s var(--ease-out); }
+.n-invite__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.n-invite__txt b { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-invite__txt small { font-size: 0.78rem; }
+.n-invite .n-btn { min-height: 42px; padding: 0 14px; border-radius: 14px; }
+.n-btn--gold { background: var(--n-me); color: var(--n-ink); border-color: var(--n-ink); }
+@keyframes n-invite-in { from { transform: translateY(20px); opacity: 0; } }
+.reduce-motion .n-invite { animation: none; }

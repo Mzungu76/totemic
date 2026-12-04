@@ -7,7 +7,8 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MatchCore, type MatchData } from '../src/online/match';
-import { PROTOCOL_VERSION, QUICK_MESSAGES, ROOM_CODE_RE, SAY_GAP_MS, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
+import { PROTOCOL_VERSION, QUICK_MESSAGES, ROOM_CODE_RE, SAY_GAP_MS, type Auth, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
+import type { MatchResult } from './players-do';
 import { randomToken, randomUnit } from './util';
 
 interface Attachment {
@@ -43,6 +44,25 @@ export class MatchDO extends DurableObject<Env> {
       await this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/room', { method: 'POST', body: JSON.stringify({ room: v.room, n }) }));
     } catch {
       /* il conteggio è solo indicativo */
+    }
+  }
+
+  /**
+   * Fine di una partita Tre Lune: il risultato va al server dei giocatori, che aggiorna la bravura (una volta sola per partita).
+   * Le credenziali dei posti restano nella stanza (mai nello stato che vedono i client).
+   */
+  private async rate(): Promise<void> {
+    const v = this.core?.view();
+    if (!v || v.config.mode !== 'lune' || !v.series.done || v.seriesWinner < 0) return;
+    const key = `${v.room}-${v.series.game}`;
+    if ((await this.ctx.storage.get<string>('rated')) === key) return;
+    await this.ctx.storage.put('rated', key);
+    const auth = (await this.ctx.storage.get<(Auth | null)[]>('auth')) ?? [null, null];
+    const result: MatchResult = { key, winner: v.seriesWinner as 0 | 1, seats: [0, 1].map((i) => ({ auth: auth[i] ?? null, rating: v.seats[i]?.profile.rating })) };
+    try {
+      await this.env.PLAYERS.get(this.env.PLAYERS.idFromName('main')).fetch(new Request('https://players/result', { method: 'POST', body: JSON.stringify(result) }));
+    } catch {
+      /* la bravura resta com'era */
     }
   }
 
@@ -113,6 +133,12 @@ export class MatchDO extends DurableObject<Env> {
         }
       }
       ws.serializeAttachment({ seat: r.seat } satisfies Attachment);
+      const a = msg.auth;
+      if (a && typeof a.id === 'string' && typeof a.secret === 'string' && a.id.length <= 64 && a.secret.length <= 64) {
+        const auth = (await this.ctx.storage.get<(Auth | null)[]>('auth')) ?? [null, null];
+        auth[r.seat] = { id: a.id, secret: a.secret };
+        await this.ctx.storage.put('auth', auth);
+      }
       this.reply(ws, { t: 'welcome', v: PROTOCOL_VERSION, seat: r.seat, token: r.token, view: core.view() });
       this.broadcast();
       await this.save();
@@ -141,6 +167,7 @@ export class MatchDO extends DurableObject<Env> {
     } else return this.reply(ws, { t: 'error', code: 'bad-message', message: 'Messaggio sconosciuto.' });
     this.broadcast();
     await this.save();
+    await this.rate();
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -167,5 +194,6 @@ export class MatchDO extends DurableObject<Env> {
       await this.report();
     }
     await this.save();
+    await this.rate();
   }
 }

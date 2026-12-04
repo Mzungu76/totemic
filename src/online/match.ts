@@ -5,7 +5,7 @@
  */
 import { createGameFrom, type IState } from '../domain/interlock/model';
 import { applySleepMove, withRounds } from '../domain/interlock/sleep';
-import { ABANDON_MS, FORFEIT_MS, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
+import { ABANDON_MS, FORFEIT_MS, FRIEND_CODE_RE, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
   token: string;
@@ -38,7 +38,8 @@ export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
   const nick = (typeof p?.nick === 'string' ? p.nick.replace(/\s+/g, ' ').trim().slice(0, NICK_MAX) : '') || 'Giocatore';
   const face = Number.isInteger(p?.face) && (p?.face as number) >= 0 && (p?.face as number) < 40 ? (p?.face as number) : 0;
   const rating = typeof p?.rating === 'number' && Number.isFinite(p.rating) ? Math.max(400, Math.min(3000, Math.round(p.rating))) : undefined;
-  return rating === undefined ? { nick, face } : { nick, face, rating };
+  const code = typeof p?.code === 'string' && FRIEND_CODE_RE.test(p.code) ? p.code : undefined;
+  return { nick, face, ...(rating === undefined ? {} : { rating }), ...(code ? { code } : {}) };
 }
 
 /** La configurazione pulita: altezza 4–6 (6 se non valida), modalità Tre Lune salvo Scintilla esplicita. */

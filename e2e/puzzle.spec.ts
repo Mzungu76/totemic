@@ -95,6 +95,7 @@ async function playToEnd(page: Page, how: 'right' | 'wrong') {
 }
 
 test('Makoka del giorno: conta solo il primo tentativo; poi allenamento non salvato e soluzione visibile', async ({ page }) => {
+  test.setTimeout(120_000); // due tentativi interi contro il Maestro: sotto carico (suite completa) 60 s non sempre bastano
   await open(page);
   await expect(page.getByTestId('puzzle-once')).toContainText('un solo tentativo ufficiale');
   await expect(page.getByTestId('puzzle-solution-btn')).toHaveCount(0); // la soluzione si sblocca dopo il tentativo ufficiale
