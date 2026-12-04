@@ -2,7 +2,7 @@
  * Home: solo il totem, grande e centrato nello spazio libero, e la barra in basso con GIOCA al centro.
  * Il totem si muove da solo (giri delle teste e Magie con i loro effetti scenici, vedi homeShow).
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { TABBAR_SPACE, TabBar, useSafeInsets } from '../../components/night';
@@ -35,6 +35,28 @@ export function HomeScreen() {
     const el = stageRef.current;
     if (el) el.style.transform = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
   }, []);
+  // ogni lettera di MAKOKA che arriva fa tremare lo schermo (e il telefono, dove si può); l'ultima più forte
+  const hit = show.hit;
+  useEffect(() => {
+    if (!hit.n || reduced) return;
+    const amp = 9 * hit.power;
+    const dur = 260 + 260 * hit.power;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = (now - t0) / dur;
+      if (k >= 1) return shake(0, 0);
+      const a = amp * (1 - k) * (1 - k);
+      shake(Math.sin(now / 17) * a * 0.6, Math.abs(Math.sin(now / 23)) * a);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    if (hit.power >= 1) navigator.vibrate?.(hit.power > 1 ? [40, 60, 90] : 28);
+    return () => {
+      cancelAnimationFrame(raf);
+      shake(0, 0);
+    };
+  }, [hit, reduced, shake]);
   return (
     <main className="mscreen" data-testid="home">
       <h1 className="sr-only">Makoka</h1>
@@ -49,7 +71,7 @@ export function HomeScreen() {
           center
           overlay={(api) => (
             <>
-              <TotemTitle lit={show.lit} glow={show.glow} rect={api.blockRect} />
+              <TotemTitle lit={show.lit} glow={show.glow} full={show.full} rect={api.blockRect} />
               <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />
             </>
           )}

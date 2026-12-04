@@ -50,9 +50,13 @@ interface ShowState {
   /** Lettere di MAKOKA accese (una per testa, dal basso) e quante volte ognuna ha brillato. */
   lit: boolean[];
   glow: number[];
+  /** L'ultimo colpo di una lettera: `n` cresce a ogni colpo, `power` 0.5 (brilla di nuovo) · 1 (compare) · 1.8 (completa il nome). */
+  hit: { n: number; power: number };
+  /** Quante volte il nome si è completato (l'onda di luce su tutta la parola). */
+  full: number;
 }
 
-const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null, lit: [false, false, false, false, false, false], glow: [0, 0, 0, 0, 0, 0] };
+const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null, lit: [false, false, false, false, false, false], glow: [0, 0, 0, 0, 0, 0], hit: { n: 0, power: 0 }, full: 0 };
 /** Fermo (riduci animazioni): il nome è già scritto. */
 const STILL: ShowState = { ...INITIAL, lit: [true, true, true, true, true, true] };
 
@@ -70,7 +74,13 @@ export function useHomeShow(on: boolean) {
     let timers: number[] = [];
     let gen = 0;
     const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
-    const brighten = (pos: number[]) => setSt((p) => ({ ...p, lit: p.lit.map((l, i) => l || pos.includes(i)), glow: p.glow.map((v, i) => (pos.includes(i) ? v + 1 : v)) }));
+    const brighten = (pos: number[]) =>
+      setSt((p) => {
+        const lit = p.lit.map((l, i) => l || pos.includes(i));
+        const fresh = pos.some((i) => !p.lit[i]);
+        const done = fresh && lit.every(Boolean);
+        return { ...p, lit, glow: p.glow.map((v, i) => (pos.includes(i) ? v + 1 : v)), hit: { n: p.hit.n + 1, power: done ? 1.8 : fresh ? 1 : 0.5 }, full: done ? p.full + 1 : p.full };
+      });
     for (let i = 0; i < N; i++) {
       const at = INTRO_FIRST_MS + i * INTRO_GAP_MS;
       later(at, () => setSt((p) => ({ ...p, o: p.o.map((v, k) => (k === i ? v + N : v)), locked: p.locked.map((l, k) => (k === i || k === i + 1 ? false : l)) })));
@@ -116,26 +126,47 @@ export function useHomeShow(on: boolean) {
       }),
     [angles, cur.magic],
   );
-  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot, lit: cur.lit, glow: cur.glow };
+  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot, lit: cur.lit, glow: cur.glow, hit: cur.hit, full: cur.full };
 }
 
 const WORD = 'MAKOKA';
 
-/** Il nome del gioco in verticale accanto al totem, una lettera per testa (M all'Orso, l'ultima A all'Aquila). */
-export function TotemTitle({ lit, glow, rect }: { lit: boolean[]; glow: number[]; rect: (pos: number) => { left: number; top: number; width: number; height: number } }) {
+const SPARKS = Array.from({ length: 10 }, (_, k) => k);
+
+/**
+ * Il nome del gioco in verticale accanto al totem, una lettera per testa (M all'Orso, l'ultima A all'Aquila).
+ * Quando la sua testa gira la lettera piomba giù con un lampo: onda d'urto, scintille e un raggio di luce verso la testa.
+ */
+export function TotemTitle({ lit, glow, full, rect }: { lit: boolean[]; glow: number[]; full: number; rect: (pos: number) => { left: number; top: number; width: number; height: number } }) {
   const r0 = rect(0);
-  const size = r0.height * 0.5;
+  const r1 = rect(1);
+  const step = Math.abs(r0.top - r1.top) || r0.height * 0.6;
+  // la lettera ruotata è alta quanto la sua larghezza: occupa quasi tutto lo spazio di una testa
+  const size = step * 0.98;
   // una colonna sola a sinistra del totem, fuori dalle ali dell'Aquila
-  const x = r0.left - r0.width * 0.3;
+  const x = Math.max(size * 0.5 + 4, r0.left - r0.width * 0.08 - size * 0.42);
   return (
-    <div className="n-title" aria-hidden data-testid="home-title">
+    <div key={full} className={`n-title${full ? ' is-full' : ''}`} aria-hidden data-testid="home-title">
       {WORD.split('').map((ch, i) => {
         const r = rect(i);
         // centro della testa: la parte bassa dello sprite (sopra c'è lo spazio per orecchie e corna)
         const cy = r.top + r.height * 0.62;
+        const beam = r.left + r.width * 0.25 - x;
         return (
-          <span key={`${i}-${glow[i]}`} className={`n-title__l${lit[i] ? ' is-lit' : ''}${glow[i] > 1 ? ' is-again' : ''}`} style={{ left: x, top: cy, fontSize: size }}>
-            {ch}
+          <span key={`${i}-${glow[i]}`} className={`n-title__slot${lit[i] ? ' is-lit' : ''}${glow[i] > 1 ? ' is-again' : ''}`} style={{ left: x, top: cy, fontSize: size, ['--i' as string]: i, ['--beam' as string]: `${beam}px` }}>
+            {lit[i] && (
+              <>
+                <span className="n-title__beam" />
+                <span className="n-title__ring" />
+                <span className="n-title__ring n-title__ring--2" />
+                <span className="n-title__sparks">
+                  {SPARKS.map((k) => (
+                    <i key={k} style={{ ['--a' as string]: `${k * 36 + (i * 17) % 36}deg`, ['--d' as string]: `${0.9 + ((k * 7 + i) % 5) * 0.18}em` }} />
+                  ))}
+                </span>
+              </>
+            )}
+            <span className="n-title__l">{ch}</span>
           </span>
         );
       })}
