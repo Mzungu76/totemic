@@ -12,7 +12,7 @@ import { BLOCK_SPRITES, SPRITE_UNITS, TILE_H, TILE_W, type BlockAtlas } from '..
 import { ViewStones, type StoneSpec } from './ViewStones';
 import { drawCamp, type BlockDraw } from './campCanvas';
 import { sceneImagesReady } from './campImages';
-import { CAM_H, CAMP_STEP_DEG, makeView } from './campWorld';
+import { CAM_H, CAMP_STEP_DEG, FIRE_Z, makeView } from './campWorld';
 
 export { CAMP_STEP_DEG };
 
@@ -59,6 +59,8 @@ export interface CampSceneProps {
   halo?: { lo: number; hi: number; tone: 'me' | 'opp' } | null;
   /** Pagina iniziale: braci che salgono dal fuoco e una scintilla che risale il totem. */
   ambient?: boolean;
+  /** Il totem (dalla cima al Fuoco) sta al centro dello spazio tra insetTop e insetBottom, il più grande possibile. */
+  center?: boolean;
 }
 
 export interface SceneEffect {
@@ -101,7 +103,7 @@ interface Live {
   bonds: number[];
 }
 
-function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, provisional, sealed, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, provisional, sealed, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false, center = false }: CampSceneProps) {
   const v = makeView(yawDeg);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -110,7 +112,10 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
   // altezza del totem: segue il numero di blocchi, quindi un totem più basso viene ingrandito per riempire lo schermo
   const TOTEM_TOP = blockBaseYOf(SLIM_DIMS, Math.max(1, blocks.length) - 1) + SPRITE_UNITS;
   const needTop = -(TOTEM_TOP - CAM_H) - 8;
-  const baseH = bottom - needTop;
+  // centrato: il riquadro va dalla cima del totem al cerchio di pietre del Fuoco (vista frontale)
+  const fire0 = makeView(0).project({ x: 0, y: 0, z: FIRE_Z });
+  const fireBottom = fire0.y + 14 * fire0.s;
+  const baseH = (center ? fireBottom : bottom) - needTop;
   const frac = height > 0 ? Math.min(0.7, (insetTop + insetBottom) / height) : 0;
   const hMin = baseH / (1 - frac);
   let w = Math.max(230, hMin * aspect);
@@ -123,7 +128,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
   h /= zoom;
   const halfW = w / 2;
   const unitPerPx = height > 0 ? h / height : 0;
-  const top = bottom + insetBottom * unitPerPx - h;
+  const top = center ? needTop - insetTop * unitPerPx - (h - (insetTop + insetBottom) * unitPerPx - baseH) / 2 : bottom + insetBottom * unitPerPx - h;
   const sx = (width > 0 ? width : 360) / w;
   // coordinate scena → pixel nel contenitore
   const px = (x: number) => (x + halfW) * sx;

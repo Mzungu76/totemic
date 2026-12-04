@@ -43,9 +43,10 @@ export function HomeScreen() {
           blocks={show.blocks}
           locked={show.locked}
           effects={show.effects}
-          insetTop={safe.top + 22}
-          insetBottom={safe.bottom + TABBAR_SPACE + 22}
+          insetTop={safe.top + 24}
+          insetBottom={safe.bottom + TABBAR_SPACE + 10}
           ambient
+          center
           overlay={(api) => <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />}
         />
       </div>

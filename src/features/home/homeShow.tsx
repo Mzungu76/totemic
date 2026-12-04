@@ -1,8 +1,8 @@
 /**
- * La vetrina della home: il totem si muove da solo, in un ciclo di circa 18 secondi.
+ * La vetrina della home: il totem si muove da solo, in un ciclo di circa 39 secondi, con pause tra un evento e l'altro.
  *  1. l'Aquila fa un giro completo da sola;
  *  2. Puma e Gufo girano insieme, allineati;
- *  3. le Magie con i loro effetti scenici: Sonno sul Gufo, Rabbia sul Lupo, Paura sul Bisonte;
+ *  3. le Magie con i loro effetti scenici: Sonno sul Gufo, Rabbia sul Lupo, Rabbia con i fulmini sul Bisonte;
  *  4. tutte le teste sopra la base fanno un giro, con la base ferma sul Fuoco.
  * Le rotazioni usano la stessa curva della partita; con «riduci animazioni» il totem resta fermo.
  */
@@ -24,22 +24,26 @@ export interface MagicShot {
   /** Inizio (performance.now) e durata in ms. */
   t0: number;
   dur: number;
+  /** Rabbia con i fulmini al posto delle onde d'urto. */
+  storm?: boolean;
 }
 
 type Step =
   | { at: number; spin: number[]; unlock: number[]; glue: number[] }
-  | { at: number; magic: EffectKind; pos: number };
+  | { at: number; magic: EffectKind; pos: number; storm?: boolean };
 
 /** Il copione (secondi dall'inizio del ciclo). Posizioni dal basso: 0 Orso … 5 Aquila. */
 const SCRIPT: Step[] = [
-  { at: 1.2, spin: [5], unlock: [5], glue: [4] },
-  { at: 3.7, spin: [3, 4], unlock: [3, 5], glue: [2, 4] },
-  { at: 6.2, magic: 'sleep', pos: 4 },
-  { at: 9.1, magic: 'rage', pos: 2 },
-  { at: 12.0, magic: 'fear', pos: 1 },
-  { at: 15.0, spin: [1, 2, 3, 4, 5], unlock: [1], glue: [0] },
+  { at: 2.0, spin: [5], unlock: [5], glue: [4] },
+  { at: 7.0, spin: [3, 4], unlock: [3, 5], glue: [2, 4] },
+  { at: 12.5, magic: 'sleep', pos: 4 },
+  { at: 19.5, magic: 'rage', pos: 2 },
+  // in app ci sono solo Sonno e Rabbia: la seconda Rabbia arriva con i fulmini
+  { at: 26.5, magic: 'rage', pos: 1, storm: true },
+  { at: 33.5, spin: [1, 2, 3, 4, 5], unlock: [1], glue: [0] },
 ];
-const CYCLE = 18.6;
+/** Durata del giro completo: tra un evento e l'altro qualche secondo di quiete. */
+const CYCLE = 39;
 const MAGIC_MS = 2600;
 const SPIN_SETTLE_MS = 900;
 
@@ -75,7 +79,7 @@ export function useHomeShow(on: boolean) {
           );
           later(at + SPIN_SETTLE_MS + 1200, () => setSt((p) => ({ ...p, effects: [] })));
         } else {
-          later(at, () => setSt((p) => ({ ...p, magic: { kind: s.magic, pos: s.pos }, shot: { kind: s.magic, pos: s.pos, t0: performance.now(), dur: MAGIC_MS } })));
+          later(at, () => setSt((p) => ({ ...p, magic: { kind: s.magic, pos: s.pos }, shot: { kind: s.magic, pos: s.pos, t0: performance.now(), dur: MAGIC_MS, storm: s.storm } })));
           later(at + MAGIC_MS, () => setSt((p) => ({ ...p, magic: null, shot: null })));
         }
       }
@@ -95,7 +99,7 @@ export function useHomeShow(on: boolean) {
     () =>
       DISPLAY_BLOCKS.map((b, i) => {
         const m = cur.magic?.pos === i ? cur.magic : null;
-        return { ...b, angle: angles[i], asleep: m?.kind === 'sleep', angry: m?.kind === 'rage', frightened: m?.kind === 'fear' };
+        return { ...b, angle: angles[i], asleep: m?.kind === 'sleep', angry: m?.kind === 'rage' };
       }),
     [angles, cur.magic],
   );
@@ -121,8 +125,8 @@ const medal = (k: EffectKind) => {
 
 /**
  * Canvas sopra la scena: la scena si scurisce tranne attorno alla testa colpita, poi l'effetto della Magia (polvere di luna e Z,
- * onde d'urto e scintille, lampo e fulmini) e il medaglione che compare grande e si posa vicino al muso.
- * `rect` = riquadro (px) della testa; `shake` muove lo schermo (Rabbia, Paura).
+ * onde d'urto e scintille, oppure lampo e fulmini) e il medaglione che compare grande e si posa vicino al muso.
+ * `rect` = riquadro (px) della testa; `shake` muove lo schermo (Rabbia).
  */
 export function MagicFx({ shot, width, height, rect, shake }: { shot: MagicShot | null; width: number; height: number; rect: (pos: number) => { left: number; top: number; width: number; height: number }; shake?: (x: number, y: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -210,7 +214,7 @@ export function MagicFx({ shot, width, height, rect, shake }: { shot: MagicShot 
           g.strokeText('Z', x, y);
           g.fillText('Z', x, y);
         }
-      } else if (shot.kind === 'rage') {
+      } else if (shot.kind === 'rage' && !shot.storm) {
         for (let j = 0; j < 3; j++) {
           const v = (u - j * 0.14) / 0.7;
           if (v <= 0 || v >= 1) continue;
@@ -236,12 +240,12 @@ export function MagicFx({ shot, width, height, rect, shake }: { shot: MagicShot 
       } else {
         g.globalCompositeOperation = 'source-over';
         const fl = Math.max(0, 1 - u / 0.25);
-        g.fillStyle = `rgba(210,250,255,${fl * 0.32})`;
+        g.fillStyle = `rgba(255,225,200,${fl * 0.32})`;
         g.fillRect(0, 0, width, height);
         if ([0, 0.05, 0.1, 0.5, 0.55, 1.3, 1.36].some((t) => u >= t && u < t + 0.06)) {
-          g.strokeStyle = 'rgba(230,252,255,.95)';
+          g.strokeStyle = 'rgba(255,246,230,.95)';
           g.lineWidth = 3 * Math.max(1, k);
-          g.shadowColor = '#5ee0ff';
+          g.shadowColor = '#ff7a3a';
           g.shadowBlur = 14;
           for (let j = 0; j < 2; j++) {
             let x = cx + (j ? 110 : -110) * k;
@@ -260,7 +264,7 @@ export function MagicFx({ shot, width, height, rect, shake }: { shot: MagicShot 
         }
         for (let i = 0; i < 26; i++) {
           const life = (u * 1.4 + rnd(i)) % 1;
-          g.fillStyle = `rgba(200,245,255,${Math.sin(life * Math.PI) * 0.8 * env})`;
+          g.fillStyle = `rgba(255,190,140,${Math.sin(life * Math.PI) * 0.8 * env})`;
           g.fillRect(cx + (rnd(i + 4) - 0.5) * 240 * k, cy - 60 * k + life * 160 * k, 1.6 * Math.max(1, k), 6 * k);
         }
         sx = Math.sin(u * 120) * 1.6 * env;
