@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EFFECT_LABEL, EffectMedal, type EffectKind } from '../../components/EffectIcon';
 import { Modal } from '../../components/Modal';
 import { MButton } from './ui';
@@ -76,41 +76,87 @@ export function RewardPopup({ who, mine, options, auto, onClose, title: titleOve
   );
 }
 
-/** Tre giri: fine di un giro (punteggio, chi ha vinto, chi inizia il prossimo). Si chiude con «Ok» o da solo (`auto`, giro vinto dal bot). */
-export function LapPopup({ who, mine, pts, names, nextLap, starter, starterMe, auto, tok, refill, onClose }: { who: string; mine: boolean; pts: [number, number]; names: [string, string]; nextLap: number; starter: string; starterMe?: boolean; auto?: boolean; tok?: [number, number]; refill?: boolean; onClose: () => void }) {
+/** Secondi prima che la Luna successiva parta da sola. */
+export const LAP_AUTO_S = 5;
+
+/**
+ * Fine di una Luna (M12): «LUNA TUA» o «LUNA A …» in alto, il punteggio con le Lune, e in basso la prossima Luna
+ * (decisiva, Magia in più, chi comincia) con «PRONTO». Parte da sola dopo qualche secondo.
+ */
+export function LapPopup({ who, mine, pts, names, faces, nextLap, starter, starterMe, auto, tok, refill, onClose }: { who: string; mine: boolean; pts: [number, number]; names: [string, string]; faces?: [string, string]; nextLap: number; starter: string; starterMe?: boolean; auto?: boolean; tok?: [number, number]; refill?: boolean; onClose: () => void }) {
+  const total = auto ? Math.ceil(REWARD_AUTO_MS / 1000) : LAP_AUTO_S;
+  const [left, setLeft] = useState(total);
   useEffect(() => {
-    if (!auto) return;
-    const t = setTimeout(onClose, REWARD_AUTO_MS);
-    return () => clearTimeout(t);
-  }, [auto, onClose]);
+    const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (left === 0) onClose();
+  }, [left, onClose]);
+  const ok = useRef<HTMLButtonElement>(null);
+  useEffect(() => ok.current?.focus(), []);
+  const decisive = nextLap === 3;
+  const moons = (won: number) => (
+    <span className="n-moons">
+      {[0, 1].map((m) => (
+        <i key={m} className={`n-moon big${m < won ? ' on' : ''}`} />
+      ))}
+    </span>
+  );
   return (
-    <Modal labelledBy="lap-title" onClose={auto ? undefined : onClose}>
-      <div className="reward" data-testid="lap-pop" data-auto={auto ? 'true' : 'false'}>
-        <div className="lap-score" aria-label={`Punteggio ${pts[0]} a ${pts[1]}`}>
-          <span>{names[0]}</span>
-          <b>
-            {pts[0]}–{pts[1]}
-          </b>
-          <span>{names[1]}</span>
-        </div>
-        <h2 id="lap-title" className="reward__title">
-          {mine ? 'Hai vinto' : `${who} vince`} la Luna {nextLap - 1}!
+    <div className="n-lap" data-testid="lap-pop" data-auto={auto ? 'true' : 'false'} role="dialog" aria-modal="true" aria-labelledby="lap-title">
+      <div className="n-lap__top">
+        <h2 id="lap-title" className={`n-lap__logo${mine ? '' : ' opp'}`}>
+          {mine ? 'LUNA TUA' : `LUNA A ${who.toUpperCase()}`}
         </h2>
-        <p className="reward__sub">
-          Il totem torna allineato sul Fuoco. La Luna {nextLap}
-          {nextLap === 3 ? ', l’ultima,' : ''} {starterMe ? 'la inizi tu' : `la inizia ${starter}`}. {tok ? (refill ? 'Spareggio: una Magia in più a testa (al massimo 3).' : 'Le Magie già usate non tornano.') : ''}
-        </p>
-        {tok && (
-          <p className="reward__sub" data-testid="lap-tok">
-            Magie in mano: {names[0]} {tok[0]} · {names[1]} {tok[1]}
-          </p>
-        )}
-        {!auto && (
-          <MButton tone="gld" onClick={onClose} data-testid="lap-ok">
-            Ok
-          </MButton>
-        )}
+        <span className="sr-only">
+          {mine ? 'Hai vinto' : `${who} vince`} la Luna {nextLap - 1}!
+        </span>
+        <div className="n-lap__score n-glass" aria-label={`Punteggio ${pts[0]} a ${pts[1]}`}>
+          {faces && <img className="face me" src={faces[0]} alt={names[0]} width={34} height={34} />}
+          {moons(pts[0])}
+          <b>
+            {pts[0]} – {pts[1]}
+          </b>
+          {moons(pts[1])}
+          {faces && <img className="face opp" src={faces[1]} alt={names[1]} width={34} height={34} />}
+        </div>
       </div>
-    </Modal>
+      <div className="n-lap__card n-glass">
+        <div className="n-lap__next">
+          <span className={`n-lap__moon${decisive ? ' gold' : ''}`} aria-hidden />
+          <span>
+            <b>{decisive ? 'Luna decisiva' : `Luna ${nextLap}`}</b>
+            <small>{decisive ? 'Chi la vince, prende la partita' : 'Il totem torna allineato sul Fuoco'}</small>
+          </span>
+        </div>
+        <div className="n-lap__chips">
+          {tok && (
+            <span className="n-chip n-lap__chip" data-testid="lap-tok" aria-label={`Magie in mano: ${names[0]} ${tok[0]} · ${names[1]} ${tok[1]}`}>
+              <i className="n-gem" />
+              {refill ? '+1 Magia a testa' : `Magie in mano ${tok[0]} – ${tok[1]}`}
+              <span className="sr-only">
+                {' '}
+                Magie in mano: {names[0]} {tok[0]} · {names[1]} {tok[1]}
+              </span>
+            </span>
+          )}
+          <span className="n-chip n-lap__chip">{starterMe ? 'Cominci tu' : `Comincia ${starter}`}</span>
+        </div>
+        <div className="n-lap__go">
+          <span className="n-lap__count" aria-hidden>
+            <svg viewBox="0 0 56 56" width="56" height="56">
+              <circle cx="28" cy="28" r="24" fill="none" stroke="rgba(251,241,220,.15)" strokeWidth="5" />
+              <circle cx="28" cy="28" r="24" fill="none" stroke="#ffc94a" strokeWidth="5" strokeLinecap="round" strokeDasharray="150.8" style={{ strokeDashoffset: 150.8 * (1 - left / total), transition: 'stroke-dashoffset 1s linear', transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }} />
+            </svg>
+            <b>{left}</b>
+          </span>
+          <button ref={ok} type="button" className="n-cta n-cta--gold" onClick={onClose} data-testid="lap-ok">
+            PRONTO
+          </button>
+        </div>
+        <small className="n-lap__hint">Parte da sola tra {left} secondi</small>
+      </div>
+    </div>
   );
 }

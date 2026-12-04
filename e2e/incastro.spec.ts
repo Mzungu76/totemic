@@ -510,6 +510,6 @@ test.describe('turno evidente, luce dell\'avversario e vibrazione', () => {
       if (!(await turnSomething(page))) break;
     }
     await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.mk-end__who')).toHaveClass(/win|loss/);
+    await expect(page.getByTestId('winner')).toHaveClass(/win|loss/);
   });
 });
