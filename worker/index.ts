@@ -4,6 +4,7 @@
  *   POST /api/rooms             crea una stanza privata → { room }
  *   GET  /api/rooms/:code/ws    WebSocket verso la stanza (protocollo in src/online/protocol.ts)
  *   GET  /api/queue/ws          WebSocket della coda «Trova avversario»
+ *   GET  /api/stats             quanti giocatori sono collegati → { online }
  * Ogni stanza è un Durable Object (MatchDO); la coda è un unico Durable Object (LobbyDO).
  */
 import { ROOM_CODE_RE, type CreateRoomRequest, type CreateRoomResponse } from '../src/online/protocol';
@@ -36,6 +37,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`https://room/${code}/ws`, request));
     }
     if (url.pathname === '/api/queue/ws') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(request);
+    if (url.pathname === '/api/stats') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/stats'));
     return new Response('Not found', { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

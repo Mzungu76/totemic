@@ -8,13 +8,15 @@ import { CampStage } from '../../components/CampStage';
 import { HEIGHTS, MAX_BLOCKS, type IMove, type IState } from '../../domain/interlock/model';
 import { derive } from '../../online/derive';
 import { MatchClient, forgetRoom } from '../../client/matchClient';
-import { PROTOCOL_VERSION, ROOM_CODE_RE, type CreateRoomResponse, type MatchConfig, type Mode, type QueueServerMsg } from '../../online/protocol';
+import { PROTOCOL_VERSION, ROOM_CODE_RE, searchWindow, type CreateRoomResponse, type MatchConfig, type Mode, type Profile, type QueueServerMsg } from '../../online/protocol';
 import { readJSON, writeJSON } from '../../services/localStorage';
-import { Play, type RemotePlay } from '../incastro/IncastroScreen';
-import { MButton, MIconButton } from '../incastro/ui';
-import { PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
+import { Play, type EndAward, type RemotePlay } from '../incastro/IncastroScreen';
+import { NIcon } from '../../components/night';
+import { Face, PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
+import { gradeOf } from '../../domain/progress/rules';
+import { headToHead, headToHeadText, recordHeadToHead, useOnlineCount } from './presence';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { awardMessage, awardSeries, getProgress } from '../progress/progressStore';
+import { awardSeries, getProgress, useProgress } from '../progress/progressStore';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const MODE_KEY = 'totem.online.mode.v1';
@@ -49,8 +51,37 @@ export function OnlineScreen() {
 
 // ───────────────────────────── Atrio ─────────────────────────────
 
+/** 1.342 (anche con quattro cifre, come nella grafica). */
+const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const clock = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function BackIcon() {
+  return (
+    <span style={{ display: 'flex', transform: 'scaleX(-1)' }}>
+      <NIcon name="chev" size={20} stroke={2.8} />
+    </span>
+  );
+}
+
+/** «● 12 online» (niente, finché non si sa o se non c'è nessuno). */
+export function OnlineChip({ n }: { n: number | null }) {
+  if (!n) return null;
+  return (
+    <span className="n-chip n-online" data-testid="online-count" data-n={n} aria-label={`${n} ${n === 1 ? 'giocatore collegato' : 'giocatori collegati'}`}>
+      <i aria-hidden /> {fmt(n)} online
+    </span>
+  );
+}
+
 function Hub() {
   const { go } = useApp();
+  const profile = useProfile();
+  const pr = useProgress();
+  const rating = pr.rating.rating;
+  const { grade } = gradeOf(pr.total);
   const [height, setHeight] = useState<number>(() => {
     const h = readJSON<number>(HEIGHT_KEY, MAX_BLOCKS);
     return (HEIGHTS as readonly number[]).includes(h) ? h : MAX_BLOCKS;
@@ -59,14 +90,18 @@ function Hub() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'queue' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [slow, setSlow] = useState(false);
+  const [since, setSince] = useState(0);
+  const [now, setNow] = useState(0);
   const queue = useRef<WebSocket | null>(null);
-  // dopo un po' senza nessuno in coda si propone di invitare un amico
+  const online = useOnlineCount(true, busy);
+  // il cronometro della ricerca
   useEffect(() => {
     if (busy !== 'queue') return;
-    const t = setTimeout(() => setSlow(true), 20_000);
-    return () => clearTimeout(t);
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
   }, [busy]);
+  const waited = busy === 'queue' ? Math.max(0, now - since) : 0;
+  const slow = waited >= 20_000;
   const config: MatchConfig = { height, mode };
 
   const remember = () => {
@@ -105,7 +140,9 @@ function Hub() {
 
   const search = () => {
     remember();
-    setSlow(false);
+    const t = Date.now();
+    setSince(t);
+    setNow(t);
     setBusy('queue');
     setError(null);
     const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws`);
@@ -129,92 +166,156 @@ function Hub() {
       }
     };
   };
+  const cancel = () => {
+    stopQueue();
+    setBusy(null);
+  };
 
   const cleaned = code.trim().toUpperCase();
   const validCode = ROOM_CODE_RE.test(cleaned);
+  const w = searchWindow(waited);
+  const me = (
+    <span className="n-vs__me">
+      <Face src={PLAYER_FACES[profile.face].src} size={52} />
+      <span>
+        <b className="n-d">{profile.nick}</b>
+        <small className="n-muted">
+          {grade.name} · {fmt(rating)}
+        </small>
+      </span>
+    </span>
+  );
+
+  if (busy === 'queue') {
+    return (
+      <main className="mscreen n-search" data-testid="online">
+        <CampStage />
+        <div className="mdim" style={{ background: 'rgba(4,12,16,.55)' }} />
+        <span className="n-search__rings" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+        <div className="n-search__top">
+          <button type="button" className="n-round" aria-label="Annulla la ricerca" onClick={cancel} data-testid="queue-cancel">
+            <NIcon name="close" size={18} stroke={2.8} />
+          </button>
+          <h1 className="n-d">Cerco un avversario</h1>
+          <span className="n-chip" data-testid="queue-clock">
+            {clock(waited)}
+          </span>
+        </div>
+        <section className="n-search__card n-glass n-glass--hi" data-testid="queue-waiting" role="status">
+          <div className="n-vs">
+            {me}
+            <span className="n-d n-muted n-vs__vs">vs</span>
+            <span className="n-vs__unk n-d" aria-hidden>
+              ?
+            </span>
+          </div>
+          <p className="n-muted n-search__range" data-testid="queue-range">
+            {mode === 'lune' ? (
+              <>
+                Cerco qualcuno tra <b>{fmt(Math.max(400, rating - w))}</b> e <b>{fmt(rating + w)}</b>. Se l’attesa si allunga, allargo un po’.
+              </>
+            ) : (
+              'Scintilla: cerco chiunque abbia le tue stesse scelte.'
+            )}
+          </p>
+          <div className="n-search__chips">
+            <span className="n-chip">{mode === 'lune' ? <><i className="n-moon on" aria-hidden /> Tre Lune</> : 'Scintilla'}</span>
+            <span className="n-chip">{height} teste</span>
+            <OnlineChip n={online} />
+          </div>
+          {slow && (
+            <p className="n-search__slow" data-testid="queue-slow">
+              Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.
+            </p>
+          )}
+          <div className="n-search__btns">
+            <button type="button" className="n-btn" onClick={() => (stopQueue(), void create())} data-testid="queue-invite">
+              <NIcon name="link" size={18} /> Invita un amico
+            </button>
+            <button type="button" className="n-btn" onClick={() => (stopQueue(), go('puzzle'))} data-testid="queue-daily">
+              <NIcon name="calendar" size={18} /> Del giorno
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="mscreen" data-testid="online">
       <CampStage />
-      <div className="mdim" style={{ background: 'rgba(7,14,26,.6)' }} />
-      <div className="mtop">
-        <MIconButton icon="back" label="Indietro" onClick={() => (stopQueue(), go('home'))} data-testid="online-back" />
-        <span className="mpill">Gioca online</span>
-        <span style={{ width: 40 }} aria-hidden />
-      </div>
-      <div className="mscroll" style={{ zIndex: 10 }}>
-        <div className="mpanel mcol" style={{ padding: '14px 12px' }}>
-          <h1 className="mh1">Sfida un altro sciamano</h1>
-          <div className="mlbl" style={{ margin: 0 }}>Altezza del totem</div>
-          <div className="mtokens" role="radiogroup" aria-label="Altezza del totem">
-            {HEIGHTS.filter((h) => h >= 4).map((h) => (
-              <button key={h} type="button" role="radio" aria-checked={height === h} className={`mtoken mmode ${height === h ? 'on' : ''}`} onClick={() => setHeight(h)} data-testid={`o-height-${h}`} disabled={busy !== null} style={{ width: 'auto', flex: 1, borderRadius: 16 }}>
-                <b>{h}</b>
-                <small>{HEIGHT_LABEL[h]}</small>
-              </button>
-            ))}
-          </div>
-          <div className="mlbl" style={{ margin: 0 }}>Modalità</div>
-          <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Modalità">
-            {([['lune', 'Tre Lune', 'al meglio di tre Lune · vale per la classifica'], ['scintilla', 'Scintilla', 'una Luna sola · senza punti']] as const).map(([m, name, sub]) => (
-              <button key={m} type="button" role="radio" aria-checked={mode === m} className={`mtoken wide mmode ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)} data-testid={`o-mode-${m}`} disabled={busy !== null} style={{ borderRadius: 16 }}>
-                <span className="mopp">
-                  <span>
-                    <b>{name}</b>
-                    <small>{sub}</small>
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {busy === 'queue' ? (
-            <div className="onl__wait" data-testid="queue-waiting" role="status">
-              <span className="onl__spin" aria-hidden />
-              <b>Cerco un avversario…</b>
-              <small>Con le stesse scelte: totem da {height} blocchi, {mode === 'lune' ? 'Tre Lune' : 'Scintilla'}.</small>
-              {slow && (
-                <p className="onl__slow" data-testid="queue-slow">
-                  Per ora non c'è nessuno in coda. Invita un amico: crea una stanza e mandagli il link.
-                </p>
-              )}
-              {slow && (
-                <MButton tone="gld" small onClick={() => (stopQueue(), void create())} data-testid="queue-invite">
-                  Crea una stanza e invita
-                </MButton>
-              )}
-              <MButton small onClick={() => (stopQueue(), setSlow(false), setBusy(null))} data-testid="queue-cancel">
-                Annulla
-              </MButton>
+      <div className="mdim" style={{ background: 'rgba(4,12,16,.74)' }} />
+      <div className="n-page n-hub">
+        <div className="n-page__in">
+          <header className="n-phead">
+            <button type="button" className="n-round" aria-label="Indietro" onClick={() => (stopQueue(), go('home'))} data-testid="online-back">
+              <BackIcon />
+            </button>
+            <div>
+              <h1 className="n-d">Gioca online</h1>
+              <p className="n-muted">Contro un altro sciamano. Le Tre Lune contano per la classifica.</p>
             </div>
-          ) : (
-            <>
-              <MButton tone="pri" onClick={search} disabled={busy !== null} data-testid="queue-start" style={{ fontSize: '1.2rem' }}>
-                Trova avversario
-              </MButton>
-              <div className="onl__or">oppure gioca con un amico</div>
-              <MButton tone="gld" onClick={create} disabled={busy !== null} data-testid="room-create">
-                Crea una stanza
-              </MButton>
-              <form
-                className="onl__join"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (validCode) goRoom(cleaned);
-                }}
-              >
-                <label>
-                  <span>Hai un codice?</span>
-                  <input id="room-code" data-testid="room-code" value={code} maxLength={5} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABCDE" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-                </label>
-                <MButton type="submit" small disabled={!validCode} data-testid="room-join">
-                  Entra
-                </MButton>
-              </form>
-            </>
-          )}
+            <OnlineChip n={online} />
+          </header>
+
+          <section className="n-card n-glass n-glass--hi">
+            {me}
+            <div className="n-seg" role="radiogroup" aria-label="Modalità">
+              {(['lune', 'scintilla'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`o-mode-${m}`} disabled={busy !== null}>
+                  {m === 'lune' ? (
+                    <>
+                      <i className="n-moon on" aria-hidden /> Tre Lune
+                    </>
+                  ) : (
+                    'Scintilla · una Luna'
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="n-seg" role="radiogroup" aria-label="Teste del totem">
+              {HEIGHTS.filter((h) => h >= 4).map((h) => (
+                <button key={h} type="button" role="radio" aria-checked={height === h} onClick={() => setHeight(h)} data-testid={`o-height-${h}`} disabled={busy !== null}>
+                  {h} <small>{HEIGHT_LABEL[h]}</small>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="n-cta" onClick={search} disabled={busy !== null} data-testid="queue-start">
+              <NIcon name="globe" size={24} />
+              CERCA UN AVVERSARIO
+            </button>
+            <p className="n-set__hint" style={{ textAlign: 'center' }}>
+              {mode === 'lune' ? 'Al meglio di tre Lune, con qualcuno della tua bravura.' : 'Una Luna sola, senza punti.'}
+            </p>
+          </section>
+
+          <span className="n-lbl">Sfida un amico</span>
+          <section className="n-card n-glass">
+            <button type="button" className="n-btn n-hub__create" onClick={create} disabled={busy !== null} data-testid="room-create">
+              <NIcon name="link" size={20} /> Crea una stanza e manda il link
+            </button>
+            <form
+              className="n-hub__join"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (validCode) goRoom(cleaned);
+              }}
+            >
+              <label htmlFor="room-code" className="n-muted">
+                Hai un codice?
+              </label>
+              <input id="room-code" data-testid="room-code" value={code} maxLength={5} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABCDE" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+              <button type="submit" className="n-btn" disabled={!validCode} data-testid="room-join">
+                Entra
+              </button>
+            </form>
+          </section>
           {error && (
-            <p className="onl__err" role="alert" data-testid="online-error">
+            <p className="n-err" role="alert" data-testid="online-error">
               {error}
             </p>
           )}
@@ -238,18 +339,22 @@ function RoomScreen({ code }: { code: string }) {
     goHub();
   }, [client, code]);
 
-  const shell = (children: React.ReactNode) => (
+  const shell = (title: string, children: React.ReactNode) => (
     <main className="mscreen" data-testid="online-room" data-status={st.status} data-phase={st.view?.phase ?? ''}>
       <CampStage />
-      <div className="mdim" style={{ background: 'rgba(7,14,26,.6)' }} />
-      <div className="mtop">
-        <MIconButton icon="back" label="Salta fuori dalla stanza" onClick={leave} data-testid="room-leave" />
-        <span className="mpill">Stanza {code}</span>
-        <span style={{ width: 40 }} aria-hidden />
-      </div>
-      <div className="mscroll" style={{ zIndex: 10 }}>
-        <div className="mpanel mcol onl__room" style={{ padding: '18px 14px' }}>
-          {children}
+      <div className="mdim" style={{ background: 'rgba(4,12,16,.74)' }} />
+      <div className="n-page n-room">
+        <div className="n-page__in">
+          <header className="n-phead">
+            <button type="button" className="n-round" aria-label="Esci dalla stanza" onClick={leave} data-testid="room-leave">
+              <BackIcon />
+            </button>
+            <div>
+              <h1 className="n-d">{title}</h1>
+              <p className="n-muted">Stanza {code}</p>
+            </div>
+          </header>
+          <section className="n-card n-glass n-glass--hi n-room__card">{children}</section>
         </div>
       </div>
     </main>
@@ -257,46 +362,42 @@ function RoomScreen({ code }: { code: string }) {
 
   if (st.status === 'failed') {
     return shell(
+      'Non posso entrare',
       <>
-        <h1 className="mh1">Non posso entrare</h1>
-        <p className="onl__err" role="alert" data-testid="room-error">
+        <p className="n-err" role="alert" data-testid="room-error">
           {st.error}
         </p>
-        <MButton tone="pri" onClick={leave}>
-          Torna all'atrio
-        </MButton>
+        <button type="button" className="n-cta" onClick={leave}>
+          TORNA ALL’ATRIO
+        </button>
       </>,
     );
   }
   const view = st.view;
   if (!view || st.seat < 0) {
     return shell(
-      <div className="onl__wait" role="status">
+      'Mi collego…',
+      <div className="n-room__wait" role="status">
         <span className="onl__spin" aria-hidden />
-        <b>Mi collego…</b>
       </div>,
     );
   }
   if (view.phase === 'closed') {
     return shell(
+      'Stanza chiusa',
       <>
-        <h1 className="mh1">Stanza chiusa</h1>
-        <p className="msub" style={{ textAlign: 'center' }}>Nessuno è rimasto al tavolo.</p>
-        <MButton tone="pri" onClick={leave}>
-          Torna all'atrio
-        </MButton>
+        <p className="n-muted" style={{ textAlign: 'center', margin: 0 }}>
+          Nessuno è rimasto al tavolo.
+        </p>
+        <button type="button" className="n-cta" onClick={leave}>
+          TORNA ALL’ATRIO
+        </button>
       </>,
     );
   }
-  if (view.phase === 'waiting') {
-    return shell(<Waiting code={code} view={view} />);
-  }
-  if (!view.game) {
-    return shell(<Waiting code={code} view={view} />);
-  }
+  if (view.phase === 'waiting' || !view.game) return shell('Aspettiamo l’avversario', <Waiting code={code} view={view} />);
   return <OnlinePlay key={view.game.id} client={client} seat={st.seat} reconnecting={st.status !== 'open'} onLeave={leave} settings={settings} />;
 }
-
 
 function safeStorage(): Storage | undefined {
   try {
@@ -321,28 +422,72 @@ function Waiting({ code, view }: { code: string; view: NonNullable<ReturnType<Ma
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <>
-      <h1 className="mh1">Aspettiamo l'avversario</h1>
-      <p className="msub" style={{ textAlign: 'center' }}>
-        Totem da {view.config.height} blocchi · {view.config.mode === 'lune' ? 'Tre Lune' : 'Scintilla'}
-      </p>
-      <div className="onl__code" data-testid="room-code-big" aria-label={`Codice della stanza: ${code.split('').join(' ')}`}>
+      <div className="n-search__chips">
+        <span className="n-chip">{view.config.mode === 'lune' ? <><i className="n-moon on" aria-hidden /> Tre Lune</> : 'Scintilla'}</span>
+        <span className="n-chip">{view.config.height} teste</span>
+      </div>
+      <div className="n-room__code n-d" data-testid="room-code-big" aria-label={`Codice della stanza: ${code.split('').join(' ')}`}>
         {code}
       </div>
-      <div className="onl__wait" role="status">
-        <span className="onl__spin" aria-hidden />
-        <small>Manda il codice o il link a chi vuoi sfidare: la partita parte appena entra.</small>
-      </div>
-      <div className="onl__row">
-        <MButton tone="gld" onClick={copy} data-testid="room-copy">
-          {copied ? 'Link copiato' : 'Copia il link'}
-        </MButton>
+      <p className="n-muted n-room__hint" role="status">
+        <span className="onl__spin" aria-hidden /> Manda il codice o il link a chi vuoi sfidare: si parte appena entra.
+      </p>
+      <div className="n-search__btns">
+        <button type="button" className="n-cta n-cta--gold" onClick={copy} data-testid="room-copy">
+          {copied ? 'LINK COPIATO' : 'COPIA IL LINK'}
+        </button>
         {canShare && (
-          <MButton onClick={() => void navigator.share({ title: 'Makoka', text: `Sfidami a Makoka! Codice stanza ${code}`, url: link }).catch(() => undefined)} data-testid="room-share">
-            Condividi
-          </MButton>
+          <button type="button" className="n-btn" onClick={() => void navigator.share({ title: 'Makoka', text: `Sfidami a Makoka! Codice stanza ${code}`, url: link }).catch(() => undefined)} data-testid="room-share">
+            <NIcon name="share" size={18} /> Condividi
+          </button>
         )}
       </div>
     </>
+  );
+}
+
+/** M03 «Avversario trovato»: chi sfidi, com'è finita tra voi, chi comincia. Si chiude da solo (o con un tocco). */
+const INTRO_MS = 3600;
+function MatchIntro({ opp, me, h2h, starterName, onDone }: { opp: Profile; me: Profile; h2h: [number, number]; starterName: string; onDone: () => void }) {
+  const [left, setLeft] = useState(3);
+  useEffect(() => {
+    const t = setInterval(() => setLeft((n) => Math.max(1, n - 1)), INTRO_MS / 3);
+    const end = setTimeout(onDone, INTRO_MS);
+    return () => {
+      clearInterval(t);
+      clearTimeout(end);
+    };
+  }, [onDone]);
+  const card = (p: Profile, mine: boolean) => (
+    <span className={`n-intro__p${mine ? ' me' : ''}`}>
+      <Face src={PLAYER_FACES[p.face % PLAYER_FACES.length].src} size={mine ? 78 : 96} />
+      <b className="n-d">{p.nick}</b>
+      {p.rating !== undefined && <small className="n-muted">Bravura {fmt(p.rating)}</small>}
+    </span>
+  );
+  return (
+    <div className="n-intro" role="dialog" aria-label={`Avversario trovato: ${opp.nick}`} data-testid="match-intro" onClick={onDone}>
+      <span className="n-lbl">Avversario trovato</span>
+      {card(opp, false)}
+      <span className="n-chip" data-testid="intro-h2h">
+        {headToHeadText(opp.nick, h2h)}
+      </span>
+      <span className="n-intro__vs n-d" aria-hidden>
+        VS
+      </span>
+      {card(me, true)}
+      <div className="n-intro__draw n-glass">
+        <span>
+          <small className="n-muted">Sorteggio</small>
+          <b className="n-d" data-testid="intro-starter">
+            {starterName === me.nick ? 'La prima Luna la cominci tu' : `La prima Luna la comincia ${starterName}`}
+          </b>
+        </span>
+        <span className="n-intro__count n-d" aria-hidden>
+          {left}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -352,17 +497,26 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   const derived = useMemo(() => derive(view, seat), [view, seat]);
-  const { toast } = useApp();
-  // serie online finita: punti (una volta sola per serie)
+  const [award, setAward] = useState<EndAward | null>(null);
+  const me = view.seats[seat]!;
+  const opp = view.seats[1 - seat];
+  // all'inizio della stanza: chi sfidi e chi comincia (non con le animazioni spente, e non ricollegandosi a metà)
+  const [intro, setIntro] = useState(() => view.series.game === 1 && (view.game?.moves.length ?? 0) === 0 && settings.animationSpeed !== 'instant');
+  const [h2h] = useState(() => (opp ? headToHead(opp.profile.nick, opp.profile.face) : ([0, 0] as [number, number])));
+  const endIntro = useCallback(() => setIntro(false), []);
+  // serie online finita: punti (una volta sola per serie) e bilancio tra voi
   const done = view.series.done && derived !== null && derived.seriesWinner !== -1;
   useEffect(() => {
     if (!done || !derived) return;
-    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, derived.seriesWinner === 0, view.config.mode === 'lune', dateKeyOf(), view.seats[1 - seat]?.profile.rating); // classifica solo con Tre Lune
-    if (a.points > 0 || a.delta !== 0) toast(awardMessage(a.points, a.delta));
+    const won = derived.seriesWinner === 0;
+    if (opp) recordHeadToHead(opp.profile.nick, opp.profile.face, won, `${client.room}-${view.series.game}`);
+    const before = getProgress().rating.rating;
+    const official = view.config.mode === 'lune'; // classifica solo con Tre Lune
+    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, won, official, dateKeyOf(), opp?.profile.rating);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- il risultato arriva una volta, a serie finita
+    if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: official ? 'Bravura' : 'Esperienza', ...(official ? { from: before, to: getProgress().rating.rating } : {}) });
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameId = view.game!.id;
-  const me = view.seats[seat]!;
-  const opp = view.seats[1 - seat];
 
   const send = useCallback((m: IMove) => client.move(m.pos, m.steps, m.to), [client]);
   const subscribe = useCallback(
@@ -375,6 +529,11 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
       }),
     [client, gameId],
   );
+  const say = useCallback((i: number) => client.say(i), [client]);
+  const onSaid = useCallback((cb: (i: number) => void) => client.onSaid((who, i) => who !== seat && cb(i)), [client, seat]);
+  const onNew = useCallback(() => {
+    onLeave();
+  }, [onLeave]);
   // il «game0» con cui Play parte resta quello del primo montaggio di questa partita
   const [first] = useState(derived);
   const remote: RemotePlay = {
@@ -384,11 +543,16 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     subscribe,
     oppConnected: opp?.connected ?? false,
     iAmReady: view.ready[seat],
+    oppReady: view.ready[1 - seat],
     forfeitWinner: view.forfeit && derived && derived.seriesWinner !== -1 ? derived.seriesWinner : null,
+    say,
+    onSaid,
+    onNew,
   };
   if (!derived || !first) return null;
   const sr = { fmt: 'single' as const, wins: derived.wins, game: view.series.game, loser: null, done: view.series.done };
   const ready = () => client.ready();
+  const starter = view.game!.starter;
   return (
     <>
       <Play
@@ -409,7 +573,9 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
         setMenu={setMenu}
         settings={settings}
         remote={remote}
+        award={award}
       />
+      {intro && opp && <MatchIntro opp={opp.profile} me={me.profile} h2h={h2h} starterName={view.seats[starter]?.profile.nick ?? ''} onDone={endIntro} />}
       {(reconnecting || (opp && !opp.connected && view.phase !== 'over')) && (
         <div className="onl__banner" role="status" data-testid="online-banner">
           {reconnecting ? 'Riconnessione…' : `${opp?.profile.nick} si è scollegato. Se non torna entro 90 secondi vinci a tavolino.`}
@@ -418,4 +584,3 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     </>
   );
 }
-

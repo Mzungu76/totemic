@@ -7,11 +7,13 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MatchCore, type MatchData } from '../src/online/match';
-import { PROTOCOL_VERSION, ROOM_CODE_RE, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
+import { PROTOCOL_VERSION, QUICK_MESSAGES, ROOM_CODE_RE, SAY_GAP_MS, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
 import { randomToken, randomUnit } from './util';
 
 interface Attachment {
   seat?: number;
+  /** Ultimo messaggio rapido (ms): niente raffiche. */
+  said?: number;
 }
 
 export class MatchDO extends DurableObject<Env> {
@@ -30,6 +32,25 @@ export class MatchDO extends DurableObject<Env> {
     await this.ctx.storage.put('match', this.core.snapshot());
     const next = this.core.nextCheck(Date.now());
     if (next !== null) await this.ctx.storage.setAlarm(next);
+  }
+
+  /** Dice al lobby quanti giocatori sono collegati a questo tavolo (per il conteggio «chi c'è»). */
+  private async report(): Promise<void> {
+    if (!this.core) return;
+    const v = this.core.view();
+    const n = v.phase === 'closed' ? 0 : v.seats.filter((s) => s?.connected).length;
+    try {
+      await this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/room', { method: 'POST', body: JSON.stringify({ room: v.room, n }) }));
+    } catch {
+      /* il conteggio è solo indicativo */
+    }
+  }
+
+  private send(msg: ServerMsg): void {
+    const raw = JSON.stringify(msg);
+    for (const ws of this.ctx.getWebSockets()) {
+      if ((ws.deserializeAttachment() as Attachment | null)?.seat !== undefined) ws.send(raw);
+    }
   }
 
   private broadcast(): void {
@@ -95,6 +116,7 @@ export class MatchDO extends DurableObject<Env> {
       this.reply(ws, { t: 'welcome', v: PROTOCOL_VERSION, seat: r.seat, token: r.token, view: core.view() });
       this.broadcast();
       await this.save();
+      await this.report();
       return;
     }
 
@@ -106,6 +128,13 @@ export class MatchDO extends DurableObject<Env> {
         // chi è rimasto indietro riceve lo stato corrente
         return this.reply(ws, { t: 'state', view: core.view() });
       }
+    } else if (msg.t === 'say') {
+      const i = Number(msg.i);
+      if (!Number.isInteger(i) || i < 0 || i >= QUICK_MESSAGES.length) return this.reply(ws, { t: 'error', code: 'bad-message', message: 'Messaggio sconosciuto.' });
+      const now = Date.now();
+      if (att.said && now - att.said < SAY_GAP_MS) return;
+      ws.serializeAttachment({ ...att, said: now } satisfies Attachment);
+      return this.send({ t: 'said', seat: att.seat, i });
     } else if (msg.t === 'ready') {
       const r = core.ready(att.seat, randomUnit);
       if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
@@ -123,6 +152,7 @@ export class MatchDO extends DurableObject<Env> {
     core.disconnect(att.seat, Date.now());
     this.broadcast();
     await this.save();
+    await this.report();
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
@@ -132,7 +162,10 @@ export class MatchDO extends DurableObject<Env> {
   async alarm(): Promise<void> {
     const core = await this.load();
     if (!core) return;
-    if (core.tick(Date.now())) this.broadcast();
+    if (core.tick(Date.now())) {
+      this.broadcast();
+      await this.report();
+    }
     await this.save();
   }
 }

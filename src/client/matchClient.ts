@@ -39,6 +39,7 @@ const tokenKey = (room: string) => `makoka.token.${room}`;
 export class MatchClient {
   private st: ClientState = { status: 'connecting', seat: -1, view: null, error: null };
   private listeners = new Set<() => void>();
+  private sayListeners = new Set<(seat: number, i: number) => void>();
   private socket: SocketLike | null = null;
   private retries = 0;
   private everOpened = false;
@@ -126,6 +127,8 @@ export class MatchClient {
       this.set({ status: 'open', seat: msg.seat, view: msg.view, error: null });
     } else if (msg.t === 'state') {
       this.set({ view: msg.view });
+    } else if (msg.t === 'said') {
+      this.sayListeners.forEach((l) => l(msg.seat, msg.i));
     } else if (msg.t === 'error') {
       if (msg.code === 'full' || msg.code === 'closed' || msg.code === 'bad-version') {
         this.closed = true;
@@ -151,6 +154,17 @@ export class MatchClient {
   ready(): void {
     this.sendRaw({ t: 'ready' });
   }
+
+  /** Manda un messaggio rapido (indice in QUICK_MESSAGES). */
+  say(i: number): void {
+    this.sendRaw({ t: 'say', i });
+  }
+
+  /** Ascolta i messaggi rapidi (anche i propri, che tornano dal server). */
+  onSaid = (l: (seat: number, i: number) => void): (() => void) => {
+    this.sayListeners.add(l);
+    return () => this.sayListeners.delete(l);
+  };
 
   close(): void {
     this.closed = true;
