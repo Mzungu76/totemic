@@ -11,6 +11,7 @@ import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 
 /** Intensità della tinta delle teste impaurite (0 = nessuna). */
 const SCARE_TINT = 0.8;
@@ -34,6 +35,12 @@ export interface BlockDraw {
   dim?: boolean;
   /** Variante «Due giri»: la testa non ha ancora fatto uno scatto oltre il Fuoco (colori un po' desaturati); dopo = colori normali. */
   lapPending?: boolean;
+  /** Fase di apertura: la testa non ha ancora lasciato il Fuoco. */
+  opening?: boolean;
+  /** Apertura, quanto è spenta la testa (1 = spenta, 0 = colore pieno): la scena la fa scendere con una dissolvenza. */
+  openFade?: number;
+  /** La testa sta riprendendo colore: un lampo caldo accompagna la dissolvenza. */
+  openFlash?: boolean;
 }
 
 export interface DrawParams {
@@ -50,6 +57,8 @@ export interface DrawParams {
   sx: number;
   yaw: number;
   blocks: readonly BlockDraw[];
+  /** Segno di ogni giunto (sotto il blocco i): 2 = allineamento che lega (runa di luce), 1 = provvisorio (apertura), 0 = nessuno. */
+  bonds?: readonly number[];
   selected: ReadonlySet<number>;
   /** Blocchi che si sono appena incollati: millisecondi trascorsi. */
   glueAge: ReadonlyMap<number, number>;
@@ -557,6 +566,10 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const imFear = fearAtlas ? getImage(fearAtlas.href) : null;
           const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? (b.feud ? tintedImage(imRage, b.feud, FEUD_TINT) : ragedImage(imRage, RAGE_TINT)) : b.feud ? tintedImage(im0, b.feud, FEUD_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
+          const opening = b.openFade ?? 0;
+          // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia
+          const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
+          const moving = Math.abs(vel) > 0.6;
           const y0 = blockBaseYOf(SLIM_DIMS, i);
           let dy = CAM_H - y0 - SPRITE_UNITS;
           let alpha = 1;
@@ -582,16 +595,33 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const c = slot(f + 1);
           const u = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
           let blend = t < 0.004 ? 0 : t > 0.996 ? 1 : u * u * (3 - 2 * u);
+          // mentre gira le viste si sfumano di continuo (niente scatti tra una vista e l'altra)
+          if (moving) blend = t;
           if (t > 0.996) a = c;
           if (a === c) blend = 0;
+          const plain = !b.asleep && !b.angry && !b.frightened && !b.dim && !b.feud;
+          // apertura: sotto la testa a colori, la stessa testa spenta; la dissolvenza scopre il colore pieno
+          const desat = opening > 0 && plain && im0 instanceof HTMLImageElement ? lapImage(im0) : null;
+          // scia: la vista appena passata resta un attimo, solo nei giri veloci
+          const trail = Math.min(0.32, Math.max(0, (Math.abs(vel) - 3) / 14));
           const draw = (over?: GlobalCompositeOperation, extra = 1) => {
             ctx.globalCompositeOperation = over ?? 'source-over';
-            ctx.globalAlpha = alpha * extra;
-            tile(ctx, im, ATLAS_COLS, ATLAS_ROWS, a, -tw / 2, dy, tw, SPRITE_UNITS);
-            if (blend > 0) {
-              ctx.globalAlpha = alpha * extra * blend;
-              tile(ctx, im, ATLAS_COLS, ATLAS_ROWS, c, -tw / 2, dy, tw, SPRITE_UNITS);
-            }
+            const layer = (src: CanvasImageSource, k2: number) => {
+              ctx.globalAlpha = alpha * extra * k2;
+              tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, a, -tw / 2, dy, tw, SPRITE_UNITS);
+              if (blend > 0) {
+                ctx.globalAlpha = alpha * extra * k2 * blend;
+                tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, c, -tw / 2, dy, tw, SPRITE_UNITS);
+              }
+              if (trail > 0) {
+                ctx.globalAlpha = alpha * extra * k2 * trail;
+                tile(ctx, src, ATLAS_COLS, ATLAS_ROWS, slot(f - Math.sign(vel)), -tw / 2, dy, tw, SPRITE_UNITS);
+              }
+            };
+            if (desat) {
+              layer(desat, 1);
+              if (opening < 1) layer(im, 1 - opening);
+            } else layer(im, 1);
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
           };
@@ -621,7 +651,20 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
               draw('lighter', Math.max(0, fl) * 0.55);
             }
           }
+          // la testa lascia il Fuoco per la prima volta: riprende colore con un lampo caldo
+          if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
+          if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
         });
+      // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
+      const bonds = p.bonds ?? [];
+      const groups = jointGroups(bonds);
+      bonds.forEach((bd, j) => {
+        const g = groups[j];
+        if (!bd || g === null) return;
+        const fx = p.effects.find((e) => (e.kind === 'fire' ? j === 0 : e.pos + 1 === j));
+        const pop = bd === 2 && fx && fx.age < 520 && !reduced ? fx.age / 520 : 0;
+        drawRune(ctx, CAM_H - blockBaseYOf(SLIM_DIMS, j), g, time, bd === 1, j, pop, reduced);
+      });
     },
   });
 

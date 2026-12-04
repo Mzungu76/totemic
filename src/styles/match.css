@@ -819,3 +819,13 @@
 .lap-score span:last-child { text-align: left; }
 .lap-score b { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 12vw, 3.4rem); line-height: 1; padding: 4px 14px; border-radius: 16px; background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
 @media (prefers-reduced-motion: reduce) { .lap-score { animation: none; } }
+
+/* fase di apertura: contatore delle teste ancora sul Fuoco (pallini accesi = teste già partite) */
+.mopening { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 12px; background: rgba(16,24,44,.84); border: 2px solid rgba(251,241,220,.3); color: var(--cream2); font: 800 .74rem/1.2 var(--font-body); }
+.mopening b { color: #ffd27a; font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; }
+.mopening__dots { display: inline-flex; gap: 4px; }
+.mopening__dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(251,241,220,.2); box-shadow: inset 0 0 0 1px rgba(251,241,220,.5); transition: background .5s, box-shadow .5s; }
+.mopening__dots i.on { background: #ffb347; box-shadow: 0 0 6px 1px rgba(255,170,70,.75); }
+.mopening--done { animation: mcap 3s ease-out forwards; }
+/* effetti bloccati durante l'apertura */
+.mseat__fx.locked { filter: grayscale(1) brightness(.85); opacity: .55; }

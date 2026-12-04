@@ -51,6 +51,8 @@ export interface RenderBlock {
   effect?: 'sleep' | 'rage' | 'fear' | null;
   /** Variante «Due giri»: la testa non ha ancora fatto uno scatto oltre il Fuoco (colori un po' desaturati). */
   lapPending?: boolean;
+  /** Fase di apertura: la testa non ha ancora lasciato il Fuoco (colori un po' spenti; riprende colore con una dissolvenza quando parte). */
+  opening?: boolean;
 }
 
 /** Contesto per i comandi contestuali disegnati sopra la torre (frecce, fumetti, dado…). */

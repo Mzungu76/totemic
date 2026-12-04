@@ -15,7 +15,7 @@ import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { sfx } from '../../services/audio';
-import { useTweenedAngles, useTweenedPositions } from './motion';
+import { spinMs, useTweenedAngles, useTweenedPositions } from './motion';
 import { totemBlocks } from './totemBlocks';
 import { SpiritRing } from './SpiritRing';
 import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
@@ -27,7 +27,7 @@ import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardMessage, awardSeries } from '../progress/progressStore';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -531,7 +531,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setCaption({ text: `${names[ev.player]} allinea tutto, ma ${withArticle(nameAt(state, sleepPos))} dorme: al risveglio il totem è completo e vince ${names[winner]}.`, key: next.turn });
         setOppGlow(null);
         setStuck({ loser: ev.player, animal: animalAt(state, sleepPos), kind: 'wake' });
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, ev.move.steps * stepMs) + 80;
+        const animMs = stepMs === 0 ? 0 : spinMs(ev.move.steps, stepMs) + 80;
         const hold = Math.max(300, 3400 * k);
         timers.current.push(
           setTimeout(() => {
@@ -555,7 +555,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (fxTimer.current) clearTimeout(fxTimer.current);
         const hold = Math.max(300, 3400 * k); // il tempo di leggere perché la partita finisce
         const maxSteps = Math.max(...next.o.map((v) => (6 - v) % 6));
-        const closeMs = stepMs === 0 ? 0 : Math.min(3000, maxSteps * stepMs) + 80;
+        const closeMs = stepMs === 0 ? 0 : spinMs(maxSteps, stepMs) + 80;
         timers.current.push(setTimeout(() => setClosing(true), hold));
         timers.current.push(
           setTimeout(() => {
@@ -605,7 +605,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const glue = ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const feudTxt = p0 === 0 ? `${head.replace(/^./, (c) => c.toUpperCase())} è in lite con il Fuoco` : `${under.replace(/^./, (c) => c.toUpperCase())} e ${head} sono in lite`;
         setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} gira${more} di ${steps(k0)}${glue}. Il giunto è sigillato. ${feudTxt}: in questa mossa non si riallineano.`, key: next.turn });
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, k0 * stepMs) + 80;
+        const animMs = stepMs === 0 ? 0 : spinMs(k0, stepMs) + 80;
         if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
         if (ev.player === 1 && sp) {
           setOppGlow({ lo: sp.lo, hi: sp.hi });
@@ -637,7 +637,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (ev.gluedAbove) eff.push({ id: `${next.turn}-above`, pos: g.hi, kind: 'glue' });
         if ((next.over || ev.lapWin !== undefined) && !eff.some((e) => e.kind === 'fire')) eff.push({ id: `${next.turn}-end`, pos: 0, kind: 'fire' });
         // gli effetti partono quando le teste hanno finito di girare e sono davvero allineate
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, m.steps * stepMs) + 80;
+        const animMs = stepMs === 0 ? 0 : spinMs(m.steps, stepMs) + 80;
         const wasAngry = state.sleep?.angry ?? -1;
         if (wasAngry >= 0) {
           setLinger({ pos: wasAngry, key: next.turn });
@@ -674,7 +674,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const pts = lw.lapPts!;
         const nextLap = next.sleep.rounds.lap;
         setCaption((c) => ({ text: `${c && c.key === next.turn ? `${c.text} ` : ''}${names[lw.lapWin!]} completa il totem e vince il giro ${nextLap - 1} (${pts[0]}–${pts[1]}). Il giro ${nextLap} lo inizia ${names[next.current]}.${lw.lapRefill ? ' Spareggio: un effetto in più a testa (al massimo 3).' : ''}`, key: next.turn }));
-        const animMs = stepMs === 0 ? 0 : Math.min(3000, Math.max(1, lw.move.steps) * stepMs) + 80;
+        const animMs = stepMs === 0 ? 0 : spinMs(Math.max(1, lw.move.steps), stepMs) + 80;
         setLapPop({ key, winner: lw.lapWin!, pts, nextLap, starter: next.current, shown: false, tok: next.sleep.tok, refill: !!lw.lapRefill });
         timers.current.push(setTimeout(() => setLapPop((p) => (p?.key === key ? { ...p, shown: true } : p)), animMs + Math.max(400, 900 * k)));
       }
@@ -809,7 +809,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
   // in apertura non ci sono legami: le teste ruotano da sole (gli allineamenti diventano legami solo quando l'apertura finisce)
-  const locked = game.sleep && inOpening(game) ? lockO.map(() => false) : game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
+  const openNow = !!game.sleep && inOpening(game);
+  const locked = openNow ? lockO.map(() => false) : game.sleep ? sleepLocked(lockO, sleeper) : locksFromOrientations(lockO);
+  /** In apertura gli allineamenti sono solo provvisori: si vedono (runa tratteggiata) ma non legano le teste. */
+  const provisional = openNow ? locksFromOrientations(lockO) : undefined;
   const sel = ui.sel;
   const info = sel === null ? null : ui.split ? splitGrp(game, sel) : grpOf(game, sel);
   const intentIsSleep = !!ui.intent && ui.intent.steps <= 0 && !isSplitMove(ui.intent); // sonno o rabbia
@@ -935,6 +938,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
   const opening = !!game.sleep?.open && inOpening(game);
+  /** Apertura: quante teste devono ancora lasciare il Fuoco (contatore con i pallini). */
+  const openLeft = opening ? openingLeft(game) : 0;
+  /** Fine dell'apertura: un avviso breve (sparisce da solo, al più alla mossa dopo) dice che ora gli allineamenti legano e gli effetti sono sbloccati. */
+  const [openWas, setOpenWas] = useState({ opening, endTurn: -1 });
+  if (openWas.opening !== opening) setOpenWas({ opening, endTurn: opening ? -1 : game.turn });
+  const openDone = !opening && openWas.endTurn === game.turn;
   const effectsLeft = !!game.sleep && myTurn && (canSleep(game) || canRage(game) || canFear(game) || (!!game.sleep.spezza && !opening));
   let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'effects' | 'goal' | null = null;
   if (coachOn && !intro && !game.over) {
@@ -979,6 +988,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         onSelect={onBlock}
         selected={lit}
         locked={locked}
+        provisional={provisional}
         sealed={sealed}
         insetTop={infoInset}
         insetBottom={0}
@@ -1068,12 +1078,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <Seats
             active={intro ? null : game.current}
             seats={[
-              { name: names[0], src: faceSrc[0], zz: seatZz(0), tk: game.sleep?.tok?.[0], rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
+              { name: names[0], src: faceSrc[0], zz: seatZz(0), tk: game.sleep?.tok?.[0], lk: opening, rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![0] ? 'used' : 'ready') : undefined, fe: game.sleep?.fear ? (game.sleep.fearUsed![0] ? 'used' : 'ready') : undefined, sub: game.over ? (game.winner === 0 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : !intro && game.current === 0 ? 'tocca a te' : '' },
               {
                 name: names[1],
                 src: faceSrc[1],
                 zz: seatZz(1),
                 tk: game.sleep?.tok?.[1],
+                lk: opening,
                 rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
                 fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
                 sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
@@ -1084,6 +1095,23 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && !(remote && remote.forfeitWinner !== null) && (
           <div className={`tbanner ${game.current === 0 ? 'me' : 'opp'}`} data-testid="turn-banner" data-who={game.current === 0 ? 'me' : 'opp'} role="status" aria-live="polite">
             {game.current === 0 ? (human2 ? `Tocca a ${names[0]}` : 'Tocca a te') : `Tocca a ${names[1]}`}
+          </div>
+        )}
+        {!intro && opening && !game.over && (
+          <div className="mopening" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
+            <b>Apertura</b>
+            <span>{openLeft === 1 ? 'manca 1 testa' : `mancano ${openLeft} teste`}</span>
+            <span className="mopening__dots" aria-hidden>
+              {game.o.map((_, pos) => (
+                <i key={pos} className={game.sleep!.open![animalAt(game, pos)] === 0 ? '' : 'on'} />
+              ))}
+            </span>
+          </div>
+        )}
+        {!intro && openDone && !opening && !game.over && (
+          <div className="mopening mopening--done" data-testid="opening-done" role="status">
+            <b>Fine apertura</b>
+            <span>{game.sleep?.tok ? 'ora gli allineamenti legano · effetti sbloccati' : 'ora gli allineamenti legano'}</span>
           </div>
         )}
         {limitMs > 0 && !intro && (

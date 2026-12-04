@@ -47,6 +47,8 @@ export interface SeatInfo {
   fe?: 'ready' | 'used';
   /** Tre giri con i gettoni: effetti ancora in mano (Sonno o Rabbia, a scelta). */
   tk?: number;
+  /** Effetti bloccati (fase di apertura): i gettoni restano grigi finché l'apertura non finisce. */
+  lk?: boolean;
 }
 
 /** Le due sedie: volto, nome e di chi è il turno. */
@@ -78,7 +80,7 @@ export function Seats({ seats, active, testId }: { seats: [SeatInfo, SeatInfo]; 
               </button>
             );
             const tk = s.tk !== undefined && (
-              <button type="button" className={`mseat__fx mseat__tok ${s.tk > 0 ? 'ready' : 'used'}`} data-testid={`tok-${i}`} data-left={s.tk} title={tokTxt(s.tk)} aria-label={`Effetti: come funzionano (${tokTxt(s.tk)})`} onClick={open('tok', i)}>
+              <button type="button" className={`mseat__fx mseat__tok ${s.tk > 0 ? 'ready' : 'used'}${s.lk ? ' locked' : ''}`} data-testid={`tok-${i}`} data-left={s.tk} data-locked={s.lk ? 'true' : undefined} title={s.lk ? `${tokTxt(s.tk)}: si usano dopo l’apertura` : tokTxt(s.tk)} aria-label={`Effetti: come funzionano (${tokTxt(s.tk)})`} onClick={open('tok', i)}>
                 <EffectMedal kind="sleep" size={20} used={s.tk === 0} />
                 <EffectMedal kind="rage" size={20} used={s.tk === 0} />
                 <b>×{s.tk}</b>
