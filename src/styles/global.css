@@ -347,6 +347,7 @@ h3 {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
@@ -356,6 +357,7 @@ h3 {
 .reduce-motion *::before,
 .reduce-motion *::after {
   animation-duration: 1ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 1ms !important;
 }

@@ -98,7 +98,7 @@ test('«riduci animazioni»: niente si muove da solo in home, nella ricerca e in
   await page.goto('/#/online');
   await page.getByTestId('queue-start').click();
   expect(await still()).toEqual([]);
-  await page.getByTestId('queue-cancel').click();
+  // niente «annulla»: due prove in parallelo possono accoppiarsi tra loro; uscendo dalla pagina si esce dalla coda
   await page.goto('/#/incastro');
   await page.getByTestId('incastro-start').click();
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
