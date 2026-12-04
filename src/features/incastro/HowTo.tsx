@@ -1,13 +1,13 @@
 /**
- * «Come si gioca» per immagini: cinque schede da scorrere, ognuna con un disegno e una riga. Sotto, il regolamento dei Tre giri (il gioco)
- * e degli effetti del Makoka del giorno. Pensato perché un neofita sia pronto a giocare in un minuto.
+ * «Come si gioca», in stile notte: cinque schede da scorrere (un disegno e una riga ciascuna) e sotto il regolamento in quattro voci
+ * (la partita, le Magie, altre regole, consigli) che si aprono con un tocco. Pensato perché un neofita sia pronto a giocare in un minuto.
  */
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ANIMAL_IDS } from '../../domain/model/constants';
-import { Modal } from '../../components/Modal';
+import { NIcon, Sheet } from '../../components/night';
+import { EFFECT_SRC } from '../../components/EffectIcon';
 import { ATLAS_COLS, ATLAS_ROWS, BLOCK_RAGE_SPRITES, BLOCK_SLEEP_SPRITES, BLOCK_SPRITES, TILE_H, TILE_W } from '../../rendering/sprites/blockSprites';
 import { SacredFireSprite } from '../../rendering/scene/SacredFire';
-import { MButton, MIcon } from './ui';
 
 type Animal = (typeof ANIMAL_IDS)[number];
 
@@ -91,6 +91,33 @@ function Slide({ art, title, hint }: { art: ReactNode; title: ReactNode; hint?: 
   );
 }
 
+/** Una voce del regolamento: icona, titolo e una riga sempre in vista; tocchi e si apre il dettaglio. */
+function Rule({ icon, tone, title, line, testid, children }: { icon: ReactNode; tone: string; title: string; line: string; testid: string; children: ReactNode }) {
+  return (
+    <details className="n-rule" data-testid={testid}>
+      <summary>
+        <span className="n-rule__ico" style={{ ['--tone' as string]: tone }}>
+          {icon}
+        </span>
+        <span className="n-rule__txt">
+          <b>{title}</b>
+          <small>{line}</small>
+        </span>
+        <span className="n-rule__chev" aria-hidden>
+          <NIcon name="chev" size={18} stroke={2.6} />
+        </span>
+      </summary>
+      <ul>{children}</ul>
+    </details>
+  );
+}
+
+const Moon = () => (
+  <svg viewBox="0 0 24 24" width={26} height={26} aria-hidden>
+    <path d="M15 3.5A8.5 8.5 0 1 0 20.5 15 7 7 0 0 1 15 3.5z" fill="#fbf1dc" stroke="#1d130d" strokeWidth={1.6} strokeLinejoin="round" />
+  </svg>
+);
+
 export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
@@ -110,32 +137,32 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
         <div className="howto__goal">
           <div className="howto__rays" aria-hidden />
           <div className="howto__col howto__col--win">
-            <Tile animal="eagle" width={112} />
+            <Tile animal="eagle" width={104} />
             <span className="howto__chain"><Lock /></span>
-            <Tile animal="owl" width={112} />
+            <Tile animal="owl" width={104} />
             <span className="howto__chain"><Lock /></span>
-            <Tile animal="puma" width={112} />
+            <Tile animal="puma" width={104} />
           </div>
           <div className="howto__word" aria-hidden>MAKOKA</div>
         </div>
       }
-      title="Chi allinea tutto il totem fa MAKOKA e vince la Luna"
-      hint="Allineamento completo: tutte le teste guardano dalla stessa parte, e la base guarda il Fuoco. Chi vince due Lune vince la partita."
+      title="Allinea tutto il totem e fai MAKOKA"
+      hint="Tutte le teste guardano dalla stessa parte e la base guarda il Fuoco: vinci la Luna. Con due Lune vinci la partita."
     />,
     <Slide
       key="s2"
       art={
         <div className="howto__col">
-          <Tile animal="eagle" width={112} />
+          <Tile animal="eagle" width={104} />
           <div className="howto__tapped">
-            <Tile animal="owl" width={112} />
+            <Tile animal="owl" width={104} />
             <Finger />
           </div>
-          <Tile animal="puma" width={112} />
+          <Tile animal="puma" width={104} />
         </div>
       }
       title="Tocca una testa"
-      hint="Si accende un cerchio di pietre intorno a lei."
+      hint="Intorno a lei si accende un cerchio di pietre."
     />,
     <Slide
       key="s3"
@@ -145,13 +172,13 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <span className="howto__pos p1"><Hex n={1} tone="free" chosen /></span>
           <span className="howto__pos p2"><Hex n={2} tone="below" /></span>
           <span className="howto__pos p3"><Hex n={3} tone="above" /></span>
-          <Tile animal="wolf" width={124} />
+          <Tile animal="wolf" width={116} />
         </div>
       }
-      title="Tocca una pietra, poi toccala ancora per girare"
+      title="Tocca una pietra, poi di nuovo per girare"
       hint={
         <>
-          <span className="howto__dot howto__dot--below" /> ciano ▼: si allinea al blocco sotto · <span className="howto__dot howto__dot--above" /> arancione ▲: si allinea al blocco sopra
+          <span className="howto__dot howto__dot--below" /> azzurra ▼ si allinea con la testa sotto · <span className="howto__dot howto__dot--above" /> arancione ▲ con quella sopra
         </>
       }
     />,
@@ -160,145 +187,117 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
       art={
         <div className="howto__pairs">
           <div className="howto__pair">
-            <Tile animal="wolf" tile={0} width={104} />
+            <Tile animal="wolf" tile={0} width={96} />
             <span className="howto__chain"><span className="howto__no" aria-hidden>✕</span></span>
-            <Tile animal="bear" tile={3} width={104} />
-            <small>guardano in direzioni diverse</small>
+            <Tile animal="bear" tile={3} width={96} />
+            <small>direzioni diverse</small>
           </div>
           <div className="howto__pair howto__pair--ok">
-            <Tile animal="wolf" tile={0} width={104} />
+            <Tile animal="wolf" tile={0} width={96} />
             <span className="howto__chain"><Lock /></span>
-            <Tile animal="bear" tile={0} width={104} />
-            <small>guardano dalla stessa parte</small>
+            <Tile animal="bear" tile={0} width={96} />
+            <small>stessa direzione</small>
           </div>
         </div>
       }
-      title="Teste che guardano dalla stessa parte si allineano"
-      hint="Da lì in poi girano insieme."
+      title="Stessa direzione? Si allineano"
+      hint="Da lì in poi le due teste girano insieme."
     />,
     <Slide
       key="s5"
       art={
         <div className="howto__fire">
-          <Tile animal="bear" width={124} />
+          <Tile animal="bear" width={116} />
           <svg viewBox="-70 -86 140 100" className="howto__flame" aria-hidden>
-            <defs>
-              <radialGradient id="fireAir" cx="50%" cy="55%" r="50%">
-                <stop offset="0" stopColor="#FFD27A" stopOpacity="0.85" />
-                <stop offset="1" stopColor="#F39A2E" stopOpacity="0" />
-              </radialGradient>
-            </defs>
             <SacredFireSprite lit />
           </svg>
         </div>
       }
-      title="La base si allinea guardando il Fuoco"
-      hint="Anche lei conta: l'allineamento completo parte dalla base."
+      title="La base guarda il Fuoco"
+      hint="Allineata al Fuoco non si muove più: l'allineamento parte da lì."
     />,
   ];
 
   return (
-    <Modal title="Come si gioca" onClose={onClose}>
-      <div className="howto" data-testid="incastro-rules">
-        <div
-          className="howto__track"
-          ref={track}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-          }}
-        >
-          {slides}
-        </div>
-        <div className="howto__nav">
-          <button type="button" className="mibtn" aria-label="Scheda precedente" onClick={() => go(idx - 1)} disabled={idx === 0}>
-            <MIcon name="back" size={20} />
-          </button>
-          <div className="howto__dots" aria-hidden>
-            {slides.map((_, i) => (
-              <i key={i} className={i === idx ? 'on' : ''} />
-            ))}
+    <Sheet title="Come si gioca" onClose={onClose} testid="incastro-rules">
+      <div className="howto">
+        <div className="howto__card">
+          <div
+            className="howto__track"
+            ref={track}
+            tabIndex={0}
+            role="region"
+            aria-label="Schede di Come si gioca"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              setIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+            }}
+          >
+            {slides}
           </div>
-          <button type="button" className="mibtn" aria-label="Scheda successiva" onClick={() => go(idx + 1)} disabled={idx === COUNT - 1} style={{ transform: 'scaleX(-1)' }}>
-            <MIcon name="back" size={20} />
-          </button>
+          <div className="howto__nav">
+            <button type="button" className="n-round" aria-label="Scheda precedente" onClick={() => go(idx - 1)} disabled={idx === 0} style={{ transform: 'scaleX(-1)' }}>
+              <NIcon name="chev" size={20} stroke={2.8} />
+            </button>
+            <div className="howto__dots" aria-hidden>
+              {slides.map((_, i) => (
+                <i key={i} className={i === idx ? 'on' : ''} />
+              ))}
+            </div>
+            <button type="button" className="n-round" aria-label="Scheda successiva" onClick={() => go(idx + 1)} disabled={idx === COUNT - 1}>
+              <NIcon name="chev" size={20} stroke={2.8} />
+            </button>
+          </div>
         </div>
 
-        <details className="howto__more" open data-testid="incastro-rounds-rules">
-          <summary>Le tre Lune</summary>
-          <ul>
-            <li>Tre Lune, la modalità normale: la partita è al meglio di tre Lune, chi completa il totem vince la Luna e un punto, chi arriva a 2 punti vince la partita. Scintilla: una Luna sola.</li>
-            <li>Ogni Luna parte dal totem tutto allineato sul Fuoco. Apertura: finché una testa non si è mai mossa, ogni mossa gira una testa sola (da 1 a 5 scatti); una testa si può girare più volte, ma senza tornare al Fuoco (al massimo 5 scatti in tutto). In apertura non ci sono allineamenti e nessuno può completare il totem.</li>
-            <li>Quando ogni testa si è mossa almeno una volta si gioca il classico: le teste allineate girano insieme, la base allineata al Fuoco non si muove più, ogni rotazione (1–5 scatti) si ferma al primo allineamento.</li>
-            <li>A fine Luna il totem torna allineato sul Fuoco e la Luna successiva la inizia chi ha perso. La prima Luna la inizia la sorte (nel meglio di tre, chi ha perso la partita precedente).</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" open data-testid="incastro-token-rules">
-          <summary>Le Magie: 3 per la partita</summary>
-          <ul>
-            <li>Ognuno ha 3 Magie per tutta la partita. Ogni Magia è, a scelta, un Sonno o una Rabbia. Quelle usate non tornano nelle Lune successive: il numero accanto al nome dice quante ne restano.</li>
-            <li>Allo spareggio (la terza Luna della Tre Lune, sull’1-1) ognuno riceve una Magia in più, fino a un massimo di 3. Nella Scintilla le 3 Magie valgono per l’unica Luna.</li>
-            <li>Si usano solo dopo l’apertura, al posto di girare, una alla volta (non mentre un’altra è in corso). Ogni animale può ricevere una sola Magia per Luna, da chiunque.</li>
-            <li>Sonno: tocca la testa e poi la pietra «Zz». L’animale non gira e non si allinea durante la mossa dell’avversario (fa da muro: la testa sopra di lui ruota libera, al massimo 5 scatti), poi si risveglia. Se l’avversario allinea tutto mentre dorme, vince il giro chi l’ha addormentato.</li>
-            <li>Rabbia: tocca la testa e poi la pietra «Grr». Se è allineata si stacca di uno scatto (non si può usare se quello scatto la allineerebbe ad altro); nella mossa dell’avversario non può allinearsi con nessuno. Se l’avversario non ha mosse permesse, perde la Luna.</li>
-            <li>Chi non ha mosse possibili (per il Sonno) salta il turno.</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-setup-rules">
-          <summary>Altre regole</summary>
-          <ul>
-            <li>Ti fermi appena la testa si allinea con una vicina: le pietre colorate del cerchio dicono dove ti allinei (ciano ▼ col blocco sotto, arancione ▲ col sopra).</li>
+        <p className="n-lbl howto__lbl">Le regole · tocca per aprire</p>
+        <div className="howto__rules">
+          <Rule icon={<Moon />} tone="var(--n-me)" title="La partita" line="Tre Lune: chi ne vince due vince" testid="incastro-rounds-rules">
+            <li>Si gioca al meglio di tre Lune: chi completa il totem vince la Luna, chi ne vince due vince la partita. Nella Scintilla basta una Luna.</li>
+            <li>Ogni Luna parte con tutte le teste rivolte al Fuoco.</li>
+            <li><b>Apertura:</b> finché ogni testa non si è mossa almeno una volta, giri una testa sola (da 1 a 5 scatti), senza tornare al Fuoco. In apertura non si allinea niente.</li>
+            <li>Poi si gioca normale: le teste allineate girano insieme e ogni giro si ferma al primo allineamento.</li>
+            <li>La Luna dopo la inizia chi ha perso.</li>
+          </Rule>
+          <Rule icon={<img src={EFFECT_SRC.sleep} alt="" />} tone="var(--n-violet)" title="Le Magie" line="3 per partita: Sonno o Rabbia" testid="incastro-token-rules">
+            <li>Hai 3 Magie per tutta la partita, ognuna a scelta Sonno o Rabbia. Quelle usate non tornano; allo spareggio (1-1) ne ricevi una in più.</li>
+            <li>Si usano dopo l’apertura, al posto di girare: tocca la testa e poi la pietra della Magia. Ogni animale ne riceve al massimo una per Luna.</li>
+            <li className="howto__magic" data-testid="incastro-sleep-rules">
+              <img src={EFFECT_SRC.sleep} alt="" />
+              <span><b>Sonno «Zz»:</b> l’animale dorme durante la mossa dell’avversario. Non gira e fa da muro: la testa sopra gira libera (al massimo 5 scatti). Se l’avversario completa il totem mentre dorme, la Luna è tua.</span>
+            </li>
+            <li className="howto__magic" data-testid="incastro-rage-rules">
+              <img src={EFFECT_SRC.rage} alt="" />
+              <span><b>Rabbia «Grr»:</b> se è allineata si stacca di uno scatto e per una mossa non può allinearsi con nessuno. Se l’avversario resta senza mosse, perde la Luna.</span>
+            </li>
+            <li>Nel Makoka del giorno le Magie che hai le decide l’enigma. Chi non ha mosse salta il turno.</li>
+          </Rule>
+          <Rule icon={<NIcon name="spin" size={24} stroke={2.6} />} tone="var(--n-opp)" title="Altre regole" line="Vista, classifica, orologio, da tavolo" testid="incastro-setup-rules">
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
-            <li>Due modalità: Tre Lune (al meglio di tre Lune, la normale: solo questa vale per la classifica) e Scintilla (una Luna sola, chi lo vince vince la partita).</li>
-            <li>Orologio (facoltativo, partite sullo stesso telefono o contro i bot): ognuno ha un tempo per tutta la partita, come agli scacchi. Scorre mentre scegli la mossa e si ferma quando l’hai fatta; chi lo finisce perde la partita. Il tempo dipende dal ritmo scelto (Lampo, Rapido, Normale, Comodo) e dal numero di teste.</li>
-            <li>Gioco da tavolo: impila {n} blocchi sopra il Fuoco con l'aquila in cima, tutti rivolti verso il Fuoco; una moneta decide chi inizia la prima Luna.</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-sleep-rules">
-          <summary>Makoka del giorno: il Sonno</summary>
-          <ul>
-            <li>Negli enigmi del Makoka del giorno che le prevedono (martedì, giovedì, venerdì e sabato) hai un Sonno, una Rabbia o tutti e due, ciascuno una volta: si usano al posto di una mossa, dalla seconda mossa in poi, una alla volta; ogni animale riceve al massimo una Magia.</li>
-            <li>Sonno: tocca la testa e poi la pietra «Zz» del cerchio (toccala di nuovo, o tieni premuto sulla testa, per confermare). L'animale dorme durante la mossa dell'avversario e si risveglia all'inizio del tuo turno.</li>
-            <li>Chi dorme non gira e non conta: fa da muro. La testa appena sopra il dormiente non ha nulla sotto (nemmeno il Fuoco) e può ruotare liberamente, ma al massimo 5 scatti. Quando si sveglia i legami si ricalcolano.</li>
-            <li>Se l'avversario allinea tutto mentre l'animale dorme, il totem si completa al risveglio e vince la Luna chi l'ha addormentato.</li>
-            <li>Chi non ha mosse possibili salta il turno (l'animale che dorme si sveglia).</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-rage-rules">
-          <summary>Makoka del giorno: la Rabbia</summary>
-          <ul>
-            <li>Tocca la testa e poi la pietra «Grr». Se è allineata (con una testa o, la base, con il Fuoco) si stacca subito di uno scatto; non si può usare se quello scatto la allineerebbe a qualcos'altro.</li>
-            <li>Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che la riguarda si chiude. Poi si calma. Se l'avversario non ha nessuna mossa permessa, perde la Luna.</li>
-          </ul>
-        </details>
-
-        <details className="howto__more" data-testid="incastro-strategy">
-          <summary>Strategia</summary>
-          <ul>
-            <li>Parti dalla fine: prima di muovere chiediti se l'avversario può allineare tutto il totem con una sola mossa. Se sì, quella mossa perde.</li>
-            <li>Quando restano uno o due gruppi liberi la partita si calcola a mano: lì vince chi conta con attenzione.</li>
-            <li>Non fidarti del «più grande è meglio»: girare il massimo (e allineare) o fare un solo scatto vince quasi con la stessa frequenza. Cerca la mossa che non lascia all'avversario una risposta sicura.</li>
-            <li>In apertura conta la mossa che la chiude: guarda se lascia all'avversario un totem da completare subito.</li>
-            <li>Le Magie sono poche e valgono per tutta la partita: chi arriva a una Luna con più Magie in mano è favorito. Non spenderle tutte nella prima Luna; allo spareggio te ne torna una sola.</li>
-            <li>Per allenarti: il Makoka del giorno e «Rivedi» con l'analisi, che segna le mosse vincenti (★) e l'errore decisivo (!).</li>
-          </ul>
-        </details>
+            <li>Solo la Tre Lune conta per la classifica.</li>
+            <li>Orologio (facoltativo, contro gli spiriti o sullo stesso telefono): come agli scacchi, chi finisce il tempo perde.</li>
+            <li>Gioco da tavolo: impila {n} blocchi sul Fuoco con l’Aquila in cima, tutti rivolti al Fuoco; una moneta decide chi inizia.</li>
+          </Rule>
+          <Rule icon={<NIcon name="target" size={24} stroke={2.6} />} tone="var(--n-ok)" title="Consigli" line="Come pensa uno sciamano esperto" testid="incastro-strategy">
+            <li>Parti dalla fine: se la tua mossa lascia all’avversario un totem da completare in una mossa, è una mossa persa.</li>
+            <li>Girare tanto non è meglio di girare poco: cerca la mossa che non gli lascia risposte sicure.</li>
+            <li>Non spendere tutte le Magie nella prima Luna: arrivare alla fine con più Magie in mano conta.</li>
+            <li>Per allenarti: il Makoka del giorno e «Rivedi» con l’analisi.</li>
+          </Rule>
+        </div>
 
         <div className="howto__cta">
           {onTutorial && (
-            <MButton tone="gld" onClick={onTutorial} data-testid="howto-tutorial">
-              Prova con una partita guidata
-            </MButton>
+            <button type="button" className="n-cta n-cta--gold" onClick={onTutorial} data-testid="howto-tutorial">
+              <NIcon name="play" size={22} />
+              Partita guidata
+            </button>
           )}
-          <MButton tone="pri" onClick={onClose} data-testid="incastro-help-close">
+          <button type="button" className={onTutorial ? 'n-btn' : 'n-cta'} onClick={onClose} data-testid="incastro-help-close">
             Ho capito
-          </MButton>
+          </button>
         </div>
       </div>
-    </Modal>
+    </Sheet>
   );
 }

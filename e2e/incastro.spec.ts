@@ -87,7 +87,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await expect(page.locator('[data-testid^="mode-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-rules')).toContainText('allinea tutto il totem');
+    await expect(page.getByTestId('incastro-rules')).toContainText('Allinea tutto il totem');
     await expect(page.getByTestId('incastro-rounds-rules')).toContainText('al meglio di tre Lune');
     await expect(page.getByTestId('incastro-fear-rules')).toHaveCount(0); // la Paura non c'è più
     await expect(page.getByTestId('incastro-setup-rules')).toContainText('una moneta');
