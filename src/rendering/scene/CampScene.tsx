@@ -340,7 +340,8 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               data-tile={tileIdx}
               role={interactive ? 'button' : 'img'}
               aria-label={`Blocco ${b.stackIndex + 1}`}
-              style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: 'none' }}
+              // la testa sotto sta davanti a quella sopra: le orecchie (che spuntano in alto) non finiscono sotto il blocco di sopra
+              style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: 'none', zIndex: blocks.length - b.stackIndex }}
             >
               {b.asleep && (
                 <span className="camp-zz" data-testid={`zz-${b.stackIndex + 1}`} aria-label="dorme" style={{ right: W * 0.08, top: H * 0.1, fontSize: Math.max(12, W * 0.13) }}>

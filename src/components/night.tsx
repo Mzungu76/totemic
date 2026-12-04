@@ -154,12 +154,10 @@ export function Sheet({ title, onClose, children, testid }: { title: string; onC
 }
 
 /** Voce grande di un foglio: icona colorata, titolo, una riga sotto, freccia. */
-export function SheetOption({ icon, color, title, sub, onClick, testid, extra }: { icon: NIco; color: string; title: string; sub: string; onClick: () => void; testid?: string; extra?: ReactNode }) {
+export function SheetOption({ icon, art, color, title, sub, onClick, testid, extra }: { icon?: NIco; art?: ReactNode; color: string; title: string; sub: string; onClick: () => void; testid?: string; extra?: ReactNode }) {
   return (
     <button type="button" className="n-opt" style={{ ['--opt' as string]: color }} onClick={onClick} data-testid={testid}>
-      <span className="n-opt__ico">
-        <NIcon name={icon} size={28} />
-      </span>
+      {art ? <span className="n-opt__art">{art}</span> : <span className="n-opt__ico">{icon && <NIcon name={icon} size={28} />}</span>}
       <span className="n-opt__txt">
         <b>{title}</b>
         <small>{sub}</small>
