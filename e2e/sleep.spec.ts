@@ -95,6 +95,7 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('ring')).toHaveCount(0);
     await expect(page.getByTestId('sleep-status')).toContainText('dorme');
     await expect(page.getByTestId('zz-2')).toBeVisible(); // il «Zz» sull'animale
+    await expect(page.getByTestId('match-magic')).toHaveAttribute('data-kind', 'sleep'); // lo stesso effetto scenico della home
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
     await expect(page.getByTestId('sleep-status')).toContainText('dorme: non gira');

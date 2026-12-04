@@ -9,6 +9,7 @@ import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, botMoveFor, groupFor, createGameFrom, movesFor, createGame, firstMoveSteps, HEIGHTS, isFinished, MAX_BLOCKS, maxStepsFor, turnGroup, type IMove, type IState } from '../../domain/interlock/model';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
+import { MagicFx, type MagicShot } from '../../components/MagicFx';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
@@ -100,6 +101,8 @@ const al = (name: string) => withArticle(name).replace(/^il /, 'al ').replace(/^
 /** Spazio in basso riservato alla tua barra e al pannello del turno (sopra la barra). */
 const BAR_SPACE = 92;
 const DOCK_SPACE = 24;
+/** Durata degli effetti scenici di una Magia (come in home). */
+const MAGIC_MS = 2600;
 /** Partita guidata: lo spazio del fumetto di Luna Grigia sopra il totem. */
 const COACH_SPACE = 84;
 /** Telefono basso (iPhone SE…): barre e pannello più compatti. */
@@ -568,6 +571,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const myTurn = !game.over && !botTurn && !intro && !lapPop && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
+  // effetti scenici delle Magie, gli stessi della home (con «riduci animazioni» niente)
+  const [shot, setShot] = useState<MagicShot | null>(null);
+  const magicFx = (kind: 'sleep' | 'rage', pos: number, storm?: boolean) => {
+    if (reduced) return;
+    const s: MagicShot = { kind, pos, t0: performance.now(), dur: MAGIC_MS, storm };
+    setShot(s);
+    timers.current.push(setTimeout(() => setShot((p) => (p === s ? null : p)), MAGIC_MS));
+  };
+  const shake = useCallback((x: number, y: number) => {
+    const el = mainRef.current?.querySelector<HTMLElement>('.mstage');
+    if (el) el.style.transform = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : '';
+  }, []);
   const [caption, setCaption] = useState<{ text: string; key: number } | null>(null);
   // il gruppo che sta girando l'avversario (online o bot): si illumina d'azzurro per tutta la rotazione
   const [oppGlow, setOppGlow] = useState<{ lo: number; hi: number } | null>(null);
@@ -672,6 +687,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setOppGlow(null);
         setStuck({ loser, animal: animalAt(state, animal) });
         setFx([{ id: `${next.turn}-rage`, pos: animal, kind: 'touch' }]);
+        magicFx('rage', animal, true);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         const hold = Math.max(300, 3400 * k); // il tempo di leggere perché la partita finisce
         const maxSteps = Math.max(...next.o.map((v) => (6 - v) % 6));
@@ -696,6 +712,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         firstRef.current('rage', ev.player, nameAt(state, ev.rage!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
+        magicFx('rage', ev.rage!);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1200);
       } else if (state && next.log.at(-1)?.sleep !== undefined) {
@@ -707,6 +724,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         firstRef.current('sleep', ev.player, nameAt(state, ev.sleep!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
+        magicFx('sleep', ev.sleep!);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1200);
         if (next.over) {
@@ -1319,6 +1337,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           }
           return (
             <>
+              <MagicFx shot={shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} testId="match-magic" />
               {spot}
               {body}
             </>
