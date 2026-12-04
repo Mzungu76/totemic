@@ -123,6 +123,16 @@
 .n-opt__txt b { font: 400 1.25rem/1.1 var(--font-display); }
 .n-opt__txt small { color: var(--n-muted); font-weight: 800; font-size: 13px; }
 .n-opt__go { color: var(--n-muted); flex: none; }
+.n-opt__art { position: relative; width: 74px; height: 52px; flex: none; }
+.n-opt__art > * { position: absolute; top: 4px; width: 44px; height: 44px; }
+.n-opt__art > :first-child { left: 0; z-index: 1; }
+.n-opt__art > :last-child { right: 0; }
+.n-opt__art > span { border-radius: 50%; }
+.n-opt__art .face { width: 44px; height: 44px; border: 2.5px solid var(--n-ink); box-shadow: none; box-sizing: border-box; }
+.n-opt__art .n-vs-me { box-shadow: 0 0 0 2.5px var(--n-me); }
+.n-opt__art .n-vs-opp { box-shadow: 0 0 0 2.5px var(--n-opp); }
+.n-opt__art .n-vs-spirit { box-shadow: 0 0 0 2.5px var(--n-violet); }
+.n-vs-unknown { width: 100%; height: 100%; border-radius: 50%; border: 2.5px dashed var(--n-opp); box-sizing: border-box; background: rgba(120, 190, 255, 0.14); display: grid; place-items: center; color: var(--n-opp); font: 400 1.5rem/1 var(--font-display); }
 .n-link { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--n-text); font: 900 14px var(--font-body); opacity: 0.75; cursor: pointer; }
 
 /* ── pagina con intestazione (Profilo) ── */
@@ -681,3 +691,54 @@
 /* R8: i gettoni delle Magie sono piccoli da vedere, ma si toccano con un'area più grande */
 .n-gems { position: relative; }
 .n-gems::after { content: ''; position: absolute; inset: -14px -10px; }
+
+/* MAKOKA in verticale accanto al totem: ogni lettera piomba giù quando la sua testa gira */
+.n-title { position: absolute; inset: 0; pointer-events: none; z-index: 4000; }
+.n-title__slot { position: absolute; width: 0; height: 0; font: 400 1em/1 var(--font-display); }
+.n-title__l {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(-90deg); opacity: 0; white-space: nowrap;
+  color: #ffe27a; -webkit-text-stroke: 0.09em #1d130d; paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 #1d130d, 0 0 0.25em rgba(255, 200, 70, 0.95), 0 0 0.6em rgba(255, 170, 40, 0.55);
+}
+.is-lit > .n-title__l { opacity: 1; animation: n-title-slam 700ms cubic-bezier(0.3, 0, 0.6, 1) both, n-title-glow 3.4s ease-in-out 900ms infinite; }
+.is-lit.is-again > .n-title__l { animation: n-title-flash 900ms ease-out both, n-title-glow 3.4s ease-in-out 900ms infinite; }
+.is-full .is-lit > .n-title__l { animation: n-title-wave 1100ms ease-in-out calc(var(--i) * 90ms) both, n-title-glow 3.4s ease-in-out 1800ms infinite; }
+@keyframes n-title-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-90deg) scale(3.2); filter: blur(6px) brightness(2.4); }
+  45% { opacity: 1; transform: translate(-50%, -50%) rotate(-90deg) scale(0.86); filter: blur(0) brightness(2.2); }
+  62% { transform: translate(-50%, -50%) rotate(-90deg) scale(1.1); filter: brightness(1.6); }
+  80% { transform: translate(-50%, -50%) rotate(-90deg) scale(0.97); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-90deg) scale(1); filter: brightness(1); }
+}
+@keyframes n-title-flash {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-90deg) scale(1); filter: brightness(1); }
+  25% { transform: translate(-50%, -50%) rotate(-90deg) scale(1.22); filter: brightness(1.9); }
+}
+@keyframes n-title-wave {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-90deg) scale(1); filter: brightness(1); }
+  35% { transform: translate(-50%, -50%) rotate(-90deg) scale(1.16) translateY(-0.06em); filter: brightness(2.1) drop-shadow(0 0 0.3em #fff3b8); }
+}
+@keyframes n-title-glow {
+  0%, 100% { text-shadow: 0 0.07em 0 #1d130d, 0 0 0.2em rgba(255, 200, 70, 0.8), 0 0 0.45em rgba(255, 170, 40, 0.4); }
+  50% { text-shadow: 0 0.07em 0 #1d130d, 0 0 0.32em rgba(255, 226, 122, 1), 0 0 0.85em rgba(255, 170, 40, 0.75); }
+}
+/* il nome se ne va piano: si spegne, sale un poco e sfuma, dall'Aquila all'Orso */
+.n-title.is-gone .is-lit > .n-title__l { animation: n-title-out 1600ms ease-in-out calc((5 - var(--i)) * 140ms) both; }
+@keyframes n-title-out {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(-90deg) scale(1); filter: blur(0) brightness(1); }
+  30% { opacity: 1; filter: blur(0) brightness(1.5); }
+  100% { opacity: 0; transform: translate(-50%, -50%) translateY(-0.25em) rotate(-90deg) scale(0.92); filter: blur(5px) brightness(1); }
+}
+/* onda d'urto */
+.n-title__ring { position: absolute; left: 0; top: 0; width: 1.3em; height: 1.3em; margin: -0.65em 0 0 -0.65em; border-radius: 50%; border: 0.07em solid #ffe9a8; box-shadow: 0 0 0.3em #ffc94a, inset 0 0 0.3em #ffc94a; opacity: 0; animation: n-title-ring 700ms ease-out 260ms both; }
+.n-title__ring--2 { animation-delay: 380ms; animation-duration: 900ms; border-width: 0.035em; }
+.is-again > .n-title__ring { animation-delay: 0s; }
+@keyframes n-title-ring { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.6); } }
+/* raggio di luce dalla lettera alla testa */
+.n-title__beam { position: absolute; left: 0; top: -0.18em; height: 0.36em; width: var(--beam); border-radius: 0.2em; background: linear-gradient(90deg, rgba(255, 233, 168, 0.95), rgba(255, 201, 74, 0.6) 60%, rgba(255, 201, 74, 0)); filter: blur(0.06em); box-shadow: 0 0 0.4em rgba(255, 201, 74, 0.8); transform-origin: left center; opacity: 0; animation: n-title-beam 750ms ease-out 240ms both; mix-blend-mode: screen; }
+.is-again > .n-title__beam { animation-delay: 0s; }
+@keyframes n-title-beam { 0% { opacity: 0; transform: scaleX(0); } 30% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1) scaleY(0.2); } }
+/* scintille */
+.n-title__sparks i { position: absolute; left: 0; top: 0; width: 0.09em; height: 0.09em; margin: -0.045em; border-radius: 50%; background: #fff3b8; box-shadow: 0 0 0.12em 0.04em #ffc94a; opacity: 0; animation: n-title-spark 800ms cubic-bezier(0.1, 0.7, 0.3, 1) 270ms both; }
+.is-again > .n-title__sparks i { animation-delay: 0s; animation-duration: 600ms; }
+@keyframes n-title-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0.2em) scale(1.6); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.3); } }
