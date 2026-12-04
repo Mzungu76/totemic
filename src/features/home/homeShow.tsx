@@ -47,9 +47,20 @@ interface ShowState {
   effects: SceneEffect[];
   magic: { kind: EffectKind; pos: number } | null;
   shot: MagicShot | null;
+  /** Lettere di MAKOKA accese (una per testa, dal basso) e quante volte ognuna ha brillato. */
+  lit: boolean[];
+  glow: number[];
 }
 
-const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null };
+const INITIAL: ShowState = { o: [0, 0, 0, 0, 0, 0], locked: ALL_LOCKED, effects: [], magic: null, shot: null, lit: [false, false, false, false, false, false], glow: [0, 0, 0, 0, 0, 0] };
+/** Fermo (riduci animazioni): il nome è già scritto. */
+const STILL: ShowState = { ...INITIAL, lit: [true, true, true, true, true, true] };
+
+/** All'apertura le teste girano una alla volta dal basso e accanto a ognuna compare la sua lettera. */
+const INTRO_GAP_MS = 420;
+const INTRO_FIRST_MS = 350;
+const LETTER_AFTER_MS = 620;
+const INTRO_MS = INTRO_FIRST_MS + 5 * INTRO_GAP_MS + LETTER_AFTER_MS + 900;
 
 /** Blocchi, giunti e effetti della vetrina, aggiornati dal copione. `on` = false: totem fermo. */
 export function useHomeShow(on: boolean) {
@@ -59,6 +70,13 @@ export function useHomeShow(on: boolean) {
     let timers: number[] = [];
     let gen = 0;
     const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    const brighten = (pos: number[]) => setSt((p) => ({ ...p, lit: p.lit.map((l, i) => l || pos.includes(i)), glow: p.glow.map((v, i) => (pos.includes(i) ? v + 1 : v)) }));
+    for (let i = 0; i < N; i++) {
+      const at = INTRO_FIRST_MS + i * INTRO_GAP_MS;
+      later(at, () => setSt((p) => ({ ...p, o: p.o.map((v, k) => (k === i ? v + N : v)), locked: p.locked.map((l, k) => (k === i || k === i + 1 ? false : l)) })));
+      later(at + LETTER_AFTER_MS, () => brighten([i]));
+    }
+    later(INTRO_FIRST_MS + 5 * INTRO_GAP_MS + LETTER_AFTER_MS + 300, () => setSt((p) => ({ ...p, locked: ALL_LOCKED })));
     const cycle = () => {
       gen++;
       const g = gen;
@@ -68,6 +86,7 @@ export function useHomeShow(on: boolean) {
           later(at, () =>
             setSt((p) => ({ ...p, o: p.o.map((v, i) => (s.spin.includes(i) ? v + N : v)), locked: p.locked.map((l, i) => (s.unlock.includes(i) ? false : l)) })),
           );
+          later(at + LETTER_AFTER_MS, () => brighten(s.spin));
           later(at + SPIN_SETTLE_MS, () =>
             setSt((p) => ({ ...p, locked: ALL_LOCKED, effects: s.glue.map((pos) => ({ id: `${g}-${s.at}-${pos}`, kind: 'glue' as const, pos })) })),
           );
@@ -83,11 +102,11 @@ export function useHomeShow(on: boolean) {
         cycle();
       });
     };
-    cycle();
+    later(INTRO_MS, cycle);
     return () => timers.forEach((t) => clearTimeout(t));
   }, [on]);
 
-  const cur = on ? st : INITIAL;
+  const cur = on ? st : STILL;
   const angles = useTweenedAngles(IDENTITY, cur.o, on ? STEP_MS : 0);
   const blocks: RenderBlock[] = useMemo(
     () =>
@@ -97,5 +116,29 @@ export function useHomeShow(on: boolean) {
       }),
     [angles, cur.magic],
   );
-  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot };
+  return { blocks, locked: cur.locked, effects: cur.effects, shot: cur.shot, lit: cur.lit, glow: cur.glow };
+}
+
+const WORD = 'MAKOKA';
+
+/** Il nome del gioco in verticale accanto al totem, una lettera per testa (M all'Orso, l'ultima A all'Aquila). */
+export function TotemTitle({ lit, glow, rect }: { lit: boolean[]; glow: number[]; rect: (pos: number) => { left: number; top: number; width: number; height: number } }) {
+  const r0 = rect(0);
+  const size = r0.height * 0.5;
+  // una colonna sola a sinistra del totem, fuori dalle ali dell'Aquila
+  const x = r0.left - r0.width * 0.3;
+  return (
+    <div className="n-title" aria-hidden data-testid="home-title">
+      {WORD.split('').map((ch, i) => {
+        const r = rect(i);
+        // centro della testa: la parte bassa dello sprite (sopra c'è lo spazio per orecchie e corna)
+        const cy = r.top + r.height * 0.62;
+        return (
+          <span key={`${i}-${glow[i]}`} className={`n-title__l${lit[i] ? ' is-lit' : ''}${glow[i] > 1 ? ' is-again' : ''}`} style={{ left: x, top: cy, fontSize: size }}>
+            {ch}
+          </span>
+        );
+      })}
+    </div>
+  );
 }

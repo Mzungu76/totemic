@@ -9,7 +9,7 @@ import { TABBAR_SPACE, TabBar, useSafeInsets } from '../../components/night';
 import { systemPrefersReducedMotion } from '../../services/settings';
 import { readJSON, storageAvailable, writeJSON } from '../../services/localStorage';
 import { ProfileModal, useHasProfile } from '../profile/profile';
-import { MagicFx, useHomeShow } from './homeShow';
+import { MagicFx, TotemTitle, useHomeShow } from './homeShow';
 import { HowToPlay, PlaySheet } from './PlaySheet';
 
 /** Segna che l'introduzione automatica è già stata mostrata. */
@@ -47,7 +47,12 @@ export function HomeScreen() {
           insetBottom={safe.bottom + TABBAR_SPACE + 10}
           ambient
           center
-          overlay={(api) => <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />}
+          overlay={(api) => (
+            <>
+              <TotemTitle lit={show.lit} glow={show.glow} rect={api.blockRect} />
+              <MagicFx shot={show.shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} />
+            </>
+          )}
         />
       </div>
       <div className="n-floor" aria-hidden />
