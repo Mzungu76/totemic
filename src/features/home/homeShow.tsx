@@ -32,14 +32,15 @@ type Step =
 
 /** Il copione (secondi dall'inizio del ciclo). Posizioni dal basso: 0 Orso … 5 Aquila. */
 const SCRIPT: Step[] = [
-  { at: 1.2, spin: [5], unlock: [5], glue: [4] },
-  { at: 3.7, spin: [3, 4], unlock: [3, 5], glue: [2, 4] },
-  { at: 6.2, magic: 'sleep', pos: 4 },
-  { at: 9.1, magic: 'rage', pos: 2 },
-  { at: 12.0, magic: 'fear', pos: 1 },
-  { at: 15.0, spin: [1, 2, 3, 4, 5], unlock: [1], glue: [0] },
+  { at: 2.0, spin: [5], unlock: [5], glue: [4] },
+  { at: 7.0, spin: [3, 4], unlock: [3, 5], glue: [2, 4] },
+  { at: 12.5, magic: 'sleep', pos: 4 },
+  { at: 19.5, magic: 'rage', pos: 2 },
+  { at: 26.5, magic: 'fear', pos: 1 },
+  { at: 33.5, spin: [1, 2, 3, 4, 5], unlock: [1], glue: [0] },
 ];
-const CYCLE = 18.6;
+/** Durata del giro completo: tra un evento e l'altro qualche secondo di quiete. */
+const CYCLE = 39;
 const MAGIC_MS = 2600;
 const SPIN_SETTLE_MS = 900;
 
