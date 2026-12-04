@@ -11,6 +11,7 @@ import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import { drawIdle } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 
 /** Intensità della tinta delle teste impaurite (0 = nessuna). */
@@ -654,6 +655,11 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           // la testa lascia il Fuoco per la prima volta: riprende colore con un lampo caldo
           if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
           if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
+          // animali vivi: piccole animazioni solo a riposo, con la testa girata verso di noi
+          if (!reduced && plain && !moving && !p.intro) {
+            const front = a === 0 ? 1 - blend : c === 0 ? blend : 0;
+            if (front > 0) drawIdle(ctx, b.animal, i, dy, time, front * alpha);
+          }
         });
       // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
       const bonds = p.bonds ?? [];
