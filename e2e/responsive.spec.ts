@@ -40,3 +40,67 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+// ───────── R8: altri formati, «riduci animazioni», tocchi ─────────
+
+/** Impostazioni iniziali (lo script gira nella pagina: niente variabili esterne, il valore passa come argomento). */
+const setup = (page: import('@playwright/test').Page, reducedMotion = false) =>
+  page.addInitScript((rm: boolean) => {
+    localStorage.setItem('makoka.intro.v1', 'true');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ tutorialSeen: true, animationSpeed: 'instant', ...(rm ? { reducedMotion: true } : {}) }));
+  }, reducedMotion);
+
+const SCREENS = ['#/', '#/online', '#/incastro', '#/puzzle', '#/album', '#/board', '#/friends', '#/profile', '#/learn'];
+const FORMATS = [
+  { name: 'telefono piccolo', width: 360, height: 640 },
+  { name: 'telefono orizzontale', width: 915, height: 412 },
+  { name: 'tablet', width: 820, height: 1180 },
+  { name: 'tablet orizzontale', width: 1180, height: 820 },
+];
+for (const f of FORMATS) {
+  test(`${f.name} ${f.width}×${f.height}: nessuna schermata scorre di lato e nessun pulsante esce dallo schermo`, async ({ page }) => {
+    await page.setViewportSize({ width: f.width, height: f.height });
+    await setup(page);
+    for (const h of SCREENS) {
+      await page.goto('/' + h);
+      await page.waitForTimeout(300);
+      const bad = await page.evaluate(() => {
+        const W = innerWidth;
+        const out: string[] = [];
+        if (document.documentElement.scrollWidth > W + 1) out.push(`scroll ${document.documentElement.scrollWidth}`);
+        for (const el of document.querySelectorAll<HTMLElement>('button, a, input')) {
+          const r = el.getBoundingClientRect();
+          if (r.width && (r.right > W + 2 || r.left < -2)) out.push(el.dataset.testid ?? el.textContent ?? '?');
+        }
+        return out;
+      });
+      expect(bad, h).toEqual([]);
+    }
+  });
+}
+
+test('i collegamenti di testo si toccano bene (almeno 40 px di altezza)', async ({ page }) => {
+  await setup(page);
+  await page.goto('/#/board');
+  for (const id of ['board-full', 'board-album']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+});
+
+test('«riduci animazioni»: niente si muove da solo in home, nella ricerca e in partita', async ({ page }) => {
+  await setup(page, true);
+  const still = async () => {
+    await page.waitForTimeout(800);
+    // solo le animazioni CSS (quelle che girano da sole): le transizioni durano 1 ms e non contano
+    return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && 'animationName' in a).map((a) => `${(a as CSSAnimation).animationName} ${(a.effect as KeyframeEffect).target?.className}`));
+  };
+  await page.goto('/');
+  expect(await still()).toEqual([]);
+  await expect(page.getByTestId('home-magic')).toHaveAttribute('data-kind', ''); // niente Magie della vetrina
+  await page.goto('/#/online');
+  await page.getByTestId('queue-start').click();
+  expect(await still()).toEqual([]);
+  // niente «annulla»: due prove in parallelo possono accoppiarsi tra loro; uscendo dalla pagina si esce dalla coda
+  await page.goto('/#/incastro');
+  await page.getByTestId('incastro-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
+  expect(await still()).toEqual([]);
+});

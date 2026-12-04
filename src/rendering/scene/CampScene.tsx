@@ -338,7 +338,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               data-testid={`block-${b.stackIndex + 1}`}
               data-animal={b.def.animal}
               data-tile={tileIdx}
-              role={interactive ? 'button' : undefined}
+              role={interactive ? 'button' : 'img'}
               aria-label={`Blocco ${b.stackIndex + 1}`}
               style={{ position: 'absolute', left: px(-tw / 2), top: py(CAM_H - y0 - SPRITE_UNITS), width: W, height: H, pointerEvents: 'none' }}
             >

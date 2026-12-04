@@ -77,7 +77,7 @@ export function MonthCal({ month, days, today, selected, onPick, onMonth, testid
           </button>
         </span>
       </div>
-      <div className="n-cal__grid" role="grid">
+      <div className="n-cal__grid" role="group" aria-label="Giorni del mese">
         {WEEK.map((w, i) => (
           <span key={i} className="n-cal__wd" aria-hidden>
             <b>{w}</b>
