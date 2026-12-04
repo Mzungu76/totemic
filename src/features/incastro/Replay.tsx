@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupFor, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
-import { animalAt, applySleepMove, horizonVerdict, inOpening, openTurns, sealedJoints, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, splitInfo } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, horizonVerdict, inOpening, sealedJoints, sleepGroupInfo, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, splitInfo } from '../../domain/interlock/sleep';
 import { spezzaVerdict } from '../../domain/interlock/spezzaBot';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
@@ -130,8 +130,11 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const angryDuring = before && entry && entry.rage === undefined && (before.sleep?.angry ?? -1) >= 0 ? before.sleep!.angry! : -1;
   const nameAt = (st: Pick<IState, 'sleep'>, pos: number) => ANIMAL_NAMES_IT[order[animalAt(st, pos)]];
   const sleeper = state.sleep ? state.sleep.sleeper : -1;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring, inOpening(state) ? state.o.map((_, p) => p).filter((p) => openTurns(state, p) > 0) : null), [angles, posF, order, state, angryDuring]);
-  const locked = state.sleep && inOpening(state) ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(state, order, angles, posF, angryDuring), [angles, posF, order, state, angryDuring]);
+  const opening = !!state.sleep && inOpening(state);
+  const locked = opening ? oShown.map(() => false) : state.sleep ? sleepLocked(oShown, sleeper) : locksFromOrientations(oShown);
+  // in apertura gli allineamenti sono solo provvisori: runa tratteggiata, nessun legame
+  const provisional = opening ? locksFromOrientations(oShown) : undefined;
 
   const caption0 = (() => {
     if (!entry || !before) return 'Il totem prima della prima mossa.';
@@ -175,6 +178,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         interactive={false}
         selected={info ? info.members : asleepMove ? [entry!.sleep!] : rageMove ? [entry!.rage!, ...(entry!.rageWith !== undefined ? [entry!.rageWith] : [])] : fearMove ? [entry!.fear!.to] : null}
         locked={locked}
+        provisional={provisional}
         sealed={state.sleep?.spezza ? sealedJoints(state) : undefined}
         insetTop={146}
         insetBottom={190}

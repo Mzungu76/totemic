@@ -37,8 +37,10 @@ export interface CampSceneProps {
   intro?: number;
   /** Vittoria: raggi di luce dietro il totem, i blocchi si accendono a ondata dal basso, faville che salgono. */
   victory?: boolean;
-  /** locked[i]: il collegamento sotto il blocco i è chiuso (collare dorato). */
+  /** locked[i]: il collegamento sotto il blocco i è chiuso (runa di luce sul giunto; i = 0: la base legata al Fuoco). */
   locked?: readonly boolean[];
+  /** provisional[i]: allineamento solo provvisorio (fase di apertura): runa tratteggiata e spenta, le teste non sono legate. */
+  provisional?: readonly boolean[];
   /** sealed[i]: il giunto sotto il blocco i è sigillato (Spezza e Sigilla): accanto al giunto fluttua un cartello rotondo «vietato spezzare». */
   sealed?: readonly boolean[];
   /** Posizioni p per cui è possibile scambiare i blocchi p e p+1: compare un pulsante tra i due. */
@@ -96,9 +98,10 @@ interface Live {
   victory: boolean;
   fireLit: boolean;
   ambient: boolean;
+  bonds: number[];
 }
 
-function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, sealed, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
+function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit = false, interactive = false, onSelect, selected = null, intro = 0, victory = false, locked, provisional, sealed, swapMarks, onSwapPick, overlay, insetTop = 0, insetBottom = 0, zoom = 1, effects, halo = null, ambient = false }: CampSceneProps) {
   const v = makeView(yawDeg);
   const aspect = width > 0 && height > 0 ? width / height : 0.55;
 
@@ -169,13 +172,15 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       sx,
       yawDeg,
       yawRef,
-      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, feud: b.feud, frightened: b.frightened, dim: b.dim, lapPending: b.lapPending })),
+      blocks: ordered.map((b) => ({ animal: b.def.animal as BlockDraw['animal'], angle: b.angle, stackIndex: b.stackIndex, asleep: b.asleep, angry: b.angry, feud: b.feud, frightened: b.frightened, dim: b.dim, lapPending: b.lapPending, opening: b.opening })),
       selected: selList,
       effects: effects ?? [],
       intro,
       victory,
       fireLit,
       ambient,
+      // segno di ogni giunto (sotto il blocco i): 2 = allineamento che lega, 1 = provvisorio (apertura), 0 = nessuno
+      bonds: ordered.map((_, i) => (locked?.[i] ? 2 : provisional?.[i] ? 1 : 0)),
     };
   });
 
@@ -193,6 +198,9 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
     let lastMove = -1e9;
     let ema = 16;
     let lastFrame = 0;
+    /** Apertura: quanto è spenta ogni testa (1 = spenta, 0 = colore pieno), per animale; scende con una dissolvenza quando la testa lascia il Fuoco. */
+    const openFade = new Map<string, number>();
+    let lastFade = 0;
     void sceneImagesReady.then(() => {
       ready = true;
       if (canvasRef.current) canvasRef.current.dataset.ready = '1';
@@ -233,6 +241,16 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
       }
       const ctx = cv.getContext('2d', { alpha: false });
       if (!ctx) return;
+      // apertura: dissolvenza verso il colore pieno (circa 0,7 s), lampo caldo mentre scende; senza animazioni salta subito
+      const dtFade = lastFade ? Math.min(100, now - lastFade) : 0;
+      lastFade = now;
+      const blocks = L.blocks.map((b) => {
+        const target = b.opening ? 1 : 0;
+        const prev = openFade.get(b.animal);
+        const v = prev === undefined || reduced ? target : target > prev ? Math.min(target, prev + dtFade / 450) : Math.max(target, prev - dtFade / 700);
+        openFade.set(b.animal, v);
+        return v === 0 ? b : { ...b, openFade: v, openFlash: target === 0 };
+      });
       const glueAge = new Map<number, number>();
       const fxList: { id: string; kind: 'glue' | 'fire'; pos: number; age: number }[] = [];
       L.effects.forEach((e) => {
@@ -259,7 +277,8 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         bottom: L.bottom,
         sx: L.sx,
         yaw,
-        blocks: L.blocks,
+        blocks,
+        bonds: L.bonds,
         selected: new Set(L.selected),
         glueAge,
         victoryAge: st.victory === null ? null : now - st.victory,
@@ -375,16 +394,6 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
             </span>
           );
         })}
-        {/* collari dorati: collegamenti chiusi */}
-        {locked?.map((on, i) =>
-          on ? (
-            <i
-              key={`c${i}`}
-              data-testid={`collar-${i}`}
-              style={{ position: 'absolute', left: px(-TILE_W * (SPRITE_UNITS / TILE_H) * 0.17), top: py(CAM_H - blockBaseYOf(SLIM_DIMS, i)) - 5, width: TILE_W * (SPRITE_UNITS / TILE_H) * 0.34 * sx, height: 9, borderRadius: 4, background: '#F6C445', border: '2.5px solid #1d130d', zIndex: 20, pointerEvents: 'none' }}
-            />
-          ) : null,
-        )}
       </div>
 
       {/* fumetti e comandi ancorati ai blocchi: sopra a tutti gli oggetti del mondo */}

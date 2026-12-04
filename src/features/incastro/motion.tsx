@@ -1,7 +1,34 @@
 /** Piccole parti riusate dalla schermata di gioco: orientamenti che scorrono scatto dopo scatto e il contatore che sale per i bot. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-/** Orientamenti «morbidi» per testa: durante una rotazione scorrono scatto dopo scatto. */
+/** Durata di riferimento di uno scatto (velocità «normale»): le altre velocità scalano le durate in proporzione. */
+const REF_STEP_MS = 528;
+
+/**
+ * Durata (ms) di una rotazione di `steps` scatti: una piccola carica, lo scatto e l'assestamento. Cresce poco con gli scatti
+ * (4 scatti ≈ mezzo secondo alla velocità normale), così le rotazioni lunghe restano vivaci. 0 = istantanea.
+ */
+export function spinMs(steps: number, stepMs: number): number {
+  if (stepMs === 0 || steps <= 0) return 0;
+  return Math.min(1400, Math.round((stepMs / REF_STEP_MS) * (250 + 90 * steps)));
+}
+
+/** Quota della durata spesa nella carica all'indietro. */
+const WIND = 0.12;
+/**
+ * Curva della rotazione (k = 0..1 → scatti percorsi su `d`): la testa carica appena all'indietro (0,12 di scatto), parte di
+ * scatto, supera di poco l'arrivo e torna. Il superamento si riduce nei giri lunghi, che hanno già slancio.
+ */
+export function spinCurve(d: number, k: number): number {
+  if (k >= 1) return d;
+  if (d === 0) return 0;
+  if (k < WIND) return -Math.sign(d) * 0.12 * Math.sin((Math.PI * k) / WIND);
+  const q = (k - WIND) / (1 - WIND);
+  const s = Math.min(2.2, 4.25 / Math.max(1, Math.abs(d)));
+  return d * (1 + (s + 1) * (q - 1) ** 3 + s * (q - 1) ** 2);
+}
+
+/** Orientamenti «morbidi» per testa: durante una rotazione la testa carica, scatta, supera di poco l'arrivo e si assesta. */
 export function useTweenedAngles(order: number[], o: number[], stepMs: number): number[] {
   const target = useMemo(() => {
     const t = new Array<number>(order.length).fill(0);
@@ -22,12 +49,12 @@ export function useTweenedAngles(order: number[], o: number[], stepMs: number): 
       setAngles(target);
       return;
     }
-    const dur = Math.min(3000, maxSteps * stepMs);
+    const dur = spinMs(Math.max(1, Math.round(maxSteps)), stepMs);
     const t0 = performance.now();
     const tick = (now: number) => {
       const k = Math.min(1, (now - t0) / dur);
-      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const next = from.map((f, h) => f + delta[h] * e);
+      // le teste che fanno meno strada usano la stessa curva sulla loro distanza: arrivano insieme
+      const next = from.map((f, h) => (delta[h] < 0.01 ? f : f + spinCurve(delta[h], k)));
       cur.current = k >= 1 ? target : next;
       setAngles(cur.current);
       if (k < 1) raf.current = requestAnimationFrame(tick);
