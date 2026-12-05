@@ -1,0 +1,60 @@
+wakeWin=1 rageStuckLoses=1 LUNA SINGOLA n=4: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=0 rageStuckLoses=1 LUNA SINGOLA n=4: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=1 rageStuckLoses=0 LUNA SINGOLA n=4: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=0 rageStuckLoses=0 LUNA SINGOLA n=4: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=1 rageStuckLoses=1 LUNA SINGOLA n=5: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W . . 
+  3: W W W . 
+wakeWin=0 rageStuckLoses=1 LUNA SINGOLA n=5: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W . . 
+  3: W W W . 
+wakeWin=1 rageStuckLoses=0 LUNA SINGOLA n=5: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W . . 
+  3: W W W . 
+wakeWin=0 rageStuckLoses=0 LUNA SINGOLA n=5: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W . . 
+  3: W W W . 
+wakeWin=1 rageStuckLoses=1 LUNA SINGOLA n=6: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=0 rageStuckLoses=1 LUNA SINGOLA n=6: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=1 rageStuckLoses=0 LUNA SINGOLA n=6: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+wakeWin=0 rageStuckLoses=0 LUNA SINGOLA n=6: righe Magie di chi inizia, colonne Magie dell'altro (W = vince chi inizia)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
