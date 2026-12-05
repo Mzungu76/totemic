@@ -1,8 +1,6 @@
 # Cose in attesa (aggiornato al 05/12/2026)
 
 ## Da fare
-- **Filtro dei soprannomi**: `checkNickname` (`src/domain/rating/nickname.ts`) è pronto e testato ma non è collegato né al profilo né al
-  server, e i soprannomi ora sono pubblici (classifica, amici). Va applicato nel profilo e in `PlayersDO`.
 - **Orologio nelle partite online** (a testa, come agli scacchi): oggi vale solo per le partite locali. Serve un orologio sul server (Durable
   Object con `alarm`, mossa di «tempo scaduto» nel protocollo `src/online/protocol.ts` e in `match.ts`, nuova versione del protocollo) perché
   non sia aggirabile. Da valutare se il tempo debba dare bravure diverse.

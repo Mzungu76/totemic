@@ -1,6 +1,6 @@
 /**
  * Soprannomi pubblici (classifica): lunghezza, caratteri ammessi e filtro semplice contro parole offensive in italiano e inglese.
- * Non è perfetto: normalizza accenti, scritture con numeri (l33t) e ripetizioni, poi cerca le radici vietate.
+ * Applicato nel profilo (ProfileModal) e dal server (`publicNick` in `src/online/match.ts`). Non è perfetto: normalizza accenti, scritture con numeri (l33t) e ripetizioni, poi cerca le radici vietate.
  */
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', $: 's', '!': 'i' };
 

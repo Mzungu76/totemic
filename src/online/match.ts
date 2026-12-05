@@ -5,6 +5,7 @@
  */
 import { createGameFrom, isPassMove, type IState } from '../domain/interlock/model';
 import { applySleepMove, withRounds } from '../domain/interlock/sleep';
+import { checkNickname } from '../domain/rating/nickname';
 import { ABANDON_MS, FORFEIT_MS, FRIEND_CODE_RE, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
@@ -34,8 +35,14 @@ export interface MatchData {
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; code: ErrorCode; message: string };
 const fail = (code: ErrorCode, message: string): { ok: false; code: ErrorCode; message: string } => ({ ok: false, code, message });
 
+/** Il soprannome da mostrare agli altri: uno offensivo diventa «Giocatore». */
+export function publicNick(nick: string): string {
+  const r = checkNickname(nick);
+  return !r.ok && r.reason === 'banned' ? 'Giocatore' : nick;
+}
+
 export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
-  const nick = (typeof p?.nick === 'string' ? p.nick.replace(/\s+/g, ' ').trim().slice(0, NICK_MAX) : '') || 'Giocatore';
+  const nick = publicNick((typeof p?.nick === 'string' ? p.nick.replace(/\s+/g, ' ').trim().slice(0, NICK_MAX) : '') || 'Giocatore');
   const face = Number.isInteger(p?.face) && (p?.face as number) >= 0 && (p?.face as number) < 40 ? (p?.face as number) : 0;
   const rating = typeof p?.rating === 'number' && Number.isFinite(p.rating) ? Math.max(400, Math.min(3000, Math.round(p.rating))) : undefined;
   const code = typeof p?.code === 'string' && FRIEND_CODE_RE.test(p.code) ? p.code : undefined;

@@ -321,7 +321,13 @@ test.describe('Nim a incastro', () => {
     await page.goto('/');
     await page.getByTestId('home-profile').click();
     await page.getByTestId('open-profile').click();
+    await page.getByTestId('profile-nick').fill('Merdaccia');
+    await expect(page.getByTestId('profile-nick-error')).toContainText('non si può usare');
+    await expect(page.getByTestId('profile-save')).toBeDisabled();
+    await page.getByTestId('profile-nick').fill('Lu');
+    await expect(page.getByTestId('profile-nick-error')).toContainText('Da 3');
     await page.getByTestId('profile-nick').fill('Cuor di Lupo');
+    await expect(page.getByTestId('profile-nick-error')).toHaveCount(0);
     await page.getByTestId('face-7').click();
     await page.getByTestId('profile-save').click();
     await expect(page.getByTestId('profile-name')).toHaveText('Cuor di Lupo');

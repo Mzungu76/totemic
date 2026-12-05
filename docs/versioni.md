@@ -458,3 +458,5 @@ Nessuna regola del gioco cambia, tranne la Paura negli enigmi. Cambiano i nomi, 
 - **«Come si gioca» nuovo.** Cinque schede da scorrere e sezioni apribili (Lune, Magie, preparazione, strategia), con la partita guidata.
 - **Anteprima della Rabbia.** Scelta la testa, la scena mostra subito l'effetto: «Si stacca di 1 scatto» se è allineata, «Resta ferma: la
   testa non è allineata» altrimenti (la regola è invariata).
+- **Soprannomi filtrati.** `checkNickname` ora si applica nel profilo (un soprannome offensivo non si salva) e sul server
+  (`publicNick`: diventa «Giocatore» in classifica, tra gli amici e nelle stanze).
