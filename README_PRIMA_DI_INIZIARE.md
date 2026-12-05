@@ -1,5 +1,7 @@
 # TOTEM — Kit per Claude Code
 
+> **Archivio.** Kit iniziale del progetto «TOTEM», oggi MAKOKA: per lo stato attuale leggere `README.md` e `docs/passaggio-di-consegne.md`.
+
 Questo pacchetto contiene il prompt di sviluppo e i due riferimenti grafici da fornire a Claude Code.
 
 ## Contenuto

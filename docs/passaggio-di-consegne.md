@@ -1,44 +1,54 @@
-# Passaggio di consegne (stato al 27/11/2026)
+# Passaggio di consegne (stato al 05/12/2026)
 
-> **01/12/2026: il gioco locale è «Tre giri» (modalità Tre Lune e Scintilla), aquila in cima, Makoka del giorno con gli effetti. Leggere prima `docs/sintesi-2026-12-01.md`: sostituisce le decisioni qui sotto dove sono in contrasto.**
->
-> **30/11/2026**: il gioco ha **tre effetti** (Sonno, Rabbia, Inseguimento con gerarchia degli animali), gufo in cima, online allineato (protocollo 5). Vedi l'ultima sezione di `docs/versioni.md`.
->
-> **Decisione finale 29/11/2026**: il gioco è il **Classico con Sonno e Rabbia**, unico, con Elo solo sul meglio di tre. Tolte dall'app tutte le altre varianti (Caos/Ordine, Torneo 2, Paura, Fuoco per ultimo). Vedi l'ultima sezione di `docs/versioni.md`. Il codice delle regole di Paura, Fuoco per ultimo, Caos/Ordine e Torneo 2 resta nel motore (`sleep.ts`, `model.ts`) senza nessun punto d'ingresso: da potare in un secondo momento.
->
-> **Aggiornamento sera 29/11/2026**: Caos/Ordine annunciati con titolo, suoni e teste grigie; Torneo 2 rifatta; tempo per turno (locale); facce di paura; musica. Vedi `docs/versioni.md`, sezione «Revisione del 29/11/2026 (sera)».
->
-> **Aggiornamento 29/11/2026**: le varianti da torneo (Caos e Ordine), la «Versione torneo 2», le misure sugli effetti e lo stato dei bot sono in **`docs/resoconto-torneo.md`**. Il resto di questo documento resta valido.
-
-Sintesi per chi riprende il lavoro in una nuova sessione. Per i dettagli vedere `docs/versioni.md`, `docs/modalita-advanced.md`, `docs/backlog.md`.
+Sintesi per chi riprende il lavoro in una nuova sessione. La storia completa delle regole è in `docs/versioni.md`; le sintesi precedenti
+(`docs/sintesi-2026-12-01.md` e le versioni passate di questo file nella storia di git) sono superate.
 
 ## Progetto e regole di lavoro
-- **MAKOKA**: gioco da tavolo mobile-first in forma di PWA (React + Vite + TypeScript, Cloudflare Workers + Durable Objects, deploy con Workers Builds). Repository `mzungu76/totemic`, ramo di sviluppo `ccr-ce9528f5-wbkr95`.
-- Rispondere sempre **in italiano**.
-- Messaggi di commit che finiscono con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` e `Claude-Session: <url della sessione>`; corpo delle PR che finisce con «🤖 Generated with [Claude Code]» e l'URL della sessione.
-- Le **PR le crea l'assistente come bozza** e **le mergia l'utente**; se una PR è già mergiata e restano commit nuovi se ne apre una nuova. Niente segreti nel repository.
-- Le regole di base sono protette (`docs/versioni.md`); il Sonno è già nel gioco base. Una regola nuova si propone solo se aumenta molto le variabili mantenendo la stessa semplicità.
-- Prima di ogni push: `npx tsc -b` (include `scripts/`: niente parametri nel costruttore, niente variabili inutilizzate), `npx eslint .`, `npx vitest run`, `npx playwright test --trace off`. Cancellare ogni file temporaneo in `e2e/` (la build lo controlla).
-- Le PR #1–#18 sono in `main` (o in attesa di merge: controllare con `gh`). Le modifiche che rendono il Sonno gioco base sono in una PR successiva.
+- **MAKOKA**: gioco da tavolo mobile-first in forma di PWA (React + Vite + TypeScript; Cloudflare Workers + Durable Objects; deploy con
+  Workers Builds a ogni merge su `main`). Repository `mzungu76/totemic`.
+- Rispondere sempre **in italiano**, con tono diretto.
+- Si lavora su un ramo di sessione e si apre una PR verso `main`; il merge si fa solo con il via dell'utente (o quando l'utente chiede di
+  «portare in app»), dopo il check `verify` verde. Niente segreti nel repository.
+- Commit e PR finiscono con le righe di attribuzione della sessione. Niente nome del modello in commit, PR o codice.
+- Le regole del gioco sono decise dall'autore: una modifica di regola si propone con le misure (solutori e partite simulate), non si fa di
+  propria iniziativa.
+- Prima di ogni push: `npx tsc -b --noEmit`, `npx eslint .` (la CI controlla tutto il repository), `npx vitest run`,
+  `npx playwright test --trace off` (circa 12 minuti). Instabili sotto carico ma buoni da soli: `rage-stuck.spec.ts`, `puzzle.spec.ts`,
+  `sleep.spec.ts` «partita completa contro il bot». Cancellare ogni file temporaneo in `e2e/`.
+- Non lanciare prettier sui file esistenti (righe lunghe volute).
 
-## Cosa c'è
-- **Gioco**: Nim a incastro (blocchi con 6 orientamenti, si gira un gruppo fino al primo allineamento, vince chi allinea tutto). Partenze equilibrate da tabelle pre-calcolate (`scripts/genStarts.ts`), solver esatto, 4 bot (Facile, Medio, Difficile, Maestro), regola della torta, meglio di tre.
-- **Interfaccia e contenuti**: tutorial al primo avvio, Makoka del giorno con condivisione e album, cerchio degli spiriti, fascia del turno, vibrazione, punteggio unificato (Bravura Elo + Costanza), 500 giocatori fittizi «competitor» con editor (`tools/`), classifica.
-- **In sospeso**: accesso Google/Apple con punteggi validati dal server, cronologia delle partite e suono, variante misère (priorità bassa), Sciamano in pausa, Makoka del giorno con il Sonno (oggi puzzle classico).
+## Il gioco oggi
+Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca» (`src/features/incastro/HowTo.tsx`).
+- **Tre Lune** (al meglio di tre, l'unica che dà bravura ufficiale) e **Scintilla** (una Luna). Totem di 4, 5 o 6 teste, aquila in cima.
+- **Apertura** a teste singole, poi gruppi allineati che girano insieme, stop al primo allineamento, base ferma sul Fuoco.
+- **Magie** (prima si chiamavano «effetti» o «gettoni»): 3 per la partita, ciascuna Sonno o Rabbia, dopo l'apertura, +1 allo spareggio
+  (`docs/analisi-indipendente/07-gettoni-e-spareggio.md`). **La Paura non esiste più**, nemmeno negli enigmi.
+- **Makoka del giorno**: «vinci in N mosse» contro Luna Grigia; martedì Sonno, giovedì e venerdì Rabbia, sabato tutti e due, gli altri
+  giorni solo rotazioni (`FX_PLAN` in `src/domain/interlock/puzzle.ts`).
+- **Nomi**: un giro è una **Luna**, gli effetti sono le **Magie**, il Maestro è **Luna Grigia** (non più «Nonno Luna Grigia»).
 
-## Ricerca Advanced (`docs/modalita-advanced.md`, `scripts/lab/*.ts`, `npx tsx`)
-Provati e misurati con solutori esatti: spostamenti verticali, azioni monouso, blocco a scelta, totem smontato, trascinamento, limiti di scatti, blocchi propri, totem ad albero, Sonno. Solo il Sonno è stato adottato. Gli stati possibili restano circa 6^N: non si arriva a 10^20 senza cambiare l'oggetto fisico.
+## L'app oggi (restyle «notte», 04–05/12/2026)
+- **Online prima di tutto**: GIOCA apre «Contro una persona» (coda, conta per la classifica), «Con un amico», «Allenati» (contro gli
+  spiriti, non conta) e «Impara». I bot servono per allenarsi.
+- **Stile**: vetro scuro, oro = tu, azzurro = avversario; componenti in `src/components/night.tsx`, stili in `src/styles/night.css`.
+- **Home** (`features/home`): totem che si muove da solo (`homeShow.tsx`), nome MAKOKA che compare lettera per lettera con scossa e
+  vibrazione e poi svanisce.
+- **Partita**: barre dei giocatori con le Magie (si possono anche trascinare sulla testa), effetti delle Magie sul canvas (`MagicFx.tsx`,
+  gli stessi della home), anteprima della Rabbia (la testa si stacca di uno scatto prima di confermare, oppure «Resta ferma»).
+- **Account, amici, classifica**: `PlayersDO` sul server (`worker/players-do.ts`), client in `src/services/account.ts`. Dettagli in
+  `docs/architettura-online.md` e `docs/classifica-elo.md`.
+- **Accessibilità**: axe senza violazioni su tutte le schermate; «riduci animazioni» ferma ogni animazione continua; test in
+  `e2e/responsive.spec.ts` su quattro formati.
 
-## Il Sonno (parte del gioco base dal 27/11/2026)
-- **Regola finale**: un sonno a testa, ogni animale si addormenta **una sola volta per partita** (da chiunque); al posto di girare; mai alla prima mossa; si usa dal cerchio degli spiriti (tocchi la testa, tocchi la pietra «Zz», confermi toccandola di nuovo o tenendo premuto). Il dormiente è **come se non esistesse** per la mossa dell'avversario: la testa appena sopra non ha nulla sotto (nemmeno il Fuoco) e ruota liberamente, al massimo 5 scatti. Finché uno dorme nessuno può addormentarne un altro. Il totem finisce quando tutte le teste sono allineate. Al risveglio i legami si ricalcolano (la didascalia segnala il legame rotto). Chi non ha mosse salta il turno. Vale ovunque (bot, due persone, online, partita guidata) tranne il Makoka del giorno (puzzle classico). Le partite danno punti come le altre.
-- **Codice**: `src/domain/interlock/sleep.ts` (regole, solutore esatto, bot); `model.ts` (`SleepState`, campi del registro); interfaccia in `IncastroScreen.tsx`, `SpiritRing.tsx`, `Seats.tsx`, `HowTo.tsx`, `Replay.tsx`. Il bot calcola in un Web Worker (`src/workers/sleepBot.worker.ts`, `src/services/sleepBotClient.ts`). Online: `src/online/match.ts` e `derive.ts` rigiocano le mosse con il motore del Sonno (`game.sleep`); protocollo 4. Partenze equilibrate: `startClassesSleep.ts` (`npx tsx scripts/genStartsSleep.ts`).
-- **Test**: `src/domain/test/sleep.test.ts` (compreso un test di coerenza tra regole e solutore), `e2e/sleep.spec.ts`.
-- **Immagini**: animali addormentati con atlanti a occhi chiusi `src/assets/art/*-sleep-atlas.webp`, colori un po' spenti (`sleepyImage`) e «Zz» che fluttua. Procedura: `docs/prompt-occhi-chiusi.md`, `scripts/art/importSleepSheet.py`, `scripts/art/buildSleepAtlas.py`.
-- **Facce arrabbiate**: con la Rabbia l'animale cambia faccia (atlanti `src/assets/art/*-rage-atlas.webp`, leggera tinta rossa). Procedura in `docs/facce-arrabbiate.md`.
+## Punti aperti
+Vedi `docs/backlog.md`. I principali: orologio nelle partite online, vista iniziale degli enigmi (alcuni partono con le teste di schiena),
+accesso con Google/Apple per tenere l'account su più dispositivi.
 
-## Contesto tecnico per le animazioni sulle facce (prossimo obiettivo)
-- Il totem è disegnato su **un solo canvas** (`src/rendering/scene/CampScene.tsx`, `campCanvas.ts`). Ogni animale ha un atlante 4×3 con tessere da 352×240 px (`src/assets/art/<animale>-atlas.webp`, 12 viste da 30°, `src/rendering/sprites/blockSprites.ts`). Le zone di tocco sono elementi HTML sopra il canvas.
-- A riposo il ridisegno è a 30 fotogrammi al secondo ed esiste il controllo del movimento ridotto: ogni animazione deve rispettarlo e non pesare sulla batteria.
-- **Ammiccamento**: gli occhi chiusi di tutti e sei gli animali esistono già per le viste a 0°, 30°, 60°, 300°, 330°; si può alternare la tessera normale con quella a occhi chiusi senza nuove immagini.
-- **Respiro** (anche per chi dorme): lenta variazione di scala o posizione della tessera.
-- **Il lupo che ringhia** e simili: servono nuovi fotogrammi con la bocca aperta, generati come le tavole degli occhi chiusi (5 viste per animale) e importati con lo script esistente.
+## Note tecniche utili
+- Il totem è disegnato su **un solo canvas** (`src/rendering/scene/campCanvas.ts`); i `div` dei blocchi in `CampScene.tsx` sono vuoti e servono
+  solo per i tocchi e le etichette: l'ordine di disegno delle teste si cambia nel canvas, non con lo `z-index`.
+- Atlanti 4×3, tessere 352×240 (`src/rendering/sprites/blockSprites.ts`); maschere delle orecchie in `src/assets/art/ears/`
+  (`python3 scripts/art/earMasks.py` le rigenera se cambiano gli atlanti).
+- Test e2e: `vite preview` esegue anche il Worker e i Durable Object in locale; prima di lanciarli chiudere eventuali `vite preview`
+  avviati a mano (`pkill -f "vite preview"`). Gli agganci solo per i test (es. `totem.secretBotDelay`, `totem.secretSeed`) sono in
+  `localStorage`.

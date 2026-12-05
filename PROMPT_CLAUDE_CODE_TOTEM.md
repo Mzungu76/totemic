@@ -1,5 +1,7 @@
 # PROMPT PER CLAUDE CODE — TOTEM
 
+> **Archivio.** Specifica iniziale: le regole e l'app sono cambiate molto. Stato attuale in `README.md` e `docs/passaggio-di-consegne.md`.
+
 Agisci come un senior game developer, gameplay programmer, game designer tecnico e UI engineer. Devi realizzare **TOTEM**, un gioco da tavolo digitale per smartphone, completo e giocabile, con interfaccia illustrata in stile cartoon fumettoso. Il repository sarà versionato su GitHub e l'app sarà pubblicata su Cloudflare.
 
 Non limitarti a generare una demo visiva o un prototipo statico: realizza un'app funzionante, con motore di gioco separato dall'interfaccia, regolamento consultabile, partite contro bot con livelli di abilità realmente differenti, test automatici, PWA installabile e configurazione di deploy.
