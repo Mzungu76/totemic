@@ -3,7 +3,7 @@
  * rivincita. La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
-import { createGameFrom, type IState } from '../domain/interlock/model';
+import { createGameFrom, isPassMove, type IState } from '../domain/interlock/model';
 import { applySleepMove, withRounds } from '../domain/interlock/sleep';
 import { ABANDON_MS, FORFEIT_MS, FRIEND_CODE_RE, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
@@ -139,6 +139,8 @@ export class MatchCore {
     const d = this.data;
     if (d.phase !== 'playing' || !d.game) return fail('stale', 'Non si sta giocando una partita.');
     if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to))) return fail('illegal', 'Mossa non valida.');
+    // il «passo» (tempo scaduto) esiste solo nel gioco locale: online non c'è un timer del turno, e il client non può saltare il turno da sé
+    if (isPassMove({ pos, steps })) return fail('illegal', 'Mossa non valida.');
     if (seq !== d.game.moves.length) return fail('stale', 'La mossa arriva fuori tempo.');
     const state = replay(d.game);
     if (state.over) return fail('stale', 'La partita è finita.');

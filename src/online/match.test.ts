@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PASS_STEPS } from '../domain/interlock/model';
 import { sleepMoves } from '../domain/interlock/sleep';
 import { derive } from './derive';
 import { cleanConfig, MatchCore, replay, type MatchData } from './match';
@@ -71,6 +72,24 @@ describe('MatchCore (Tre giri)', () => {
     expect(m.move(s.current, 0, 0, 0)).toMatchObject({ ok: false, code: 'illegal' }); // niente effetti alla prima mossa
     expect(m.move(s.current, 0, 0, 3).ok).toBe(true);
     expect(m.view().game!.moves).toEqual([{ pos: 0, steps: 3 }]);
+  });
+
+  it('rifiuta il «passo» (steps −9) inviato dal client, in apertura e a partita avviata', () => {
+    const { m } = twoPlayers();
+    let s = replay(m.data.game!);
+    expect(m.move(s.current, 0, -1, PASS_STEPS)).toMatchObject({ ok: false, code: 'illegal' });
+    expect(m.move(s.current, 0, 0, PASS_STEPS)).toMatchObject({ ok: false, code: 'illegal' });
+    expect(m.data.game!.moves).toEqual([]);
+    for (let i = 0; i < 12 && m.data.phase === 'playing'; i++) {
+      s = replay(m.data.game!);
+      const mv = sleepMoves(s).find((x) => x.steps > 0)!;
+      expect(m.move(s.current, i, mv.pos, mv.steps).ok).toBe(true);
+    }
+    s = replay(m.data.game!);
+    const seq = m.data.game!.moves.length;
+    expect(m.move(s.current, seq, -1, PASS_STEPS)).toMatchObject({ ok: false, code: 'illegal' });
+    expect(m.data.game!.moves.length).toBe(seq);
+    expect(replay(m.data.game!).current).toBe(s.current);
   });
 
   it('Tre Lune: si gioca fino a due giri vinti; la rivincita la inizia chi ha perso', () => {
