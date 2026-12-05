@@ -1,12 +1,34 @@
-# TOTEM
+# MAKOKA
 
-> **Tre giri con i gettoni** (decisione del 03/12/2026): nei Tre giri (Tre Lune e Scintilla, contro i bot, in due sullo stesso telefono, online e nel tutorial) ognuno ha **3 effetti per tutta la partita**, ciascuno a scelta un Sonno o una Rabbia, da usare dopo l'apertura al posto di una mossa; gli effetti usati non tornano, tranne **uno in più a testa allo spareggio** (giro 3 sull'1-1, fino a 3). Motivazioni e misure in `docs/analisi-indipendente/07-gettoni-e-spareggio.md`, storia in `docs/versioni.md`. La Paura resta solo nel Makoka del giorno (`docs/effetti-archivio.md`); **Spezza e Sigilla** è fuori dall'app ma il suo codice resta nel repository (`docs/analisi-indipendente/04-spezza-e-sigilla.md`).
+Gioco da tavolo digitale mobile-first (PWA): un totem di teste di animali sopra il Fuoco, da allineare a turno. Chi allinea tutto il
+totem «fa **Makoka**» e vince la Luna. Si gioca **online contro persone vere** (coda o amici); contro gli spiriti del campo (i bot) ci si
+allena. Le partite locali funzionano anche offline.
 
-> **Il Sonno fa parte del gioco base** (decisione del 27/11/2026): oltre a girare un gruppo, una volta a testa si può addormentare un animale (ogni animale una sola volta per partita). Il Sonno vale ovunque (bot, due persone sullo stesso telefono, partite online, partita guidata) **tranne il Makoka del giorno**, che resta un puzzle con le sole rotazioni. Le altre idee per rendere il gioco più profondo vanno in una versione **Advanced** separata. Vedi `docs/versioni.md`.
+> **Stato al 05/12/2026.** Per riprendere il lavoro leggere prima `docs/passaggio-di-consegne.md` (stato, decisioni, come si lavora);
+> la storia delle regole e delle versioni è in `docs/versioni.md`.
 
-> **Stato attuale:** il gioco in app è solo il **Nim a incastro** (home → «Gioca»): regole, misure e bot in `docs/regole-nim-a-incastro.md`. Le varianti precedenti (Nim classico, identità segrete, scommessa, carte) non sono più raggiungibili dall'interfaccia: i motori e le simulazioni restano in `src/domain` e in `docs/` come archivio, le loro schermate sono nella cronologia di git.
+## Il gioco in breve
 
-Gioco da tavolo digitale mobile-first (PWA) in stile cartoon fumettoso: allinea i **sei blocchi a prisma esagonale** del Totem al **Fuoco Sacro**. Partite contro bot di cinque livelli o in pass-and-play da 2 a 6 giocatori, giocabile offline.
+- **Totem**: 4, 5 o 6 teste sopra il Fuoco. Dalla base alla cima: orso, bisonte, lupo, puma, gufo, **aquila** (con meno teste si tolgono
+  quelle in basso: l'aquila è sempre in cima). Ogni testa guarda in una di 6 direzioni; un giro è fatto di scatti da 60°, in senso orario.
+- **Tre Lune** (la modalità normale, l'unica che conta per la classifica): al meglio di tre Lune; chi completa il totem vince la Luna, chi ne
+  vince due vince la partita. **Scintilla**: una Luna sola.
+- **Ogni Luna** parte con tutte le teste rivolte al Fuoco.
+  - **Apertura**: finché ogni testa non si è mossa almeno una volta, si gira una testa sola (1–5 scatti, senza tornare al Fuoco); non si
+    allinea niente.
+  - **Poi**: due teste vicine con la stessa direzione sono **allineate** e girano insieme; la base allineata al Fuoco non si muove più;
+    ogni rotazione si ferma al primo allineamento.
+  - La Luna dopo la inizia chi ha perso.
+- **Magie**: 3 a testa per tutta la partita, ciascuna a scelta **Sonno** o **Rabbia**, al posto di girare, solo dopo l'apertura; ogni
+  animale ne riceve al massimo una per Luna. Allo spareggio (1-1) ognuno ne riceve una in più, fino a 3.
+  - **Sonno**: l'animale non gira e fa da muro per la mossa dell'avversario (la testa sopra gira libera, al massimo 5 scatti). Se
+    l'avversario completa il totem mentre dorme, la Luna è di chi l'ha addormentato.
+  - **Rabbia**: se la testa è allineata si stacca di uno scatto (altrimenti resta ferma); per la mossa dell'avversario non può allinearsi
+    con nessuno. Non si usa se lo scatto la allineerebbe ad altro. Se l'avversario resta senza mosse, perde la Luna.
+- **Makoka del giorno**: un enigma al giorno, uguale per tutti, «vinci in N mosse» contro Luna Grigia; martedì con il Sonno, giovedì e
+  venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni.
+
+Il regolamento per i giocatori è nell'app («Come si gioca», `src/features/incastro/HowTo.tsx`) e nelle sei scene di «Impara».
 
 ## Avvio rapido
 
@@ -14,115 +36,85 @@ Requisiti: Node.js 22+.
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173 (Vite + Worker e Durable Object in locale)
 ```
 
 | Comando | Cosa fa |
 |---|---|
-| `npm run dev` | Server di sviluppo (Vite + runtime Workers locale) |
-| `npm run build` | Typecheck + build di produzione (PWA in `dist/client`) |
-| `npm run preview` | Serve la build di produzione |
+| `npm run dev` | Server di sviluppo |
+| `npm run build` | Typecheck + build di produzione (PWA in `dist/client`, Worker in `dist/totemic`) |
+| `npm run preview` | Serve la build di produzione, Worker compreso |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript strict |
-| `npm test` | Unit test di motore, AI, geometria + audit esaustivo delle regole (Vitest) |
-| `npm run test:e2e` | Test end-to-end Playwright sulla build di produzione (offline incluso) |
-| `npm run audit:rules` | Rigenera `docs/game-balance-report.md` |
-| `npm run bench:bots` | Rigenera `docs/bot-benchmark.md` (tornei bot-vs-bot) |
-| `npm run build:preview` | Pagina unica di anteprima (`dist-preview/single`), senza PWA |
-| `npm run deploy` | Build + `wrangler deploy` (richiede autorizzazione Cloudflare) |
+| `npm test` | Unit test (Vitest): motore, bot, enigmi, punteggi, server dei giocatori |
+| `npm run test:e2e` | Test end-to-end Playwright sulla build di produzione (online compreso: due browser contro il Worker vero) |
+| `npm run build:preview` | Pagina unica di anteprima (`dist-preview/single`), senza PWA e senza online |
+| `npm run deploy` | Build + `wrangler deploy` (vedi `docs/deployment.md`) |
 
-Il laboratorio bot-vs-bot in-app è su `#/lab`, visibile in sviluppo o aggiungendo `?dev=1` all'URL.
+Il banco di prova della scena è su `#/camp`; il laboratorio bot-vs-bot è visibile in sviluppo o con `?dev=1`.
 
-## Regolamento in breve
+## L'app
 
-Ogni blocco ha una sola faccia con l'animale (aquila, lupo, orso, gufo, bisonte, puma). Al proprio turno si tocca un blocco e si sceglie quanti **scatti di 60° in senso orario** ruotarlo, poi si preme **RUOTA**.
+Stile «notte al campo»: pannelli di vetro scuro, oro = tu, azzurro = l'avversario. Barra in basso: **Del giorno**, **Classifica**,
+**GIOCA** (al centro), **Amici**, **Profilo**.
 
-1. I blocchi sono **appoggiati**: ruotando un blocco ruotano anche tutti quelli sopra.
-2. Due blocchi allineati diventano **solidali** e ruotano solo insieme.
-3. Il blocco più basso **si blocca sul Fuoco Sacro** quando si allinea con la base.
-4. **Stop all'allineamento**: si ruota da 1 scatto fino all'allineamento, mai oltre.
+| Schermata | Dove | Cosa c'è |
+|---|---|---|
+| Home | `features/home` | Solo il totem, che si muove da solo (giri delle teste, Sonno e Rabbia con i loro effetti). All'apertura il nome **MAKOKA** compare in verticale, una lettera per testa, poi svanisce. GIOCA apre il foglio: **Contro una persona** (coda, conta per la classifica), **Con un amico** (stanza con link), **Allenati** (contro gli spiriti), «Prima volta? Impara in un minuto». |
+| Partita | `features/incastro` | Totem sul canvas, cerchio degli spiriti, barre dei giocatori con le Magie, fine Luna e fine partita, «Rivedi» con l'analisi, orologio facoltativo (solo locale), «Come si gioca». |
+| Online | `features/online` | Coda «Trova avversario», stanze private con codice o link, messaggi rapidi, rivincita. |
+| Del giorno | `features/puzzle` | Makoka del giorno, calendario del mese (album delle stelle), cartolina da condividere. |
+| Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Traguardi delle serie. |
+| Amici | `features/friends` | Codice amico, aggiunta per codice o link `#/friends/CODICE`, chi è in linea, sfide (con l'avviso a chi la riceve). |
+| Profilo | `features/profile` | Volto (40) e soprannome, grado, opzioni, installazione. |
+| Impara | `features/learn` | Sei scene animate e la partita guidata con Luna Grigia. |
 
-Vince chi allinea tutto il totem e fa **Makoka**. **Chi inizia lo sceglie il secondo giocatore**, dopo aver guardato il Totem (anche sé stesso). Regolamento illustrato nella sezione **Regole** dell'app.
-
-**Navigazione 3D**: trascina il Totem per farlo girare come un piatto rotante e inclinare la camera; frecce a schermo (una faccia per volta), rotazione automatica, frecce da tastiera e sei preset. Impostazione opzionale per nascondere gli scatti che mancano all'allineamento.
-
-## Risultati dell'analisi
-
-- **TOTEM è matematicamente il gioco del Nim** (`docs/game-balance-report.md`): ogni collegamento mancante è un mucchio di 1-5 scatti e ogni mossa toglie scatti da un solo mucchio. Verificato su tutte le 46 656 posizioni: il solver esatto coincide con il teorema di Bouton.
-- **Chi sceglie chi inizia vince sempre con gioco perfetto** (sceglie il lato vincente del Nim): il vantaggio passa dal primo al secondo giocatore, ma richiede di valutare la posizione. Misure nel benchmark.
-- La partita **termina sempre** (al più 30 mosse). Con gioco perfetto il primo giocatore vince dall'87,6% dei setup, ma solo il 14,6% delle mosse mantiene il vantaggio: un errore lo consegna all'avversario.
-- **Bot** (`docs/bot-benchmark.md`): ordine di forza netto e monotono; il Maestro (L5) gioca la strategia ottima e batte nettamente il livello 4.
+Gli spiriti del campo (bot): **Lepre Veloce** (Facile), **Fiume Calmo** (Medio), **Falco Notturno** (Difficile), **Luna Grigia** (Maestro).
 
 ## Architettura
 
 ```text
 src/
-  domain/        motore puro TypeScript (nessuna dipendenza da React o DOM)
-    model/       tipi, costanti, orientamenti, RNG seedabile, stato, viste
-    rules/       kernel di rotazione, allineamenti, gruppi, mosse legali, vittoria
-    ai/          rappresentazione compatta, valutazione, alpha-beta/paranoid, Max-n, solver esatti, fabbrica dei bot
-    test/        unit test e audit esaustivo
-  rendering/     geometria del prisma, proiezioni ortografiche, preset di camera, renderer SVG, arte vettoriale
-  features/      home, setup, gioco, accampamento (scena), regole, tutorial, statistiche, impostazioni, laboratorio bot
-  components/    pulsanti, avatar, stepper, selettore viste, modale, logo, sfondo, guida
-  services/      storage sicuro, GameRepository/MatchService, statistiche, impostazioni, client dei bot
-  workers/       Web Worker dei bot e tornei
-worker/          Worker Cloudflare minimo (/api/health)
-scripts/         audit delle regole, benchmark dei bot, generazione icone
+  domain/
+    interlock/   il gioco: model.ts (rotazioni, solutore), sleep.ts (Lune, apertura, Magie, bot), puzzle.ts (Makoka del giorno)
+    progress/    punti, gradi, serie, bravura + costanza, spiriti del campo
+    rating/      Elo e filtro dei soprannomi
+    (model, rules, ai, cards, …: motori delle prime varianti, in archivio)
+  rendering/     scena su canvas (scene/campCanvas.ts, campImages.ts, campEffects.ts), sprite delle teste, geometria
+  features/      schermate (vedi la tabella sopra)
+  components/    componenti «notte» (night.tsx), effetti delle Magie (MagicFx.tsx), modali
+  online/        protocollo, logica pura delle stanze (match.ts) e dei giocatori (players.ts)
+  services/      account sul server (account.ts), impostazioni, archiviazione, vibrazione, bot in Web Worker
+worker/          Worker Cloudflare: index.ts (instradamento), match-do.ts (stanza), lobby-do.ts (coda), players-do.ts (giocatori)
+scripts/         generatori (partenze, enigmi, arte: scripts/art/*.py), benchmark, laboratorio
 e2e/             test Playwright
-docs/            report di bilanciamento, benchmark, deploy
+docs/            vedi sotto
 ```
 
-- Il motore è l'unica autorità: la UI chiede `simulateMove` (traccia scatto per scatto per l'animazione) e applica `applyMove`; le mosse illegali sono rifiutate dal motore.
-- Le sei viste (Fronte, Retro, Sinistra, Destra, Alto, Assonometrica) sono proiezioni dello stesso modello 3D di prismi esagonali; le facce e gli emblemi sono mappati con trasformazioni affini SVG.
-- I bot girano in un Web Worker, senza servizi esterni, deterministici a parità di stato e seed.
+- Il motore è l'unica autorità: l'interfaccia chiede le mosse legali e applica le mosse con il motore; online il server rigioca e controlla
+  ogni mossa con lo stesso codice (`docs/architettura-online.md`).
+- **Scena**: un solo `<canvas>` ridisegnato da immagini già decodificate (niente sfarfallii). Ogni animale ha un atlante 4×3 di viste da 30°
+  (`src/assets/art/<animale>-atlas.webp`) più le varianti (sonno, rabbia, battito di ciglia, pose). Le **maschere delle orecchie**
+  (`src/assets/art/ears/`, generate da `scripts/art/earMasks.py`) fanno stare orecchie, corna e piume davanti alla testa di sopra.
+- **Account senza registrazione**: alla prima apertura il browser riceve dal server un id, un segreto e un codice amico; la bravura
+  ufficiale la calcola solo il server, con i risultati delle partite Tre Lune online (`docs/classifica-elo.md`).
+- Con «riduci animazioni» (opzione o impostazione di sistema) non resta nessuna animazione continua.
 
-## Accampamento (scena illustrata)
+## Documentazione
 
-- La scena (`features/camp`, `rendering/scene/CampScene.tsx`) è disegnata su un unico `<canvas>` (`campCanvas.ts`, con il mondo in `campWorld.ts` e le immagini pre-decodificate in `campImages.ts`): a ogni fotogramma si ridisegna tutto da zero con immagini già in memoria, quindi niente sfarfallii; sopra restano solo gli elementi interattivi in HTML. È in prospettiva: camera ferma all'altezza dell'occhio, il totem al centro di un campo circolare che è il «piatto rotante». Terreno con macchie di colore e d'erba, fuoco, tende, cespugli, sassi, fiori e una corona di pini sul bordo girano tutti insieme al totem; montagne, foresta lontana, nuvole, luna e stelle sono all'infinito e scorrono di conseguenza. Le illustrazioni sono WebP in `src/assets/art`: un atlante per ogni animale (12 viste a passi di 30°, finestra spostata senza mai sostituire l'immagine, così non sfarfalla) e 6 viste per la tenda. I ritagli singoli delle viste stanno in `art-src/`.
-- Nuovi fogli di rotazione (3×2): `python3 scripts/art/processSheet.py <foglio.png> <animale> 320` (scrive in `art-src/`; poi `python3 scripts/art/buildAtlas.py` rifà gli atlanti) (viste 0°–300°, con lo scambio 120°/240° dei fogli generati) e `... <foglio.png> <animale> 320 mid` (viste intermedie 30°–330°). Per oggetti di scena con più viste: `scripts/art/processProp.py`. Per il paesaggio (strisce di montagne e foresta, alberi, cespugli, sassi, erba, fiori, nuvole, su sfondo magenta): `python3 scripts/art/processScenery.py <cartella>` (scrive in `src/assets/art/scenery`; le strisce vengono specchiate per ripetersi senza giunzioni).
-- Nel gioco il paesaggio si gira con il dito (`features/incastro/useTurntable.ts`): segue il dito, continua per inerzia e si ferma con una molla su una faccia (multiplo di 60°), così le teste non restano a metà tra due viste. L'angolo passa al canvas tramite un riferimento (`yawRef`), senza ridisegnare React a ogni fotogramma. Funziona anche con il mouse e con le frecce della tastiera; sotto una soglia di 8 px è un tocco (seleziona il blocco). Le viste vicine sfumano una nell'altra (teste e tende), e la risoluzione del canvas si abbassa un po' solo mentre gira (e più se i fotogrammi restano lenti). Con il disegno su canvas, in una traccia di 1,5 s di trascinamento i Paint passano da 384 a 13 e i RasterTask da 3750 a 13. Le sei pietre luminose (`ViewStones.tsx`) restano solo nel banco di prova `#/camp`.
-- Effetti della scena (`CampScene`): il gruppo scelto brilla; quando due teste si allineano un'onda di luce corre lungo il giunto; quando la base si allinea al Fuoco il fuoco divampa con un'onda calda sul terreno; a fine partita raggi di luce, blocchi che si accendono a ondata dal basso e faville, poi compare il risultato. All'inizio i blocchi cadono uno dopo l'altro e si girano nella posizione di partenza.
-- Variante con carte e dado: archiviata. L'UI è stata rimossa; il motore resta in `domain/cards` (con `scripts/cardSim.ts` e `docs/card-variant-simulation.md`) per riprenderlo se serve. Le nuove regole (identità segrete) sono da definire.
+**Attuale**
+- `docs/passaggio-di-consegne.md`: stato, decisioni prese, punti aperti, come si lavora.
+- `docs/versioni.md`: storia delle regole e delle versioni (l'ultima sezione è lo stato attuale).
+- `docs/architettura-online.md`, `docs/classifica-elo.md`, `docs/progressione.md`, `docs/campo.md`, `docs/deployment.md`, `docs/backlog.md`.
+- `docs/analisi-indipendente/`: le analisi su cui si basano le regole attuali (gettoni e spareggio: rapporto 07).
+- Procedure per l'arte: `docs/prompt-occhi-chiusi.md`, `docs/facce-arrabbiate.md`; script in `scripts/art/`.
+
+**Archivio** (regole e ricerche superate, tenute per memoria): `docs/regole-nim-a-incastro.md`, `docs/effetti-archivio.md`,
+`docs/modalita-advanced.md`, `docs/modalita-sciamano.md`, `docs/laboratorio-dinamiche.md`, `docs/resoconto-*.md`,
+`docs/sintesi-*.md`, `docs/regole-identita-segrete.md`, `docs/identita-segrete-simulazione.md`, `docs/regole-scommessa.md`,
+`docs/card-variant-simulation.md`, `docs/game-balance-report.md`, `docs/bot-benchmark.md` (questi ultimi due riguardano il primo gioco, il
+Nim con i blocchi solidali), `README_PRIMA_DI_INIZIARE.md` e `PROMPT_CLAUDE_CODE_TOTEM.md` (la specifica iniziale).
 
 ## Note
 
-- I riferimenti grafici `references/*.png|jpg` citati nella specifica non erano presenti nel repository: la grafica segue la direzione artistica testuale del prompt. Se vengono aggiunti, è possibile allineare palette e proporzioni.
 - Licenza: non ancora definita.
-- Deploy: vedi `docs/deployment.md`.
-
-## Nim a incastro
-
-Prova di regola unica per spezzare la matematica del Nim: i blocchi sopra non girano con quello scelto. Regole, misure e bot in `docs/regole-nim-a-incastro.md`; codice in `src/domain/interlock/` e `src/features/incastro/`.
-
-### Cerchio degli spiriti ed effetti magici
-
-- Toccando una testa si apre il **cerchio degli spiriti** (`features/incastro/SpiritRing.tsx`): una pietra runica per ogni scatto possibile, ciano (con ▼) se allinea col blocco sotto, arancione (con ▲) se col sopra, mezza ciano e mezza arancione se allinea in entrambi i versi, grigio ardesia se non allinea; le gemme che allineano hanno un nucleo luminoso che pulsa e un riflesso che ruota piano. Si sceglie toccando una pietra; la pietra scelta porta un segno ↻: **toccandola di nuovo** il gruppo gira (in alternativa, si tiene premuto sulla testa finché l'anello d'oro si chiude). La pietra × annulla. Nessun testo: parlano forme e colori. Quando muove l'avversario (bot o online) non compare nessun cerchio: si illumina d'azzurro il gruppo di teste che muove.
-- Gli effetti sono disegnati sul canvas (`rendering/scene/campEffects.ts`): fulmini e onde d'urto quando due teste si allineano, colonna di fuoco quando la base si allinea al Fuoco, tempesta, aurora e raggi sottili per la vittoria, braci e scintilla che risale il totem nella home. Con «riduci movimento» restano solo i lampi di luce. Il banco di prova `#/camp` ha i pulsanti per provarli.
-
-### Makoka, profilo, fine partita e Rivedi
-
-- Il gioco si chiama **Makoka**: «fare Makoka» vuol dire chiudere il totem. La parola compare a lettere intagliate quando una partita finisce (`mk-end` in `IncastroScreen.tsx`), con tre sigilli: Rivedi, Rivincita (o Prossima partita) e Home.
-- **Profilo** (`features/profile/profile.tsx`): venti volti e un soprannome (14 caratteri al massimo), salvati in `localStorage` (`totem.profile.v1`), scelti toccando il proprio volto in home. Gli avversari hanno un volto e un nome ciascuno: Lepre Veloce (Facile), Fiume Calmo (Medio), Falco Notturno (Difficile), Nonno Luna Grigia (Maestro). Le immagini stanno in `src/assets/faces` (WebP quadrati, generati nello stile del gioco).
-- **Rivedi** (`features/incastro/Replay.tsx`): si rigioca il registro della partita da capo, mossa per mossa, con frecce, Play e una barra con un segno per mossa. L'analisi usa il solutore esatto (`mustWin`, `winningMoves`): ★ mossa vincente, · neutra, ! errore che ha perso la partita (la prima mossa, limitata a uno scatto, non è mai giudicata errore).
-
-### Cerchio degli spiriti: dove arriva la faccia
-
-Le pietre non stanno più sempre negli stessi sei punti: la pietra *k* sta nella direzione verso cui guarderà la testa dopo *k* scatti (direzione attuale + k·60°, verso sinistra di chi guarda), e segue la rotazione del paesaggio. Un puntino luminoso segna dove guarda adesso; le pietre fuori portata non si disegnano, e la × per annullare sta fuori dall'anello, in alto a destra.
-
-### Gioco online
-
-Stanza privata con codice o link, oppure «Trova avversario» (coda con le stesse scelte di altezza e formato). Il server (Cloudflare Worker + Durable Object) salva solo seme, chi inizia e mosse, e controlla ogni mossa con lo stesso motore: vedi `docs/architettura-online.md`. Il Worker si chiama `totemic` (`wrangler.jsonc`) e si pubblica con Workers Builds collegato a GitHub, oppure con i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (`docs/deployment.md`). Nell'anteprima incorporata il tasto «Gioca online» non compare, perché lì non c'è un server.
-
-### Come si gioca per immagini e partita guidata
-
-`features/incastro/HowTo.tsx`: cinque schede con disegni (una riga ciascuna), il resto delle regole è nel riquadro «Altre regole». La **partita guidata** (`coach` in `IncastroScreen.tsx`) parte da sola alla prima partita locale, con Nonno Luna Grigia che spiega le prime mosse; si può saltare e si richiama da «Come si gioca → Prova con una partita guidata». In home, chi non ha ancora scelto nome e volto vede il suggerimento sul proprio profilo. Le icone dell'app (testa d'aquila di fronte e titolo) si rigenerano con `node scripts/icons/make.mjs`.
-
-### Installazione dell'app
-
-`src/app/install.ts` raccoglie l'evento `beforeinstallprompt` (Android/Chrome) e il pulsante «Installa l'app» (`InstallButton`) compare solo se si può installare: come icona in alto in home e come pulsante nelle Opzioni. Su iPhone/iPad apre le istruzioni illustrate (Condividi → Aggiungi alla schermata Home). Se l'app è già installata o aperta come app, non compare.
-
-### Regola della torta e Makoka del giorno
-
-- **Regola della torta** (opzione «Chi inizia» nella creazione e nell'atrio online): uno **prepara** il totem (gira le teste, con le stesse regole di partenza di sempre), l'altro **sceglie** se iniziare o lasciare iniziare. Chi prepara ha interesse a un totem equilibrato, perché l'altro prende il lato migliore. Chi prepara si alterna a ogni partita della serie. Contro un bot sceglie il bot (i livelli bassi sbagliano più spesso); online è il server a tenere le fasi `preparing` e `choosing` (`src/online/match.ts`). Schermate in `features/incastro/PieStages.tsx`.
-- **Makoka del giorno** (`domain/interlock/puzzle.ts`, `features/puzzle`): un totem a metà partita in cui tocca a te e hai una vittoria forzata, uguale per tutti nello stesso giorno (data UTC). Il solutore esatto (`solve` in `model.ts`) garantisce la soluzione, una sola mossa d'apertura vincente e il numero di mosse del livello (lunedì 3 mosse su 4 blocchi, domenica 9 su 6). Giochi contro il Maestro; stelle: 3 al primo tentativo e nelle mosse giuste, 2 per una delle due cose, 1 se risolto. Risultati e serie di giorni nel browser (`makoka.puzzle.v1`).
-
+- Le icone dell'app si rigenerano con `node scripts/icons/make.mjs`.

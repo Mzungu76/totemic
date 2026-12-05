@@ -440,3 +440,21 @@ Il «Tempo per turno» (30 s–5 min, allo scadere il turno passava all'avversar
 - **Effetto collaterale utile.** Il vecchio «passo per scadenza» (analisi 01, § 10) era una mossa gratuita a disposizione di chi lascia scadere il tempo, e favoriva chi la scopriva; ora scadere significa perdere, quindi quell'uso scompare.
 - **Codice.** `matchTimeMs`, orologi in `Play` (`bankRef`, `flagRef`), `data-testid` `chess-clock`, `clock-0`, `clock-1`; `passTurn` resta nel motore ma non è più usato dall'orologio. Chiave di memoria `totem.incastro.time.v2` (il vecchio valore non si applica più).
 - **Limite.** Solo partite locali; online resta senza orologio (richiede un orologio sul server, vedi `docs/backlog.md`).
+
+## Restyle «notte» e app online (04–05/12/2026)
+Nessuna regola del gioco cambia, tranne la Paura negli enigmi. Cambiano i nomi, l'aspetto e il modo di giocare online.
+- **Nomi.** Un giro si chiama **Luna** (Tre Lune, Scintilla), gli effetti sono le **Magie** (3 per la partita, Sonno o Rabbia), il Maestro è
+  **Luna Grigia**. Gli spiriti del campo: Lepre Veloce, Fiume Calmo, Falco Notturno, Luna Grigia.
+- **Paura tolta dagli enigmi.** Il Makoka del giorno usa solo Sonno e Rabbia (martedì Sonno, giovedì e venerdì Rabbia, sabato tutti e due).
+- **Online prima di tutto.** GIOCA apre «Contro una persona» (coda), «Con un amico» (stanza con link), «Allenati» (contro gli spiriti, non
+  conta) e «Impara».
+- **Account, amici, classifica.** `PlayersDO`: account anonimo (id, segreto di cui il server salva solo l'hash, codice amico), amici e sfide,
+  bravura ufficiale calcolata solo dal server con le partite Tre Lune online, classifica «Mondo» e «Amici» (`docs/architettura-online.md`,
+  `docs/classifica-elo.md`).
+- **Aspetto.** Stile «notte al campo» (`src/components/night.tsx`, `src/styles/night.css`); home con il totem che si muove da solo e il nome
+  MAKOKA che compare in verticale lettera per lettera (scossa, vibrazione) e poi svanisce; effetti delle Magie sul canvas anche in partita.
+- **Orecchie davanti.** Maschere per atlante (`scripts/art/earMasks.py`, `src/assets/art/ears/`): orecchie, corna e piume si ridisegnano
+  davanti alla testa di sopra.
+- **«Come si gioca» nuovo.** Cinque schede da scorrere e sezioni apribili (Lune, Magie, preparazione, strategia), con la partita guidata.
+- **Anteprima della Rabbia.** Scelta la testa, la scena mostra subito l'effetto: «Si stacca di 1 scatto» se è allineata, «Resta ferma: la
+  testa non è allineata» altrimenti (la regola è invariata).

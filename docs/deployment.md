@@ -1,11 +1,11 @@
 # Deploy di Makoka su Cloudflare
 
-Makoka è una SPA React + Vite pubblicata come **Worker con asset statici** su Cloudflare Workers, configurata con `@cloudflare/vite-plugin` e Wrangler (`wrangler.jsonc`). La partita locale gira nel browser; il gioco online usa due Durable Object (stanza e coda): vedi `architettura-online.md`. Non servono database né storage a parte.
+Makoka è una SPA React + Vite pubblicata come **Worker con asset statici** su Cloudflare Workers, configurata con `@cloudflare/vite-plugin` e Wrangler (`wrangler.jsonc`). La partita locale gira nel browser; il gioco online usa tre Durable Object (stanza, coda e giocatori): vedi `architettura-online.md`. Non servono database né storage a parte.
 
 ## Cosa viene pubblicato
 
 - `dist/client/`: la PWA (HTML, JS, CSS, font, icone, `sw.js`, `manifest.webmanifest`).
-- `dist/totemic/`: il Worker (`worker/index.ts`) con i Durable Object `MatchDO` e `LobbyDO`.
+- `dist/totemic/`: il Worker (`worker/index.ts`) con i Durable Object `MatchDO`, `LobbyDO` e `PlayersDO`.
 - Le navigazioni sconosciute ricadono su `index.html` (`not_found_handling: single-page-application`).
 
 Prima del deploy è possibile una verifica senza credenziali:
@@ -57,5 +57,6 @@ Wrangler stampa l'URL `https://totemic.<sottodominio>.workers.dev`. Per un domin
 ## Sicurezza
 
 - Nessun token o credenziale nel repository: solo secrets di GitHub o l'integrazione Workers Builds.
-- Nessun D1 o R2. I Durable Object (SQLite) tengono lo stato delle stanze; la migrazione `v1` in `wrangler.jsonc` li crea al primo deploy.
+- Nessun D1 o R2. I Durable Object (SQLite) tengono lo stato delle stanze e dei giocatori; le migrazioni `v1` (stanze e coda) e `v2`
+  (giocatori) in `wrangler.jsonc` li creano al primo deploy. Dei segreti dei giocatori si salva solo l'hash.
 - Il Worker controlla ogni mossa con il motore: un client modificato non può barare né fare mosse fuori turno.

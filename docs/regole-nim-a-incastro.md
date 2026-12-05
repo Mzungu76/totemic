@@ -1,5 +1,7 @@
 # Nim a incastro
 
+> **Archivio.** Regole di una fase precedente; quelle attuali sono nel `README.md` e nell'ultima sezione di `docs/versioni.md`.
+
 Il Nim del totem con **una sola regola cambiata**: quando giri un blocco, i blocchi sopra NON lo seguono. Il resto è come nel Nim:
 vince chi gira per ultimo, cioè chi allinea tutto il totem (fa Makoka). Codice: `src/domain/interlock/`, schermata:
 `src/features/incastro/`.

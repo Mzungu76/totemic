@@ -1,33 +1,37 @@
-# Classifica ed Elo — progetto
+# Classifica e bravura
 
-Decisioni prese: accesso con **account Google/Apple**; **filtro** sui soprannomi pubblici (lista italiano/inglese);
-**Makoka del giorno solo personale** (resta sul dispositivo).
+> Stato al 05/12/2026. Il progetto iniziale prevedeva l'accesso con Google/Apple e un database D1; si è scelta una strada più semplice:
+> **account anonimo nel browser** e dati nel Durable Object `PlayersDO` (`docs/architettura-online.md`). L'accesso con Google/Apple resta
+> possibile in futuro, per ritrovare l'account su un altro dispositivo.
 
-## Regole di gioco classificato
-- Solo serie al meglio di tre dalla coda «Trova avversario», con regola della torta obbligatoria, tra due giocatori **con l'accesso fatto**.
-- Un risultato Elo per serie (non per partita); abbandono = sconfitta; contro il bot e le stanze private non contano.
-- Elo da 1000; K = 40 nelle prime 20 serie, poi 20 (`src/domain/rating/elo.ts`); chi vince guadagna almeno 1 punto.
-- Titoli a tema: Apprendista (< 1100), Sciamano (1100), Gran Sciamano (1400), Spirito del Totem (1700+).
-- In classifica dopo 5 serie; mostra i primi 50 più la propria posizione; il punteggio è «provvisorio» (?) finché le serie sono meno di 20.
+## Cosa conta
+- **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune online** tra due giocatori, sia dalla coda «Contro una
+  persona» sia nelle stanze con un amico. La calcola il server quando la stanza (`MatchDO`) gli manda il risultato: il browser non manda mai
+  punteggi. Abbandono = sconfitta.
+- **Non contano** per la bravura ufficiale: Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
+  Contro gli spiriti si muove una bravura di allenamento separata, che non entra in classifica; il Makoka del giorno non tocca nessuna
+  delle due (conta solo come giorno di costanza).
+- **Costanza**: +5 punti per ogni giorno della stagione in cui si è giocato (partita classificata o Makoka del giorno ufficiale), al massimo
+  150; si azzera a ogni stagione.
+- **Punteggio di classifica = bravura + costanza**. Stagione = mese (UTC).
+
+## Formula (`src/domain/progress/score.ts`, `src/online/players.ts`)
+- Bravura iniziale 1000; alla registrazione il server accetta quella del browser fino a 1600 (`SIGNUP_RATING_MAX`).
+- Dopo una partita: K·(risultato − atteso), con K = 40 nelle prime 20 partite (punteggio «provvisorio») e 24 dopo; limiti 400–3000.
+- Ogni risultato si applica una sola volta (chiave `stanza-partita`).
+
+## Classifica (`src/features/progress/BoardScreen.tsx`)
+- **Mondo**: i primi 100 giocatori veri della stagione (`/api/board`) insieme agli **spiriti del campo**, personaggi del gioco dichiarati come
+  tali che tengono piena la classifica (`docs/campo.md`, `docs/progressione.md`).
+- **Amici**: tu e i tuoi amici, con il loro punteggio della stagione.
+- Gradi e cornici del profilo vengono dai punti esperienza (`docs/progressione.md`), non dalla bravura.
 
 ## Soprannomi (`src/domain/rating/nickname.ts`)
-3–20 caratteri, lettere/numeri/spazio e `._'-`; normalizza accenti, scritture con numeri e ripetizioni; rifiuta radici offensive.
-La lista è una base di partenza da ampliare; in classifica un nome segnalato si mostra come «Giocatore».
+Nel profilo il soprannome ha al massimo 14 caratteri. Il filtro `checkNickname` (normalizza accenti, scritture con numeri e ripetizioni;
+rifiuta radici offensive da una lista italiano/inglese) è pronto e testato, ma **l'app e il server non lo applicano ancora**: i soprannomi
+sono visibili in classifica e agli amici, quindi va collegato (vedi `docs/backlog.md`).
 
-## Architettura (Cloudflare)
-- **Identità**: Google Identity Services → ID token inviato al Worker, verificato con le chiavi pubbliche di Google (serve solo l'ID cliente,
-  non un segreto). Il Worker crea una sessione propria (cookie `HttpOnly`) e un `playerId` interno; l'email non è mai pubblica.
-  Apple: stessa struttura con «Accedi con Apple» (serve un account Apple Developer a pagamento); si aggiunge dopo.
-- **Dati**: database **D1** `makoka` con `players(id, provider, subject, nick, rating, games, created_at)`,
-  `series(id, a, b, winner, rating_before/after, finished_at)`. Il risultato lo scrive solo il `MatchDO` alla fine della serie
-  (il motore ha già arbitrato ogni mossa): il client non invia mai punteggi.
-- **Lobby**: la coda classificata abbina per Elo vicino (finestra che si allarga con l'attesa).
-- **API**: `POST /api/auth/google`, `GET /api/me`, `PATCH /api/me` (soprannome), `GET /api/leaderboard`.
-- **Privacy**: si conservano solo provider, identificativo del provider, soprannome e punteggi; cancellazione dell'account dall'app.
-
-## Da fare, in ordine
-1. Pure: Elo e filtro soprannomi con test (fatto).
-2. D1 + migrazioni + `GET /api/leaderboard` (vuota) e pagina «Classifica» nella home.
-3. Accesso Google (serve l'ID cliente OAuth) + sessione + scelta del soprannome.
-4. Coda classificata e scrittura del risultato dal `MatchDO`; titolo e punteggio nel profilo.
-5. Accesso con Apple.
+## Possibili sviluppi
+1. Accesso con Google/Apple (stessa identità su più dispositivi; l'email non sarebbe mai pubblica).
+2. Orologio nelle partite online (eventualmente con bravure separate per ritmo).
+3. Meno spiriti del campo man mano che arrivano giocatori veri.

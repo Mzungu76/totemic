@@ -1,15 +1,22 @@
-# Cose in attesa (da ricordare)
+# Cose in attesa (aggiornato al 05/12/2026)
 
-- **Versione Advanced** (separata dal Classico, che resta congelato: `docs/versioni.md`). Primo esperimento: **spostamenti verticali** dei blocchi, risultati e ragionamento in `docs/modalita-advanced.md` (candidato: l'Aquila scende di un posto, una volta per partita, condivisa).
+## Da fare
+- **Filtro dei soprannomi**: `checkNickname` (`src/domain/rating/nickname.ts`) è pronto e testato ma non è collegato né al profilo né al
+  server, e i soprannomi ora sono pubblici (classifica, amici). Va applicato nel profilo e in `PlayersDO`.
+- **Orologio nelle partite online** (a testa, come agli scacchi): oggi vale solo per le partite locali. Serve un orologio sul server (Durable
+  Object con `alarm`, mossa di «tempo scaduto» nel protocollo `src/online/protocol.ts` e in `match.ts`, nuova versione del protocollo) perché
+  non sia aggirabile. Da valutare se il tempo debba dare bravure diverse.
+- **Vista iniziale degli enigmi**: alcuni Makoka del giorno partono con quasi tutte le teste di schiena (es. 3 dicembre, `4,3,3,3`); girare la
+  vista iniziale verso le facce renderebbe più chiaro cosa succede.
+- **Account su più dispositivi**: l'account vive nel browser; un accesso Google/Apple (`docs/classifica-elo.md`) permetterebbe di ritrovarlo.
+- **Spiriti del campo e giocatori veri**: `realPlayers` in `src/data/campo.json` si aggiorna a mano; potrebbe fornirlo `PlayersDO`.
 
-- **Classifica ed Elo** — in lavorazione: decisioni e piano in `docs/classifica-elo.md` (accesso Google/Apple, filtro soprannomi, puzzle solo personale). Fatti: Elo e filtro soprannomi con test; manca D1, accesso, coda classificata.
-- **Secondo strato di profondità (Modalità Sciamano, in pausa)** — analisi in `docs/modalita-sciamano.md`; poteri delle teste (una volta per partita, condivisi) o poteri degli spiriti scelti dal giocatore: da prototipare nel motore con il solutore prima di toccare l'interfaccia.
-- **Aquila**: rigenerare le 12 viste con la stessa inquadratura degli altri animali (prompt già pronto). Per ora lasciata com'è.
-- **Cronologia delle partite** («Le tue partite») e **suono**: rimandati dopo la sistemazione delle pagine.
-- **Variante inversa** (chi allinea per ultimo perde): i calcoli dicono che non cambia l'equilibrio, solo il finale. Priorità bassa.
-- **Sonno nel gioco base** (fatto ovunque tranne il Makoka del giorno): online (protocollo 4), partita guidata, partenze equilibrate dedicate, bot in un Web Worker. Resta solo il **Makoka del giorno**, che è un puzzle con le sole rotazioni: adattarlo al Sonno richiede una nuova generazione dei puzzle e delle soluzioni. Vedi `docs/versioni.md`.
-- **Orologio di partita online** (a testa, come agli scacchi): oggi vale solo per le partite locali. Serve un orologio sul server (Durable Object con `alarm`, mossa di «salto turno» nel protocollo `src/online/protocol.ts` e in `match.ts`, nuova versione del protocollo) perché non sia aggirabile. Da valutare anche se il tempo debba dare punti Elo diversi.
-- **Suoni veri**: i temi musicali sono quelli dell'autore (`public/audio/`); gli effetti Caos/Ordine/tempo sono ancora sintetizzati e provvisori. Offline la musica non c'è (non è nella cache della PWA).
-- **Torneo 2**: le nuove regole (Rabbia con vicino, Paura con blocco) non sono state misurate con un solutore.
-- **Punteggio ufficiale convalidato dal server**: oggi la bravura ufficiale (solo partite tra giocatori) è nel browser; per renderla vera serve l'accesso e la scrittura del risultato dal `MatchDO` (`docs/classifica-elo.md`).
-- **Maestro a 6 teste**: batte il Difficile solo il 68% con l'Inseguimento (obiettivo ≈90%): servono una ricerca migliore (ordinamento delle mosse, tabelle di trasposizione più compatte) o un solutore esatto più leggero. **Icona vera dell'Inseguimento**. **Tempo per turno online** e **punteggio ufficiale convalidato dal server** (già in elenco).
+## Idee (priorità bassa)
+- **Versione Advanced** separata (`docs/modalita-advanced.md`): candidato «l'Aquila scende di un posto, una volta per partita».
+- **Modalità Sciamano** (in pausa, `docs/modalita-sciamano.md`): poteri delle teste o degli spiriti, da prototipare prima nel motore.
+- **Aquila**: rigenerare le 12 viste con la stessa inquadratura degli altri animali.
+- **Cronologia delle partite** («Le tue partite»).
+- **Suoni**: i temi musicali sono quelli dell'autore (`public/audio/`); offline la musica non c'è (non è nella cache della PWA).
+- **Variante inversa** (chi allinea per ultimo perde): non cambia l'equilibrio, solo il finale.
+- **Potatura del motore**: in `sleep.ts` restano regole non più raggiungibili (Paura, Spezza e Sigilla, versione torneo 2); in `src/domain`
+  restano i motori delle prime varianti (Nim, carte, identità segrete). Da togliere se non servono più.

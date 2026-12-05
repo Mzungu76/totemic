@@ -1,9 +1,10 @@
 # Punti, serie e classifica
 
-Tutto è locale (salvato nel browser) e i premi sono **solo estetici**.
+Punti esperienza, gradi, serie e traguardi sono locali (salvati nel browser) e i premi sono **solo estetici**. La bravura ufficiale e la
+classifica dei giocatori veri stanno sul server (`docs/classifica-elo.md`).
 
 ## Punti (`src/domain/progress/rules.ts`)
-- Contro i bot: 5 / 10 / 20 / 40 per vittoria (Facile, Medio, Difficile, Maestro), 2 per partecipare; meglio di tre ×1,5; tetto 120 al giorno.
+- Contro gli spiriti: 5 / 10 / 20 / 40 per vittoria (Lepre Veloce, Fiume Calmo, Falco Notturno, Luna Grigia), 2 per partecipare; Tre Lune ×1,5; tetto 120 al giorno.
 - Online: 40 per vittoria, 8 per partecipare; tetto 160 al giorno. Contro l'Ospite sullo stesso telefono e nella partita guidata non si guadagna.
 - Makoka del giorno (solo il tentativo ufficiale): 40 + 20 per stella, 5 se non riesce. Gli allenamenti non danno punti.
 - Gradi: Apprendista, Cacciatore (500), Sciamano (2500), Gran Sciamano (8000), Spirito del Totem (20000).
@@ -14,9 +15,9 @@ Tutto è locale (salvato nel browser) e i premi sono **solo estetici**.
 - Traguardi a 3, 7, 14, 30, 60, 100 giorni: bonus di punti una volta sola e una cornice colorata attorno al volto del profilo.
 
 ## Classifica (`spirits.ts`, `BoardScreen.tsx`)
-- Stagione = mese (UTC). La classifica mette il giocatore accanto a 500 «spiriti del campo» (20 con nome e carattere, 480 generati: quasi tutti principianti, pochi assidui): personaggi del gioco, dichiarati come tali
+- Stagione = mese (UTC). Scheda «Mondo»: i giocatori veri della stagione (dal server) accanto a 500 «spiriti del campo» (20 con nome e carattere, 480 generati: quasi tutti principianti, pochi assidui): personaggi del gioco, dichiarati come tali
   nella schermata, che guadagnano punti ogni giorno in modo deterministico. Non sono persone e non fingono di esserlo.
-- Quando ci saranno abbastanza giocatori veri (con account), li affiancheranno e gli spiriti potranno ridursi.
+- Scheda «Amici»: tu e i tuoi amici. Quando ci saranno abbastanza giocatori veri, gli spiriti potranno ridursi (`realPlayers` in `docs/campo.md`).
 
 ## Cartolina del risultato (`shareCard.ts`)
 Formato storia 9:16 con il totem vero (le teste degli animali), stelle, mosse, ultimi sette giorni (con i giorni di grazia) e l'invito
@@ -28,16 +29,15 @@ se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza
 
 Il campo (nomi, etichetta, giocatori veri) si gestisce da `src/data/campo.json` o dall'editor `tools/editor-campo.html`: vedi `docs/campo.md`.
 
-Taratura (novembre, giorno 30): primo ≈ 8.400 punti, decimo ≈ 5.100, cinquantesimo ≈ 3.000, centesimo ≈ 1.800. Il massimo realistico di un giocatore assiduo senza online è ≈ 220 al giorno (≈ 6.600 al mese): per stare in cima serve giocare quasi al massimo ogni giorno, online compreso.
 
 ## Punteggio unico di classifica: bravura + costanza (`src/domain/progress/score.ts`)
-- **Bravura** (stile Elo, resta tra le stagioni): parte da 1000; dopo ogni serie classificata cambia di K·(risultato − atteso), K = 40 nelle prime 20 serie e
-  24 dopo. Avversari: Facile 800, Medio 1200, Difficile 1500, Maestro 2100 (calibrati facendo giocare i bot tra loro: il Maestro batte il Difficile nel
-  97–99% delle partite); Makoka del giorno = avversario da 900 a 1500 secondo il livello (3 stelle = vittoria piena); online = livello dichiarato
-  dall'avversario (da convalidare con il server quando ci saranno gli account).
-- **Costanza** (si azzera a ogni stagione): +5 per ogni giorno del mese in cui si è giocato (serie classificata o Makoka del giorno ufficiale), al massimo 150.
+- **Bravura ufficiale** (stile Elo, resta tra le stagioni): parte da 1000 e cambia solo con le partite Tre Lune online, calcolata dal server
+  (K = 40 nelle prime 20 partite, 24 dopo). Dettagli in `docs/classifica-elo.md`.
+- **Bravura di allenamento**: stessa formula contro gli spiriti (Lepre Veloce 800, Fiume Calmo 1200, Falco Notturno 1500, Luna Grigia 2100,
+  calibrati facendo giocare i bot tra loro); non entra in classifica. Il Makoka del giorno non cambia nessuna delle due.
+- **Costanza** (si azzera a ogni stagione): +5 per ogni giorno del mese in cui si è giocato (partita o Makoka del giorno ufficiale), al massimo 150.
 - **Punteggio = bravura + costanza**; è l'unico numero della classifica. Il profilo mostra le due parti: «1340 punti = 1250 bravura + 90 costanza».
 - I punti esperienza (tabella sopra) restano solo per i gradi e le cornici: non entrano in classifica.
 - Niente tetti giornalieri sulla bravura: l'Elo riduce da solo i guadagni contro avversari deboli.
-- Personaggi del campo: bravura = 850 + 3,2·ritmo (con piccola variazione mensile) più la costanza dei loro giorni di gioco. A fine novembre: primo ≈ 1.900,
+- Spiriti del campo: bravura = 850 + 3,2·ritmo (con piccola variazione mensile) più la costanza dei loro giorni di gioco. A fine novembre: primo ≈ 1.900,
   decimo ≈ 1.640, cinquantesimo ≈ 1.460, centesimo ≈ 1.340, mediana ≈ 1.130.
