@@ -1,0 +1,13 @@
+n=6 target=1 tokens=3 refill=1 sleep=1 rage=1 winnerStarts=0 restr=(0,0) tabella=622 MB
+ROOT starter=0: vince CHI INIZIA (giocatore 0 VINCE)
+ROOT starter=1: vince CHI INIZIA (giocatore 0 PERDE)
+LUNA punteggio di chi inizia 0-0: righe = Magie di chi inizia, colonne = Magie dell'altro (W = chi inizia vince la PARTITA)
+  0: W . . . 
+  1: W W . . 
+  2: W W W . 
+  3: W W W W 
+stati risolti 10603210, tempo 9.9 s
+
+real	0m9.891s
+user	0m9.425s
+sys	0m0.316s

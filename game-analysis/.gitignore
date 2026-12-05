@@ -1,0 +1,9 @@
+# binari compilati (si rigenerano: vedi Appendice B del rapporto)
+technical/engine/exact2
+technical/engine/judge
+technical/engine/critical
+technical/engine/exact3
+technical/engine/tourney
+technical/engine/solve
+technical/engine/exact
+technical/validation/validate

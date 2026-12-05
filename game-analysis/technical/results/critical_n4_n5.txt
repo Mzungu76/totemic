@@ -1,0 +1,50 @@
+FILE ../../simulations/games/ladder/n4_t2_ab6_vs_ab4.txt partite=200 posizioni=13202 mosse_legali_medie=9.47
+  critiche(0<w<k)=0.4320 di_cui_in_apertura=0.1995  mossa_vincente_unica=0.2069  gia_decise(w=0 o w=k)=0.5680  quota_mosse_vincenti_nelle_vinte=0.4859
+  posizioni_con_Magie_disponibili=7002 in_cui_solo_una_Magia_vince=0.0640
+  prima_mossa: distinte=20 entropia=4.262 bit (massimo 4.322)  sequenze_3_mosse_distinte=194 entropia=7.580 bit
+  prime_mosse_piu_frequenti: 0+5(7.0%) 3+2(6.5%) 2+4(6.5%) 1+2(6.5%) 3+4(6.0%) 2+1(6.0%)
+FILE ../../simulations/games/ladder/n4_t2_mctsh2000_vs_ab4.txt partite=200 posizioni=9922 mosse_legali_medie=9.64
+  critiche(0<w<k)=0.3498 di_cui_in_apertura=0.2947  mossa_vincente_unica=0.1395  gia_decise(w=0 o w=k)=0.6502  quota_mosse_vincenti_nelle_vinte=0.5859
+  posizioni_con_Magie_disponibili=4947 in_cui_solo_una_Magia_vince=0.0368
+  prima_mossa: distinte=20 entropia=4.273 bit (massimo 4.322)  sequenze_3_mosse_distinte=195 entropia=7.594 bit
+  prime_mosse_piu_frequenti: 3+2(7.0%) 3+1(6.5%) 0+5(6.5%) 2+5(6.0%) 2+3(6.0%) 1+2(6.0%)
+FILE ../../simulations/games/ladder/n4_t2_tact_vs_ab2.txt partite=0 posizioni=0 mosse_legali_medie=-nan
+  critiche(0<w<k)=-nan di_cui_in_apertura=0.0000  mossa_vincente_unica=-nan  gia_decise(w=0 o w=k)=-nan  quota_mosse_vincenti_nelle_vinte=0.0000
+  posizioni_con_Magie_disponibili=0 in_cui_solo_una_Magia_vince=0.0000
+  prima_mossa: distinte=0 entropia=0.000 bit (massimo 4.322)  sequenze_3_mosse_distinte=0 entropia=0.000 bit
+  prime_mosse_piu_frequenti:
+FILE ../../simulations/games/ladder/n4_t2_eps0.05_vs_ab6.txt partite=200 posizioni=11996 mosse_legali_medie=9.96
+  critiche(0<w<k)=0.4201 di_cui_in_apertura=0.1635  mossa_vincente_unica=0.2618  gia_decise(w=0 o w=k)=0.5799  quota_mosse_vincenti_nelle_vinte=0.4053
+  posizioni_con_Magie_disponibili=6675 in_cui_solo_una_Magia_vince=0.0515
+  prima_mossa: distinte=20 entropia=3.042 bit (massimo 4.322)  sequenze_3_mosse_distinte=120 entropia=6.556 bit
+  prime_mosse_piu_frequenti: 3+4(50.5%) 0+5(4.5%) 0+1(4.5%) 3+2(4.0%) 2+1(3.5%) 1+5(3.5%)
+FILE ../../simulations/games/ladder/n4_t2_perf_vs_eps0.05.txt partite=200 posizioni=8615 mosse_legali_medie=12.44
+  critiche(0<w<k)=0.4185 di_cui_in_apertura=0.2236  mossa_vincente_unica=0.3222  gia_decise(w=0 o w=k)=0.5815  quota_mosse_vincenti_nelle_vinte=0.3109
+  posizioni_con_Magie_disponibili=5321 in_cui_solo_una_Magia_vince=0.0145
+  prima_mossa: distinte=5 entropia=0.252 bit (massimo 4.322)  sequenze_3_mosse_distinte=16 entropia=1.622 bit
+  prime_mosse_piu_frequenti: 3+4(97.0%) 1+5(1.0%) 0+5(1.0%) 3+5(0.5%) 0+2(0.5%)
+FILE ../../simulations/games/ladder/n5_t2_ab6_vs_ab4.txt partite=200 posizioni=14424 mosse_legali_medie=11.18
+  critiche(0<w<k)=0.4506 di_cui_in_apertura=0.3074  mossa_vincente_unica=0.2176  gia_decise(w=0 o w=k)=0.5494  quota_mosse_vincenti_nelle_vinte=0.4299
+  posizioni_con_Magie_disponibili=7555 in_cui_solo_una_Magia_vince=0.0360
+  prima_mossa: distinte=25 entropia=4.492 bit (massimo 4.644)  sequenze_3_mosse_distinte=199 entropia=7.634 bit
+  prime_mosse_piu_frequenti: 2+4(7.0%) 0+5(7.0%) 3+2(6.5%) 1+1(6.0%) 0+4(6.0%) 4+4(5.5%)
+FILE ../../simulations/games/ladder/n5_t2_mctsh2000_vs_ab4.txt partite=200 posizioni=9269 mosse_legali_medie=12.29
+  critiche(0<w<k)=0.3322 di_cui_in_apertura=0.4164  mossa_vincente_unica=0.1219  gia_decise(w=0 o w=k)=0.6678  quota_mosse_vincenti_nelle_vinte=0.5715
+  posizioni_con_Magie_disponibili=4463 in_cui_solo_una_Magia_vince=0.0166
+  prima_mossa: distinte=25 entropia=4.523 bit (massimo 4.644)  sequenze_3_mosse_distinte=198 entropia=7.624 bit
+  prime_mosse_piu_frequenti: 0+5(8.0%) 3+1(7.5%) 3+2(7.0%) 1+1(6.0%) 1+5(5.5%) 2+5(5.0%)
+FILE ../../simulations/games/ladder/n5_t2_tact_vs_ab2.txt partite=0 posizioni=0 mosse_legali_medie=-nan
+  critiche(0<w<k)=-nan di_cui_in_apertura=0.0000  mossa_vincente_unica=-nan  gia_decise(w=0 o w=k)=-nan  quota_mosse_vincenti_nelle_vinte=0.0000
+  posizioni_con_Magie_disponibili=0 in_cui_solo_una_Magia_vince=0.0000
+  prima_mossa: distinte=0 entropia=0.000 bit (massimo 4.644)  sequenze_3_mosse_distinte=0 entropia=0.000 bit
+  prime_mosse_piu_frequenti:
+FILE ../../simulations/games/ladder/n5_t2_eps0.05_vs_ab6.txt partite=200 posizioni=12114 mosse_legali_medie=12.64
+  critiche(0<w<k)=0.4396 di_cui_in_apertura=0.2203  mossa_vincente_unica=0.2279  gia_decise(w=0 o w=k)=0.5604  quota_mosse_vincenti_nelle_vinte=0.3484
+  posizioni_con_Magie_disponibili=6603 in_cui_solo_una_Magia_vince=0.0468
+  prima_mossa: distinte=25 entropia=3.781 bit (massimo 4.644)  sequenze_3_mosse_distinte=157 entropia=7.154 bit
+  prime_mosse_piu_frequenti: 1+1(20.5%) 0+4(17.5%) 4+3(16.5%) 3+1(4.5%) 0+5(4.5%) 3+2(4.0%)
+FILE ../../simulations/games/ladder/n5_t2_perf_vs_eps0.05.txt partite=200 posizioni=8267 mosse_legali_medie=15.14
+  critiche(0<w<k)=0.4805 di_cui_in_apertura=0.2646  mossa_vincente_unica=0.3485  gia_decise(w=0 o w=k)=0.5195  quota_mosse_vincenti_nelle_vinte=0.1950
+  posizioni_con_Magie_disponibili=5228 in_cui_solo_una_Magia_vince=0.0186
+  prima_mossa: distinte=8 entropia=1.784 bit (massimo 4.644)  sequenze_3_mosse_distinte=24 entropia=2.907 bit
+  prime_mosse_piu_frequenti: 0+4(39.0%) 4+3(30.0%) 1+1(28.0%) 3+5(1.0%) 4+5(0.5%) 3+2(0.5%)

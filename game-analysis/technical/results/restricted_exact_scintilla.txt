@@ -1,0 +1,162 @@
+RESTR n=4 target=1 mask=1 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.3952, conservate 0.4732
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  tempo 0.0s
+RESTR n=4 target=1 mask=2 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.3152, conservate 0.3774
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0320, conservate 0.0380
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0160, conservate 0.0190
+  tempo 0.0s
+RESTR n=4 target=1 mask=3 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.0080, conservate 0.0096
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  tempo 0.0s
+RESTR n=4 target=1 mask=4 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.0048, conservate 0.0057
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0048, conservate 0.0057
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0048, conservate 0.0057
+  tempo 0.0s
+RESTR n=4 target=1 mask=8 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.0720, conservate 0.0867
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.0160, conservate 0.0192
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0160, conservate 0.0190
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0160, conservate 0.0190
+  tempo 0.0s
+RESTR n=4 target=1 mask=16 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.8352, conservate 1.0000
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.8416, conservate 1.0000
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.8432, conservate 1.0000
+  tempo 0.0s
+RESTR n=4 target=1 mask=64 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.5664, conservate 0.6782
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0160, conservate 0.0190
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0160, conservate 0.0190
+  tempo 0.0s
+RESTR n=4 target=1 mask=128 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.1856, conservate 0.2222
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.0080, conservate 0.0095
+  tempo 0.0s
+RESTR n=4 target=1 mask=256 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 625, vinte da chi muove libero 0.8304, vinte da chi muove ristretto 0.8304, conservate 1.0000
+  Magie 1-1: posizioni 625, vinte da chi muove libero 0.8352, vinte da chi muove ristretto 0.8352, conservate 1.0000
+  Magie 2-2: posizioni 625, vinte da chi muove libero 0.8416, vinte da chi muove ristretto 0.8416, conservate 1.0000
+  Magie 3-3: posizioni 625, vinte da chi muove libero 0.8432, vinte da chi muove ristretto 0.8432, conservate 1.0000
+  tempo 0.0s
+RESTR n=5 target=1 mask=1 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.3958, conservate 0.4661
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  tempo 0.0s
+RESTR n=5 target=1 mask=2 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.1763, conservate 0.2076
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  tempo 0.0s
+RESTR n=5 target=1 mask=3 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  tempo 0.0s
+RESTR n=5 target=1 mask=4 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.0010, conservate 0.0011
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0010, conservate 0.0011
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0010, conservate 0.0011
+  tempo 0.0s
+RESTR n=5 target=1 mask=8 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.0317, conservate 0.0373
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  tempo 0.0s
+RESTR n=5 target=1 mask=16 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.8493, conservate 1.0000
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.8502, conservate 1.0000
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.8502, conservate 1.0000
+  tempo 0.0s
+RESTR n=5 target=1 mask=64 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.5830, conservate 0.6865
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.5779, conservate 0.6797
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0032, conservate 0.0038
+  tempo 0.0s
+RESTR n=5 target=1 mask=128 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.1699, conservate 0.2001
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0496, conservate 0.0583
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.0016, conservate 0.0019
+  tempo 0.0s
+RESTR n=5 target=1 mask=256 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 3125, vinte da chi muove libero 0.8483, vinte da chi muove ristretto 0.8483, conservate 1.0000
+  Magie 1-1: posizioni 3125, vinte da chi muove libero 0.8493, vinte da chi muove ristretto 0.8493, conservate 1.0000
+  Magie 2-2: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.8502, conservate 1.0000
+  Magie 3-3: posizioni 3125, vinte da chi muove libero 0.8502, vinte da chi muove ristretto 0.8502, conservate 1.0000
+  tempo 0.0s
+RESTR n=6 target=1 mask=1 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.3761, conservate 0.4370
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0536, conservate 0.0623
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  tempo 0.0s
+RESTR n=6 target=1 mask=2 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.1140, conservate 0.1325
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  tempo 0.0s
+RESTR n=6 target=1 mask=3 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  tempo 0.0s
+RESTR n=6 target=1 mask=4 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0001, conservate 0.0001
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.0002, conservate 0.0002
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0002, conservate 0.0002
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0002, conservate 0.0002
+  tempo 0.0s
+RESTR n=6 target=1 mask=8 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0118, conservate 0.0138
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  tempo 0.0s
+RESTR n=6 target=1 mask=16 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.8605, conservate 1.0000
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  tempo 0.0s
+RESTR n=6 target=1 mask=64 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.5577, conservate 0.6481
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.5557, conservate 0.6459
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0006, conservate 0.0007
+  tempo 0.0s
+RESTR n=6 target=1 mask=128 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.1697, conservate 0.1972
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0470, conservate 0.0547
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.0003, conservate 0.0004
+  tempo 0.0s
+RESTR n=6 target=1 mask=256 : ristretto_inizia_e_vince=0 ristretto_secondo_e_vince=0
+  Magie 0-0: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 1-1: posizioni 15625, vinte da chi muove libero 0.8605, vinte da chi muove ristretto 0.8605, conservate 1.0000
+  Magie 2-2: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  Magie 3-3: posizioni 15625, vinte da chi muove libero 0.8604, vinte da chi muove ristretto 0.8604, conservate 1.0000
+  tempo 0.0s

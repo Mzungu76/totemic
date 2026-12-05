@@ -1,0 +1,4 @@
+mcts 4 2 mcts2000 tact 200 6004 1
+mcts 4 2 mcts2000 mctsh2000 200 6014 1
+mcts 4 2 mcts2000 rand 200 6024 1
+mcts 6 2 mcts2000 tact 200 6006 1
