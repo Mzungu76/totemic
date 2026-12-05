@@ -154,3 +154,23 @@ test('Makoka del giorno con gli effetti: si dice quali effetti hai e, finite le 
   await expect(page.getByTestId('incastro-end')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('winner')).toContainText('Non ci se');
 });
+
+test('Rabbia nell\'enigma: scegliendola si vede se la testa si stacca di uno scatto o resta ferma', async ({ page }) => {
+  const day = '2026-12-03'; // giovedì: la Rabbia; si parte da 4,3,3,3
+  await open(page, day);
+  await page.getByTestId('puzzle-start').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false');
+  const start = await orientations(page);
+  expect(start).toEqual([4, 3, 3, 3]);
+  // la base non è allineata: resta ferma
+  await page.getByTestId('hit-1').click({ force: true });
+  await page.getByTestId('stone-rage').click({ force: true });
+  await expect(page.getByTestId('dock-choice')).toContainText('Resta ferma: la testa non è allineata');
+  await page.getByTestId('stone-0').first().click({ force: true });
+  // la terza testa è allineata: si stacca di uno scatto, e lo fa davvero quando si conferma
+  await page.getByTestId('hit-3').click({ force: true });
+  await page.getByTestId('stone-rage').click({ force: true });
+  await expect(page.getByTestId('dock-choice')).toContainText('Si stacca di 1 scatto');
+  await page.getByTestId('confirm-move').click();
+  await expect.poll(() => orientations(page)).toEqual([4, 3, 4, 3]);
+});
