@@ -539,10 +539,29 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return game;
     }
   }, [game, ui.fearing, ui.fearHead, ui.fearTo]);
+  /**
+   * Rabbia scelta (non ancora confermata): dove va la testa. Si stacca di uno scatto solo se è allineata; altrimenti resta ferma.
+   * Il totem mostra subito lo scatto come anteprima, la riga in basso lo dice a parole.
+   */
+  const rageO: number[] | null = useMemo(() => {
+    if (ui.spKind !== 'rage' || ui.sleepPick === null || !game.sleep) return null;
+    try {
+      return applySleepMove(game, { pos: ui.sleepPick, steps: -1 }).o;
+    } catch {
+      return null;
+    }
+  }, [game, ui.spKind, ui.sleepPick]);
+  const rageMoves = (pos: number): boolean => {
+    try {
+      return applySleepMove(game, { pos, steps: -1 }).o[pos] !== game.o[pos];
+    } catch {
+      return false;
+    }
+  };
   const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
   const intro = phase !== 'done';
   // memorizzato: un array nuovo a ogni disegno farebbe ripartire l'animazione all'infinito (ridisegni continui, l'interfaccia non risponde più)
-  const shown = useMemo(() => (phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : view.o), [phase, view, closing]);
+  const shown = useMemo(() => (phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : rageO && view === game ? rageO : view.o), [phase, view, closing, rageO, game]);
   const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
@@ -1150,8 +1169,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (remote) remote.send(m);
     else commit(game, m);
   };
-  const magicText = (k: MagicKind) =>
-    k === 'sleep' ? `Nel turno di ${names[1]} non gira e non si allinea.` : `Si stacca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`;
+  const magicText = (k: MagicKind, pos: number | null = null) =>
+    k === 'sleep'
+      ? `Nel turno di ${names[1]} non gira e non si allinea.`
+      : pos === null
+        ? `Si stacca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
+        : `${rageMoves(pos) ? 'Si stacca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
 
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
@@ -1439,7 +1462,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <img src={EFFECT_SRC[dragMagic.k]} alt="" width={44} height={44} />
             <span>
               <b>{dragMagic.pos === null ? (dragMagic.k === 'sleep' ? 'Sonno' : 'Rabbia') : `${dragMagic.k === 'sleep' ? 'Sonno' : 'Rabbia'} ${al(nameAt(game, dragMagic.pos))}`}</b>
-              <small>{dragMagic.pos === null ? 'Portala su una testa' : magicOk(dragMagic.k, dragMagic.pos) ? magicText(dragMagic.k) : 'Questa testa ora non può riceverla'}</small>
+              <small>{dragMagic.pos === null ? 'Portala su una testa' : magicOk(dragMagic.k, dragMagic.pos) ? magicText(dragMagic.k, dragMagic.pos) : 'Questa testa ora non può riceverla'}</small>
             </span>
             <em>{dragMagic.pos !== null && magicOk(dragMagic.k, dragMagic.pos) ? `Lascia ${withArticle(nameAt(game, dragMagic.pos)).replace(/^il /, 'sul ').replace(/^l'/, "sull'")} per usarla · fuori per annullare` : 'Fuori dal totem per annullare'}</em>
           </div>
@@ -1451,7 +1474,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                   <b>
                     {armedMagic === 'sleep' ? 'Sonno' : 'Rabbia'} {al(nameAt(game, (ui.sleepPick ?? 0) as number))}
                   </b>{' '}
-                  · {magicText(armedMagic)}
+                  · {magicText(armedMagic, ui.sleepPick)}
                 </span>
               </>
             ) : ui.steps !== null ? (
