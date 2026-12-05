@@ -4,6 +4,7 @@
  */
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Modal } from '../../components/Modal';
+import { checkNickname } from '../../domain/rating/nickname';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { MButton } from '../incastro/ui';
 
@@ -78,12 +79,22 @@ export function Face({ src, size = 40, alt = '', style }: { src: string; size?: 
   return <img className="face" src={src} alt={alt} width={size} height={size} draggable={false} style={{ width: size, height: size, ...style }} />;
 }
 
+const NICK_PROBLEM = {
+  length: `Da 3 a ${NICK_MAX} caratteri.`,
+  chars: "Solo lettere, numeri, spazi e . _ ' -",
+  banned: 'Questo soprannome non si può usare: scegline un altro.',
+} as const;
+
 /** Scelta del volto (40) e del soprannome. */
 export function ProfileModal({ onClose }: { onClose: () => void }) {
   const cur = useProfile();
   const [nick, setNick] = useState(cur.nick);
   const [face, setFace] = useState(cur.face);
+  const check = checkNickname(nick);
+  // un soprannome vecchio troppo corto resta valido finché non lo si cambia; uno offensivo no
+  const problem = check.ok || (nick === cur.nick && check.reason !== 'banned') ? null : NICK_PROBLEM[check.reason];
   const save = () => {
+    if (problem) return;
     saveProfile({ nick, face });
     onClose();
   };
@@ -100,7 +111,12 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
           <Face src={PLAYER_FACES[face].src} size={84} />
           <label className="pfm__nick">
             <span>Soprannome</span>
-            <input id="profile-nick" data-testid="profile-nick" value={nick} maxLength={NICK_MAX} autoComplete="off" onChange={(e) => setNick(e.target.value)} />
+            <input id="profile-nick" data-testid="profile-nick" value={nick} maxLength={NICK_MAX} autoComplete="off" onChange={(e) => setNick(e.target.value)} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'profile-nick-err' : undefined} />
+            {problem && (
+              <small id="profile-nick-err" className="pfm__err" role="alert" data-testid="profile-nick-error">
+                {problem}
+              </small>
+            )}
           </label>
         </div>
         <div className="pfm__grid" role="radiogroup" aria-label="Scegli il tuo volto">
@@ -110,7 +126,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <MButton tone="pri" type="submit" data-testid="profile-save">
+        <MButton tone="pri" type="submit" data-testid="profile-save" disabled={!!problem}>
           Salva
         </MButton>
       </form>

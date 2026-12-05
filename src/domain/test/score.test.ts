@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyScore, BOT_RATING, costanza, COSTANZA_MAX, isProvisional, kFactor, puzzleRating, puzzleScore, totalScore } from '../progress/score';
 import { SPIRITS, spiritScore, visibleSpirits } from '../progress/spirits';
-import { cleanProfile } from '../../online/match';
+import { cleanProfile, publicNick } from '../../online/match';
 
 const start = { rating: 1000, games: 0 };
 const settled = { rating: 1000, games: 30 };
@@ -79,6 +79,12 @@ describe('livello online dichiarato', () => {
     expect(cleanProfile({ nick: 'Ada', face: 1, rating: -5 }).rating).toBe(400);
     expect(cleanProfile({ nick: 'Ada', face: 1, rating: Number.NaN }).rating).toBeUndefined();
     expect(cleanProfile({ nick: 'Ada', face: 1 })).toEqual({ nick: 'Ada', face: 1 });
+  });
+  it('il server non mostra soprannomi offensivi', () => {
+    expect(cleanProfile({ nick: 'Str0nzo', face: 1 }).nick).toBe('Giocatore');
+    expect(cleanProfile({ nick: 'x', face: 1 }).nick).toBe('x');
+    expect(publicNick('Cuor di Lupo')).toBe('Cuor di Lupo');
+    expect(publicNick('fuuuck')).toBe('Giocatore');
   });
   it('i personaggi in campo diminuiscono con i giocatori veri', () => {
     expect(visibleSpirits(5).length).toBe(495);

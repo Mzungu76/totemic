@@ -27,9 +27,11 @@
 - Gradi e cornici del profilo vengono dai punti esperienza (`docs/progressione.md`), non dalla bravura.
 
 ## Soprannomi (`src/domain/rating/nickname.ts`)
-Nel profilo il soprannome ha al massimo 14 caratteri. Il filtro `checkNickname` (normalizza accenti, scritture con numeri e ripetizioni;
-rifiuta radici offensive da una lista italiano/inglese) è pronto e testato, ma **l'app e il server non lo applicano ancora**: i soprannomi
-sono visibili in classifica e agli amici, quindi va collegato (vedi `docs/backlog.md`).
+Nel profilo il soprannome ha da 3 a 14 caratteri (lettere, numeri, spazi e `. _ ' -`). Il filtro `checkNickname` normalizza accenti,
+scritture con numeri e ripetizioni e rifiuta radici offensive da una lista italiano/inglese:
+- **nel profilo** un soprannome offensivo non si salva (messaggio sotto il campo, «Salva» disattivato);
+- **sul server** (`publicNick` in `src/online/match.ts`) un soprannome offensivo diventa «Giocatore», sia quando arriva (account, stanze)
+  sia quando esce (classifica, amici, sfide), così vale anche per quelli già salvati.
 
 ## Possibili sviluppi
 1. Accesso con Google/Apple (stessa identità su più dispositivi; l'email non sarebbe mai pubblica).
