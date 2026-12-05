@@ -4,7 +4,7 @@
  * La bravura cambia solo qui, con i risultati che le stanze (MatchDO) mandano a fine partita Tre Lune: il browser non la decide.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { cleanConfig, cleanProfile } from '../src/online/match';
+import { cleanConfig, cleanProfile, publicNick } from '../src/online/match';
 import { acceptDays, newFriendCode, rateMatch, seasonRange, seasonScore, signupBravura } from '../src/online/players';
 import { FRIEND_CODE_RE, INVITE_MS, ONLINE_MS, ROOM_CODE_RE, type Auth, type BoardResponse, type BoardRow, type FriendInfo, type FriendsRequest, type InviteInfo, type InviteRequest, type MeRequest, type MeResponse } from '../src/online/protocol';
 import type { Bravura } from '../src/domain/progress/score';
@@ -105,7 +105,7 @@ export class PlayersDO extends DurableObject<Env> {
       )
       .toArray();
     return rows
-      .map((p) => ({ code: p.code, nick: p.nick, face: p.face, rating: p.rating, score: seasonScore(p.rating, p.n), online: now - p.seen < ONLINE_MS, seen: p.seen }))
+      .map((p) => ({ code: p.code, nick: publicNick(p.nick), face: p.face, rating: p.rating, score: seasonScore(p.rating, p.n), online: now - p.seen < ONLINE_MS, seen: p.seen }))
       .sort((a, b) => b.score - a.score);
   }
 
@@ -118,7 +118,7 @@ export class PlayersDO extends DurableObject<Env> {
         id,
       )
       .toArray()
-      .map((r) => ({ from: { code: r.code, nick: r.nick, face: r.face }, room: r.room, config: cleanConfig(JSON.parse(r.config)), at: r.at }));
+      .map((r) => ({ from: { code: r.code, nick: publicNick(r.nick), face: r.face }, room: r.room, config: cleanConfig(JSON.parse(r.config)), at: r.at }));
   }
 
   private meResponse(p: PlayerRow, secret?: string): MeResponse {
@@ -219,7 +219,7 @@ export class PlayersDO extends DurableObject<Env> {
         BOARD_TOP,
       )
       .toArray()
-      .map((p): BoardRow => ({ code: p.code, nick: p.nick, face: p.face, score: seasonScore(p.rating, p.n) }));
+      .map((p): BoardRow => ({ code: p.code, nick: publicNick(p.nick), face: p.face, score: seasonScore(p.rating, p.n) }));
     return { season, top };
   }
 }
