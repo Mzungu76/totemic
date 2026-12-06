@@ -31,13 +31,21 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - *Analisi esatta* (`src/lab/solver.ts`): il gioco è imparziale e piccolo, quindi si analizzano tutte le posizioni raggiungibili all'indietro
   dalla fine. Dà: posizioni possibili, mosse possibili a turno, chi vince col gioco perfetto, durata col gioco perfetto, prime mosse
   vincenti, posizioni «senza fine» (chi perde può spostare all'infinito), quante mosse mantengono la vittoria quando si è avanti, quote di
-  posizioni con una sola mossa vincente. Oltre 600.000 posizioni si rinuncia (es. 6 teste con 3 spostamenti): restano le partite tra bot.
+  posizioni con una sola mossa vincente. Sul telefono oltre 600.000 posizioni si rinuncia (es. 5 teste con le Magie): restano le partite tra
+  bot. **Su un computer** (non telefono o tablet, almeno 8 GB se il browser lo dice) il limite sale a 6 milioni: l'ufficiale a 5 teste
+  (3,2 milioni di posizioni) si analizza per intero in due o tre minuti. Il generatore resta ai limiti piccoli.
 - *Partite tra bot* (`src/lab/stats.ts`): Medio contro Medio (durata, vantaggio di chi inizia, Lune senza fine dopo 200 mosse, quante mosse
   sono spostamenti) e tre **gradini di bravura** (Facile–Casuale, Medio–Facile, Perfetto–Medio): più sono alti, più conta giocare bene.
 - Il regolamento **ufficiale** si misura solo con le partite tra bot (una Luna con 3 Magie; bot dell'app fino a Difficile).
 - **Per confrontare con altri giochi** (le misure classiche di Allis 1994 e van den Herik 2002): posizioni possibili in potenze di 10,
-  complessità dell'albero (log10 di mosse-a-turno^durata, dalle partite Medio–Medio), fattore di ramificazione *b*, durata *d*, esito
-  col gioco perfetto. Sotto la tabella c'è un riferimento (Tris, Forza 4, Dama, Othello, Scacchi, Go) con le versioni misurate accanto.
+  complessità dell'albero, fattore di ramificazione *b*, durata *d*, esito col gioco perfetto. Sotto la tabella c'è un riferimento (Tris,
+  Forza 4, Dama, Othello, Scacchi, Go) con le versioni misurate accanto. Per essere confrontabile si misura **come per gli altri giochi**:
+  *b* e *d* contati in partite intere tra buoni giocatori. Quindi 10 **incontri completi al meglio delle Tre Lune** (vince chi ne prende 2;
+  la Luna dopo la inizia chi ha perso; al massimo 5 Lune) tra due bot **Sciamano** (ricerca a tempo, 40 ms a mossa), o Difficile per
+  l'ufficiale dell'app (che ha le Magie per tutto l'incontro; nel laboratorio invece ogni Luna riparte con le Magie piene). Albero =
+  b^d sull'incontro intero. Le posizioni vengono dall'analisi esatta; se sono troppe per l'app si usa il conto fatto a parte su un computer
+  (`KNOWN_STATES` in `stats.ts`, segnato †). Le misure vecchie (una Luna, Medio–Medio) restano segnate con * finché non si rifanno.
+  Le altre misure (tabella tra versioni) restano su una Luna, che basta per confrontare le regole tra loro.
 - **Analisi esatta, in più**: quota di posizioni in cui la scelta conta (non tutte le mosse danno lo stesso esito), quota media di mosse
   «sicure» (che non peggiorano l'esito), profondità media e massima delle posizioni decise.
 - **Partite tra bot, in più**: durata P10/mediana/P90, *cambi di fronte* (quante volte il vincitore teorico cambia in una partita: più

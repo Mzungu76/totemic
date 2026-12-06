@@ -3,8 +3,8 @@
  * Vale anche per il regolamento ufficiale (con le Magie, una Luna sola) come riferimento: lì solo partite tra bot.
  */
 import { createGameFrom, type IMove, type IState } from '../domain/interlock/model';
-import { applySleepMove, botSleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
-import { isMagicMove, isOver, labApply, labBotMove, labMoves, labStart, LAB_LEVELS, type LabMove, type LabRules, type LabState } from './engine';
+import { applySleepMove, botSleepMove, roundStarter, sleepMoves, withRounds } from '../domain/interlock/sleep';
+import { isMagicMove, isOver, labApply, labBotMove, labMoves, labSearchMove, labStart, LAB_LEVELS, type LabMove, type LabRules, type LabState } from './engine';
 import { codeOf, indexOf, exactStats, perfectMove, solve, type ExactStats, type Solution } from './solver';
 
 export interface Runner<S, M> {
@@ -254,6 +254,97 @@ export interface Measure {
   perfect: boolean;
   /** Errori per livello (0..3) su tutte le partite: per mossa, e quota di posizioni vinte lasciate scappare. */
   levelErr?: { err: number; blow: number }[];
+  /** Incontri interi a Tre Lune tra due bot forti: per il confronto con gli altri giochi (misure fatte da questa versione in poi). */
+  match?: MatchStats;
+}
+
+/**
+ * Incontri interi (al meglio delle Tre Lune: vince chi ne prende 2) tra due bot forti, come si misurano gli altri giochi (Allis 1994):
+ * mosse possibili a turno e durata contate nelle partite di buoni giocatori, sulla partita completa.
+ */
+export interface MatchStats {
+  games: number;
+  /** Nome del bot che ha giocato entrambe le parti. */
+  bot: string;
+  /** Lune giocate in media per incontro. */
+  lune: number;
+  /** Mezze mosse in media per incontro (tutte le Lune). */
+  plies: number;
+  /** Mosse possibili in media a turno. */
+  branch: number;
+  /** Quota di incontri finiti senza vincitore (troppe Lune patte). */
+  draws: number;
+}
+
+/** Incontri per misura e tempo a mossa del bot (Sciamano: ricerca sempre più profonda finché c'è tempo). */
+export const MATCH_GAMES = 10;
+export const MATCH_MS = 40;
+const MAX_LUNE = 5;
+const OFFICIAL_MATCH_PLY = 1500;
+
+export interface OneMatch {
+  lune: number;
+  plies: number;
+  branchSum: number;
+  won: boolean;
+}
+
+/** Un incontro sul motore del laboratorio: ogni Luna riparte dal Fuoco con le Magie piene; la Luna dopo la inizia chi ha perso. */
+export function labMatch(rules: LabRules, n: number, seed: number, budgetMs: number): OneMatch {
+  const rand = mulberry(seed);
+  let starter: 0 | 1 = seed % 2 === 0 ? 0 : 1;
+  const pts = [0, 0];
+  let lune = 0;
+  let plies = 0;
+  let branchSum = 0;
+  while (pts[0] < 2 && pts[1] < 2 && lune < MAX_LUNE) {
+    let s = labStart(rules, n, starter, seed + lune * 7919);
+    lune++;
+    while (!isOver(s)) {
+      const ms = labMoves(rules, s);
+      branchSum += ms.length;
+      s = labApply(rules, s, ms.length === 1 ? ms[0] : labSearchMove(rules, s, budgetMs, rand));
+      plies++;
+    }
+    if (s.winner === -1) {
+      starter = starter === 0 ? 1 : 0;
+      continue;
+    }
+    pts[s.winner]++;
+    starter = roundStarter(s.winner);
+  }
+  return { lune, plies, branchSum, won: pts[0] >= 2 || pts[1] >= 2 };
+}
+
+/** Un incontro col regolamento dell'app (Tre Lune, Magie per tutto l'incontro), bot Difficile. */
+export function officialMatch(n: number, seed: number): OneMatch {
+  const rand = mulberry(seed);
+  let s: IState = withRounds(createGameFrom(new Array(n).fill(0), seed % 2 === 0 ? 0 : 1));
+  let plies = 0;
+  let branchSum = 0;
+  while (!s.over && plies < OFFICIAL_MATCH_PLY) {
+    branchSum += sleepMoves(s).length;
+    s = applySleepMove(s, botSleepMove(s, 2, rand));
+    plies++;
+  }
+  return { lune: s.sleep?.rounds?.lap ?? 1, plies, branchSum, won: s.over };
+}
+
+export function measureMatch(rules: LabRules, n: number, games = MATCH_GAMES, budgetMs = MATCH_MS, tick?: () => void): MatchStats {
+  let lune = 0;
+  let plies = 0;
+  let branchSum = 0;
+  let draws = 0;
+  for (let g = 0; g < games; g++) {
+    const seed = 90_000 + g * 7919;
+    const r = rules.kind === 'official' ? officialMatch(n, seed) : labMatch(rules, n, seed, budgetMs);
+    lune += r.lune;
+    plies += r.plies;
+    branchSum += r.branchSum;
+    if (!r.won) draws++;
+    tick?.();
+  }
+  return { games, bot: rules.kind === 'official' ? 'Difficile' : 'Sciamano', lune: lune / games, plies: plies / games, branch: plies ? branchSum / plies : 0, draws: draws / games };
 }
 
 /** Elo di differenza che corrisponde a un punteggio p (vittoria 1, patta ½), limitato a ±800 (risultati quasi tutti uguali). */
@@ -277,7 +368,17 @@ export const PAIRS: [number, number][] = [
 export const levelName = (rules: LabRules, l: number, perfect: boolean): string => (rules.kind === 'official' ? ['Casuale', 'Facile', 'Medio', 'Difficile'][l] : l === 3 && !perfect ? 'Medio+' : LAB_LEVELS[l]);
 
 /** Misura completa. `progress` riceve fase e frazione. */
-export function measure(rules: LabRules, n: number, games: number, progress?: (phase: string, f: number) => void, solCache?: Map<string, Solution | null>): Measure {
+export interface MeasureOpts {
+  /** Soluzioni esatte già calcolate (per `solKey`). */
+  solCache?: Map<string, Solution | null>;
+  /** Incontri a Tre Lune da giocare. */
+  matchGames?: number;
+  /** Limiti dell'analisi esatta (su un PC si può andare più in là che sul telefono). */
+  limits?: { states: number; edges: number };
+}
+
+export function measure(rules: LabRules, n: number, games: number, progress?: (phase: string, f: number) => void, opts: MeasureOpts = {}): Measure {
+  const { solCache, matchGames = MATCH_GAMES, limits } = opts;
   let sol: Solution | null = null;
   let exact: ExactStats | null = null;
   if (rules.kind === 'lab') {
@@ -285,7 +386,7 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
     const key = solKey(rules, n);
     if (solCache?.has(key)) sol = solCache.get(key)!;
     else {
-      sol = solve(rules, n, labStart(rules, n, 0), (f) => progress?.('Analisi esatta', f));
+      sol = solve(rules, n, labStart(rules, n, 0), (f) => progress?.('Analisi esatta', f), limits?.states, limits?.edges);
       solCache?.set(key, sol);
     }
     if (sol) exact = exactStats(rules, sol);
@@ -296,6 +397,8 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
   const tick = () => progress?.('Partite tra bot', ++done / total);
   const mirror = playPair(r, 2, 2, games, 1000, tick);
   const ladder = PAIRS.map(([a, b], i) => playPair(r, a, b, games, 5000 + i * 100_000, tick));
+  let played = 0;
+  const match = matchGames > 0 ? measureMatch(rules, n, matchGames, MATCH_MS, () => progress?.('Incontri a Tre Lune', ++played / matchGames)) : undefined;
   // errori per livello: Medio dalle partite Medio–Medio, gli altri dai gradini (A = il più forte, B = il più debole)
   const levelErr = sol
     ? [0, 1, 2, 3].map((l) => {
@@ -308,8 +411,14 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
         return { err: src.reduce((x, y) => x + y.err, 0) / src.length, blow: src.reduce((x, y) => x + y.blow, 0) / src.length };
       })
     : undefined;
-  return { rulesId: rules.id, rulesName: rules.name, rules, n, at: Date.now(), games, exact, mirror, ladder, perfect: !!sol, ...(levelErr ? { levelErr } : {}) };
+  return { rulesId: rules.id, rulesName: rules.name, rules, n, at: Date.now(), games, exact, mirror, ladder, perfect: !!sol, ...(levelErr ? { levelErr } : {}), ...(match ? { match } : {}) };
 }
 
 /** Chiave della soluzione esatta: dipende solo dalle regole di gioco, non dal nome. */
+/**
+ * Posizioni contate a parte (analisi esatta su un computer, con più memoria di quella che l'app si concede), per le versioni del laboratorio
+ * che sul telefono non ci stanno. Chiave: `solKey`.
+ */
+export const KNOWN_STATES: Record<string, number> = {};
+
 export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}:${r.magic ?? 0}:${(r.magic ?? 0) > 0 ? `${r.magicStack ?? 'one'}${r.magicTypes ?? 'both'}` : ''}:${r.openMax ?? 5}:${r.maxSteps ?? 5}:${r.turnExact ? 1 : 0}:${r.bothWays ? 1 : 0}:${r.fireLast ? 1 : 0}:${r.misere ? 1 : 0}:${r.shift === 'none' ? 'none' : (r.shiftRest ?? 'none')}:${r.shift !== 'none' && r.shiftAlign ? 1 : 0}:${r.shift !== 'none' && r.shiftWho === 'birds' ? 'b' : 'a'}`;
