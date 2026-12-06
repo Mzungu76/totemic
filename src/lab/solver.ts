@@ -43,6 +43,14 @@ export interface ExactStats {
   onlyMoveShare: number;
   /** quota di posizioni dopo l'apertura vinte da chi muove. */
   winShare: number;
+  /** quota di posizioni (dopo l'apertura) in cui la scelta conta: non tutte le mosse portano allo stesso risultato. */
+  matters: number;
+  /** quota media di mosse che non peggiorano il risultato (dopo l'apertura): bassa = gioco severo con gli errori. */
+  safeShare: number;
+  /** durata media della Luna col gioco perfetto da tutte le posizioni decise (mosse alla fine). */
+  avgDepth: number;
+  /** durata massima col gioco perfetto (la posizione più lunga da risolvere). */
+  maxDepth: number;
 }
 
 /** Numero massimo di posizioni da analizzare (oltre si rinuncia all'analisi esatta). */
@@ -231,18 +239,36 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
   let winsPlay = 0;
   let precSum = 0;
   let only = 0;
+  let matters = 0;
+  let safeSum = 0;
+  let depthSum = 0;
+  let decided = 0;
+  let maxDepth = 0;
   for (let u = 0; u < N; u++) {
     const opening = openingOf(sol.codes[u], sol.lay);
     let total = 0;
     let good = 0;
+    let safe = 0;
+    let seen = 0;
     successors(rules, sol.codes[u], sol.lay, (nx, res, sm) => {
       total++;
-      if (res === 1 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) good++;
+      // risultato della mossa per chi muove: 1 vince, −1 perde, 0 patta
+      const out = res === 1 ? 1 : res === -1 ? -1 : res === 2 ? 0 : (sm ? 1 : -1) * sol.value[sol.index[nx]];
+      if (out === 1) good++;
+      if (out === sol.value[u]) safe++;
+      seen |= 1 << (out + 1);
     });
+    if (sol.value[u] !== 0) {
+      decided++;
+      depthSum += sol.depth[u];
+      if (sol.depth[u] > maxDepth) maxDepth = sol.depth[u];
+    }
     if (!opening) {
       play++;
       edgesPlay += total;
       if (sol.value[u] === 1) winsPlay++;
+      if (seen !== 1 && seen !== 2 && seen !== 4) matters++;
+      safeSum += total ? safe / total : 0;
     }
     if (sol.value[u] === 0) draws++;
     if (sol.value[u] === 1) {
@@ -271,6 +297,10 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
     precision: wins ? precSum / wins : 0,
     onlyMoveShare: wins ? only / wins : 0,
     winShare: play ? winsPlay / play : 0,
+    matters: play ? matters / play : 0,
+    safeShare: play ? safeSum / play : 0,
+    avgDepth: decided ? depthSum / decided : 0,
+    maxDepth,
   };
 }
 

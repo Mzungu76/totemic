@@ -29,6 +29,17 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - *Partite tra bot* (`src/lab/stats.ts`): Medio contro Medio (durata, vantaggio di chi inizia, Lune senza fine dopo 200 mosse, quante mosse
   sono spostamenti) e tre **gradini di bravura** (Facile–Casuale, Medio–Facile, Perfetto–Medio): più sono alti, più conta giocare bene.
 - Il regolamento **ufficiale** si misura solo con le partite tra bot (una Luna con 3 Magie; bot dell'app fino a Difficile).
+- **Per confrontare con altri giochi** (le misure classiche di Allis 1994 e van den Herik 2002): posizioni possibili in potenze di 10,
+  complessità dell'albero (log10 di mosse-a-turno^durata, dalle partite Medio–Medio), fattore di ramificazione *b*, durata *d*, esito
+  col gioco perfetto. Sotto la tabella c'è un riferimento (Tris, Forza 4, Dama, Othello, Scacchi, Go) con le versioni misurate accanto.
+- **Analisi esatta, in più**: quota di posizioni in cui la scelta conta (non tutte le mosse danno lo stesso esito), quota media di mosse
+  «sicure» (che non peggiorano l'esito), profondità media e massima delle posizioni decise.
+- **Partite tra bot, in più**: durata P10/mediana/P90, *cambi di fronte* (quante volte il vincitore teorico cambia in una partita: più
+  sono, più la partita è combattuta), a che punto della partita l'esito si decide per sempre.
+- **Bravura**: scala **Elo** (Casuale = 0, poi Facile, Medio, Perfetto, sommando i gradini: 400·log10(p/(1−p)), tagliato a ±800) e quante
+  «classi» da 200 Elo separano il caso dal gioco perfetto (scacchi umani: ~15–20); per ogni bot, errori per mossa (mosse che peggiorano
+  l'esito teorico) e quota di posizioni vincenti buttate.
+- Le misure salvate prima di queste aggiunte non hanno i nuovi campi: rifarle con «Misura tutte».
 
 ## Motore
 Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le
@@ -66,3 +77,13 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
 - **Aquila «non si sposta»** (06/12/2026): cambia poco. Con «in giù» l'aquila resta sempre in cima (nessuno può scendere sotto di lei
   passandole sopra): il gioco è «in giù» con una testa in meno da spostare (meno mosse a turno, partite perfette un po' più corte: 5 teste,
   2 spostamenti, 75 mosse contro 93). Con «ovunque» le posizioni crescono (si sa dov'è l'aquila) e il resto è quasi uguale.
+
+## Esempio di misure nuove (5 teste, 30 partite)
+| | Base senza Magie | In giù, 2 spostamenti |
+|---|---|---|
+| La scelta conta | 85% | 65% |
+| Mosse sicure | 31% | 56% |
+| Profondità media / massima | 26 / 64 | 27 / 96 |
+| Cambi di fronte (Medio–Medio) | 8,4 | 9,8 |
+| Scala Elo Casuale→Facile→Medio→Perfetto | 0 · 458 · 840 · 1638 | 0 · 585 · 792 · 1590 |
+| Errori per mossa (Casuale / Facile / Medio) | 68% / 61% / 39% | 70% / 59% / 39% |
