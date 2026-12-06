@@ -105,7 +105,9 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
   const who = (p: 0 | 1) => (two ? `Giocatore ${p + 1}` : p === me ? 'Tu' : `Bot ${LAB_LEVELS[opp]}`);
   const status = over
     ? s.draw
-      ? `Patta: ${MAX_PLY} mosse senza vincitore`
+      ? s.blocked
+        ? 'Patta: totem bloccato, nessuno ha mosse'
+        : `Patta: ${MAX_PLY} mosse senza vincitore`
       : two
         ? `Makoka! Vince il Giocatore ${s.winner + 1}`
         : s.winner === me

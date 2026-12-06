@@ -17,6 +17,8 @@ export const BUILTIN_RULES: LabRules[] = [
   { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
   { ...base, id: 'giu-dorme', name: 'Sposta in giù e dorme', note: 'Senza Magie. Una testa non allineata può scendere dove vuole; lì si addormenta per la mossa dell’avversario, come con il Sonno (non gira, fa da muro, e se l’avversario completa il totem la Luna è tua).', shift: 'down', shiftSleep: true },
   { ...base, id: 'ovunque-dorme', name: 'Sposta ovunque e dorme', note: 'Senza Magie. Una testa non allineata sale o scende dove vuole; lì si addormenta per la mossa dell’avversario, come con il Sonno. Se l’avversario resta senza mosse salta il turno.', shift: 'any', shiftSleep: true },
+  { ...base, id: 'aquila-cima', name: 'Ovunque e dorme · aquila in cima', note: 'Come «Sposta ovunque e dorme», con al massimo 2 spostamenti a testa per Luna; il totem si chiude solo con l’aquila in cima.', shift: 'any', shiftSleep: true, shiftLimit: 2, eagle: 'top' },
+  { ...base, id: 'aquila-ferma', name: 'Ovunque e dorme · aquila ferma', note: 'Come «Sposta ovunque e dorme», con al massimo 2 spostamenti a testa per Luna; l’aquila è l’unica che non si può spostare.', shift: 'any', shiftSleep: true, shiftLimit: 2, eagle: 'fixed' },
   { ...base, id: 'sposta-su-2', name: 'Sposta in su (2 per Luna)', note: 'Come «Sposta in su», al massimo 2 spostamenti a testa per Luna.', shift: 'up', shiftLimit: 2 },
   { ...base, id: 'sposta-giu-2', name: 'Sposta in giù (2 per Luna)', note: 'Come «Sposta in giù», al massimo 2 spostamenti a testa per Luna.', shift: 'down', shiftLimit: 2 },
 ];
@@ -53,6 +55,8 @@ export function describeRules(r: LabRules): string {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);
     parts.push(r.shiftBreaks ? 'può rompere allineamenti' : 'non rompe allineamenti');
     if (r.shiftSleep) parts.push('poi dorme un turno');
+    if (r.eagle === 'top') parts.push('aquila in cima per chiudere');
+    if (r.eagle === 'fixed') parts.push('aquila non si sposta');
     parts.push(r.shiftLimit > 0 ? `${r.shiftLimit} per Luna` : 'senza limite');
   }
   return parts.join(' · ');

@@ -185,4 +185,4 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
 }
 
 /** Chiave della soluzione esatta: dipende solo dalle regole di gioco, non dal nome. */
-export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}`;
+export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}`;

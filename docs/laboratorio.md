@@ -12,10 +12,11 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 
 ## Cosa c'è
 - **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
-  Sposta ovunque e dorme, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
+  Sposta ovunque e dorme, le due con le regole dell'aquila, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
-  di chi l'ha addormentata; chi resta senza mosse salta il turno); limite di spostamenti a testa per Luna.
+  di chi l'ha addormentata; chi resta senza mosse salta il turno); aquila come le altre, «in cima per chiudere» (il totem si chiude solo con
+  l'aquila in cima) o «non si sposta» (solo lei; le altre possono infilarsi sopra e farla scendere); limite di spostamenti a testa per Luna.
 - **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
@@ -30,6 +31,9 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - Il regolamento **ufficiale** si misura solo con le partite tra bot (una Luna con 3 Magie; bot dell'app fino a Difficile).
 
 ## Motore
+Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le
+mosse del motore stesso (le regole stanno in un posto solo); è più lenta, quindi a 5 teste con l'aquila in cima può servire un minuto.
+
 `src/lab/engine.ts` è separato da quello ufficiale (`src/domain/interlock/sleep.ts`). Senza «Sposta» è identico al gioco base ufficiale
 senza Magie: lo controlla `src/lab/lab.test.ts` (stesse mosse e stessa fine in partite casuali, 1.966 posizioni a 4 teste).
 
@@ -55,3 +59,10 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
   limite le Lune finiscono; rispetto a «in giù e dorme» più posizioni, circa le stesse mosse a turno, gioco ancora più tollerante (quando
   sei avanti tengono la vittoria il 57–63% delle mosse a 5 teste) e il gradino Medio–Facile più basso (60–87%): spostando in tutte e due
   le direzioni il bot Facile si difende meglio. A 5 teste con 3 spostamenti la partita perfetta dura 101 mosse.
+- **Aquila «in cima per chiudere»** (06/12/2026): con un limite di spostamenti il gioco **si blocca spesso**: se a spostamenti finiti
+  l'aquila non è in cima, il totem non si può più chiudere. Col gioco perfetto nessuno vince (posizioni patte 75–81% con 2 spostamenti,
+  4–5 teste) e tra i bot Medio il 37–57% delle Lune finisce bloccato. Il bot più forte vince molto meno (Medio–Facile 33–53%): conta più
+  bloccare che giocare bene. Così com'è non funziona; servirebbe un modo per riportare sempre l'aquila in cima.
+- **Aquila «non si sposta»** (06/12/2026): cambia poco. Con «in giù» l'aquila resta sempre in cima (nessuno può scendere sotto di lei
+  passandole sopra): il gioco è «in giù» con una testa in meno da spostare (meno mosse a turno, partite perfette un po' più corte: 5 teste,
+  2 spostamenti, 75 mosse contro 93). Con «ovunque» le posizioni crescono (si sa dov'è l'aquila) e il resto è quasi uguale.

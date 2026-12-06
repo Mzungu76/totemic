@@ -19,6 +19,11 @@
  * nessuno ed è un muro (chi sta sopra non ha limiti dal basso e non si allinea al Fuoco attraverso di lei); mentre dorme non si sposta
  * niente. Se l'avversario completa il totem mentre dorme, la Luna è di chi l'ha addormentata. Chi non ha mosse salta il turno.
  *
+ * Aquila (`eagle`, conta solo con «Sposta»): 'free' come le altre; 'top' può essere spostata, ma il totem si chiude (Makoka) solo con
+ * l'aquila in cima: le rotazioni che allineerebbero tutto con l'aquila altrove non sono permesse; 'fixed' non si sposta mai di sua
+ * iniziativa (le altre teste possono però infilarsi sopra di lei e farla scendere).
+ * Chi non ha mosse salta il turno; se non ne ha nessuno dei due la Luna è patta (totem bloccato).
+ *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
 import { mod6 } from '../domain/model/orientation';
@@ -37,6 +42,8 @@ export interface LabRules {
   shiftLimit: number;
   /** La testa spostata dorme per la mossa dell'avversario (come il Sonno). */
   shiftSleep?: boolean;
+  /** Aquila: 'free' (assente) come le altre, 'top' deve stare in cima per chiudere il totem, 'fixed' non si sposta. */
+  eagle?: 'free' | 'top' | 'fixed';
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -61,6 +68,8 @@ export interface LabState {
   sleeper?: number;
   /** La mossa precedente è stata saltata da chi doveva muovere (non aveva mosse). */
   skipped?: boolean;
+  /** Luna patta perché nessuno dei due ha mosse (totem bloccato). */
+  blocked?: boolean;
 }
 
 export const MAX_PLY = 200;
@@ -162,8 +171,20 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     for (let p = 0; p < n; p++) for (let k = 1; k <= OPEN_MAX - s.o[p]; k++) out.push({ k: 'turn', pos: p, steps: k });
     return out;
   }
-  for (const g of movableGroups(s.o, s.sleeper ?? -1)) for (let k = 1; k <= g.max; k++) out.push({ k: 'turn', pos: g.lo, steps: k });
-  if (canShiftNow(rules, s)) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (shiftAllowed(rules, s.o, i, j)) out.push({ k: 'shift', from: i, to: j });
+  const eagleRule = rules.shift === 'none' ? 'free' : (rules.eagle ?? 'free');
+  const eagleAt = eagleRule === 'free' ? -1 : s.perm.indexOf(n - 1);
+  const sl = s.sleeper ?? -1;
+  for (const g of movableGroups(s.o, sl))
+    for (let k = 1; k <= g.max; k++) {
+      // aquila in cima per chiudere: niente rotazioni che allineano tutto con l'aquila altrove
+      if (eagleRule === 'top' && eagleAt !== n - 1 && s.o.every((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v) === 0)) continue;
+      out.push({ k: 'turn', pos: g.lo, steps: k });
+    }
+  if (canShiftNow(rules, s))
+    for (let i = 0; i < n; i++) {
+      if (eagleRule === 'fixed' && i === eagleAt) continue;
+      for (let j = 0; j < n; j++) if (shiftAllowed(rules, s.o, i, j)) out.push({ k: 'shift', from: i, to: j });
+    }
   return out;
 }
 
@@ -215,7 +236,11 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
   // chi dovrebbe muovere non ha mosse: salta il turno (la testa che dorme si sveglia) e muove ancora chi ha appena mosso
-  if (rules.shiftSleep && !isOver(next) && labMoves(rules, next).length === 0) next = { ...next, cur: me, sleeper: -1, skipped: true };
+  if (!isOver(next) && labMoves(rules, next).length === 0) {
+    next = { ...next, cur: me, sleeper: -1, skipped: true };
+    // nemmeno chi ha mosso ha mosse: totem bloccato, patta
+    if (labMoves(rules, next).length === 0) next = { ...next, draw: true, blocked: true };
+  }
   return next;
 }
 

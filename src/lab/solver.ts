@@ -6,8 +6,7 @@
  * spostamenti sono limitati, quanti ne hanno fatti chi muove e l'altro. Analisi a ritroso (retrograda): dalle posizioni finali si risale;
  * quelle che restano senza valore sono patte (si gira in tondo). Chi vince sceglie la vittoria più rapida, chi perde resiste il più a lungo.
  */
-import { mod6 } from '../domain/model/orientation';
-import { LAB_LEVELS, labBotMove, labMoves, movableGroups, shiftAllowed, shiftIds, OPEN_MAX, type LabMove, type LabRules, type LabState } from './engine';
+import { LAB_LEVELS, labApply, labBotMove, labMoves, type LabMove, type LabRules, type LabState } from './engine';
 
 export interface Solution {
   n: number;
@@ -52,32 +51,39 @@ export const MAX_EDGES = 25_000_000;
 
 const pow6 = (n: number) => 6 ** n;
 
-/** Come si scrive una posizione: altezza, spostamenti (limite + 1 valori, 1 se senza limite), teste che dormono (n + 1 valori, 1 se non si dorme). */
+/**
+ * Come si scrive una posizione: altezza, spostamenti (limite + 1 valori, 1 se senza limite), testa che dorme (n + 1 valori, 1 se non si
+ * dorme), posto dell'aquila (n valori, 1 se l'aquila non ha regole sue).
+ */
 export interface Layout {
   n: number;
   limit: number;
   L: number;
   S: number;
+  E: number;
 }
 export const layoutOf = (rules: LabRules, n: number): Layout => {
   const limit = rules.shift === 'none' ? 0 : rules.shiftLimit;
-  return { n, limit, L: limit > 0 ? limit + 1 : 1, S: rules.shiftSleep && rules.shift !== 'none' ? n + 1 : 1 };
+  return { n, limit, L: limit > 0 ? limit + 1 : 1, S: rules.shiftSleep && rules.shift !== 'none' ? n + 1 : 1, E: rules.shift !== 'none' && (rules.eagle ?? 'free') !== 'free' ? n : 1 };
 };
 
-function encode(lay: Layout, o: readonly number[], opening: boolean, sm: number, so: number, sleeper: number): number {
+function encode(lay: Layout, o: readonly number[], opening: boolean, sm: number, so: number, sleeper: number, eagle: number): number {
   let x = 0;
   for (let i = lay.n - 1; i >= 0; i--) x = x * 6 + o[i];
-  return (((x * 2 + (opening ? 1 : 0)) * lay.L + sm) * lay.L + so) * lay.S + (lay.S > 1 ? sleeper + 1 : 0);
+  return ((((x * 2 + (opening ? 1 : 0)) * lay.L + sm) * lay.L + so) * lay.S + (lay.S > 1 ? sleeper + 1 : 0)) * lay.E + (lay.E > 1 ? eagle : 0);
 }
 
 /** Codice della posizione per chi muove. */
-export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper'>, lay: Layout): number {
+export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper' | 'perm'>, lay: Layout): number {
   const sm = lay.limit > 0 ? s.shifts[s.cur] : 0;
   const so = lay.limit > 0 ? s.shifts[s.cur === 0 ? 1 : 0] : 0;
-  return encode(lay, s.o, s.opening, sm, so, s.sleeper ?? -1);
+  return encode(lay, s.o, s.opening, sm, so, s.sleeper ?? -1, lay.E > 1 ? s.perm.indexOf(lay.n - 1) : 0);
 }
 
-function decode(code: number, lay: Layout): { o: number[]; opening: boolean; sm: number; so: number; sleeper: number } {
+/** La posizione come stato del motore, con chi muove = giocatore 0. Degli animali conta solo dove sta l'aquila. */
+function stateOf(code: number, lay: Layout): LabState {
+  const ea = code % lay.E;
+  code = (code - ea) / lay.E;
   const sl = code % lay.S;
   code = (code - sl) / lay.S;
   const so = code % lay.L;
@@ -91,52 +97,35 @@ function decode(code: number, lay: Layout): { o: number[]; opening: boolean; sm:
     o.push(x % 6);
     x = Math.floor(x / 6);
   }
-  return { o, opening, sm, so, sleeper: lay.S > 1 ? sl - 1 : -1 };
+  const eaglePos = lay.E > 1 ? ea : lay.n - 1;
+  let other = 0;
+  const perm = o.map((_, i) => (i === eaglePos ? lay.n - 1 : other++));
+  return { o, perm, opening, cur: 0, ply: 0, winner: -1, draw: false, shifts: [sm, so], last: null, sleeper: lay.S > 1 ? sl - 1 : -1 };
 }
 
 /** È una posizione dell'apertura? */
-const openingOf = (code: number, lay: Layout): boolean => Math.floor(code / (lay.L * lay.L * lay.S)) % 2 === 1;
+const openingOf = (code: number, lay: Layout): boolean => Math.floor(code / (lay.L * lay.L * lay.S * lay.E)) % 2 === 1;
 
 /**
- * Le posizioni successive e l'esito immediato della mossa: 1 vince subito, −1 perde subito, 0 si continua. Di norma il codice è per
- * l'avversario (che muove dopo); con `same` è ancora per chi ha mosso: l'avversario non aveva mosse e ha saltato il turno.
+ * Le posizioni successive e l'esito immediato della mossa: 1 vince subito, −1 perde subito, 2 patta subito (totem bloccato), 0 si
+ * continua. Di norma il codice è per l'avversario (che muove dopo); con `same` è ancora per chi ha mosso (l'avversario ha saltato il turno).
+ * Le mosse le dà il motore stesso: le regole stanno in un posto solo.
  */
 function successors(rules: LabRules, code: number, lay: Layout, cb: (next: number, res: number, same?: boolean) => void): void {
-  const n = lay.n;
-  const { o, opening, sm, so, sleeper } = decode(code, lay);
-  if (opening) {
-    for (let p = 0; p < n; p++)
-      for (let k = 1; k <= OPEN_MAX - o[p]; k++) {
-        const o2 = o.slice();
-        o2[p] += k;
-        cb(encode(lay, o2, o2.some((v) => v === 0), so, sm, -1), 0);
-      }
-    return;
+  const s = stateOf(code, lay);
+  for (const m of labMoves(rules, s)) {
+    const nx = labApply(rules, s, m);
+    if (nx.winner !== -1) cb(0, nx.winner === 0 ? 1 : -1);
+    else if (nx.draw) cb(0, 2);
+    else cb(codeOf(nx, lay), 0, nx.cur === 0);
   }
-  for (const g of movableGroups(o, sleeper))
-    for (let k = 1; k <= g.max; k++) {
-      const o2 = o.slice();
-      for (let j = g.lo; j <= g.hi; j++) o2[j] = mod6(o2[j] + k);
-      // totem completo mentre una testa dorme: vince chi l'ha addormentata, cioè perde chi muove
-      cb(encode(lay, o2, false, so, sm, -1), o2.every((v) => v === 0) ? (sleeper >= 0 ? -1 : 1) : 0);
-    }
-  if (rules.shift !== 'none' && sleeper < 0 && (lay.limit <= 0 || sm < lay.limit))
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        if (!shiftAllowed(rules, o, i, j)) continue;
-        const o2 = shiftIds(n, i, j).map((k) => o[k]);
-        const sm2 = lay.limit > 0 ? sm + 1 : 0;
-        if (o2.every((v) => v === 0)) cb(0, 1);
-        // la testa spostata dorme: se l'avversario non ha rotazioni (mentre dorme non si sposta niente) salta il turno e la testa si sveglia
-        else if (lay.S > 1 && movableGroups(o2, j).length === 0) cb(encode(lay, o2, false, sm2, so, -1), 0, true);
-        else cb(encode(lay, o2, false, so, sm2, lay.S > 1 ? j : -1), 0);
-      }
 }
 
 /** Analisi esatta (null se le posizioni sono troppe). `progress` riceve una frazione 0..1. */
 export function solve(rules: LabRules, n: number, start: LabState, progress?: (f: number) => void): Solution | null {
   const lay = layoutOf(rules, n);
-  const size = pow6(n) * 2 * lay.L * lay.L * lay.S;
+  const size = pow6(n) * 2 * lay.L * lay.L * lay.S * lay.E;
+  if (size > 40_000_000) return null;
   const index = new Int32Array(size).fill(-1);
   const codes: number[] = [];
   // archi: per ogni posizione l'elenco dei successori (codice negativo −1−x = la mossa vince subito)
@@ -159,7 +148,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
         same = s2;
       }
       same[edges] = sm ? 1 : 0;
-      if (res !== 0) tgt[edges++] = res > 0 ? -1 : -2;
+      if (res !== 0) tgt[edges++] = res === 1 ? -1 : res === -1 ? -2 : -3;
       else {
         if (index[nx] < 0) {
           index[nx] = codes.length;
@@ -248,7 +237,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
     let good = 0;
     successors(rules, sol.codes[u], sol.lay, (nx, res, sm) => {
       total++;
-      if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) good++;
+      if (res === 1 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) good++;
     });
     if (!opening) {
       play++;
@@ -267,7 +256,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
   let firstMoves = 0;
   successors(rules, sol.codes[0], sol.lay, (nx, res, sm) => {
     firstMoves++;
-    if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) firstWinning++;
+    if (res === 1 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) firstWinning++;
   });
   return {
     states: N,
@@ -288,6 +277,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
 /** Valore di una mossa con la tavola esatta: per chi la gioca 1 vince, −1 perde, 0 patta; `depth` = mosse alla fine. */
 export function moveValue(sol: Solution, s: LabState, next: LabState): { value: number; depth: number } {
   if (next.winner !== -1) return { value: next.winner === s.cur ? 1 : -1, depth: 0 };
+  if (next.blocked) return { value: 0, depth: 0 };
   const u = sol.index[codeOf(next, sol.lay)];
   if (u < 0) return { value: 0, depth: 0 };
   // dopo un turno saltato muove ancora lo stesso giocatore

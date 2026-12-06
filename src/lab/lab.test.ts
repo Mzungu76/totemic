@@ -118,6 +118,48 @@ describe('laboratorio: «Sposta ovunque e dorme» e la tavola esatta', () => {
   }
 });
 
+describe('laboratorio: regole dell’aquila', () => {
+  const ANY: LabRules = { ...BASE, id: 'a', shift: 'any' };
+  it('«in cima per chiudere»: niente Makoka con l’aquila altrove', () => {
+    // aquila (animale 3) al posto 2; un solo scatto della cima chiuderebbe il totem
+    const s = { ...labStart(ANY, 4, 0), opening: false, o: [0, 0, 0, 5], perm: [0, 1, 3, 2] };
+    expect(labMoves(ANY, s).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(true);
+    const top = { ...ANY, eagle: 'top' as const };
+    expect(labMoves(top, s).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(false);
+    expect(labMoves(top, { ...s, perm: [0, 1, 2, 3] }).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(true);
+  });
+  it('«in cima per chiudere» senza più spostamenti: totem bloccato, patta', () => {
+    const top: LabRules = { ...ANY, eagle: 'top', shiftLimit: 1 };
+    const s = { ...labStart(top, 4, 0), opening: false, o: [0, 0, 5, 4], perm: [0, 1, 3, 2], shifts: [1, 1] as [number, number] };
+    // la cima gira di 1 e si allinea con la testa sotto: al gruppo resta solo lo scatto che chiude il totem, vietato (aquila non in cima)
+    const n = labPlay(top, s, { k: 'turn', pos: 3, steps: 1 });
+    expect(n.o).toEqual([0, 0, 5, 5]);
+    expect(n.draw && n.blocked).toBe(true);
+  });
+  it('«non si sposta»: l’aquila non ha spostamenti, le altre sì', () => {
+    const fixed = { ...ANY, eagle: 'fixed' as const };
+    const s = { ...labStart(fixed, 4, 0), opening: false, o: [1, 2, 3, 4] };
+    const sh = labMoves(fixed, s).filter((m) => m.k === 'shift');
+    expect(sh.some((m) => m.k === 'shift' && m.from === 3)).toBe(false);
+    expect(sh.some((m) => m.k === 'shift' && m.from === 1 && m.to === 3)).toBe(true);
+  });
+  for (const e of ['top', 'fixed'] as const)
+    it(`tavola esatta coerente con il motore (aquila ${e})`, () => {
+      const r: LabRules = { ...ANY, shiftSleep: true, shiftLimit: 1, eagle: e };
+      const sol = solve(r, 4, labStart(r, 4, 0))!;
+      const rand = mulberry(3);
+      for (let g = 0; g < 30; g++) {
+        let s = labStart(r, 4, 0);
+        while (!isOver(s) && s.ply < 60) {
+          const ms = labMoves(r, s);
+          const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+          expect(sol.value[sol.index[codeOf(s, sol.lay)]]).toBe(Math.max(...vals) + 0);
+          s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+        }
+      }
+    });
+});
+
 describe('laboratorio: analisi e misure', () => {
   it('gioco base a 4 teste: 1.966 posizioni, vince chi inizia, nessuna patta', () => {
     const sol = solve(BASE, 4, labStart(BASE, 4, 0))!;
