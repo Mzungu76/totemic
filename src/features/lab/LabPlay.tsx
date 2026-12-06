@@ -119,7 +119,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
       : `${two ? `Makoka! Vince il Giocatore ${s.winner + 1}` : s.winner === me ? 'Makoka! Hai vinto' : 'Ha vinto il bot'}${s.stuck ? ' (avversario senza mosse per la Rabbia)' : ''}`
     : thinking
       ? 'Il bot pensa…'
-      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${resting.length ? ` · non si sposta: ${resting.map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
+      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${resting.length ? ` · ferma (non cambia altezza): ${resting.map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
   const undo = () => {
     setSel(null);
     setHist((h) => {

@@ -315,35 +315,44 @@ describe('laboratorio: opzioni nuove (per il generatore)', () => {
 describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
   const ANY: LabRules = { ...BASE, id: 'a', shift: 'any' };
   const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
-  const shiftsFrom = (r: LabRules, s: ReturnType<typeof at>, i: number) => labMoves(r, s).some((m) => m.k === 'shift' && m.from === i);
-  it('«l’avversario»: subito dopo non può spostare la testa appena spostata; chi l’ha spostata sì', () => {
+  /** Spostamenti che fanno cambiare altezza alla testa in posizione p (spostata, o fatta scivolare). */
+  const touching = (r: LabRules, s: ReturnType<typeof at>, p: number) =>
+    labMoves(r, s).filter((m) => m.k === 'shift' && p >= Math.min(m.from, m.to) && p <= Math.max(m.from, m.to));
+  it('lo scambio non si fa: B non sale sopra A appena salita, perché A scenderebbe', () => {
+    const r: LabRules = { ...BASE, id: 'su', shift: 'up', shiftRest: 'next' };
+    const s = labPlay(r, at(r, [0, 0, 3, 4]), { k: 'shift', from: 2, to: 3 });
+    expect(s.o).toEqual([0, 0, 4, 3]);
+    expect(labMoves(r, s).some((m) => m.k === 'shift' && m.from === 2 && m.to === 3)).toBe(false);
+    expect(labMoves({ ...r, shiftRest: 'none' }, s).some((m) => m.k === 'shift' && m.from === 2 && m.to === 3)).toBe(true);
+  });
+  it('«nella mossa dopo»: l’avversario non la sposta né la fa scivolare; chi l’ha spostata sì', () => {
     const r: LabRules = { ...ANY, shiftRest: 'next' };
     const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
     expect(s.o).toEqual([1, 5, 2, 3]);
-    expect(shiftsFrom(r, s, 3)).toBe(false);
-    expect(shiftsFrom(ANY, s, 3)).toBe(true);
-    // l'avversario sposta un'altra testa: ora la testa spostata da lui è ferma, la mia no
-    const s2 = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
-    expect(shiftsFrom(r, s2, 3)).toBe(false);
-    expect(shiftsFrom(r, s2, 2)).toBe(true);
+    expect(touching(r, s, 3)).toEqual([]);
+    expect(touching(ANY, s, 3).length).toBeGreaterThan(0);
+    // l'avversario sposta un'altra testa (sotto): ora è ferma la sua, la mia si può di nuovo spostare
+    const s2 = labPlay(r, s, { k: 'shift', from: 0, to: 1 });
+    expect(s2.moved).toEqual([3, 1]);
+    expect(touching(r, s2, 1)).toEqual([]);
+    expect(touching(r, s2, 3).some((m) => m.k === 'shift' && m.from === 3)).toBe(true);
   });
-  it('«chi l’ha spostata»: al suo turno dopo non la risposta, anche se nel frattempo è scivolata', () => {
+  it('«al turno dopo di chi l’ha spostata»: l’avversario può farla scivolare, poi chi l’ha spostata non la tocca dov’è finita', () => {
     const r: LabRules = { ...ANY, shiftRest: 'mine' };
     const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
-    expect(shiftsFrom(r, s, 3)).toBe(true);
+    expect(touching(r, s, 3).length).toBeGreaterThan(0);
     // l'avversario sposta la testa in 2 in cima: la mia (orientamento 3) scivola in 2
     const s2 = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
     expect(s2.o).toEqual([1, 5, 3, 2]);
     expect(s2.moved).toEqual([2, 3]);
-    expect(shiftsFrom(r, s2, 2)).toBe(false);
-    expect(shiftsFrom(ANY, s2, 2)).toBe(true);
+    expect(touching(r, s2, 2)).toEqual([]);
+    expect(touching(ANY, s2, 2).length).toBeGreaterThan(0);
   });
-  it('«nessuno per un giro»: ferma per l’avversario e per chi l’ha spostata; dopo una rotazione si libera', () => {
+  it('«per un giro»: ferma per l’avversario e per chi l’ha spostata; dopo una rotazione si libera', () => {
     const r: LabRules = { ...ANY, shiftRest: 'both' };
     const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
-    expect(shiftsFrom(r, s, 3)).toBe(false);
-    const rot = labMoves(r, s).find((m) => m.k === 'turn' && m.pos === 0)!;
-    const s2 = labPlay(r, s, rot);
+    expect(touching(r, s, 3)).toEqual([]);
+    const s2 = labPlay(r, s, labMoves(r, s).find((m) => m.k === 'turn' && m.pos === 0)!);
     expect(s2.moved).toEqual([3, -1]);
     const s3 = labPlay(r, s2, labMoves(r, s2).find((m) => m.k === 'turn')!);
     expect(s3.moved).toEqual([-1, -1]);

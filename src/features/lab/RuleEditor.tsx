@@ -57,16 +57,16 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
               <Segmented id="lab-align" label="Solo per incastrarsi" value={!!r.shiftAlign} options={[[false, 'No'], [true, 'Sì']]} onChange={(v) => set({ shiftAlign: v })} />
             </div>
             <div className="lab-field">
-              <span>La testa appena spostata: chi non può rispostarla subito?</span>
+              <span>La testa appena spostata non cambia altezza (né spostandola né spostando un'altra testa che la farebbe scivolare): quando?</span>
               <Segmented
                 id="lab-rest"
                 label="Testa appena spostata"
                 value={r.shiftRest ?? 'none'}
                 options={[
                   ['none', 'Nessun freno'],
-                  ['next', "L'avversario"],
-                  ['mine', 'Chi l’ha spostata'],
-                  ['both', 'Nessuno per un giro'],
+                  ['next', 'Nella mossa dopo'],
+                  ['mine', 'Al turno dopo di chi l’ha spostata'],
+                  ['both', 'Per un giro'],
                 ]}
                 onChange={(v) => set({ shiftRest: v })}
               />

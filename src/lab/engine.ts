@@ -39,9 +39,9 @@
  * `fireLast` la base non si allinea al Fuoco finché il resto non è allineato (se non c'è altra mossa, sì); `misere` chi completa il totem
  * perde la Luna; `magicTypes` quali Magie esistono ('both', solo 'sleep', solo 'rage').
  *
- * Testa appena spostata (`shiftRest`, per frenare gli spostamenti senza contarli): 'next' l'avversario non può spostarla nella mossa
- * subito dopo (niente «disfo quello che hai fatto»); 'mine' chi l'ha spostata non può rispostarla al suo turno dopo; 'both' resta ferma
- * per un giro intero (nessuno dei due). Vale solo per lo spostamento: girarla con il suo gruppo si può sempre.
+ * Testa appena spostata (`shiftRest`, per frenare gli spostamenti senza contarli): non cambia altezza in nessun modo, né spostandola né
+ * spostando un'altra testa che la farebbe scivolare. 'next' vale per la mossa subito dopo (dell'avversario); 'mine' per il turno dopo di
+ * chi l'ha spostata; 'both' per un giro intero (nessuno dei due). Vale solo per l'altezza: girarla con il suo gruppo si può sempre.
  *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
@@ -85,7 +85,7 @@ export interface LabRules {
   magicTypes?: 'both' | 'sleep' | 'rage';
   /** La testa si sposta solo dove si allinea (sotto, sopra o con il Fuoco). */
   shiftAlign?: boolean;
-  /** Chi non può spostare la testa appena spostata: nessun freno (assente), l'avversario subito dopo, chi l'ha spostata al turno dopo, entrambi. */
+  /** La testa appena spostata non cambia altezza (né direttamente né facendola scivolare): nessun freno (assente), nella mossa dell'avversario subito dopo, nel turno dopo di chi l'ha spostata, per un giro intero. */
   shiftRest?: ShiftRest;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
@@ -262,7 +262,7 @@ const hasFx = (s: LabState, i: number): boolean => (((s.fx ?? 0) >> i) & 1) === 
 
 /** Il freno sulla testa appena spostata (conta solo con «Sposta»). */
 export const restOf = (rules: Pick<LabRules, 'shift' | 'shiftRest'>): ShiftRest => (rules.shift === 'none' ? 'none' : (rules.shiftRest ?? 'none'));
-/** Teste (posizioni) che chi muove non può spostare adesso per il freno `shiftRest`. */
+/** Teste (posizioni) che adesso non possono cambiare altezza per il freno `shiftRest`. */
 export function restingOf(rules: Pick<LabRules, 'shift' | 'shiftRest'>, s: Pick<LabState, 'moved' | 'cur'>): number[] {
   const r = restOf(rules);
   if (r === 'none' || !s.moved) return [];
@@ -315,8 +315,9 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     const resting = restingOf(rules, s);
     for (let i = 0; i < n; i++) {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
-      if (resting.includes(i)) continue;
       for (let j = 0; j < n; j++) {
+        // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
+        if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
         if (!shiftAllowed(rules, s.o, i, j)) continue;
         if (an && closesAngry(s.o, shiftIds(n, i, j).map((k) => s.o[k]), an)) continue;
         out.push({ k: 'shift', from: i, to: j });

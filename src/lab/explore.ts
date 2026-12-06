@@ -230,7 +230,7 @@ export function bestStep(seed: GenDims, results: readonly GenResult[], objective
   return best;
 }
 
-const REST_SHORT: Record<GenDims['shiftRest'], string> = { none: '', next: ', ferma per l’avversario', mine: ', non due volte di fila', both: ', ferma un giro' };
+const REST_SHORT: Record<GenDims['shiftRest'], string> = { none: '', next: ', ferma nella mossa dopo', mine: ', ferma al mio turno dopo', both: ', ferma un giro' };
 
 /** Nome breve di una combinazione. */
 export function genName(d: GenDims): string {
