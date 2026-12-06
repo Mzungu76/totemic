@@ -13,8 +13,7 @@ const base = { kind: 'lab' as const, opening: true, shiftBreaks: true, shiftLimi
 export const BUILTIN_RULES: LabRules[] = [
   { id: 'ufficiale', name: 'Ufficiale (con Magie)', note: "Il regolamento dell'app: una Luna con 3 Magie a testa. Solo per confronto (partite tra bot).", kind: 'official', opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 0, builtin: true },
   { ...base, id: 'magie', name: 'Ufficiale nel laboratorio', note: "Le regole dell'app (una Luna, 3 Magie a testa tra Sonno e Rabbia, una alla volta) sul motore del laboratorio: stesse mosse dell'app (verificato), ma con l'analisi esatta fino a 4 teste e i bot del laboratorio, quindi si confronta alla pari con le altre versioni.", shift: 'none', magic: 3, magicStack: 'one' },
-  { ...base, id: 'magie-risposta', name: 'Magie anche in risposta', note: "Come l'ufficiale, ma si può usare una Magia anche mentre agisce quella dell'avversario (la propria mossa la fa finire): per esempio rispondere alla Rabbia con un Sonno invece di perdere per blocco.", shift: 'none', magic: 3, magicStack: 'reply' },
-  { ...base, id: 'magie-insieme', name: 'Magie insieme', note: "Come l'ufficiale, ma possono agire più Magie insieme: nella stessa mossa se ne giocano quante se ne vuole (fino a quelle in mano), su teste diverse e di qualsiasi tipo (due Sonni, Sonno e Rabbia, …), e si può giocare una Magia anche mentre agisce quella dell'avversario. Le Magie non si annullano tra loro; una sola per testa; ognuna dura la mossa dell'avversario, come nell'app.", shift: 'none', magic: 3, magicStack: 'pair' },
+  { ...base, id: 'magie-risposta', name: 'Magie insieme', note: "Come l'ufficiale, ma la Magia (una per turno, al posto della mossa, su una testa che in questa Luna non ne ha mai ricevuta una) si può giocare anche mentre ne agiscono altre: le Magie non si annullano tra loro. Ognuna dura come nell'app, la mossa dell'avversario. Per esempio si risponde alla Rabbia con un Sonno invece di perdere per blocco.", shift: 'none', magic: 3, magicStack: 'reply' },
   { ...base, id: 'magie-ovunque', name: 'Ufficiale + sposta ovunque', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, una testa non allineata sale o scende dove vuole (senza addormentarsi). Gli spostamenti sono senza limite.", shift: 'any', magic: 3, magicStack: 'one' },
   { ...base, id: 'magie-ovunque-2', name: 'Ufficiale + sposta ovunque (2 per Luna)', note: "Come «Ufficiale + sposta ovunque», con al massimo 2 spostamenti a testa per Luna.", shift: 'any', shiftLimit: 2, magic: 3, magicStack: 'one' },
   { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
@@ -55,7 +54,7 @@ export async function tryUnlock(code: string): Promise<boolean> {
 export function describeRules(r: LabRules): string {
   if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
   const parts = [r.opening ? 'con apertura' : 'senza apertura'];
-  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'pair' ? 'più Magie insieme' : r.magicStack === 'reply' ? 'anche in risposta' : 'una alla volta'}`);
+  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
   if (r.shift === 'none') parts.push('nessuno spostamento');
   else {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);

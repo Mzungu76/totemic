@@ -101,15 +101,14 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
         </div>
         {(r.magic ?? 0) > 0 && (
           <div className="lab-field">
-            <span>Più Magie insieme?</span>
+            <span>Una Magia per turno: si può giocare anche mentre ne agiscono altre?</span>
             <Segmented<MagicStack>
               id="lab-stack"
               label="Magie insieme"
               value={r.magicStack ?? 'one'}
               options={[
-                ['one', 'Una alla volta'],
-                ['reply', 'Anche in risposta'],
-                ['pair', 'Più Magie insieme'],
+                ['one', 'Una alla volta (app)'],
+                ['reply', 'Anche con Magie attive'],
               ]}
               onChange={(v) => set({ magicStack: v })}
             />

@@ -28,16 +28,16 @@
  * mossa; ogni testa ne riceve al massimo una per Luna. Sonno: la testa dorme per la mossa dell'avversario (come sopra). Rabbia: se la testa è
  * allineata si stacca di uno scatto (non si può se così si allineerebbe con qualcosa); nella mossa dell'avversario nessuna mossa può chiudere
  * un suo collegamento (sotto o sopra); chi resta senza mosse per la Rabbia perde. `magicStack`: 'one' (app) una alla volta, mai mentre ne
- * agisce un'altra; 'reply' si può giocare una Magia anche mentre agisce quella dell'avversario; 'pair' (Magie insieme) come 'reply' e in
- * più, nella stessa mossa, quante Magie si vuole (fino a quelle in mano) su teste diverse, di qualsiasi tipo: agiscono tutte insieme e non
- * si annullano (più teste addormentate = più muri, più teste arrabbiate = più divieti). Ogni Magia dura come nell'app: la mossa dell'avversario.
+ * agisce un'altra; 'reply' (Magie insieme) una Magia per turno, anche mentre ne agiscono altre, su una testa che non ne ha mai ricevuta una:
+ * le Magie non si annullano tra loro. Ogni Magia dura come nell'app (la mossa dell'avversario), quindi chi muove trova attiva al più quella
+ * dell'avversario.
  *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
 import { mod6 } from '../domain/model/orientation';
 
 export type ShiftDir = 'none' | 'up' | 'down' | 'any';
-export type MagicStack = 'one' | 'reply' | 'pair';
+export type MagicStack = 'one' | 'reply';
 
 export interface LabRules {
   id: string;
@@ -55,7 +55,7 @@ export interface LabRules {
   eagle?: 'free' | 'top' | 'fixed';
   /** Magie a testa per la Luna (Sonno o Rabbia a scelta); 0 o assente = niente Magie. */
   magic?: number;
-  /** Magie contemporanee: 'one' una alla volta (app), 'reply' anche in risposta, 'pair' anche più Magie insieme nella stessa mossa. */
+  /** Magie contemporanee: 'one' una alla volta (app), 'reply' anche mentre ne agiscono altre. */
   magicStack?: MagicStack;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
@@ -65,10 +65,8 @@ export type LabMove =
   | { k: 'turn'; pos: number; steps: number }
   | { k: 'shift'; from: number; to: number }
   | { k: 'sleep'; pos: number }
-  | { k: 'rage'; pos: number }
-  /** Più Magie nella stessa mossa: teste addormentate e teste arrabbiate (maschere di bit delle posizioni, disgiunte). */
-  | { k: 'multi'; zz: number; aa: number };
-export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage' || m.k === 'multi';
+  | { k: 'rage'; pos: number };
+export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage';
 const bitsOf = (mask: number): number[] => {
   const out: number[] = [];
   for (let i = 0; mask >> i; i++) if ((mask >> i) & 1) out.push(i);
@@ -263,21 +261,6 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   if (t > 0) {
     for (let i = 0; i < n; i++) if (!hasFx(s, i)) out.push({ k: 'sleep', pos: i });
     for (let i = 0; i < n; i++) if (!hasFx(s, i) && !detachAligns(s.o, i)) out.push({ k: 'rage', pos: i });
-    if (t >= 2 && rules.magicStack === 'pair') {
-      // più Magie insieme: ogni testa libera riceve niente, Sonno o Rabbia; da 2 Magie fino a quelle in mano
-      const choices = (i: number): number[] => (hasFx(s, i) ? [0] : detachAligns(s.o, i) ? [0, 1] : [0, 1, 2]);
-      const rec = (i: number, zz: number, aa: number, k: number) => {
-        if (i === n) {
-          if (k >= 2) out.push({ k: 'multi', zz, aa });
-          return;
-        }
-        for (const c of choices(i)) {
-          if (c && k >= t) continue;
-          rec(i + 1, c === 1 ? zz | (1 << i) : zz, c === 2 ? aa | (1 << i) : aa, k + (c ? 1 : 0));
-        }
-      };
-      rec(0, 0, 0, 0);
-    }
   }
   return out;
 }
@@ -314,15 +297,15 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let aa = 0;
   let tok = s.tok;
   let fx = s.fx ?? 0;
-  if (m.k === 'sleep' || m.k === 'rage' || m.k === 'multi') {
-    // Magie: niente rotazione; agiscono nella mossa dell'avversario (quelle dell'avversario finiscono comunque adesso, come nell'app)
+  if (m.k === 'sleep' || m.k === 'rage') {
+    // Magia: niente rotazione; agisce nella mossa dell'avversario (quella dell'avversario, se c'era, finisce adesso come nell'app: dura una mossa)
     o = [...s.o];
-    zz = m.k === 'sleep' ? 1 << m.pos : m.k === 'multi' ? m.zz : 0;
-    aa = m.k === 'rage' ? 1 << m.pos : m.k === 'multi' ? m.aa : 0;
+    zz = m.k === 'sleep' ? 1 << m.pos : 0;
+    aa = m.k === 'rage' ? 1 << m.pos : 0;
     fx |= zz | aa;
-    // le teste arrabbiate allineate si staccano di uno scatto (tutte insieme)
-    for (const r of bitsOf(aa)) if (isAligned(s.o, r)) o[r] = mod6(o[r] + 1);
-    const cost = bitsOf(zz | aa).length;
+    // la testa arrabbiata, se allineata, si stacca di uno scatto
+    if (aa && isAligned(s.o, m.pos)) o[m.pos] = mod6(o[m.pos] + 1);
+    const cost = 1;
     const t0 = tok ?? [0, 0];
     tok = me === 0 ? [t0[0] - cost, t0[1]] : [t0[0], t0[1] - cost];
   } else if (m.k === 'shift') {

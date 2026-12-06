@@ -62,14 +62,14 @@ test.describe('Laboratorio delle regole', () => {
     await expect(page.locator('.lab-rule b', { hasText: 'Su, al massimo 1' })).toBeVisible();
   });
 
-  test('«Magie insieme»: in due, più Magie nella stessa mossa', async ({ page }) => {
+  test('«Magie insieme»: in due, una Magia anche mentre agisce quella dell’avversario', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true }));
       localStorage.setItem('makoka.lab.unlocked', 'true');
     });
     await page.goto('/#/lab');
     await page.getByTestId('lab-n-4').click();
-    await page.getByTestId('lab-select').selectOption('magie-insieme');
+    await page.getByTestId('lab-select').selectOption('magie-risposta');
     await page.getByTestId('lab-tab-play').click();
     await page.getByTestId('lab-play').click();
     await page.getByTestId('lab-opp--1').click();
@@ -79,19 +79,20 @@ test.describe('Laboratorio delle regole', () => {
       await page.getByTestId(`lab-turn-${k}`).click();
     }
     await expect(page.getByTestId('lab-tokens')).toContainText('3 / 3');
-    // tre Magie nella stessa mossa: Sonno sulla base e sulla seconda, Rabbia sulla cima
-    await page.getByTestId('block-1').click({ force: true });
-    await expect(page.getByTestId('lab-sleep')).toBeVisible();
-    await page.getByTestId('lab-add-sleep').click();
-    await page.getByTestId('block-2').click({ force: true });
-    await page.getByTestId('lab-add-sleep').click();
+    // il Giocatore 1 fa arrabbiare la cima
     await page.getByTestId('block-4').click({ force: true });
-    await page.getByTestId('lab-add-rage').click();
-    await expect(page.getByTestId('lab-combo')).toContainText('Rabbia');
-    await page.getByTestId('lab-combo-play').click();
-    await expect(page.getByTestId('lab-status')).toContainText('dorme');
+    await page.getByTestId('lab-rage').click();
     await expect(page.getByTestId('lab-status')).toContainText('arrabbiato');
-    await expect(page.getByTestId('lab-tokens')).toContainText('0 / 3');
+    // il Giocatore 2 risponde con un Sonno sulla base, mentre la Rabbia agisce
+    await page.getByTestId('block-1').click({ force: true });
+    await page.getByTestId('lab-sleep').click();
+    await expect(page.getByTestId('lab-status')).toContainText('dorme');
+    await expect(page.getByTestId('lab-tokens')).toContainText('2 / 2');
+    // la cima ha già ricevuto una Magia in questa Luna: niente Magie su di lei
+    await page.getByTestId('block-4').click({ force: true });
+    await expect(page.getByTestId('lab-moves')).toBeVisible();
+    await expect(page.getByTestId('lab-rage')).toHaveCount(0);
+    await expect(page.getByTestId('lab-sleep')).toHaveCount(0);
   });
 
   test('il resto dell’app non porta al laboratorio', async ({ page }) => {

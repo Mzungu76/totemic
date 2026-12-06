@@ -11,7 +11,7 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - Il codice del laboratorio si scarica solo quando si apre la pagina (non appesantisce l'app).
 
 ## Cosa c'è
-- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Ufficiale nel laboratorio, Magie anche in risposta, Magie insieme, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
+- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Ufficiale nel laboratorio, Magie insieme, Ufficiale + sposta ovunque (anche con 2 per Luna), Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
   Sposta ovunque e dorme, le due con le regole dell'aquila, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
@@ -50,10 +50,10 @@ senza Magie: lo controlla `src/lab/lab.test.ts` (stesse mosse e stessa fine in p
 Con le **Magie** (3 a testa, Sonno o Rabbia, una alla volta) è identico all'ufficiale (Scintilla, una Luna): stesse mosse e stessa fine in
 partite casuali con molte Magie, compresi Rabbia che blocca e turno saltato; a 4 teste l'analisi esatta ritrova il risultato del rapporto
 indipendente (vince chi inizia, 1 prima mossa vincente su 20). L'analisi esatta con le Magie arriva a 4 teste (5 teste supera le 600.000 posizioni).
-Opzione `magicStack`: «una alla volta» (app), «anche in risposta» (una Magia anche mentre agisce quella dell'avversario), «più Magie
-insieme» (in più, nella stessa mossa, quante Magie si vuole fino a quelle in mano, su teste diverse e di qualsiasi tipo: agiscono tutte
-insieme e non si annullano; più teste addormentate sono più muri, più teste arrabbiate più divieti). Una Magia per testa e la durata (la
-mossa dell'avversario) restano quelle dell'app.
+Opzione `magicStack`: «una alla volta» (app) oppure «anche con Magie attive» (versione «Magie insieme»): una Magia per turno, anche mentre
+ne agiscono altre, su una testa che in quella Luna non ne ha mai ricevuta una; le Magie non si annullano tra loro. La durata resta quella
+dell'app (la mossa dell'avversario), quindi chi muove trova attiva al più la Magia dell'avversario. Il motore tiene comunque teste
+addormentate e arrabbiate come maschere (più muri e più divieti insieme), pronto per durate più lunghe.
 
 ## Portare una regola nell'app ufficiale
 Quando una versione convince:
@@ -95,25 +95,25 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
 | Scala Elo Casuale→Facile→Medio→Perfetto | 0 · 458 · 840 · 1638 | 0 · 585 · 792 · 1590 |
 | Errori per mossa (Casuale / Facile / Medio) | 68% / 61% / 39% | 70% / 59% / 39% |
 
-## Più Magie insieme (06/12/2026, regola corretta)
-Le Magie durano la mossa dell'avversario, come nell'app. Con «più Magie insieme» si giocano nella stessa mossa quante Magie si vuole (fino
-a quelle in mano), su teste diverse, di qualsiasi tipo, e agiscono tutte; si può anche rispondere a una Magia con una Magia.
+## Magie insieme (06/12/2026)
+Regola: una Magia per turno, al posto della mossa, anche mentre ne agiscono altre, su una testa che in quella Luna non ne ha mai ricevuta
+una; le Magie non si annullano tra loro; ognuna dura la mossa dell'avversario, come nell'app. Una prima prova con più Magie nella stessa
+mossa è stata tolta (non era la regola voluta).
 
-| 4 teste (analisi esatta, 40 partite) | Una alla volta (app) | Anche in risposta | Più Magie insieme |
-|---|---|---|---|
-| Posizioni | 211.811 | 211.970 | 385.815 |
-| Col gioco perfetto | vince chi inizia, 77 mosse | vince chi inizia, 75 | vince chi inizia, 69 |
-| Prime mosse vincenti | 1 su 20 | 4 su 20 | 2 su 20 |
-| La scelta conta | 65% | 81% | 81% |
-| Mosse sicure | 58% | 49% | 52% |
-| Mosse a turno (Medio–Medio) | 9,5 | 9,7 | 11,8 |
-| Durata (Medio–Medio) | 20,9 | 21,0 | 17,7 |
-| Vince chi inizia (Medio–Medio) | 60% | 47% | 33% |
-| Elo Casuale→Facile→Medio→Perfetto | 0 · 636 · 804 · 1602 | 0 · 636 · 827 · 1625 | 0 · 215 · 323 · 1121 |
+| 4 teste (analisi esatta, 40 partite) | Una alla volta (app) | Magie insieme |
+|---|---|---|
+| Posizioni | 211.811 | 211.970 |
+| Col gioco perfetto | vince chi inizia, 77 mosse | vince chi inizia, 75 |
+| Prime mosse vincenti | 1 su 20 | 4 su 20 |
+| La scelta conta | 65% | 81% |
+| Mosse sicure | 58% | 49% |
+| Mosse a turno (Medio–Medio) | 9,5 | 9,7 |
+| Vince chi inizia (Medio–Medio) | 60% | 47% |
+| Elo Casuale→Facile→Medio→Perfetto | 0 · 636 · 804 · 1602 | 0 · 636 · 827 · 1625 |
 
-A 5 teste (30 partite, senza analisi esatta) «più Magie insieme»: 16 mosse a turno, Lune di 19,9 mosse, vince chi inizia il 47%, Facile
-batte Casuale solo l'83%. Le Magie giocate in blocco sono molto forti anche a caso: tra i bot deboli conta meno la bravura, mentre il gioco
-perfetto resta molto lontano (la scala Elo è corta in basso, lunga in cima).
+A 5 teste (30 partite, senza analisi esatta) vince chi inizia nel 53% (app) e nel 50% (Magie insieme) delle partite Medio–Medio.
+«Magie insieme» ha più posizioni in cui la scelta conta, meno mosse sicure (serve più precisione), chi inizia non è più favorito tra bot
+uguali e la scala di bravura resta lunga.
 
 ## Ufficiale + sposta ovunque (06/12/2026)
 Le Magie dell'app (3, una alla volta) più «Sposta ovunque» senza sonno. 4 teste, 40 partite:
