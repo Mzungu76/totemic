@@ -18,7 +18,8 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
   di chi l'ha addormentata; chi resta senza mosse salta il turno); aquila come le altre, «in cima per chiudere» (il totem si chiude solo con
   l'aquila in cima) o «non si sposta» (solo lei; le altre possono infilarsi sopra e farla scendere); limite di spostamenti a testa per Luna;
   «solo per incastrarsi» (la testa va solo dove si allinea: con la testa sotto, con quella sopra o, in fondo, con il Fuoco); freno sulla
-  testa appena spostata (non la risposta subito l'avversario, oppure chi l'ha spostata al suo turno dopo, oppure nessuno per un giro).
+  testa appena spostata (non cambia altezza, né spostandola né facendola scivolare: nella mossa dopo, al turno dopo di chi l'ha spostata, o
+  per un giro); chi si sposta: tutte le teste o solo aquila e gufo (mai uno al posto dell'altro, ma possono scavalcarsi).
 - **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
