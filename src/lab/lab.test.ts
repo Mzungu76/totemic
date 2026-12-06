@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
 import { isOver, labApply, labMoves, labPlay, labStart, shiftAllowed, type LabRules } from './engine';
-import { exactStats, solve } from './solver';
+import { codeOf, exactStats, moveValue, solve } from './solver';
 import { measure, mulberry } from './stats';
 
 const BASE: LabRules = { id: 'b', name: 'Base', kind: 'lab', opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0 };
@@ -52,6 +52,112 @@ describe('laboratorio: motore', () => {
     expect(labMoves(L1, s).some((m) => m.k === 'shift')).toBe(false);
     expect(labMoves(L1, { ...s, cur: 1 }).some((m) => m.k === 'shift')).toBe(true);
   });
+});
+
+describe('laboratorio: «Sposta in giù e dorme»', () => {
+  const SLEEP: LabRules = { ...BASE, id: 'gd', shift: 'down', shiftSleep: true };
+  it('la testa spostata dorme per la mossa dell’avversario: non gira, fa da muro, poi si sveglia', () => {
+    const s = { ...labStart(SLEEP, 5, 0), opening: false, o: [2, 3, 4, 5, 1] };
+    // la cima (1) scende alla base: le altre salgono, la nuova base dorme
+    const a = labPlay(SLEEP, s, { k: 'shift', from: 4, to: 0 });
+    expect(a.o).toEqual([1, 2, 3, 4, 5]);
+    expect(a.sleeper).toBe(0);
+    const ms = labMoves(SLEEP, a);
+    expect(ms.some((m) => m.k === 'shift')).toBe(false); // mentre dorme non si sposta niente
+    expect(ms.some((m) => m.k === 'turn' && m.pos === 0)).toBe(false); // chi dorme non gira
+    // sopra chi dorme non c'è limite dal basso: la testa 1 (2) gira fino all'allineamento con la 2 (3)
+    expect(ms.filter((m) => m.k === 'turn' && m.pos === 1).length).toBe(1);
+    const b = labPlay(SLEEP, a, ms.find((m) => m.k === 'turn')!);
+    expect(b.sleeper ?? -1).toBe(-1);
+    expect(labMoves(SLEEP, b).some((m) => m.k === 'shift')).toBe(true);
+  });
+  it('se l’avversario completa il totem mentre la testa dorme, vince chi l’ha addormentata', () => {
+    // tutte allineate al Fuoco tranne la cima (5) che dorme già a 0? Costruiamo: cima a 0 che dorme, il resto un gruppo a 5 che con 1 scatto va a 0
+    const s = { ...labStart(SLEEP, 4, 0), opening: false, o: [5, 5, 5, 0], sleeper: 3, cur: 1 as const };
+    const n = labPlay(SLEEP, s, { k: 'turn', pos: 0, steps: 1 });
+    expect(n.o).toEqual([0, 0, 0, 0]);
+    expect(n.winner).toBe(0);
+  });
+  it('analisi esatta: senza limite si gira ancora in tondo; con 1 spostamento la Luna finisce sempre', () => {
+    expect(exactStats(SLEEP, solve(SLEEP, 4, labStart(SLEEP, 4, 0))!).startValue).toBe('draw');
+    const one = { ...SLEEP, shiftLimit: 1 };
+    const st = exactStats(one, solve(one, 4, labStart(one, 4, 0))!);
+    expect(st.drawShare).toBe(0);
+    expect(st.startValue).toBe('first');
+  });
+});
+
+describe('laboratorio: «Sposta ovunque e dorme» e la tavola esatta', () => {
+  const ANY: LabRules = { ...BASE, id: 'od', shift: 'any', shiftSleep: true };
+  it('chi resta senza mosse salta il turno: la testa si sveglia e muove ancora chi ha spostato', () => {
+    // base e seconda allineate al Fuoco, la terza (2) sale in cima e dorme: sotto è tutto allineato, l'avversario non ha mosse
+    const s = { ...labStart(ANY, 4, 0), opening: false, o: [0, 0, 2, 0] };
+    const n = labPlay(ANY, s, { k: 'shift', from: 2, to: 3 });
+    expect(n.o).toEqual([0, 0, 0, 2]);
+    expect(n.cur).toBe(0);
+    expect(n.skipped).toBe(true);
+    expect(n.sleeper ?? -1).toBe(-1);
+  });
+  for (const r of [ANY, { ...ANY, shiftLimit: 1 }, { ...BASE, id: 'gd', shift: 'down' as const, shiftSleep: true, shiftLimit: 2 }]) {
+    it(`la tavola esatta è coerente con il motore (${r.shift}, limite ${r.shiftLimit})`, () => {
+      const sol = solve(r, 4, labStart(r, 4, 0))!;
+      expect(sol).not.toBeNull();
+      const rand = mulberry(7);
+      for (let g = 0; g < 40; g++) {
+        let s = labStart(r, 4, 0);
+        while (!isOver(s) && s.ply < 60) {
+          const ms = labMoves(r, s);
+          const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+          const u = sol.index[codeOf(s, sol.lay)];
+          expect(u).toBeGreaterThanOrEqual(0);
+          expect(sol.value[u]).toBe(Math.max(...vals) + 0);
+          s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+        }
+      }
+    });
+  }
+});
+
+describe('laboratorio: regole dell’aquila', () => {
+  const ANY: LabRules = { ...BASE, id: 'a', shift: 'any' };
+  it('«in cima per chiudere»: niente Makoka con l’aquila altrove', () => {
+    // aquila (animale 3) al posto 2; un solo scatto della cima chiuderebbe il totem
+    const s = { ...labStart(ANY, 4, 0), opening: false, o: [0, 0, 0, 5], perm: [0, 1, 3, 2] };
+    expect(labMoves(ANY, s).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(true);
+    const top = { ...ANY, eagle: 'top' as const };
+    expect(labMoves(top, s).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(false);
+    expect(labMoves(top, { ...s, perm: [0, 1, 2, 3] }).some((m) => m.k === 'turn' && m.pos === 3 && m.steps === 1)).toBe(true);
+  });
+  it('«in cima per chiudere» senza più spostamenti: totem bloccato, patta', () => {
+    const top: LabRules = { ...ANY, eagle: 'top', shiftLimit: 1 };
+    const s = { ...labStart(top, 4, 0), opening: false, o: [0, 0, 5, 4], perm: [0, 1, 3, 2], shifts: [1, 1] as [number, number] };
+    // la cima gira di 1 e si allinea con la testa sotto: al gruppo resta solo lo scatto che chiude il totem, vietato (aquila non in cima)
+    const n = labPlay(top, s, { k: 'turn', pos: 3, steps: 1 });
+    expect(n.o).toEqual([0, 0, 5, 5]);
+    expect(n.draw && n.blocked).toBe(true);
+  });
+  it('«non si sposta»: l’aquila non ha spostamenti, le altre sì', () => {
+    const fixed = { ...ANY, eagle: 'fixed' as const };
+    const s = { ...labStart(fixed, 4, 0), opening: false, o: [1, 2, 3, 4] };
+    const sh = labMoves(fixed, s).filter((m) => m.k === 'shift');
+    expect(sh.some((m) => m.k === 'shift' && m.from === 3)).toBe(false);
+    expect(sh.some((m) => m.k === 'shift' && m.from === 1 && m.to === 3)).toBe(true);
+  });
+  for (const e of ['top', 'fixed'] as const)
+    it(`tavola esatta coerente con il motore (aquila ${e})`, () => {
+      const r: LabRules = { ...ANY, shiftSleep: true, shiftLimit: 1, eagle: e };
+      const sol = solve(r, 4, labStart(r, 4, 0))!;
+      const rand = mulberry(3);
+      for (let g = 0; g < 30; g++) {
+        let s = labStart(r, 4, 0);
+        while (!isOver(s) && s.ply < 60) {
+          const ms = labMoves(r, s);
+          const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+          expect(sol.value[sol.index[codeOf(s, sol.lay)]]).toBe(Math.max(...vals) + 0);
+          s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+        }
+      }
+    });
 });
 
 describe('laboratorio: analisi e misure', () => {

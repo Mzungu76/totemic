@@ -54,3 +54,7 @@
 .lab-mv.draw { border-color: #b8a6ff; background: rgba(184, 166, 255, 0.14); }
 .lab-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.9rem; cursor: pointer; }
 .lab-check input { width: 20px; height: 20px; }
+.lab-cmp + .lab-cmp { margin-top: 4px; }
+.lab-cmp h3 { margin: 4px 4px 8px; }
+.lab-cmp__grp th { padding-top: 14px; color: var(--n-me) !important; font: 900 11px var(--font-body); text-transform: uppercase; letter-spacing: 1.4px; }
+.lab-cmp__me th, .lab-cmp__me td { color: var(--n-me); }

@@ -5,7 +5,7 @@
 import { createGameFrom, type IMove, type IState } from '../domain/interlock/model';
 import { applySleepMove, botSleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
 import { isOver, labApply, labBotMove, labMoves, labStart, LAB_LEVELS, type LabMove, type LabRules, type LabState } from './engine';
-import { exactStats, perfectMove, solve, type ExactStats, type Solution } from './solver';
+import { codeOf, exactStats, perfectMove, solve, type ExactStats, type Solution } from './solver';
 
 export interface Runner<S, M> {
   start(starter: 0 | 1, seed: number): S;
@@ -17,6 +17,8 @@ export interface Runner<S, M> {
   isShift(m: M): boolean;
   isMagic(m: M): boolean;
   bot(s: S, level: number, rand: () => number): M;
+  /** Valore teorico della posizione per il giocatore 0 (1 vince, −1 perde, 0 patta), se c'è l'analisi esatta. */
+  value?(s: S): number | null;
 }
 
 export function mulberry(seed: number): () => number {
@@ -43,6 +45,16 @@ export function labRunner(rules: LabRules, n: number, sol: Solution | null): Run
     isShift: (m) => m.k === 'shift',
     isMagic: () => false,
     bot: (s, level, rand) => (level >= 3 && sol ? perfectMove(rules, sol, s, rand, apply) : labBotMove(rules, s, level, rand)),
+    ...(sol
+      ? {
+          value: (s: LabState) => {
+            if (s.winner !== -1) return s.winner === 0 ? 1 : -1;
+            if (s.draw) return 0;
+            const u = sol.index[codeOf(s, sol.lay)];
+            return u < 0 ? null : sol.value[u] * (s.cur === 0 ? 1 : -1);
+          },
+        }
+      : {}),
   };
 }
 
@@ -78,6 +90,19 @@ export interface GameRec {
   branchSum: number;
   shifts: number;
   magics: number;
+  /** Con l'analisi esatta: quante volte è cambiato il risultato teorico (chi vince col gioco perfetto). */
+  flips: number;
+  /** Mossa (da 1) dopo cui il risultato teorico non è più cambiato. */
+  settled: number;
+  /** Errori (mosse che peggiorano il risultato teorico di chi muove) e posizioni vinte affrontate, per A e per B. */
+  errA: number;
+  errB: number;
+  winA: number;
+  winB: number;
+  lostWinA: number;
+  lostWinB: number;
+  movesA: number;
+  movesB: number;
 }
 
 /** Una partita tra il bot A (livello `a`) e il bot B (livello `b`); `aStarts` = A muove per primo. */
@@ -88,17 +113,43 @@ export function playGame<S, M>(r: Runner<S, M>, a: number, b: number, aStarts: b
   let branchSum = 0;
   let shifts = 0;
   let magics = 0;
+  let flips = 0;
+  let settled = 0;
+  const err = [0, 0];
+  const win = [0, 0];
+  const lostWin = [0, 0];
+  const moves = [0, 0];
+  let v = r.value?.(s) ?? null;
   while (!r.done(s)) {
     const ms = r.moves(s);
     branchSum += ms.length;
-    const m = r.bot(s, r.mover(s) === 0 ? a : b, rand);
+    const me = r.mover(s);
+    const m = r.bot(s, me === 0 ? a : b, rand);
     if (r.isShift(m)) shifts++;
     if (r.isMagic(m)) magics++;
     s = r.play(s, m);
     len++;
+    moves[me]++;
+    const v2 = r.value?.(s) ?? null;
+    if (v !== null && v2 !== null) {
+      // valori per chi ha mosso
+      const sign = me === 0 ? 1 : -1;
+      const before = v * sign;
+      const after = v2 * sign;
+      if (after < before) err[me]++;
+      if (before === 1) {
+        win[me]++;
+        if (after < 1) lostWin[me]++;
+      }
+      if (v2 !== v) {
+        flips++;
+        settled = len;
+      }
+    }
+    v = v2;
   }
   const w = r.winner(s);
-  return { result: w === -1 ? -1 : w === 0 ? 0 : 1, firstWon: w !== -1 && w === (aStarts ? 0 : 1), len, branchSum, shifts, magics };
+  return { result: w === -1 ? -1 : w === 0 ? 0 : 1, firstWon: w !== -1 && w === (aStarts ? 0 : 1), len, branchSum, shifts, magics, flips, settled, errA: err[0], errB: err[1], winA: win[0], winB: win[1], lostWinA: lostWin[0], lostWinB: lostWin[1], movesA: moves[0], movesB: moves[1] };
 }
 
 export interface PairStats {
@@ -113,7 +164,24 @@ export interface PairStats {
   avgBranch: number;
   shiftShare: number;
   magicShare: number;
+  /** Durata: 10° percentile, mediana, 90° percentile (mosse). */
+  lenP10?: number;
+  lenMed?: number;
+  lenP90?: number;
+  /** Con l'analisi esatta: cambi del risultato teorico per partita; quota della partita dopo cui il risultato non cambia più. */
+  flips?: number;
+  settledAt?: number;
+  /** Errori per mossa di A e di B; quota di posizioni vinte che A e B lasciano scappare. */
+  errA?: number;
+  errB?: number;
+  blowA?: number;
+  blowB?: number;
 }
+
+const quant = (xs: number[], q: number): number => {
+  const s = [...xs].sort((x, y) => x - y);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0;
+};
 
 export function playPair<S, M>(r: Runner<S, M>, a: number, b: number, games: number, seed0: number, tick?: () => void): PairStats {
   let aw = 0;
@@ -123,8 +191,16 @@ export function playPair<S, M>(r: Runner<S, M>, a: number, b: number, games: num
   let br = 0;
   let sh = 0;
   let mg = 0;
+  const lens: number[] = [];
+  let fl = 0;
+  let st = 0;
+  const e = { errA: 0, errB: 0, winA: 0, winB: 0, lostWinA: 0, lostWinB: 0, movesA: 0, movesB: 0 };
   for (let g = 0; g < games; g++) {
     const rec = playGame(r, a, b, g % 2 === 0, seed0 + g * 7919);
+    lens.push(rec.len);
+    fl += rec.flips;
+    st += rec.len ? rec.settled / rec.len : 0;
+    for (const k of Object.keys(e) as (keyof typeof e)[]) e[k] += rec[k];
     if (rec.result === 0) aw++;
     if (rec.result === -1) dr++;
     if (rec.firstWon) fw++;
@@ -134,7 +210,32 @@ export function playPair<S, M>(r: Runner<S, M>, a: number, b: number, games: num
     mg += rec.magics;
     tick?.();
   }
-  return { a, b, games, aWin: aw / games, draws: dr / games, firstWin: fw / games, avgLen: len / games, avgBranch: len ? br / len : 0, shiftShare: len ? sh / len : 0, magicShare: len ? mg / len : 0 };
+  const exact = !!r.value;
+  return {
+    a,
+    b,
+    games,
+    aWin: aw / games,
+    draws: dr / games,
+    firstWin: fw / games,
+    avgLen: len / games,
+    avgBranch: len ? br / len : 0,
+    shiftShare: len ? sh / len : 0,
+    magicShare: len ? mg / len : 0,
+    lenP10: quant(lens, 0.1),
+    lenMed: quant(lens, 0.5),
+    lenP90: quant(lens, 0.9),
+    ...(exact
+      ? {
+          flips: fl / games,
+          settledAt: st / games,
+          errA: e.movesA ? e.errA / e.movesA : 0,
+          errB: e.movesB ? e.errB / e.movesB : 0,
+          blowA: e.winA ? e.lostWinA / e.winA : 0,
+          blowB: e.winB ? e.lostWinB / e.winB : 0,
+        }
+      : {}),
+  };
 }
 
 export interface Measure {
@@ -151,7 +252,21 @@ export interface Measure {
   ladder: PairStats[];
   /** Il livello 3 ha giocato con la tavola esatta? */
   perfect: boolean;
+  /** Errori per livello (0..3) su tutte le partite: per mossa, e quota di posizioni vinte lasciate scappare. */
+  levelErr?: { err: number; blow: number }[];
 }
+
+/** Elo di differenza che corrisponde a un punteggio p (vittoria 1, patta ½), limitato a ±800 (risultati quasi tutti uguali). */
+export function eloGap(score: number): number {
+  const p = Math.min(0.99, Math.max(0.01, score));
+  return Math.round(400 * Math.log10(p / (1 - p)));
+}
+/** Scala di bravura in Elo: Casuale = 0 e poi un gradino dopo l'altro (A batte B). */
+export const eloLadder = (m: Pick<Measure, 'ladder'>): number[] => {
+  const out = [0];
+  for (const p of m.ladder) out.push(out[out.length - 1] + eloGap(p.aWin + p.draws / 2));
+  return out;
+};
 
 export const PAIRS: [number, number][] = [
   [1, 0],
@@ -181,8 +296,20 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
   const tick = () => progress?.('Partite tra bot', ++done / total);
   const mirror = playPair(r, 2, 2, games, 1000, tick);
   const ladder = PAIRS.map(([a, b], i) => playPair(r, a, b, games, 5000 + i * 100_000, tick));
-  return { rulesId: rules.id, rulesName: rules.name, rules, n, at: Date.now(), games, exact, mirror, ladder, perfect: !!sol };
+  // errori per livello: Medio dalle partite Medio–Medio, gli altri dai gradini (A = il più forte, B = il più debole)
+  const levelErr = sol
+    ? [0, 1, 2, 3].map((l) => {
+        const src: { err: number; blow: number }[] = [];
+        if (l === 2) src.push({ err: (mirror.errA! + mirror.errB!) / 2, blow: (mirror.blowA! + mirror.blowB!) / 2 });
+        for (const p of ladder) {
+          if (p.a === l) src.push({ err: p.errA!, blow: p.blowA! });
+          if (p.b === l) src.push({ err: p.errB!, blow: p.blowB! });
+        }
+        return { err: src.reduce((x, y) => x + y.err, 0) / src.length, blow: src.reduce((x, y) => x + y.blow, 0) / src.length };
+      })
+    : undefined;
+  return { rulesId: rules.id, rulesName: rules.name, rules, n, at: Date.now(), games, exact, mirror, ladder, perfect: !!sol, ...(levelErr ? { levelErr } : {}) };
 }
 
 /** Chiave della soluzione esatta: dipende solo dalle regole di gioco, non dal nome. */
-export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}`;
+export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}`;

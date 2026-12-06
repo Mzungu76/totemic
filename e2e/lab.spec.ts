@@ -43,9 +43,12 @@ test.describe('Laboratorio delle regole', () => {
     await page.getByTestId('lab-games-20').click();
     await page.getByTestId('lab-measure').click();
     await expect(page.getByTestId('lab-measure-view')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('lab-m-start')).toContainText('nessuno');
+    await expect(page.getByTestId('lab-m-start')).toContainText('patta');
+    await expect(page.getByTestId('lab-m-elo')).toBeVisible();
+    await expect(page.getByTestId('lab-m-flips')).toBeVisible();
     await page.getByTestId('lab-tab-compare').click();
     await expect(page.getByTestId('lab-compare')).toContainText('Sposta in su');
+    await expect(page.getByTestId('lab-other-games')).toContainText('Scacchi');
 
     // una versione nuova: duplica e cambia il limite
     await page.getByTestId('lab-tab-rules').click();
