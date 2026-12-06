@@ -19,6 +19,10 @@ export const BUILTIN_RULES: LabRules[] = [
   { ...base, id: 'magie-insieme-ap3-sonno', name: 'Magie insieme · apertura 3 · solo Sonno', note: "Come «Magie insieme · apertura 3», con il solo Sonno (3 a testa). Prima del generatore con tutti gli obiettivi insieme: più severa, albero più piccolo.", shift: 'none', magic: 3, magicStack: 'reply', magicTypes: 'sleep', openMax: 3 },
   { ...base, id: 'magie-ovunque', name: 'Ufficiale + sposta ovunque', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, una testa non allineata sale o scende dove vuole (senza addormentarsi). Gli spostamenti sono senza limite.", shift: 'any', magic: 3, magicStack: 'one' },
   { ...base, id: 'magie-ovunque-2', name: 'Ufficiale + sposta ovunque (2 per Luna)', note: "Come «Ufficiale + sposta ovunque», con al massimo 2 spostamenti a testa per Luna.", shift: 'any', shiftLimit: 2, magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-incastro', name: 'Ufficiale + incastro', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, una testa non allineata sale o scende ma solo dove si incastra: lì si allinea con la testa sotto, con quella sopra o, in fondo, con il Fuoco. Nessun limite e nessun contatore: ogni spostamento chiude un collegamento, quindi la Luna finisce sempre (nessuna patta col gioco perfetto).", shift: 'any', shiftAlign: true, magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-uccelli', name: 'Ufficiale + uccelli in giù', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, l'aquila o il gufo (se non allineati) scendono dove vogliono, ma mai uno al posto dell'altro (possono scavalcarsi); le teste in mezzo salgono di un posto. Nessun limite: gli uccelli possono solo scendere, quindi gli spostamenti finiscono da soli e non ci sono patte. Le posizioni sono molte di più (conta dove stanno gli uccelli).", shift: 'down', shiftWho: 'birds', magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-uccelli-nonrompe', name: 'Ufficiale + uccelli in giù · non rompe', note: "Come «Ufficiale + uccelli in giù», ma l'uccello non può infilarsi tra due teste allineate. La partenza è più aperta (4 prime mosse vincenti su 20).", shift: 'down', shiftWho: 'birds', shiftBreaks: false, magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-su-ferma', name: 'Ufficiale + sposta in su · ferma un giro', note: "Le regole dell'app e in più una testa non allineata sale dove vuole; la testa appena spostata non cambia altezza per un giro (né spostandola né facendola scivolare spostando un'altra testa). Col gioco perfetto resta patta: dopo una mossa d'attesa (girare una testa in cima) la testa non è più ferma, e due teste in cima si scambiano di posto all'infinito.", shift: 'up', shiftRest: 'both', magic: 3, magicStack: 'one' },
   { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
   { ...base, id: 'sposta-su', name: 'Sposta in su', note: 'Senza Magie. Una testa non allineata può salire dove vuole (le teste in mezzo scendono di un posto).', shift: 'up' },
   { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
@@ -74,6 +78,11 @@ export function describeRules(r: LabRules): string {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);
     parts.push(r.shiftBreaks ? 'può rompere allineamenti' : 'non rompe allineamenti');
     if (r.shiftSleep) parts.push('poi dorme un turno');
+    if (r.shiftWho === 'birds') parts.push('si spostano solo aquila e gufo (mai uno al posto dell’altro)');
+    if (r.shiftAlign) parts.push('si sposta solo per incastrarsi');
+    if (r.shiftRest === 'next') parts.push('la testa appena spostata non cambia altezza nella mossa dopo');
+    if (r.shiftRest === 'mine') parts.push('la testa appena spostata non cambia altezza al turno dopo di chi l’ha spostata');
+    if (r.shiftRest === 'both') parts.push('la testa appena spostata non cambia altezza per un giro');
     if (r.eagle === 'top') parts.push('aquila in cima per chiudere');
     if (r.eagle === 'fixed') parts.push('aquila non si sposta');
     parts.push(r.shiftLimit > 0 ? `${r.shiftLimit} per Luna` : 'senza limite');

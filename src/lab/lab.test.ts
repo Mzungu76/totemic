@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
-import { isOver, labApply, labMoves, labPlay, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
+import { isOver, labApply, labMoves, labPlay, labSearchMove, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
 import { codeOf, indexOf, exactStats, moveValue, solve } from './solver';
 import { measure, mulberry } from './stats';
 
@@ -310,4 +310,129 @@ describe('laboratorio: opzioni nuove (per il generatore)', () => {
       }
     }
   });
+});
+
+describe('laboratorio: bot a tempo (Sciamano)', () => {
+  const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
+  it('prende la vittoria, rispetta il tempo e gioca come la tavola esatta quando vince', () => {
+    const r: LabRules = { ...BASE, magic: 3, magicStack: 'one' };
+    // la cima manca di 1 scatto: si vince subito
+    expect(labSearchMove(r, at(r, [0, 0, 0, 5]), 200, mulberry(1))).toEqual({ k: 'turn', pos: 3, steps: 1 });
+    const t = performance.now();
+    labSearchMove({ ...r, shift: 'down', shiftWho: 'birds' }, at(r, [1, 3, 5, 2]), 300, mulberry(2));
+    expect(performance.now() - t).toBeLessThan(1500);
+    // dalla partenza a 3 teste, nelle posizioni vinte trova sempre una mossa vincente
+    const sol = solve(BASE, 3, labStart(BASE, 3, 0))!;
+    const rand = mulberry(3);
+    let s = labStart(BASE, 3, 0);
+    while (!isOver(s)) {
+      const m = labSearchMove(BASE, s, 300, rand);
+      const n = labApply(BASE, s, m);
+      if (sol.value[indexOf(sol, codeOf(s, sol.lay))] === 1) expect(moveValue(sol, s, n).value).toBe(1);
+      s = n;
+    }
+  });
+});
+
+describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
+  const ANY: LabRules = { ...BASE, id: 'a', shift: 'any' };
+  const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
+  /** Spostamenti che fanno cambiare altezza alla testa in posizione p (spostata, o fatta scivolare). */
+  const touching = (r: LabRules, s: ReturnType<typeof at>, p: number) =>
+    labMoves(r, s).filter((m) => m.k === 'shift' && p >= Math.min(m.from, m.to) && p <= Math.max(m.from, m.to));
+  it('lo scambio non si fa: B non sale sopra A appena salita, perché A scenderebbe', () => {
+    const r: LabRules = { ...BASE, id: 'su', shift: 'up', shiftRest: 'next' };
+    const s = labPlay(r, at(r, [0, 0, 3, 4]), { k: 'shift', from: 2, to: 3 });
+    expect(s.o).toEqual([0, 0, 4, 3]);
+    expect(labMoves(r, s).some((m) => m.k === 'shift' && m.from === 2 && m.to === 3)).toBe(false);
+    expect(labMoves({ ...r, shiftRest: 'none' }, s).some((m) => m.k === 'shift' && m.from === 2 && m.to === 3)).toBe(true);
+  });
+  it('«nella mossa dopo»: l’avversario non la sposta né la fa scivolare; chi l’ha spostata sì', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'next' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(s.o).toEqual([1, 5, 2, 3]);
+    expect(touching(r, s, 3)).toEqual([]);
+    expect(touching(ANY, s, 3).length).toBeGreaterThan(0);
+    // l'avversario sposta un'altra testa (sotto): ora è ferma la sua, la mia si può di nuovo spostare
+    const s2 = labPlay(r, s, { k: 'shift', from: 0, to: 1 });
+    expect(s2.moved).toEqual([3, 1]);
+    expect(touching(r, s2, 1)).toEqual([]);
+    expect(touching(r, s2, 3).some((m) => m.k === 'shift' && m.from === 3)).toBe(true);
+  });
+  it('«al turno dopo di chi l’ha spostata»: l’avversario può farla scivolare, poi chi l’ha spostata non la tocca dov’è finita', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'mine' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(touching(r, s, 3).length).toBeGreaterThan(0);
+    // l'avversario sposta la testa in 2 in cima: la mia (orientamento 3) scivola in 2
+    const s2 = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
+    expect(s2.o).toEqual([1, 5, 3, 2]);
+    expect(s2.moved).toEqual([2, 3]);
+    expect(touching(r, s2, 2)).toEqual([]);
+    expect(touching(ANY, s2, 2).length).toBeGreaterThan(0);
+  });
+  it('«per un giro»: ferma per l’avversario e per chi l’ha spostata; dopo una rotazione si libera', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'both' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(touching(r, s, 3)).toEqual([]);
+    const s2 = labPlay(r, s, labMoves(r, s).find((m) => m.k === 'turn' && m.pos === 0)!);
+    expect(s2.moved).toEqual([3, -1]);
+    const s3 = labPlay(r, s2, labMoves(r, s2).find((m) => m.k === 'turn')!);
+    expect(s3.moved).toEqual([-1, -1]);
+  });
+  it('il giro di 4 mosse resta possibile anche con la testa ferma: lo spostamento restituisce gli scatti che le rotazioni consumano', () => {
+    // scatti mancanti ai collegamenti in alto (testa 1–2, testa 2–3): 3 e 2; lo spostamento li porta a 5 e 4, tre rotazioni li riportano a 3 e 2
+    for (const rest of ['next', 'both'] as const) {
+      const r: LabRules = { ...BASE, id: 'su', shift: 'up', shiftRest: rest };
+      let s = at(r, [5, 5, 2, 0]);
+      for (let k = 0; k < 6; k++) {
+        s = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
+        expect(s.o).toEqual([5, 5, 0, 2]);
+        s = labPlay(r, s, { k: 'turn', pos: 3, steps: 3 });
+        s = labPlay(r, s, { k: 'turn', pos: 2, steps: 2 });
+        s = labPlay(r, s, { k: 'turn', pos: 3, steps: 1 });
+        expect(s.o).toEqual([5, 5, 2, 0]);
+        expect(isOver(s)).toBe(false);
+      }
+    }
+  });
+  it('«solo aquila e gufo»: si spostano solo gli uccelli, mai uno al posto dell’altro (ma possono scavalcarsi)', () => {
+    const r: LabRules = { ...ANY, shiftWho: 'birds' };
+    // 4 teste dal basso: lupo, puma, gufo, aquila
+    const s = at(r, [1, 3, 5, 2]);
+    const sh = labMoves(r, s).flatMap((m) => (m.k === 'shift' ? [`${m.from}>${m.to}`] : []));
+    expect(sh.every((x) => x.startsWith('2>') || x.startsWith('3>'))).toBe(true);
+    expect(sh).not.toContain('2>3');
+    expect(sh).not.toContain('3>2');
+    // l'aquila scende al posto del puma scavalcando il gufo, che sale in cima
+    const s2 = labPlay(r, s, { k: 'shift', from: 3, to: 1 });
+    expect(s2.perm).toEqual([0, 3, 1, 2]);
+    const sh2 = labMoves(r, s2).flatMap((m) => (m.k === 'shift' ? [`${m.from}>${m.to}`] : []));
+    expect(sh2.every((x) => x.startsWith('1>') || x.startsWith('3>'))).toBe(true);
+    expect(sh2).not.toContain('1>3');
+    expect(sh2).not.toContain('3>1');
+  });
+  it('«solo per incastrarsi»: la testa va solo dove si allinea con qualcosa', () => {
+    const r = { shift: 'any' as const, shiftBreaks: true, shiftAlign: true };
+    expect(shiftAllowed(r, [1, 3, 5, 3], 3, 1)).toBe(true);
+    expect(shiftAllowed(r, [1, 3, 5, 3], 3, 0)).toBe(false);
+    expect(shiftAllowed({ ...r, shiftAlign: false }, [1, 3, 5, 3], 3, 0)).toBe(true);
+    expect(shiftAllowed(r, [1, 3, 5, 0], 3, 0)).toBe(true);
+  });
+  for (const rest of ['next', 'mine', 'both'] as const)
+    it(`tavola esatta coerente con il motore (freno «${rest}», anche con le Magie)`, () => {
+      for (const r of [{ ...ANY, shiftRest: rest }, { ...ANY, shiftRest: rest, shift: 'up' as const, magic: 1 }, { ...ANY, shiftRest: rest, shiftAlign: true }, { ...ANY, shiftRest: rest, shiftWho: 'birds' as const }]) {
+        const sol = solve(r, 4, labStart(r, 4, 0))!;
+        expect(sol).not.toBeNull();
+        const rand = mulberry(13);
+        for (let g = 0; g < 25; g++) {
+          let s = labStart(r, 4, 0);
+          while (!isOver(s) && s.ply < 60) {
+            const ms = labMoves(r, s);
+            const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+            expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+            s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+          }
+        }
+      }
+    });
 });

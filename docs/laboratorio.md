@@ -16,8 +16,14 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
   di chi l'ha addormentata; chi resta senza mosse salta il turno); aquila come le altre, «in cima per chiudere» (il totem si chiude solo con
-  l'aquila in cima) o «non si sposta» (solo lei; le altre possono infilarsi sopra e farla scendere); limite di spostamenti a testa per Luna.
-- **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
+  l'aquila in cima) o «non si sposta» (solo lei; le altre possono infilarsi sopra e farla scendere); limite di spostamenti a testa per Luna;
+  «solo per incastrarsi» (la testa va solo dove si allinea: con la testa sotto, con quella sopra o, in fondo, con il Fuoco); freno sulla
+  testa appena spostata (non cambia altezza, né spostandola né facendola scivolare: nella mossa dopo, al turno dopo di chi l'ha spostata, o
+  per un giro); chi si sposta: tutte le teste o solo aquila e gufo (mai uno al posto dell'altro, ma possono scavalcarsi).
+- **Gioca**: la versione scelta sul totem vero, contro un bot o in due. I bot sono quelli dell'app: Cucciolo (a caso), Esploratore
+  (coglie le vittorie, non le regala), Stratega (3 mezze mosse), Sciamano (ricerca sempre più profonda, mezzo secondo a mossa), Maestro
+  (gioco perfetto con la tavola esatta; la tavola si prepara a parte e finché non è pronta, o se le posizioni sono troppe, riflette un
+  secondo e mezzo a mossa). I bot hanno un worker tutto loro, quindi rispondono subito anche mentre si misura o si genera. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
 
@@ -156,3 +162,76 @@ Le Magie dell'app (3, una alla volta) più «Sposta ovunque» senza sonno. 4 tes
   spostamento e le Magie scendono al 9%; vince chi inizia il 60%. Scala Elo 0 · 636 · 937 · 1735.
 - **2 spostamenti per Luna**: oltre 600.000 posizioni, niente analisi esatta a 4 teste. Lune di 23,4 mosse, 12,5 mosse a turno, 13% spostamenti
   e 14% Magie; vince chi inizia il 60%.
+
+## Spostamento senza contatori (06/12/2026)
+Domanda: le Magie dell'app più lo spostamento in verticale, senza limite per Luna; che regola semplice evita le patte? 4 teste, 3 Magie
+una alla volta, analisi esatta («patta» = col gioco perfetto chi sta perdendo fa durare la Luna per sempre; tra parentesi la quota di
+posizioni patte).
+
+Il freno: la testa appena spostata **non cambia altezza in nessun modo**, né spostandola né spostando un'altra testa che la farebbe
+scivolare (quindi niente scambio immediato: per portare B sopra A, A dovrebbe scendere).
+
+| Spostamento | Nessun freno | Ferma nella mossa dopo | Ferma per un giro | Solo per incastrarsi |
+|---|---|---|---|---|
+| In su | patta (81%) | patta (79%) | patta (80%) | **vince chi inizia (0%)** |
+| In giù | patta (75%) | patta (72%) | patta (72%) | **vince chi inizia (0%)** |
+| Ovunque | patta (97%) | patta (96%) | non misurata (troppo lunga) | **vince chi inizia (0%)** |
+
+Anche «non rompe allineamenti» lascia la patta (74–96%), e così un freno più debole che blocca solo la testa stessa (lì lo scambio si fa
+subito). Il freno a tempo si aggira **aspettando**: in Makoka c'è sempre una mossa d'attesa (girare di qualche scatto una testa in cima
+che non si allinea), e dopo l'attesa la testa non è più ferma. L'analisi esatta trova giri di 4 mosse con «ferma per un giro»: sposto la
+testa in 2 sopra quella in 3, tu giri quella in cima, io giro l'altra, tu giri di nuovo quella in cima, e il totem è come prima (con
+le teste scambiate; dopo altre 4 mosse anche l'ordine degli animali torna uguale). Ogni regola che ferma una testa per un tempo fisso fa
+lo stesso: rimanda il giro, non lo impedisce.
+
+«Solo per incastrarsi» funziona senza contatori: la rotazione non apre mai collegamenti e uno spostamento per incastrarsi ne chiude almeno
+uno, quindi i collegamenti chiusi crescono e la Luna finisce (le Magie ne riaprono, ma sono poche). Confronto con l'ufficiale (Elo con 60
+partite per gradino; con ~ solo 20):
+
+| Versione | Esito perfetto | Prime mosse vincenti | La scelta conta | Albero | Mosse a turno | Spostamenti (Medio–Medio) | Elo Casuale → Perfetto |
+|---|---|---|---|---|---|---|---|
+| Ufficiale | vince chi inizia in 77 | 1/20 | 65% | 10^22,1 | 8,5 | — | 1590 |
+| Ufficiale + incastro (ovunque) | vince chi inizia in 73 | 2/20 | 68% | 10^22,5 | 9,3 | 3% | 1837 |
+| Incastro in giù | vince chi inizia in 73 | 1/20 | 67% | 10^22,5 | 9,0 | 2% | 1667 |
+| Incastro in su | vince chi inizia in 91 | 1/20 | 66% | 10^22,7 | 8,8 | 1% | ~1611 |
+| Incastro ovunque + Magie insieme | vince chi inizia in 75 | 2/20 | 81% | 10^24,5 | 10,8 | 3% | 1393 |
+| Sposta su e dorme (per confronto) | vince chi inizia in 89 | 4/20 | 48% | 10^30,9 | 9,5 | 10% | ~1787 |
+
+Le posizioni restano 211.811 come l'ufficiale: nel modello le teste contano solo per il loro orientamento, quindi spostarle in verticale
+non crea posizioni nuove, solo strade nuove tra le stesse. Per lo stesso motivo «Ufficiale + sposta ovunque» senza limite sembra avere un
+albero enorme nella scheda Misure (10^41 contro 10^21): lì l'albero viene dalla durata delle partite tra bot Medio (37 mosse invece di 21),
+che si allungano perché nessuno riesce a chiudere, non perché il gioco sia più ricco.
+
+In breve: l'incastro toglie le patte e lascia il gioco com'era, un po' più aperto (2 prime mosse vincenti, la scelta conta un po' di più,
+partite tra bot più equilibrate). Gli spostamenti sono rari (2–3% delle mosse): un colpo ogni tanto, non un'altra cosa da calcolare a ogni
+turno. L'Elo in più (1837 contro 1590) sta quasi tutto nel primo gradino: chi gioca a caso perde di più contro chi sta appena attento.
+Con Magie insieme la scelta conta di più (81%) ma la scala Elo si accorcia (1393). Versioni pronte: «Ufficiale + incastro» e, per provare
+lo scambio infinito a mano, «Ufficiale + sposta in su · ferma un giro».
+
+## Si spostano solo aquila e gufo (06/12/2026)
+Idea: lo spostamento in verticale è il potere degli uccelli. Solo l'aquila e il gufo (se non allineati) si spostano, e nessuno dei due
+può finire al posto dell'altro (niente scambio diretto; scavalcarsi sì). 4 teste (dal basso lupo, puma, gufo, aquila), 3 Magie una alla
+volta, analisi esatta (oltre il limite dell'app: fatta fuori, fino a 8 milioni di posizioni) ed Elo con 60 partite per gradino.
+
+| Versione | Posizioni | Esito perfetto | Prime mosse vincenti | La scelta conta | Albero | Elo Casuale → Perfetto | Spostamenti (Medio–Medio) | Chi inizia (Medio–Medio) |
+|---|---|---|---|---|---|---|---|---|
+| Ufficiale | 211.811 | vince chi inizia in 77 | 1/20 | 65% | 10^22,1 | 1590 | — | 57% |
+| **Uccelli in giù** | 2.323.920 | vince chi inizia in 107 | 2/20 | 63% | 10^30,8 | 1574 | 7% | 60% |
+| Uccelli in giù · non rompe | 2.323.787 | vince chi inizia in 109 | 4/20 | 64% | 10^29,3 | 1430 | 6% | 67% |
+| Uccelli in giù · incastro | 1.852.836 | vince chi inizia in 77 | 3/20 | 68% | 10^20,4 | — | — | — |
+| Uccelli ovunque | 2.535.331 | patta (85%) | — | 58% | — | — | — | — |
+| Uccelli ovunque · incastro | 2.091.577 | vince chi muove per secondo in 78 | 0/20 | 68% | 10^20,6 | — | — | — |
+
+- **In su** è identica all'ufficiale: gli uccelli partono in cima (gufo sotto l'aquila), il gufo non può salire al posto dell'aquila e
+  l'aquila non può salire oltre, quindi nessuno si sposta mai.
+- **In giù non ci sono patte, senza contatori**: ogni spostamento abbassa gli uccelli. Se uno scavalca l'altro, quello sale di un posto,
+  ma chi scavalca scende di almeno due (non può fermarsi al posto dell'altro), quindi la somma delle altezze dei due uccelli scende
+  sempre. Gli spostamenti finiscono da soli: al massimo 4 per Luna con 4 teste (2n − 4 con n teste).
+- Le posizioni sono davvero di più (circa 11 volte): ora conta dove stanno gli uccelli, mentre nell'ufficiale l'ordine non cambia mai.
+- **Ovunque** torna patta col gioco perfetto, già dalla partenza (85% delle posizioni), anche senza rompere allineamenti (77%) e anche con
+  la testa appena spostata ferma nella mossa dopo (75–78%). Il giro tipico: un uccello libero fa la spola tra due posti, e in quelle
+  posizioni allinearlo fa perdere chi lo allinea. In pratica però è rara: tra bot Medio 0 patte su 100 partite (Lune di 26 mosse; con
+  «non rompe» 10 su 100). Per giocarla davvero servirebbe una regola di fine come negli scacchi (stessa posizione tre volte = patta).
+
+Versioni pronte: «Ufficiale + uccelli in giù» e «Ufficiale + uccelli in giù · non rompe». Nel laboratorio l'analisi esatta a 4 teste di
+queste versioni supera il limite di 600.000 posizioni (a 3 teste si fa).

@@ -9,8 +9,8 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { NIcon, Segmented } from '../../components/night';
 import { TurnStage } from '../incastro/TurnStage';
 import { useTweenedAngles } from '../incastro/motion';
-import { bitsOf, groupOf, isOver, wallsOf, labApply, labMoves, labStart, lockedOf, LAB_LEVELS, MAX_PLY, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
-import { labBot, labEval } from '../../lab/labClient';
+import { bitsOf, groupOf, isOver, wallsOf, labApply, labMoves, labStart, lockedOf, MAX_PLY, restingOf, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { labBot, labEval, labTable, type TableState } from '../../lab/labClient';
 import type { MoveEval } from '../../lab/lab.worker';
 import { describeRules } from '../../lab/store';
 
@@ -25,6 +25,15 @@ function moveText(m: LabMove, n: number, names: readonly string[]): string {
 
 const ANIMAL_IT: Record<string, string> = { bear: 'Orso', bison: 'Bisonte', wolf: 'Lupo', puma: 'Puma', owl: 'Gufo', eagle: 'Aquila' };
 
+/** Avversari della partita di prova, come nell'app (dal più debole). */
+const PLAY_LEVELS: { name: string; help: string }[] = [
+  { name: 'Cucciolo', help: 'Gioca d’istinto: una mossa a caso.' },
+  { name: 'Esploratore', help: 'Coglie le vittorie ed evita di regalarle subito.' },
+  { name: 'Stratega', help: 'Prevede la risposta dell’avversario (3 mezze mosse).' },
+  { name: 'Sciamano', help: 'Ricerca sempre più profonda per mezzo secondo a mossa.' },
+  { name: 'Maestro', help: 'Gioco perfetto con la tavola esatta; finché non è pronta (o se le posizioni sono troppe) riflette un secondo e mezzo a mossa.' },
+];
+
 export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: number; reduced: boolean; onClose: () => void }) {
   const order = useMemo(() => totemFor(n), [n]);
   const [opp, setOpp] = useState<number>(2);
@@ -34,6 +43,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
   const [sel, setSel] = useState<number | null>(null);
   const [analysis, setAnalysis] = useState(false);
   const [evalRes, setEvalRes] = useState<{ of: LabState; moves: MoveEval[] | null } | null>(null);
+  const [table, setTable] = useState<{ of: string; st: TableState } | null>(null);
   const s = hist[hist.length - 1];
   const me: 0 | 1 = meFirst ? 0 : 1;
   const two = opp < 0;
@@ -54,6 +64,20 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
     setSel(null);
   };
 
+  // il Maestro: la tavola esatta si prepara a parte, intanto riflette a tempo
+  const tableOf = `${n}:${rules.id}`;
+  useEffect(() => {
+    if (opp !== 4) return;
+    let live = true;
+    labTable(rules, n)
+      .then((st) => live && setTable({ of: tableOf, st }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [opp, rules, n, tableOf]);
+  const tableSt: TableState = table && table.of === tableOf ? table.st : 'pending';
+
   // il bot muove
   useEffect(() => {
     if (setup || over || humanTurn) return;
@@ -62,13 +86,13 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
       labBot(rules, n, s, opp)
         .then((m) => live && push(m))
         .catch((e) => console.error(e));
-    }, 450);
+    }, 300);
     return () => {
       live = false;
       window.clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, setup, over, humanTurn, opp]);
+  }, [s, setup, over, humanTurn, opp, tableSt]);
 
   // analisi esatta delle mosse di chi tocca
   useEffect(() => {
@@ -109,7 +133,8 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
     const e = evalOf(m);
     return !e ? undefined : e.value > 0 ? `Vinci (in ${e.depth + 1} mosse)` : e.value < 0 ? `Perdi (in ${e.depth + 1} mosse)` : 'Si può girare in tondo per sempre';
   };
-  const who = (p: 0 | 1) => (two ? `Giocatore ${p + 1}` : p === me ? 'Tu' : `Bot ${LAB_LEVELS[opp]}`);
+  const resting = s.opening ? [] : restingOf(rules, s);
+  const who = (p: 0 | 1) => (two ? `Giocatore ${p + 1}` : p === me ? 'Tu' : PLAY_LEVELS[opp].name);
   const status = over
     ? s.draw
       ? s.blocked
@@ -118,7 +143,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
       : `${two ? `Makoka! Vince il Giocatore ${s.winner + 1}` : s.winner === me ? 'Makoka! Hai vinto' : 'Ha vinto il bot'}${s.stuck ? ' (avversario senza mosse per la Rabbia)' : ''}`
     : thinking
       ? 'Il bot pensa…'
-      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
+      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${resting.length ? ` · ferma (non cambia altezza): ${resting.map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
   const undo = () => {
     setSel(null);
     setHist((h) => {
@@ -150,7 +175,13 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
         {setup ? (
           <>
             <span className="n-lbl">Avversario</span>
-            <Segmented id="lab-opp" label="Avversario" value={String(opp)} options={[...LAB_LEVELS.map((l, i) => [String(i), l] as [string, string]), ['-1', 'In due']]} onChange={(v) => setOpp(Number(v))} />
+            <Segmented id="lab-opp" label="Avversario" value={String(opp)} options={[...PLAY_LEVELS.map((l, i) => [String(i), l.name] as [string, string]), ['-1', 'In due']]} onChange={(v) => setOpp(Number(v))} />
+            {!two && (
+              <small className="n-muted" data-testid="lab-opp-help">
+                {PLAY_LEVELS[opp].help}
+                {opp === 4 && (tableSt === 'ready' ? ' Tavola pronta: gioca perfetto.' : tableSt === 'none' ? ' Troppe posizioni per la tavola: riflette a tempo.' : ' Tavola in preparazione…')}
+              </small>
+            )}
             {!two && (
               <>
                 <span className="n-lbl">Chi inizia</span>

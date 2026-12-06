@@ -133,6 +133,24 @@ test.describe('Laboratorio delle regole', () => {
     await expect(page.locator('.lab-rule b', { hasText: 'Gen · sposta giù 2 · 3 Magie' })).toBeVisible();
   });
 
+  test('contro il Maestro il bot risponde subito anche su una versione grande (la tavola si prepara a parte)', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true }));
+      localStorage.setItem('makoka.lab.unlocked', 'true');
+    });
+    await page.goto('/#/lab');
+    await page.getByTestId('lab-n-4').click();
+    await page.getByTestId('lab-select').selectOption('magie-uccelli');
+    await page.getByTestId('lab-tab-play').click();
+    await page.getByTestId('lab-play').click();
+    await page.getByTestId('lab-opp-4').click();
+    await expect(page.getByTestId('lab-opp-help')).toContainText('Tavola in preparazione');
+    await page.getByTestId('lab-first-false').click();
+    await page.getByTestId('lab-start').click();
+    // la prima mossa del bot arriva in pochi secondi, senza aspettare la tavola esatta
+    await expect(page.getByTestId('lab-status')).toContainText('Tocca a te', { timeout: 6000 });
+  });
+
   test('il resto dell’app non porta al laboratorio', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('a[href*="lab"], [data-testid^="lab"]')).toHaveCount(0);

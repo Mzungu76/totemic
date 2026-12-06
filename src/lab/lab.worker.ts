@@ -3,13 +3,16 @@
  * Worker del laboratorio: misure (analisi esatta e partite tra bot), mosse del bot e analisi delle mosse durante una partita di prova.
  * Le soluzioni esatte restano in memoria (per regole e altezza), così dopo la prima volta le risposte sono immediate.
  */
-import { labApply, labBotMove, labMoves, labStart, type LabMove, type LabRules, type LabState } from './engine';
+import { labApply, labBotMove, labMoves, labSearchMove, labStart, type LabMove, type LabRules, type LabState } from './engine';
 import { exactStats, moveValue, perfectMove, solve, type ExactStats, type Solution } from './solver';
 import { eloLadder, measure, mulberry, solKey, type Measure } from './stats';
 
 export type LabRequest =
   | { id: number; type: 'measure'; rules: LabRules; n: number; games: number }
+  /** Bot della partita di prova, livelli come nell'app: 0 Cucciolo, 1 Esploratore, 2 Stratega, 3 Sciamano, 4 Maestro. */
   | { id: number; type: 'bot'; rules: LabRules; n: number; state: LabState; level: number; seed: number }
+  /** Prepara la tavola esatta (per il Maestro e l'analisi): risponde se c'è (false = troppe posizioni). */
+  | { id: number; type: 'table'; rules: LabRules; n: number }
   | { id: number; type: 'eval'; rules: LabRules; n: number; state: LabState }
   | { id: number; type: 'exact'; rules: LabRules; n: number; games?: number };
 export type MoveEval = { move: LabMove; value: number; depth: number };
@@ -19,9 +22,13 @@ export type LabResponse =
   | { id: number; type: 'bot'; move: LabMove }
   | { id: number; type: 'eval'; moves: MoveEval[] | null }
   | { id: number; type: 'exact'; stats: ExactStats | null }
+  | { id: number; type: 'table'; ready: boolean }
   | { id: number; type: 'error'; error: string };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
+/** Tempo di riflessione dello Sciamano e del Maestro senza tavola (ms). */
+export const SCIAMANO_MS = 500;
+export const MAESTRO_MS = 1500;
 const cache = new Map<string, Solution | null>();
 const solFor = (rules: LabRules, n: number): Solution | null => {
   const k = solKey(rules, n);
@@ -43,10 +50,17 @@ ctx.onmessage = (ev: MessageEvent<LabRequest>) => {
       ctx.postMessage({ id: q.id, type: 'measure', measure: m } satisfies LabResponse);
     } else if (q.type === 'bot') {
       const rand = mulberry(q.seed);
-      const sol = q.level >= 3 ? solFor(q.rules, q.n) : null;
+      // il Maestro gioca perfetto solo se la tavola è già pronta (qui non si calcola mai: la partita non aspetta)
+      const sol = q.level >= 4 ? cache.get(solKey(q.rules, q.n)) : null;
       const apply = (s: LabState, m: LabMove) => labApply(q.rules, s, m);
-      const move = sol ? perfectMove(q.rules, sol, q.state, rand, apply) : labBotMove(q.rules, q.state, q.level, rand);
+      const move = sol
+        ? perfectMove(q.rules, sol, q.state, rand, apply)
+        : q.level >= 3
+          ? labSearchMove(q.rules, q.state, q.level >= 4 ? MAESTRO_MS : SCIAMANO_MS, rand)
+          : labBotMove(q.rules, q.state, q.level, rand);
       ctx.postMessage({ id: q.id, type: 'bot', move } satisfies LabResponse);
+    } else if (q.type === 'table') {
+      ctx.postMessage({ id: q.id, type: 'table', ready: !!solFor(q.rules, q.n) } satisfies LabResponse);
     } else if (q.type === 'exact') {
       // generatore: solo l'analisi esatta, senza tenere la soluzione in memoria
       let stats: ExactStats | null;
