@@ -111,3 +111,11 @@ A 5 teste (30 partite, senza analisi esatta) vince chi inizia nel 53% / 50% / 43
 «Anche in risposta» è la più interessante: più posizioni in cui la scelta conta, meno mosse sicure (serve più precisione), chi inizia non è
 più favorito tra bot uguali e la scala di bravura resta lunga. «Insieme» sposta il vantaggio a chi risponde e accorcia la scala tra i bot
 deboli (Facile batte Casuale solo nell'85% delle partite): la mossa doppia è forte anche giocata a caso.
+
+## Ufficiale + sposta ovunque (06/12/2026)
+Le Magie dell'app (3, una alla volta) più «Sposta ovunque» senza sonno. 4 teste, 40 partite:
+- **Senza limite**: col gioco perfetto è patta (97% delle posizioni: chi sta perdendo sposta all'infinito), come le altre versioni con spostamenti
+  illimitati. Tra bot Medio però nessuna patta: Lune di 39,5 mosse (il doppio dell'ufficiale), 13,6 mosse a turno, il 35% delle mosse è uno
+  spostamento e le Magie scendono al 9%; vince chi inizia il 60%. Scala Elo 0 · 636 · 937 · 1735.
+- **2 spostamenti per Luna**: oltre 600.000 posizioni, niente analisi esatta a 4 teste. Lune di 23,4 mosse, 12,5 mosse a turno, 13% spostamenti
+  e 14% Magie; vince chi inizia il 60%.

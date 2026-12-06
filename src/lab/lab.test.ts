@@ -249,6 +249,24 @@ describe('laboratorio: Magie', () => {
         }
       }
     });
+  it('Magie e «Sposta ovunque» insieme: tavola esatta coerente, e la Magia resta alla testa spostata', () => {
+    const r: LabRules = { ...MAG, shift: 'any', shiftLimit: 1 };
+    const s0 = labPlay(r, after, { k: 'sleep', pos: 0 });
+    const s1 = labPlay(r, s0, { k: 'turn', pos: 1, steps: 1 });
+    const s2 = labPlay(r, s1, { k: 'shift', from: 0, to: 3 });
+    expect(s2.fx).toBe(1 << 3);
+    const sol = solve(r, 3, labStart(r, 3, 0))!;
+    const rand = mulberry(9);
+    for (let g = 0; g < 40; g++) {
+      let s = labStart(r, 3, 0);
+      while (!isOver(s)) {
+        const ms = labMoves(r, s);
+        const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+        expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+        s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+      }
+    }
+  });
   it('ufficiale a 4 teste: vince chi inizia, con 1 sola prima mossa vincente su 20', () => {
     const st = exactStats(MAG, solve(MAG, 4, labStart(MAG, 4, 0))!);
     expect(st.startValue).toBe('first');
