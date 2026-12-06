@@ -258,7 +258,7 @@ due Sciamano (40 ms a mossa; Difficile per l'ufficiale dell'app). 5 teste:
 
 Posizioni a 5 teste contate su un computer (analisi esatta, 2–16 minuti e fino a 1 GB a versione): l'ufficiale e quasi tutte le versioni
 con le Magie stanno sui 3,2 milioni, «solo Sonno» 2,4 milioni, «aquila in cima» 1,3 milioni, «aquila ferma» 0,74 milioni. Con gli uccelli
-si supera il limite delle mappe di JavaScript (2^24 voci), quindi solo «più di». «Sposta ovunque (2 per Luna)» non è finita in 20 minuti.
+si supera il limite delle mappe di JavaScript (2^24 voci), quindi solo «più di». «Sposta ovunque (2 per Luna)» e «sposta in su · ferma un giro» non sono finite in 20 minuti.
 A 4 teste le versioni con gli uccelli hanno 2,3 milioni di posizioni, «sposta ovunque (2 per Luna)» 1,9 milioni, «ferma un giro» 1,0
 milioni. Il telefono si ferma a 600.000, un PC (nel laboratorio) a 6 milioni.
 
