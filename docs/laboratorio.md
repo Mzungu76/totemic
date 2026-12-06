@@ -243,3 +243,25 @@ volta, analisi esatta (oltre il limite dell'app: fatta fuori, fino a 8 milioni d
 
 Versioni pronte: «Ufficiale + uccelli in giù» e «Ufficiale + uccelli in giù · non rompe». Nel laboratorio l'analisi esatta a 4 teste di
 queste versioni supera il limite di 600.000 posizioni (a 3 teste si fa).
+
+## Confronto con gli altri giochi, fatto come per loro (06/12/2026)
+Allis (1994) conta mosse a turno e durata in **partite intere tra buoni giocatori** (scacchi: 35 mosse, 80 mezze mosse → 10^123). Prima
+il laboratorio usava una Luna sola tra bot Medio, quindi l'albero era sottostimato di molto. Ora: 10 incontri al meglio delle Tre Lune tra
+due Sciamano (40 ms a mossa; Difficile per l'ufficiale dell'app). 5 teste:
+
+| Versione | Lune per incontro | Mezze mosse | Mosse a turno | Albero | Posizioni (una Luna) |
+| --- | --- | --- | --- | --- | --- |
+| Ufficiale (app, Magie per tutto l'incontro) | 2,6 | 57 | 10,9 | 10^59 | 3,2 milioni (10^6,5) |
+| Ufficiale nel laboratorio (Magie piene a ogni Luna) | 2,4 | 76 | 10,3 | 10^77 | 3,2 milioni |
+| Ufficiale + uccelli in giù | 2,6 | 82 | 11,5 | 10^86 | più di 16,8 milioni (> 10^7,2) |
+| Base senza Magie | 2,4 | 53 | 9,3 | 10^52 | 12.426 |
+
+Posizioni a 5 teste contate su un computer (analisi esatta, 2–16 minuti e fino a 1 GB a versione): l'ufficiale e quasi tutte le versioni
+con le Magie stanno sui 3,2 milioni, «solo Sonno» 2,4 milioni, «aquila in cima» 1,3 milioni, «aquila ferma» 0,74 milioni. Con gli uccelli
+si supera il limite delle mappe di JavaScript (2^24 voci), quindi solo «più di». «Sposta ovunque (2 per Luna)» non è finita in 20 minuti.
+A 4 teste le versioni con gli uccelli hanno 2,3 milioni di posizioni, «sposta ovunque (2 per Luna)» 1,9 milioni, «ferma un giro» 1,0
+milioni. Il telefono si ferma a 600.000, un PC (nel laboratorio) a 6 milioni.
+
+Lettura: per l'albero l'incontro di Makoka a 5 teste (10^59–10^86) sta tra l'Othello (10^58) e gli scacchi (10^123). Per le posizioni di una
+Luna (10^6,5–10^7,2) è piccolo, tra il Tris e il Forza 4: si può risolvere per intero, ma la partita è lunga e varia. Contando anche il
+punteggio dell'incontro e le Magie già spese le posizioni crescono di poco (un fattore di qualche decina).

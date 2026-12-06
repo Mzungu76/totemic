@@ -420,6 +420,30 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
  * che sul telefono non ci stanno. Chiave: `solKey`. Un numero negativo vuol dire «più di» (il conto si è fermato lì: troppe anche per il
  * computer).
  */
-export const KNOWN_STATES: Record<string, number> = {};
+export const KNOWN_STATES: Record<string, number> = {
+  // 4 teste
+  '4:1:none:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 211_811, // Ufficiale nel laboratorio
+  '4:1:none:1:0:0:free:3:replyboth:5:5:0:0:0:0:none:0:a': 211_970, // Magie insieme
+  '4:1:none:1:0:0:free:3:replyboth:3:5:0:0:0:0:none:0:a': 211_383, // Magie insieme · apertura 3
+  '4:1:none:1:0:0:free:3:replysleep:3:5:0:0:0:0:none:0:a': 157_893, // … · solo Sonno
+  '4:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 211_918, // Ufficiale + sposta ovunque
+  '4:1:any:1:2:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 1_901_571, // … (2 per Luna)
+  '4:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:1:a': 211_811, // Ufficiale + incastro
+  '4:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_920, // Ufficiale + uccelli in giù
+  '4:1:down:0:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_787, // … · non rompe
+  '4:1:up:1:0:0:free:3:oneboth:5:5:0:0:0:0:both:0:a': 1_048_093, // Ufficiale + sposta in su · ferma un giro
+  '4:1:any:1:2:1:top:0::5:5:0:0:0:0:none:0:a': 149_195, // Ovunque e dorme · aquila in cima
+  // 5 teste
+  '5:1:none:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 3_210_178, // Ufficiale nel laboratorio (e l'ufficiale dell'app)
+  '5:1:none:1:0:0:free:3:replyboth:5:5:0:0:0:0:none:0:a': 3_210_567, // Magie insieme
+  '5:1:none:1:0:0:free:3:replyboth:3:5:0:0:0:0:none:0:a': 3_205_070, // Magie insieme · apertura 3
+  '5:1:none:1:0:0:free:3:replysleep:3:5:0:0:0:0:none:0:a': 2_353_051, // … · solo Sonno
+  '5:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 3_210_447, // Ufficiale + sposta ovunque
+  '5:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:1:a': 3_210_178, // Ufficiale + incastro
+  '5:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': -16_777_216, // Ufficiale + uccelli in giù: più di 2^24 (limite delle mappe di JavaScript)
+  '5:1:down:0:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': -16_777_216, // … · non rompe
+  '5:1:any:1:2:1:top:0::5:5:0:0:0:0:none:0:a': 1_332_278, // Ovunque e dorme · aquila in cima
+  '5:1:any:1:2:1:fixed:0::5:5:0:0:0:0:none:0:a': 740_937, // Ovunque e dorme · aquila ferma
+};
 
 export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}:${r.magic ?? 0}:${(r.magic ?? 0) > 0 ? `${r.magicStack ?? 'one'}${r.magicTypes ?? 'both'}` : ''}:${r.openMax ?? 5}:${r.maxSteps ?? 5}:${r.turnExact ? 1 : 0}:${r.bothWays ? 1 : 0}:${r.fireLast ? 1 : 0}:${r.misere ? 1 : 0}:${r.shift === 'none' ? 'none' : (r.shiftRest ?? 'none')}:${r.shift !== 'none' && r.shiftAlign ? 1 : 0}:${r.shift !== 'none' && r.shiftWho === 'birds' ? 'b' : 'a'}`;

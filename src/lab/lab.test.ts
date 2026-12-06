@@ -3,7 +3,8 @@ import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
 import { isOver, labApply, labMoves, labPlay, labSearchMove, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
 import { codeOf, indexOf, exactStats, moveValue, solve } from './solver';
-import { labMatch, measure, mulberry, officialMatch } from './stats';
+import { KNOWN_STATES, labMatch, measure, mulberry, officialMatch, solKey } from './stats';
+import { BUILTIN_RULES } from './store';
 
 const BASE: LabRules = { id: 'b', name: 'Base', kind: 'lab', opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0 };
 const UP: LabRules = { ...BASE, id: 'su', shift: 'up' };
@@ -448,4 +449,13 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
         }
       }
     });
+});
+
+describe('posizioni contate a parte', () => {
+  it('le chiavi corrispondono alle versioni già pronte (4 teste: uguali all’analisi esatta)', () => {
+    const keys = new Set(BUILTIN_RULES.flatMap((r) => [4, 5].map((n) => solKey(r, n))));
+    for (const k of Object.keys(KNOWN_STATES)) expect(keys.has(k)).toBe(true);
+    const r = BUILTIN_RULES.find((x) => x.id === 'magie-insieme-ap3-sonno')!;
+    expect(solve(r, 4, labStart(r, 4, 0), undefined, 1_000_000)!.value.length).toBe(KNOWN_STATES[solKey(r, 4)]);
+  });
 });
