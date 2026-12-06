@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allCount, candidates, neighbors, normalize, randomDims, rank, ruleKey, type GenResult } from './explore';
+import { allCount, bestStep, candidates, complexity, frontier, neighbors, OBJECTIVES, normalize, randomDims, rank, ruleKey, type GenResult } from './explore';
 import { mulberry } from './stats';
 import { BUILTIN_RULES } from './store';
 import type { ExactStats } from './solver';
@@ -47,5 +47,21 @@ describe('laboratorio: generatore', () => {
       const d = randomDims(rand);
       expect(normalize(d)).toEqual(d);
     }
+  });
+  it('regole in più, frontiera delle più semplici e passo in salita', () => {
+    const base = normalize(BUILTIN_RULES.find((r) => r.id === 'base')!);
+    const mag = normalize(BUILTIN_RULES.find((r) => r.id === 'magie-insieme-ap3')!);
+    expect(complexity(base)).toBe(0);
+    expect(complexity(mag)).toBe(3); // Magie, insieme, apertura 3
+    const st = (states: number, matters: number) => ({ states, matters, startValue: 'first' }) as ExactStats;
+    const mk = (d: typeof base, s: ExactStats | null): GenResult => ({ key: JSON.stringify(d), dims: d, stats: s });
+    const nb = neighbors(base);
+    const res = [mk(base, st(1000, 0.8)), mk(mag, st(1000, 0.7)), mk(nb[0], st(5000, 0.8)), mk(nb[1], st(500, 0.5))];
+    const objs = OBJECTIVES.filter((o) => o.id === 'states' || o.id === 'matters');
+    // la versione con le Magie ha più regole e numeri non migliori della base: fuori
+    expect(frontier(res, objs).map((r) => r.key)).toEqual([res[0].key, res[2].key]);
+    // dalla base si sale alla vicina con più posizioni
+    expect(bestStep(base, res, ['states', 'matters'], true)).toEqual(nb[0]);
+    expect(bestStep(nb[0], res, ['states', 'matters'], true)).toBeNull();
   });
 });

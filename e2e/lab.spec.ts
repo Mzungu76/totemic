@@ -121,6 +121,14 @@ test.describe('Laboratorio delle regole', () => {
     await expect(first).toContainText('sposta su 2');
     await expect(first).toContainText('c\'è già: Sposta in su (2 per Luna)');
     await page.getByTestId('lab-gen-save-1').click();
+    // le più semplici: la base (nessuna regola in più) resta, «sposta su 2» ha più regole ma la scelta conta di più: resta anche lei
+    await page.getByTestId('lab-gen-simplest').check();
+    await expect(page.getByTestId('lab-gen-results').locator('li')).toHaveCount(2);
+    await expect(page.getByTestId('lab-gen-results')).toContainText('nessuna regola in più');
+    await page.getByTestId('lab-gen-simplest').uncheck();
+    // migliora queste: si scelgono le versioni
+    await page.getByTestId('lab-gen-mode-climb').click();
+    await expect(page.getByTestId('lab-climb-magie-risposta')).toBeChecked();
     await page.getByTestId('lab-tab-rules').click();
     await expect(page.locator('.lab-rule b', { hasText: 'Gen · sposta giù 2 · 3 Magie' })).toBeVisible();
   });

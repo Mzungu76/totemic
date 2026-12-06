@@ -62,3 +62,4 @@
 .lab-gen__objs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .lab-gen__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lab-gen__list .n-badge { margin-left: 6px; vertical-align: middle; }
+.lab-gen__path { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
