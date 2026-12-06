@@ -205,7 +205,7 @@ export function CompareTable({ rules, n, measures }: { rules: LabRules[]; n: num
                     {m.rulesName} ({n})
                   </th>
                   <td>{states ? `${states.more ? '> ' : ''}${pow10(states.log)}${states.known ? '' : ' †'}` : '—'}</td>
-                  <td>{m.match ? pow10(matchTreeLog(m.match)) : `${pow10(treeLog(m))} *`}</td>
+                  <td>{m.match ? `${pow10(Math.round(matchTreeLog(m.match)))}${m.match.treeErr ? ` ±${Math.max(1, Math.round(2 * m.match.treeErr))}` : ''}` : `${pow10(treeLog(m))} *`}</td>
                   <td>{num(m.match ? m.match.branch : m.mirror.avgBranch)}</td>
                   <td>{m.match ? `${num(m.match.plies, 0)} (${num(m.match.lune)} Lune)` : `${num(m.mirror.avgLen)} *`}</td>
                   <td>{m.exact ? { first: 'vince chi inizia', second: 'vince chi risponde', draw: 'patta' }[m.exact.startValue] : '—'}</td>
@@ -227,7 +227,8 @@ export function CompareTable({ rules, n, measures }: { rules: LabRules[]; n: num
         <p className="n-muted lab-cmp__foot">
           Come per gli altri giochi (Allis 1994; van den Herik e altri 2002), mosse a turno e durata vengono da partite intere tra buoni giocatori: per
           Makoka incontri completi al meglio delle Tre Lune tra due bot forti (Sciamano; Difficile per l’ufficiale dell’app), albero = mosse a
-          turno elevato alla durata. Posizioni: dall’analisi esatta; † = contate a parte su un computer (troppe per il telefono). * = misura vecchia, su una Luna sola tra bot Medio: rifai la misura per il confronto giusto.
+          turno elevato alla durata; «±» = margine (gli incontri sono molto diversi tra loro: rifacendo la misura il valore
+          cambia, quasi sempre entro il margine). Posizioni: dall’analisi esatta; † = contate a parte su un computer (troppe per il telefono). * = misura vecchia, su una Luna sola tra bot Medio: rifai la misura per il confronto giusto.
         </p>
       </div>
     </>

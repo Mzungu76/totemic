@@ -302,6 +302,51 @@ export function fearMoves(state: MoveCtx, pos?: number): IMove[] {
 /** Può quella testa essere spostata (c'è almeno una destinazione valida)? */
 export const canFearAnimal = (state: MoveCtx, pos: number): boolean => fearMoves(state, pos).some((m) => m.steps === -2);
 
+// ───────────────────────────── Volo ─────────────────────────────
+
+/** Modalità «Volo»: la partita (Tre Lune o Scintilla) in cui aquila e gufo possono scendere al posto di una mossa. */
+export const withVolo = (g: IState): IState => ({ ...g, sleep: { ...g.sleep!, volo: true, perm: g.o.map((_, i) => i) } });
+export const isVoloMove = (m: IMove): boolean => m.steps === -4;
+/** In `pos` c'è un uccello (gufo o aquila: le due teste più in alto del totem di partenza)? */
+export const isBirdAt = (state: Pick<IState, 'sleep' | 'o'>, pos: number): boolean => animalAt(state, pos) >= state.o.length - 2;
+/** Si può volare adesso? Dopo l'apertura e mentre nessuna testa dorme (la Rabbia invece non lo impedisce). */
+export function canVolo(state: Pick<IState, 'over' | 'sleep'>): boolean {
+  const s = state.sleep;
+  return !!s?.volo && !state.over && !inOpening(state) && s.sleeper < 0;
+}
+/**
+ * I voli (tutti, o solo quelli dell'uccello in `pos`): un uccello non allineato scende in un posto più basso, non quello dell'altro uccello;
+ * con la Rabbia non può chiudere un collegamento della testa arrabbiata (che scivola con le altre).
+ */
+export function voloMoves(state: MoveCtx, pos?: number): IMove[] {
+  const out: IMove[] = [];
+  if (!canVolo(state)) return out;
+  const o = state.o;
+  const angry = angrySet(state);
+  for (let i = 0; i < o.length; i++) {
+    if ((pos !== undefined && i !== pos) || !isBirdAt(state, i) || isAlignedAt(o, i)) continue;
+    for (let j = 0; j < i; j++) {
+      if (isBirdAt(state, j)) continue;
+      const { o: o2, ids } = fearShift(o, i, j);
+      if (o2.every((v, k) => v === o[k])) continue; // niente voli a vuoto
+      if (angry.some((an) => shiftClosesAngry(o, o2, ids, an))) continue;
+      out.push({ pos: i, steps: -4, to: j });
+    }
+  }
+  return out;
+}
+/**
+ * Dopo uno spostamento (`ids[k]` = posizione di prima della testa che finisce in k) la testa arrabbiata `an` si trova allineata con una testa
+ * (o, se è finita alla base, con il Fuoco) con cui prima non lo era?
+ */
+export function shiftClosesAngry(o: readonly number[], o2: readonly number[], ids: readonly number[], an: number): boolean {
+  const b = ids.indexOf(an);
+  const before = (l: number): boolean => (l === 0 ? ids[0] === 0 && o[0] === 0 : Math.abs(ids[l] - ids[l - 1]) === 1 && linkClosed(o, Math.max(ids[l], ids[l - 1])));
+  return [b, b + 1].some((l) => l < o.length && linkClosed(o2, l) && !before(l));
+}
+/** Quell'uccello può volare (c'è almeno un posto dove scendere)? */
+export const canVoloAnimal = (state: MoveCtx, pos: number): boolean => voloMoves(state, pos).length > 0;
+
 // ───────────────────────────── Azioni degli effetti ─────────────────────────────
 
 function sleepActions(state: MoveCtx): IMove[] {
@@ -413,7 +458,7 @@ export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' |
 }
 
 export function sleepMoves(state: MoveCtx): IMove[] {
-  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state)];
+  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state), ...voloMoves(state)];
 }
 
 function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
@@ -471,7 +516,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), ...(sl.volo ? { perm: next.o.map((_, i) => i) } : {}), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
   };
 }
 
@@ -519,6 +564,20 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       sleep: { ...sl, fearUsed, perm: ids.map((k) => perm0[k]), slept: [...sl.slept.map((p) => ids.indexOf(p)), m.to], fx: [...(sl.fx ?? sl.slept.map(() => 'z' as const)), 'f'], ...(sl.v2 ? { frightened: [{ pos: m.to, owner: me }] } : {}) },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -2, to: m.to }, gluedBelow: false, gluedAbove: false, fear: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
+    });
+  }
+  if (isVoloMove(m)) {
+    // Volo: l'uccello scende (mantiene l'orientamento), le teste in mezzo salgono di un posto; le Magie ricevute restano alla testa
+    if (m.to === undefined || !voloMoves(state, m.pos).some((x) => x.to === m.to)) throw new Error(`Volo non permesso: ${JSON.stringify(m)}`);
+    const { o, ids } = fearShift(state.o, m.pos, m.to);
+    const perm0 = sl.perm ?? state.o.map((_, i) => i);
+    return finish({
+      ...state,
+      o,
+      current: other,
+      turn: state.turn + 1,
+      sleep: { ...sl, perm: ids.map((k) => perm0[k]), slept: sl.slept.map((p) => ids.indexOf(p)), ...(sl.rage ? { angry: -1 } : {}), hot: undefined },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: m.to }, gluedBelow: false, gluedAbove: false, volo: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
     });
   }
   if (m.steps === -1) {

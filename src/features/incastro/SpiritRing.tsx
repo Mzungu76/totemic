@@ -5,6 +5,7 @@
  * chiude. La pietra al centro-fronte (0) annulla la scelta. Nessun testo: parlano solo le forme e i colori.
  */
 import { EFFECT_SRC } from '../../components/EffectIcon';
+import { NIcon } from '../../components/night';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 
 export interface RingRect {
@@ -44,7 +45,7 @@ interface Props {
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
-  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void };
+  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void; /** Volo: la stessa pietra, per far scendere un uccello. */ volo?: boolean };
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
@@ -194,12 +195,19 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           type="button"
           className={`ring__zz ring__fe${fear.chosen ? ' is-chosen' : ''}`}
           data-testid="stone-fear"
-          aria-label={fear.ready ? 'Conferma lo spostamento' : fear.chosen ? 'Tocca il posto dove spostarlo' : `Paura: ${fear.name} scappa in verticale`}
+          aria-label={fear.ready ? (fear.volo ? 'Conferma il volo' : 'Conferma lo spostamento') : fear.chosen ? (fear.volo ? 'Tocca il posto dove scendere' : 'Tocca il posto dove spostarlo') : fear.volo ? `Volo: ${fear.name} scende` : `Paura: ${fear.name} scappa in verticale`}
           aria-pressed={fear.chosen}
+          data-volo={fear.volo ? 'true' : undefined}
           onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
         >
-          <img className="ring__eff" src={EFFECT_SRC.fear} alt="" draggable={false} />
-          <small>{fear.label ?? (fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : 'Paura')}</small>
+          {fear.volo ? (
+            <span className="ring__eff ring__wing" aria-hidden>
+              <NIcon name="wing" size={26} stroke={2.2} />
+            </span>
+          ) : (
+            <img className="ring__eff" src={EFFECT_SRC.fear} alt="" draggable={false} />
+          )}
+          <small>{fear.label ?? (fear.ready ? 'Conferma' : fear.chosen ? 'Dove?' : fear.volo ? 'Vola' : 'Paura')}</small>
         </button>
       )}
           <button type="button" className="ring__cancel" data-testid="stone-0" aria-label="Annulla" onClick={() => onCancel?.()}>

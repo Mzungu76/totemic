@@ -5,6 +5,7 @@
  */
 import type { IMove, IState } from '../domain/interlock/model';
 import { botSleepMove } from '../domain/interlock/sleep';
+import { voloBotMove } from '../domain/interlock/voloBot';
 import { createRng } from '../domain/model/rng';
 
 export interface SleepBotRequest {
@@ -20,7 +21,7 @@ ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
   const { id, state, level, seed } = ev.data;
   try {
     const rng = createRng(seed >>> 0);
-    ctx.postMessage({ id, move: botSleepMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
+    ctx.postMessage({ id, move: (state.sleep?.volo ? voloBotMove : botSleepMove)(state, level, () => rng.next()) } satisfies SleepBotResponse);
   } catch (e) {
     ctx.postMessage({ id, error: e instanceof Error ? e.message : String(e) } satisfies SleepBotResponse);
   }

@@ -251,6 +251,15 @@ const linkClosed = (o: readonly number[], l: number): boolean => (l === 0 ? o[0]
 export function closesAngry(o: readonly number[], o2: readonly number[], aa: number): boolean {
   return bitsOf(aa).some((an) => [an, an + 1].some((l) => l < o.length && !linkClosed(o, l) && linkClosed(o2, l)));
 }
+/**
+ * Dopo uno spostamento (`ids[k]` = posizione di prima della testa che finisce in k) la testa arrabbiata `an` (posizione di prima) si trova
+ * allineata con una testa (o con il Fuoco) con cui prima non lo era? Come nell'app (`shiftClosesAngry` in sleep.ts).
+ */
+export function shiftClosesAngry(o: readonly number[], o2: readonly number[], ids: readonly number[], an: number): boolean {
+  const b = ids.indexOf(an);
+  const before = (l: number): boolean => (l === 0 ? ids[0] === 0 && o[0] === 0 : Math.abs(ids[l] - ids[l - 1]) === 1 && linkClosed(o, Math.max(ids[l], ids[l - 1])));
+  return [b, b + 1].some((l) => l < o.length && linkClosed(o2, l) && !before(l));
+}
 /** Staccandosi di uno scatto la testa i si allineerebbe con qualcosa (sotto, sopra o il Fuoco)? Allora la Rabbia non si può usare su di lei. */
 export function detachAligns(o: readonly number[], i: number): boolean {
   const v = mod6(o[i] + 1);
@@ -330,7 +339,11 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
         // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
         if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
         if (!shiftAllowed(rules, s.o, i, j)) continue;
-        if (an && closesAngry(s.o, shiftIds(n, i, j).map((k) => s.o[k]), an)) continue;
+        if (an) {
+          const ids = shiftIds(n, i, j);
+          const o2 = ids.map((k) => s.o[k]);
+          if (bitsOf(an).some((a) => shiftClosesAngry(s.o, o2, ids, a))) continue;
+        }
         out.push({ k: 'shift', from: i, to: j });
       }
     }

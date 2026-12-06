@@ -8,7 +8,7 @@ import { dateKeyOf } from '../domain/interlock/puzzle';
 import { loadDays, officialSpent } from '../features/puzzle/puzzleStore';
 import { useAccount } from '../services/account';
 
-export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book' | 'chat' | 'menu' | 'undo' | 'spin';
+export type NIco = 'calendar' | 'trophy' | 'friends' | 'profile' | 'play' | 'close' | 'chev' | 'globe' | 'link' | 'target' | 'help' | 'share' | 'download' | 'pencil' | 'book' | 'chat' | 'menu' | 'undo' | 'spin' | 'wing';
 
 const PATHS: Record<NIco, ReactNode> = {
   calendar: <path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h14a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM3.5 10h17M8.5 3v4M15.5 3v4" />,
@@ -56,6 +56,7 @@ const PATHS: Record<NIco, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   spin: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
+  wing: <path d="M3.5 18.5C6 11 11 6.5 20.5 5c-.8 3.6-2.8 5.6-5.6 6.4 1.4.2 2.6 0 3.6-.6-1.2 2.8-3.8 4.4-6.8 4.6.9.5 1.9.7 2.9.6-2.9 2-7 3-11.1 2.5zM8 15.5l5-4.5" />,
   book: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" />,
 };
 
