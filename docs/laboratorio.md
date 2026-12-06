@@ -53,6 +53,24 @@ più lunghe col gioco perfetto, la scelta conta, più precisione (poche mosse si
 vincenti). Con più obiettivi conta il posto medio in classifica (0–100). Si possono escludere le versioni patte col gioco perfetto.
 Cambiare obiettivi riordina subito, senza ricalcolare. «Salva come versione» la aggiunge ai regolamenti, pronta per «Misura» (bot ed Elo).
 
+Tre modi: **Opzioni delle versioni** (tutte le combinazioni dei valori usati dai regolamenti presenti); **Tutte, a caso** (20 combinazioni
+a caso alla volta tra tutte le opzioni, oltre 650.000 combinazioni, comprese quelle che nessun regolamento usa); **Migliora le prime**
+(le combinazioni a un'opzione di distanza dalle prime 3 in classifica: ricerca locale guidata dagli obiettivi scelti).
+
+Opzioni nuove del motore (anche nell'editor): apertura corta (`openMax`, scatti massimi per lasciare il Fuoco), rotazioni con scatti
+massimi (`maxSteps`), giro esatto fino al primo allineamento (`turnExact`), giro nei due sensi (`bothWays`), il Fuoco per ultimo
+(`fireLast`, la base si allinea al Fuoco solo completando il totem o se non c'è altra mossa), chi completa il totem perde (`misere`),
+un solo tipo di Magia (`magicTypes`).
+
+Altri strumenti di Genera:
+- **Migliora queste**: si scelgono una o più versioni; a ogni giro si misurano tutte le versioni con una regola diversa (aggiunta, tolta
+  o cambiata) e si passa alla migliore per gli obiettivi scelti, finché nessun cambio migliora (ricerca in salita). Il percorso si vede
+  sotto il pulsante.
+- **Meno regole**: obiettivo (quante regole si aggiungono al gioco base) e filtro **«Solo le più semplici»**: restano solo le versioni che
+  nessun'altra batte con non più regole e numeri non peggiori negli obiettivi scelti (frontiera di Pareto). Con gli obiettivi posizioni,
+  albero e la scelta conta dà le versioni più semplici che li mantengono.
+- Valori in più per tutte le opzioni: 4 Magie a testa, apertura fino a 4 o 2 scatti.
+
 ## Motore
 Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le
 mosse del motore stesso (le regole stanno in un posto solo); è più lenta, quindi a 5 teste con l'aquila in cima può servire un minuto.

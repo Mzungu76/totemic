@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, normalize, rank, ruleKey, type GenResult } from './explore';
+import { allCount, bestStep, candidates, complexity, frontier, neighbors, OBJECTIVES, normalize, randomDims, rank, ruleKey, type GenResult } from './explore';
+import { mulberry } from './stats';
 import { BUILTIN_RULES } from './store';
 import type { ExactStats } from './solver';
 
 describe('laboratorio: generatore', () => {
   it('normalizza: senza spostamenti non contano limite, sonno e aquila; senza Magie non conta come si giocano', () => {
     const a = normalize({ opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 3, shiftSleep: true, eagle: 'top', magic: 0, magicStack: 'reply' });
-    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, eagle: 'free', magic: 0, magicStack: 'one' });
+    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, eagle: 'free', magic: 0, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
     expect(ruleKey(BUILTIN_RULES.find((r) => r.id === 'base')!)).toBe(JSON.stringify(a));
   });
   it('combina le opzioni delle versioni presenti (tutte diverse, comprese quelle che ci sono già)', () => {
@@ -33,5 +34,34 @@ describe('laboratorio: generatore', () => {
       ['a', 0.5],
       ['b', 0.5],
     ]);
+  });
+  it('tutte le opzioni: a caso e vicine (un’opzione diversa), senza doppioni', () => {
+    expect(allCount()).toBeGreaterThan(100_000);
+    const rand = mulberry(1);
+    const base = normalize(BUILTIN_RULES.find((r) => r.id === 'base')!);
+    const ns = neighbors(base);
+    expect(new Set(ns.map((d) => JSON.stringify(d))).size).toBe(ns.length);
+    expect(ns.some((d) => d.bothWays)).toBe(true);
+    expect(ns.some((d) => d.misere)).toBe(true);
+    for (let i = 0; i < 50; i++) {
+      const d = randomDims(rand);
+      expect(normalize(d)).toEqual(d);
+    }
+  });
+  it('regole in più, frontiera delle più semplici e passo in salita', () => {
+    const base = normalize(BUILTIN_RULES.find((r) => r.id === 'base')!);
+    const mag = normalize(BUILTIN_RULES.find((r) => r.id === 'magie-insieme-ap3')!);
+    expect(complexity(base)).toBe(0);
+    expect(complexity(mag)).toBe(3); // Magie, insieme, apertura 3
+    const st = (states: number, matters: number) => ({ states, matters, startValue: 'first' }) as ExactStats;
+    const mk = (d: typeof base, s: ExactStats | null): GenResult => ({ key: JSON.stringify(d), dims: d, stats: s });
+    const nb = neighbors(base);
+    const res = [mk(base, st(1000, 0.8)), mk(mag, st(1000, 0.7)), mk(nb[0], st(5000, 0.8)), mk(nb[1], st(500, 0.5))];
+    const objs = OBJECTIVES.filter((o) => o.id === 'states' || o.id === 'matters');
+    // la versione con le Magie ha più regole e numeri non migliori della base: fuori
+    expect(frontier(res, objs).map((r) => r.key)).toEqual([res[0].key, res[2].key]);
+    // dalla base si sale alla vicina con più posizioni
+    expect(bestStep(base, res, ['states', 'matters'], true)).toEqual(nb[0]);
+    expect(bestStep(nb[0], res, ['states', 'matters'], true)).toBeNull();
   });
 });

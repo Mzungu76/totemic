@@ -85,6 +85,30 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
           </>
         )}
         <div className="lab-field">
+          <span>Apertura: scatti massimi per lasciare il Fuoco</span>
+          <Segmented id="lab-openmax" label="Apertura" value={String(r.openMax ?? 5)} options={['5', '4', '3', '2'].map((v) => [v, v] as [string, string])} onChange={(v) => set({ openMax: Number(v) })} />
+        </div>
+        <div className="lab-field">
+          <span>Rotazione: scatti massimi</span>
+          <Segmented id="lab-maxsteps" label="Scatti massimi" value={String(r.maxSteps ?? 5)} options={['5', '3', '2', '1'].map((v) => [v, v] as [string, string])} onChange={(v) => set({ maxSteps: Number(v) })} />
+        </div>
+        <div className="lab-field">
+          <span>Il gruppo gira solo fino al primo allineamento (né più né meno)?</span>
+          <Segmented id="lab-exact" label="Solo fino all'allineamento" value={!!r.turnExact} options={[[false, 'No'], [true, 'Sì']]} onChange={(v) => set({ turnExact: v })} />
+        </div>
+        <div className="lab-field">
+          <span>Si gira anche in senso antiorario?</span>
+          <Segmented id="lab-both" label="Due sensi" value={!!r.bothWays} options={[[false, 'No'], [true, 'Sì']]} onChange={(v) => set({ bothWays: v })} />
+        </div>
+        <div className="lab-field">
+          <span>Il Fuoco per ultimo: la base si allinea al Fuoco solo per completare il totem (o se non c'è altra mossa)?</span>
+          <Segmented id="lab-firelast" label="Fuoco per ultimo" value={!!r.fireLast} options={[[false, 'No'], [true, 'Sì']]} onChange={(v) => set({ fireLast: v })} />
+        </div>
+        <div className="lab-field">
+          <span>Chi completa il totem…</span>
+          <Segmented id="lab-misere" label="Chi completa" value={!!r.misere} options={[[false, 'Vince'], [true, 'Perde']]} onChange={(v) => set({ misere: v })} />
+        </div>
+        <div className="lab-field">
           <span>Magie a testa per Luna (Sonno o Rabbia a scelta, dopo l'apertura, al posto di una mossa)</span>
           <Segmented
             id="lab-magic"
@@ -99,6 +123,22 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
             onChange={(v) => set({ magic: Number(v) })}
           />
         </div>
+        {(r.magic ?? 0) > 0 && (
+          <div className="lab-field">
+            <span>Quali Magie</span>
+            <Segmented
+              id="lab-types"
+              label="Quali Magie"
+              value={r.magicTypes ?? 'both'}
+              options={[
+                ['both', 'Sonno e Rabbia'],
+                ['sleep', 'Solo Sonno'],
+                ['rage', 'Solo Rabbia'],
+              ]}
+              onChange={(v) => set({ magicTypes: v })}
+            />
+          </div>
+        )}
         {(r.magic ?? 0) > 0 && (
           <div className="lab-field">
             <span>Una Magia per turno: si può giocare anche mentre ne agiscono altre?</span>

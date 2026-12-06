@@ -101,7 +101,7 @@ test.describe('Laboratorio delle regole', () => {
       localStorage.setItem('makoka.lab.unlocked', 'true');
       // risultati già misurati: si riprende da qui (niente calcoli lunghi nel test)
       const st = (states: number, matters: number) => ({ states, playStates: states, branching: 5, branchingPlay: 6, startValue: 'first', perfectLength: 30, firstWinning: 1, firstMoves: 20, drawShare: 0, precision: 0.5, onlyMoveShare: 0.3, winShare: 0.7, matters, safeShare: 0.5, avgDepth: 20, maxDepth: 40 });
-      const d = (shift: string, magic: number) => ({ opening: true, shift, shiftBreaks: true, shiftLimit: shift === 'none' ? 0 : 2, shiftSleep: false, eagle: 'free', magic, magicStack: 'one' });
+      const d = (shift: string, magic: number) => ({ opening: true, shift, shiftBreaks: true, shiftLimit: shift === 'none' ? 0 : 2, shiftSleep: false, eagle: 'free', magic, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
       const r = (shift: string, magic: number, states: number, matters: number) => ({ key: JSON.stringify(d(shift, magic)), dims: d(shift, magic), stats: st(states, matters) });
       localStorage.setItem('makoka.lab.gen.v1', JSON.stringify({ 4: [r('none', 0, 1966, 0.5), r('down', 3, 500000, 0.8), r('up', 0, 30000, 0.9)] }));
     });
@@ -121,6 +121,14 @@ test.describe('Laboratorio delle regole', () => {
     await expect(first).toContainText('sposta su 2');
     await expect(first).toContainText('c\'è già: Sposta in su (2 per Luna)');
     await page.getByTestId('lab-gen-save-1').click();
+    // le più semplici: la base (nessuna regola in più) resta, «sposta su 2» ha più regole ma la scelta conta di più: resta anche lei
+    await page.getByTestId('lab-gen-simplest').check();
+    await expect(page.getByTestId('lab-gen-results').locator('li')).toHaveCount(2);
+    await expect(page.getByTestId('lab-gen-results')).toContainText('nessuna regola in più');
+    await page.getByTestId('lab-gen-simplest').uncheck();
+    // migliora queste: si scelgono le versioni
+    await page.getByTestId('lab-gen-mode-climb').click();
+    await expect(page.getByTestId('lab-climb-magie-risposta')).toBeChecked();
     await page.getByTestId('lab-tab-rules').click();
     await expect(page.locator('.lab-rule b', { hasText: 'Gen · sposta giù 2 · 3 Magie' })).toBeVisible();
   });

@@ -17,7 +17,7 @@ import { describeRules } from '../../lab/store';
 const posName = (p: number, n: number) => (p === 0 ? 'alla base' : p === n - 1 ? 'in cima' : `${p + 1}ª dal basso`);
 
 function moveText(m: LabMove, n: number, names: readonly string[]): string {
-  if (m.k === 'turn') return `${names[m.pos]} gira di ${m.steps} ${m.steps === 1 ? 'scatto' : 'scatti'}`;
+  if (m.k === 'turn') return `${names[m.pos]} gira di ${Math.abs(m.steps)} ${Math.abs(m.steps) === 1 ? 'scatto' : 'scatti'}${m.steps < 0 ? ' all’indietro' : ''}`;
   if (m.k === 'sleep') return `Sonno su ${names[m.pos]}`;
   if (m.k === 'rage') return `Rabbia su ${names[m.pos]}`;
   return `${names[m.from]} si sposta ${posName(m.to, n)}`;
@@ -203,7 +203,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
                     .filter((m) => m.k === 'turn')
                     .map((m) => (
                       <button key={`t${m.k === 'turn' ? m.steps : 0}`} type="button" className={`lab-mv${evalCls(m)}`} title={evalTitle(m)} onClick={() => push(m)} data-testid={`lab-turn-${m.k === 'turn' ? m.steps : 0}`}>
-                        {m.k === 'turn' ? `${m.steps}×60°` : ''}
+                        {m.k === 'turn' ? (m.steps < 0 ? `↺ ${-m.steps}×60°` : `${m.steps}×60°`) : ''}
                       </button>
                     ))}
                 </div>

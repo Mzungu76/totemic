@@ -15,6 +15,8 @@ export const BUILTIN_RULES: LabRules[] = [
   { id: 'ufficiale', name: 'Ufficiale (con Magie)', note: "Il regolamento dell'app: una Luna con 3 Magie a testa. Solo per confronto (partite tra bot).", kind: 'official', opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 0, builtin: true },
   { ...base, id: 'magie', name: 'Ufficiale nel laboratorio', note: "Le regole dell'app (una Luna, 3 Magie a testa tra Sonno e Rabbia, una alla volta) sul motore del laboratorio: stesse mosse dell'app (verificato), ma con l'analisi esatta fino a 4 teste e i bot del laboratorio, quindi si confronta alla pari con le altre versioni.", shift: 'none', magic: 3, magicStack: 'one' },
   { ...base, id: 'magie-risposta', name: 'Magie insieme', note: "Come l'ufficiale, ma la Magia (una per turno, al posto della mossa, su una testa che in questa Luna non ne ha mai ricevuta una) si può giocare anche mentre ne agiscono altre: le Magie non si annullano tra loro. Ognuna dura come nell'app, la mossa dell'avversario. Per esempio si risponde alla Rabbia con un Sonno invece di perdere per blocco.", shift: 'none', magic: 3, magicStack: 'reply' },
+  { ...base, id: 'magie-insieme-ap3', name: 'Magie insieme · apertura 3', note: "Come «Magie insieme», e in apertura ogni testa lascia il Fuoco con al massimo 3 scatti (invece di 5). Trovata dal generatore: la partenza si apre (più prime mosse vincenti) senza perdere altro.", shift: 'none', magic: 3, magicStack: 'reply', openMax: 3 },
+  { ...base, id: 'magie-insieme-ap3-sonno', name: 'Magie insieme · apertura 3 · solo Sonno', note: "Come «Magie insieme · apertura 3», con il solo Sonno (3 a testa). Prima del generatore con tutti gli obiettivi insieme: più severa, albero più piccolo.", shift: 'none', magic: 3, magicStack: 'reply', magicTypes: 'sleep', openMax: 3 },
   { ...base, id: 'magie-ovunque', name: 'Ufficiale + sposta ovunque', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, una testa non allineata sale o scende dove vuole (senza addormentarsi). Gli spostamenti sono senza limite.", shift: 'any', magic: 3, magicStack: 'one' },
   { ...base, id: 'magie-ovunque-2', name: 'Ufficiale + sposta ovunque (2 per Luna)', note: "Come «Ufficiale + sposta ovunque», con al massimo 2 spostamenti a testa per Luna.", shift: 'any', shiftLimit: 2, magic: 3, magicStack: 'one' },
   { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
@@ -60,7 +62,13 @@ export async function tryUnlock(code: string): Promise<boolean> {
 export function describeRules(r: LabRules): string {
   if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
   const parts = [r.opening ? 'con apertura' : 'senza apertura'];
-  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
+  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa${r.magicTypes === 'sleep' ? ' (solo Sonno)' : r.magicTypes === 'rage' ? ' (solo Rabbia)' : ''}, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
+  if ((r.openMax ?? 5) !== 5) parts.push(`apertura fino a ${r.openMax} scatti`);
+  if ((r.maxSteps ?? 5) !== 5) parts.push(`rotazioni fino a ${r.maxSteps} scatti`);
+  if (r.turnExact) parts.push('si gira solo fino all’allineamento');
+  if (r.bothWays) parts.push('si gira nei due sensi');
+  if (r.fireLast) parts.push('il Fuoco per ultimo');
+  if (r.misere) parts.push('chi completa il totem perde');
   if (r.shift === 'none') parts.push('nessuno spostamento');
   else {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);

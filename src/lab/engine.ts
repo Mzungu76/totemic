@@ -32,6 +32,12 @@
  * le Magie non si annullano tra loro. Ogni Magia dura come nell'app (la mossa dell'avversario), quindi chi muove trova attiva al più quella
  * dell'avversario.
  *
+ * Opzioni di rotazione e di fine (provate dal generatore): `openMax` scatti massimi per uscire dal Fuoco in apertura (5 di norma);
+ * `maxSteps` scatti massimi di una rotazione (5 = solo il primo allineamento ferma); `turnExact` il gruppo gira solo fino al primo
+ * allineamento (né più né meno); `bothWays` si gira anche in senso antiorario (fermandosi al primo allineamento in quel verso);
+ * `fireLast` la base non si allinea al Fuoco finché il resto non è allineato (se non c'è altra mossa, sì); `misere` chi completa il totem
+ * perde la Luna; `magicTypes` quali Magie esistono ('both', solo 'sleep', solo 'rage').
+ *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
 import { mod6 } from '../domain/model/orientation';
@@ -57,6 +63,20 @@ export interface LabRules {
   magic?: number;
   /** Magie contemporanee: 'one' una alla volta (app), 'reply' anche mentre ne agiscono altre. */
   magicStack?: MagicStack;
+  /** Scatti massimi per lasciare il Fuoco in apertura (assente = 5). */
+  openMax?: number;
+  /** Scatti massimi di una rotazione (assente = 5). */
+  maxSteps?: number;
+  /** Il gruppo gira solo fino al primo allineamento, esattamente. */
+  turnExact?: boolean;
+  /** Si gira anche in senso antiorario. */
+  bothWays?: boolean;
+  /** Il Fuoco per ultimo: la base non si allinea al Fuoco finché il resto non è allineato (se non c'è altra mossa, sì). */
+  fireLast?: boolean;
+  /** Chi completa il totem perde. */
+  misere?: boolean;
+  /** Quali Magie: entrambe (assente), solo Sonno, solo Rabbia. */
+  magicTypes?: 'both' | 'sleep' | 'rage';
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -150,8 +170,8 @@ export function isAligned(o: readonly number[], i: number): boolean {
 }
 
 /** Gruppi che possono girare: estremi e scatti massimi (si ferma al primo allineamento). Le teste che dormono (`walls`, maschera) sono muri. */
-export function movableGroups(o: readonly number[], walls = 0): { lo: number; hi: number; max: number }[] {
-  const out: { lo: number; hi: number; max: number }[] = [];
+export function movableGroups(o: readonly number[], walls = 0): { lo: number; hi: number; max: number; back: number }[] {
+  const out: { lo: number; hi: number; max: number; back: number }[] = [];
   const n = o.length;
   const scan = (a: number, b: number, fromBase: boolean) => {
     for (let lo = a; lo < b; ) {
@@ -162,7 +182,10 @@ export function movableGroups(o: readonly number[], walls = 0): { lo: number; hi
         const below = lo === a && !fromBase ? 99 : mod6((lo === 0 ? 0 : o[lo - 1]) - v);
         const above = hi < b - 1 ? mod6(o[hi + 1] - v) : 99;
         const max = Math.min(below, above, 5);
-        if (max > 0) out.push({ lo, hi, max });
+        // in senso antiorario: fino al primo allineamento all'indietro
+        const bBelow = lo === a && !fromBase ? 99 : mod6(v - (lo === 0 ? 0 : o[lo - 1]));
+        const bAbove = hi < b - 1 ? mod6(v - o[hi + 1]) : 99;
+        if (max > 0) out.push({ lo, hi, max, back: Math.min(bBelow, bAbove, 5) });
       }
       lo = hi + 1;
     }
@@ -233,21 +256,35 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   const out: LabMove[] = [];
   const n = s.o.length;
   if (s.opening) {
-    for (let p = 0; p < n; p++) for (let k = 1; k <= OPEN_MAX - s.o[p]; k++) out.push({ k: 'turn', pos: p, steps: k });
+    const om = rules.openMax ?? OPEN_MAX;
+    for (let p = 0; p < n; p++) for (let k = 1; k <= om - s.o[p]; k++) out.push({ k: 'turn', pos: p, steps: k });
     return out;
   }
   const eagleRule = rules.shift === 'none' ? 'free' : (rules.eagle ?? 'free');
   const eagleAt = eagleRule === 'free' ? -1 : s.perm.indexOf(n - 1);
   const walls = wallsOf(s);
   const an = s.aa ?? 0;
-  for (const g of movableGroups(s.o, walls))
-    for (let k = 1; k <= g.max; k++) {
-      // aquila in cima per chiudere: niente rotazioni che allineano tutto con l'aquila altrove
-      if (eagleRule === 'top' && eagleAt !== n - 1 && s.o.every((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v) === 0)) continue;
-      // Rabbia: nessun collegamento della testa arrabbiata si chiude
-      if (an && closesAngry(s.o, s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v)), an)) continue;
-      out.push({ k: 'turn', pos: g.lo, steps: k });
+  const cap = rules.maxSteps ?? 5;
+  // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza completare il totem si tengono da parte
+  const held: LabMove[] = [];
+  const turn = (g: { lo: number; hi: number }, k: number) => {
+    const o2 = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v));
+    const all = o2.every((v) => v === 0);
+    // aquila in cima per chiudere: niente rotazioni che allineano tutto con l'aquila altrove
+    if (eagleRule === 'top' && eagleAt !== n - 1 && all) return;
+    // Rabbia: nessun collegamento della testa arrabbiata si chiude
+    if (an && closesAngry(s.o, o2, an)) return;
+    if (rules.fireLast && g.lo === 0 && o2[0] === 0 && !all) held.push({ k: 'turn', pos: g.lo, steps: k });
+    else out.push({ k: 'turn', pos: g.lo, steps: k });
+  };
+  for (const g of movableGroups(s.o, walls)) {
+    const max = Math.min(g.max, cap);
+    for (let k = 1; k <= max; k++) if (!rules.turnExact || k === max) turn(g, k);
+    if (rules.bothWays) {
+      const back = Math.min(g.back, cap);
+      for (let k = 1; k <= back; k++) if (!rules.turnExact || k === back) turn(g, -k);
     }
+  }
   if (canShiftNow(rules, s))
     for (let i = 0; i < n; i++) {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
@@ -259,10 +296,11 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     }
   const t = magicNow(rules, s);
   if (t > 0) {
-    for (let i = 0; i < n; i++) if (!hasFx(s, i)) out.push({ k: 'sleep', pos: i });
-    for (let i = 0; i < n; i++) if (!hasFx(s, i) && !detachAligns(s.o, i)) out.push({ k: 'rage', pos: i });
+    const types = rules.magicTypes ?? 'both';
+    if (types !== 'rage') for (let i = 0; i < n; i++) if (!hasFx(s, i)) out.push({ k: 'sleep', pos: i });
+    if (types !== 'sleep') for (let i = 0; i < n; i++) if (!hasFx(s, i) && !detachAligns(s.o, i)) out.push({ k: 'rage', pos: i });
   }
-  return out;
+  return out.length || !held.length ? out : held;
 }
 
 /** Il gruppo che contiene la posizione `pos` (fuori dall'apertura); la testa che dorme non fa gruppo con nessuno. */
@@ -325,7 +363,9 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   }
   const done = !opening && allZero(o);
   // totem completo mentre una testa dormiva: la Luna è di chi l'ha addormentata (l'avversario di chi ha mosso)
-  const winner: -1 | 0 | 1 = done ? (walls ? other : me) : -1;
+  // chi completa il totem vince (a gioco rovescio perde); se una testa dormiva vale per chi l'ha addormentata
+  const closerWins = !walls !== !!rules.misere;
+  const winner: -1 | 0 | 1 = done ? (closerWins ? me : other) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
   let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}) };
