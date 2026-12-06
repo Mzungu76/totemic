@@ -274,11 +274,17 @@ export interface MatchStats {
   branch: number;
   /** Quota di incontri finiti senza vincitore (troppe Lune patte). */
   draws: number;
+  /** Incertezza dell'albero (errore standard del log10, dalla varietà degli incontri): il valore vero sta quasi sempre entro ±2 volte. */
+  treeErr?: number;
 }
 
 /** Incontri per misura e tempo a mossa del bot (Sciamano: ricerca sempre più profonda finché c'è tempo). */
-export const MATCH_GAMES = 10;
-export const MATCH_MS = 40;
+// Gli incontri sono molto diversi tra loro (2 o 3 Lune, Lune corte o lunghe): un incontro
+// può valere 10^60 e il successivo 10^110. Con 10 incontri la media ballava di circa ±10 potenze di 10, con 30 di circa ±6 (il margine
+// mostrato); per ±3 ne servirebbero più di 100, troppo lento per il telefono.
+// Il tempo a mossa conta poco (10, 40 o 200 ms danno lo stesso albero, entro il rumore).
+export const MATCH_GAMES = 30;
+export const MATCH_MS = 20;
 const MAX_LUNE = 5;
 const OFFICIAL_MATCH_PLY = 1500;
 
@@ -330,21 +336,36 @@ export function officialMatch(n: number, seed: number): OneMatch {
   return { lune: s.sleep?.rounds?.lap ?? 1, plies, branchSum, won: s.over };
 }
 
-export function measureMatch(rules: LabRules, n: number, games = MATCH_GAMES, budgetMs = MATCH_MS, tick?: () => void): MatchStats {
+/** Tempo massimo per gli incontri di una misura: con versioni che finiscono spesso patta (200 mosse a Luna) ci si ferma prima. */
+export const MATCH_MAX_MS = 60_000;
+
+export function measureMatch(rules: LabRules, n: number, want = MATCH_GAMES, budgetMs = MATCH_MS, tick?: () => void, maxMs = MATCH_MAX_MS): MatchStats {
+  const until = performance.now() + maxMs;
+  let games = 0;
   let lune = 0;
   let plies = 0;
   let branchSum = 0;
   let draws = 0;
-  for (let g = 0; g < games; g++) {
+  const logs: number[] = [];
+  for (let g = 0; g < want && (g < 3 || performance.now() < until); g++) {
+    games++;
     const seed = 90_000 + g * 7919;
     const r = rules.kind === 'official' ? officialMatch(n, seed) : labMatch(rules, n, seed, budgetMs);
     lune += r.lune;
     plies += r.plies;
     branchSum += r.branchSum;
     if (!r.won) draws++;
+    logs.push(r.plies ? r.plies * Math.log10(r.branchSum / r.plies) : 0);
     tick?.();
   }
-  return { games, bot: rules.kind === 'official' ? 'Difficile' : 'Sciamano', lune: lune / games, plies: plies / games, branch: plies ? branchSum / plies : 0, draws: draws / games };
+  return { games, bot: rules.kind === 'official' ? 'Difficile' : 'Sciamano', lune: lune / games, plies: plies / games, branch: plies ? branchSum / plies : 0, draws: draws / games, treeErr: stdErr(logs) };
+}
+
+function stdErr(xs: number[]): number {
+  if (xs.length < 2) return 0;
+  const mean = xs.reduce((a, x) => a + x, 0) / xs.length;
+  const v = xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (xs.length - 1);
+  return Math.sqrt(v / xs.length);
 }
 
 /** Elo di differenza che corrisponde a un punteggio p (vittoria 1, patta ½), limitato a ±800 (risultati quasi tutti uguali). */

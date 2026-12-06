@@ -40,8 +40,8 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - **Per confrontare con altri giochi** (le misure classiche di Allis 1994 e van den Herik 2002): posizioni possibili in potenze di 10,
   complessità dell'albero, fattore di ramificazione *b*, durata *d*, esito col gioco perfetto. Sotto la tabella c'è un riferimento (Tris,
   Forza 4, Dama, Othello, Scacchi, Go) con le versioni misurate accanto. Per essere confrontabile si misura **come per gli altri giochi**:
-  *b* e *d* contati in partite intere tra buoni giocatori. Quindi 10 **incontri completi al meglio delle Tre Lune** (vince chi ne prende 2;
-  la Luna dopo la inizia chi ha perso; al massimo 5 Lune) tra due bot **Sciamano** (ricerca a tempo, 40 ms a mossa), o Difficile per
+  *b* e *d* contati in partite intere tra buoni giocatori. Quindi 30 **incontri completi al meglio delle Tre Lune** (vince chi ne prende 2;
+  la Luna dopo la inizia chi ha perso; al massimo 5 Lune) tra due bot **Sciamano** (ricerca a tempo, 20 ms a mossa), o Difficile per
   l'ufficiale dell'app (che ha le Magie per tutto l'incontro; nel laboratorio invece ogni Luna riparte con le Magie piene). Albero =
   b^d sull'incontro intero. Le posizioni vengono dall'analisi esatta; se sono troppe per l'app si usa il conto fatto a parte su un computer
   (`KNOWN_STATES` in `stats.ts`, segnato †). Le misure vecchie (una Luna, Medio–Medio) restano segnate con * finché non si rifanno.
@@ -246,15 +246,21 @@ queste versioni supera il limite di 600.000 posizioni (a 3 teste si fa).
 
 ## Confronto con gli altri giochi, fatto come per loro (06/12/2026)
 Allis (1994) conta mosse a turno e durata in **partite intere tra buoni giocatori** (scacchi: 35 mosse, 80 mezze mosse → 10^123). Prima
-il laboratorio usava una Luna sola tra bot Medio, quindi l'albero era sottostimato di molto. Ora: 10 incontri al meglio delle Tre Lune tra
-due Sciamano (40 ms a mossa; Difficile per l'ufficiale dell'app). 5 teste:
+il laboratorio usava una Luna sola tra bot Medio, quindi l'albero era sottostimato di molto. Ora: 30 incontri al meglio delle Tre Lune tra
+due Sciamano (20 ms a mossa; Difficile per l'ufficiale dell'app). Gli incontri sono molto diversi tra loro (2 o 3 Lune, Lune corte o
+lunghe: uno vale 10^60, un altro 10^110), quindi la media ha un margine, mostrato in tabella (±, due errori standard). Con i primi 10
+incontri il margine era di circa ±10: per questo misure ripetute davano numeri diversi. Il tempo a mossa invece conta poco (10, 40 e
+200 ms danno lo stesso albero entro il margine). Gli incontri si fermano dopo un minuto (versioni con tante Lune patte):
+il margine allora è più largo. 5 teste, 30 incontri:
 
 | Versione | Lune per incontro | Mezze mosse | Mosse a turno | Albero | Posizioni (una Luna) |
 | --- | --- | --- | --- | --- | --- |
-| Ufficiale (app, Magie per tutto l'incontro) | 2,6 | 57 | 10,9 | 10^59 | 3,2 milioni (10^6,5) |
-| Ufficiale nel laboratorio (Magie piene a ogni Luna) | 2,4 | 76 | 10,3 | 10^77 | 3,2 milioni |
-| Ufficiale + uccelli in giù | 2,6 | 82 | 11,5 | 10^86 | più di 16,8 milioni (> 10^7,2) |
-| Base senza Magie | 2,4 | 53 | 9,3 | 10^52 | 12.426 |
+| Ufficiale (app, Magie per tutto l'incontro) | 2,6 | 56 | 10,9 | 10^58 ±6 | 3,2 milioni (10^6,5) |
+| Ufficiale nel laboratorio (Magie piene a ogni Luna) | 2,4 | 75 | 10,5 | 10^76 ±7 | 3,2 milioni |
+| Ufficiale + uccelli in giù | 2,4 | 80 | 11,2 | 10^84 ±7 | più di 16,8 milioni (> 10^7,2) |
+| Base senza Magie | 2,5 | 53 | 9,3 | 10^51 ±5 | 12.426 |
+
+Per «uccelli in giù» 90 incontri in più (3 blocchi da 10 a 10, 40 e 200 ms) hanno dato in media 10^87, con blocchi da 10^80 a 10^97.
 
 Posizioni a 5 teste contate su un computer (analisi esatta, 2–16 minuti e fino a 1 GB a versione): l'ufficiale e quasi tutte le versioni
 con le Magie stanno sui 3,2 milioni, «solo Sonno» 2,4 milioni, «aquila in cima» 1,3 milioni, «aquila ferma» 0,74 milioni. Con gli uccelli
@@ -262,6 +268,6 @@ si supera il limite delle mappe di JavaScript (2^24 voci), quindi solo «più di
 A 4 teste le versioni con gli uccelli hanno 2,3 milioni di posizioni, «sposta ovunque (2 per Luna)» 1,9 milioni, «ferma un giro» 1,0
 milioni. Il telefono si ferma a 600.000, un PC (nel laboratorio) a 6 milioni.
 
-Lettura: per l'albero l'incontro di Makoka a 5 teste (10^59–10^86) sta tra l'Othello (10^58) e gli scacchi (10^123). Per le posizioni di una
+Lettura: per l'albero l'incontro di Makoka a 5 teste (10^58–10^87) sta tra l'Othello (10^58) e gli scacchi (10^123). Per le posizioni di una
 Luna (10^6,5–10^7,2) è piccolo, tra il Tris e il Forza 4: si può risolvere per intero, ma la partita è lunga e varia. Contando anche il
 punteggio dell'incontro e le Magie già spese le posizioni crescono di poco (un fattore di qualche decina).
