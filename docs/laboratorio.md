@@ -204,3 +204,28 @@ partite tra bot più equilibrate). Gli spostamenti sono rari (2–3% delle mosse
 turno. L'Elo in più (1837 contro 1590) sta quasi tutto nel primo gradino: chi gioca a caso perde di più contro chi sta appena attento.
 Con Magie insieme la scelta conta di più (81%) ma la scala Elo si accorcia (1393). Versioni pronte: «Ufficiale + incastro» e, per provare
 lo scambio infinito a mano, «Ufficiale + sposta in su · ferma un giro».
+
+## Si spostano solo aquila e gufo (06/12/2026)
+Idea: lo spostamento in verticale è il potere degli uccelli. Solo l'aquila e il gufo (se non allineati) si spostano, e nessuno dei due
+può finire al posto dell'altro (niente scambio diretto; scavalcarsi sì). 4 teste (dal basso lupo, puma, gufo, aquila), 3 Magie una alla
+volta, analisi esatta (oltre il limite dell'app: fatta fuori, fino a 8 milioni di posizioni) ed Elo con 60 partite per gradino.
+
+| Versione | Posizioni | Esito perfetto | Prime mosse vincenti | La scelta conta | Albero | Elo Casuale → Perfetto | Spostamenti (Medio–Medio) | Chi inizia (Medio–Medio) |
+|---|---|---|---|---|---|---|---|---|
+| Ufficiale | 211.811 | vince chi inizia in 77 | 1/20 | 65% | 10^22,1 | 1590 | — | 57% |
+| **Uccelli in giù** | 2.323.920 | vince chi inizia in 107 | 2/20 | 63% | 10^30,8 | 1574 | 7% | 60% |
+| Uccelli in giù · non rompe | 2.323.787 | vince chi inizia in 109 | 4/20 | 64% | 10^29,3 | 1430 | 6% | 67% |
+| Uccelli in giù · incastro | 1.852.836 | vince chi inizia in 77 | 3/20 | 68% | 10^20,4 | — | — | — |
+| Uccelli ovunque | 2.535.331 | patta (85%) | — | 58% | — | — | — | — |
+| Uccelli ovunque · incastro | 2.091.577 | vince chi muove per secondo in 78 | 0/20 | 68% | 10^20,6 | — | — | — |
+
+- **In su** è identica all'ufficiale: gli uccelli partono in cima (gufo sotto l'aquila), il gufo non può salire al posto dell'aquila e
+  l'aquila non può salire oltre, quindi nessuno si sposta mai.
+- **In giù non ci sono patte, senza contatori**: ogni spostamento abbassa gli uccelli. Se uno scavalca l'altro, quello sale di un posto,
+  ma chi scavalca scende di almeno due (non può fermarsi al posto dell'altro), quindi la somma delle altezze dei due uccelli scende
+  sempre. Gli spostamenti finiscono da soli: al massimo 4 per Luna con 4 teste (2n − 4 con n teste).
+- Le posizioni sono davvero di più (circa 11 volte): ora conta dove stanno gli uccelli, mentre nell'ufficiale l'ordine non cambia mai.
+- **Ovunque** torna patta (gli uccelli salgono e scendono in tondo), anche senza rompere allineamenti (77%).
+
+Versioni pronte: «Ufficiale + uccelli in giù» e «Ufficiale + uccelli in giù · non rompe». Nel laboratorio l'analisi esatta a 4 teste di
+queste versioni supera il limite di 600.000 posizioni (a 3 teste si fa).
