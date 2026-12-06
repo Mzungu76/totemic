@@ -11,7 +11,7 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - Il codice del laboratorio si scarica solo quando si apre la pagina (non appesantisce l'app).
 
 ## Cosa c'è
-- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
+- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Ufficiale nel laboratorio, Magie insieme, Ufficiale + sposta ovunque (anche con 2 per Luna), Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
   Sposta ovunque e dorme, le due con le regole dell'aquila, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
@@ -41,12 +41,31 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
   l'esito teorico) e quota di posizioni vincenti buttate.
 - Le misure salvate prima di queste aggiunte non hanno i nuovi campi: rifarle con «Misura tutte».
 
+## Genera (generatore di versioni)
+Scheda «Genera» (`src/lab/explore.ts`, `src/features/lab/LabGen.tsx`): combina le opzioni del regolamento (apertura, Sposta e direzione,
+rottura degli allineamenti, limite, sonno, aquila, Magie e come si giocano), prendendo solo i valori usati dalle versioni presenti oppure
+tutti, e misura ogni combinazione con l'analisi esatta (con l'altezza scelta; 4 teste consigliate, con 5–6 molte sono troppo grandi). Le
+opzioni che non contano si tolgono (senza Sposta non contano limite, sonno e aquila), così non ci sono doppioni. Le combinazioni rapide
+vengono prima; si può fermare e riprendere (i risultati restano nel browser, `makoka.lab.gen.v1`).
+
+Obiettivi, anche più di uno: più posizioni, albero più grande (mosse a turno ^ durata media col gioco perfetto, in potenze di 10), Lune
+più lunghe col gioco perfetto, la scelta conta, più precisione (poche mosse sicure), più scelta a turno, partenza aperta (prime mosse
+vincenti). Con più obiettivi conta il posto medio in classifica (0–100). Si possono escludere le versioni patte col gioco perfetto.
+Cambiare obiettivi riordina subito, senza ricalcolare. «Salva come versione» la aggiunge ai regolamenti, pronta per «Misura» (bot ed Elo).
+
 ## Motore
 Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le
 mosse del motore stesso (le regole stanno in un posto solo); è più lenta, quindi a 5 teste con l'aquila in cima può servire un minuto.
 
 `src/lab/engine.ts` è separato da quello ufficiale (`src/domain/interlock/sleep.ts`). Senza «Sposta» è identico al gioco base ufficiale
 senza Magie: lo controlla `src/lab/lab.test.ts` (stesse mosse e stessa fine in partite casuali, 1.966 posizioni a 4 teste).
+Con le **Magie** (3 a testa, Sonno o Rabbia, una alla volta) è identico all'ufficiale (Scintilla, una Luna): stesse mosse e stessa fine in
+partite casuali con molte Magie, compresi Rabbia che blocca e turno saltato; a 4 teste l'analisi esatta ritrova il risultato del rapporto
+indipendente (vince chi inizia, 1 prima mossa vincente su 20). L'analisi esatta con le Magie arriva a 4 teste (5 teste supera le 600.000 posizioni).
+Opzione `magicStack`: «una alla volta» (app) oppure «anche con Magie attive» (versione «Magie insieme»): una Magia per turno, anche mentre
+ne agiscono altre, su una testa che in quella Luna non ne ha mai ricevuta una; le Magie non si annullano tra loro. La durata resta quella
+dell'app (la mossa dell'avversario), quindi chi muove trova attiva al più la Magia dell'avversario. Il motore tiene comunque teste
+addormentate e arrabbiate come maschere (più muri e più divieti insieme), pronto per durate più lunghe.
 
 ## Portare una regola nell'app ufficiale
 Quando una versione convince:
@@ -87,3 +106,31 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
 | Cambi di fronte (Medio–Medio) | 8,4 | 9,8 |
 | Scala Elo Casuale→Facile→Medio→Perfetto | 0 · 458 · 840 · 1638 | 0 · 585 · 792 · 1590 |
 | Errori per mossa (Casuale / Facile / Medio) | 68% / 61% / 39% | 70% / 59% / 39% |
+
+## Magie insieme (06/12/2026)
+Regola: una Magia per turno, al posto della mossa, anche mentre ne agiscono altre, su una testa che in quella Luna non ne ha mai ricevuta
+una; le Magie non si annullano tra loro; ognuna dura la mossa dell'avversario, come nell'app. Una prima prova con più Magie nella stessa
+mossa è stata tolta (non era la regola voluta).
+
+| 4 teste (analisi esatta, 40 partite) | Una alla volta (app) | Magie insieme |
+|---|---|---|
+| Posizioni | 211.811 | 211.970 |
+| Col gioco perfetto | vince chi inizia, 77 mosse | vince chi inizia, 75 |
+| Prime mosse vincenti | 1 su 20 | 4 su 20 |
+| La scelta conta | 65% | 81% |
+| Mosse sicure | 58% | 49% |
+| Mosse a turno (Medio–Medio) | 9,5 | 9,7 |
+| Vince chi inizia (Medio–Medio) | 60% | 47% |
+| Elo Casuale→Facile→Medio→Perfetto | 0 · 636 · 804 · 1602 | 0 · 636 · 827 · 1625 |
+
+A 5 teste (30 partite, senza analisi esatta) vince chi inizia nel 53% (app) e nel 50% (Magie insieme) delle partite Medio–Medio.
+«Magie insieme» ha più posizioni in cui la scelta conta, meno mosse sicure (serve più precisione), chi inizia non è più favorito tra bot
+uguali e la scala di bravura resta lunga.
+
+## Ufficiale + sposta ovunque (06/12/2026)
+Le Magie dell'app (3, una alla volta) più «Sposta ovunque» senza sonno. 4 teste, 40 partite:
+- **Senza limite**: col gioco perfetto è patta (97% delle posizioni: chi sta perdendo sposta all'infinito), come le altre versioni con spostamenti
+  illimitati. Tra bot Medio però nessuna patta: Lune di 39,5 mosse (il doppio dell'ufficiale), 13,6 mosse a turno, il 35% delle mosse è uno
+  spostamento e le Magie scendono al 9%; vince chi inizia il 60%. Scala Elo 0 · 636 · 937 · 1735.
+- **2 spostamenti per Luna**: oltre 600.000 posizioni, niente analisi esatta a 4 teste. Lune di 23,4 mosse, 12,5 mosse a turno, 13% spostamenti
+  e 14% Magie; vince chi inizia il 60%.

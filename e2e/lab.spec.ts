@@ -62,6 +62,69 @@ test.describe('Laboratorio delle regole', () => {
     await expect(page.locator('.lab-rule b', { hasText: 'Su, al massimo 1' })).toBeVisible();
   });
 
+  test('«Magie insieme»: in due, una Magia anche mentre agisce quella dell’avversario', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true }));
+      localStorage.setItem('makoka.lab.unlocked', 'true');
+    });
+    await page.goto('/#/lab');
+    await page.getByTestId('lab-n-4').click();
+    await page.getByTestId('lab-select').selectOption('magie-risposta');
+    await page.getByTestId('lab-tab-play').click();
+    await page.getByTestId('lab-play').click();
+    await page.getByTestId('lab-opp--1').click();
+    await page.getByTestId('lab-start').click();
+    for (const [pos, k] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
+      await page.getByTestId(`block-${pos}`).click({ force: true });
+      await page.getByTestId(`lab-turn-${k}`).click();
+    }
+    await expect(page.getByTestId('lab-tokens')).toContainText('3 / 3');
+    // il Giocatore 1 fa arrabbiare la cima
+    await page.getByTestId('block-4').click({ force: true });
+    await page.getByTestId('lab-rage').click();
+    await expect(page.getByTestId('lab-status')).toContainText('arrabbiato');
+    // il Giocatore 2 risponde con un Sonno sulla base, mentre la Rabbia agisce
+    await page.getByTestId('block-1').click({ force: true });
+    await page.getByTestId('lab-sleep').click();
+    await expect(page.getByTestId('lab-status')).toContainText('dorme');
+    await expect(page.getByTestId('lab-tokens')).toContainText('2 / 2');
+    // la cima ha già ricevuto una Magia in questa Luna: niente Magie su di lei
+    await page.getByTestId('block-4').click({ force: true });
+    await expect(page.getByTestId('lab-moves')).toBeVisible();
+    await expect(page.getByTestId('lab-rage')).toHaveCount(0);
+    await expect(page.getByTestId('lab-sleep')).toHaveCount(0);
+  });
+
+  test('«Genera»: combina le opzioni, misura e salva una versione', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true }));
+      localStorage.setItem('makoka.lab.unlocked', 'true');
+      // risultati già misurati: si riprende da qui (niente calcoli lunghi nel test)
+      const st = (states: number, matters: number) => ({ states, playStates: states, branching: 5, branchingPlay: 6, startValue: 'first', perfectLength: 30, firstWinning: 1, firstMoves: 20, drawShare: 0, precision: 0.5, onlyMoveShare: 0.3, winShare: 0.7, matters, safeShare: 0.5, avgDepth: 20, maxDepth: 40 });
+      const d = (shift: string, magic: number) => ({ opening: true, shift, shiftBreaks: true, shiftLimit: shift === 'none' ? 0 : 2, shiftSleep: false, eagle: 'free', magic, magicStack: 'one' });
+      const r = (shift: string, magic: number, states: number, matters: number) => ({ key: JSON.stringify(d(shift, magic)), dims: d(shift, magic), stats: st(states, matters) });
+      localStorage.setItem('makoka.lab.gen.v1', JSON.stringify({ 4: [r('none', 0, 1966, 0.5), r('down', 3, 500000, 0.8), r('up', 0, 30000, 0.9)] }));
+    });
+    await page.goto('/#/lab');
+    await page.getByTestId('lab-n-4').click();
+    await page.getByTestId('lab-tab-gen').click();
+    await expect(page.getByTestId('lab-gen-count')).toContainText('3 già misurate');
+    await page.getByTestId('lab-obj-tree').uncheck();
+    await page.getByTestId('lab-obj-matters').uncheck();
+    await page.getByTestId('lab-obj-states').check();
+    const first = page.getByTestId('lab-gen-results').locator('li').first();
+    await expect(first).toContainText('sposta giù 2');
+    await expect(first).toContainText('3 Magie');
+    await page.getByTestId('lab-obj-states').uncheck();
+    await page.getByTestId('lab-obj-matters').check();
+    // «sposta su 2» c'è già tra le versioni; la seconda no e si salva
+    await expect(first).toContainText('sposta su 2');
+    await expect(first).toContainText('c\'è già: Sposta in su (2 per Luna)');
+    await page.getByTestId('lab-gen-save-1').click();
+    await page.getByTestId('lab-tab-rules').click();
+    await expect(page.locator('.lab-rule b', { hasText: 'Gen · sposta giù 2 · 3 Magie' })).toBeVisible();
+  });
+
   test('il resto dell’app non porta al laboratorio', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('a[href*="lab"], [data-testid^="lab"]')).toHaveCount(0);

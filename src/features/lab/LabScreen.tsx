@@ -13,9 +13,10 @@ import { labMeasure } from '../../lab/labClient';
 import { LabPlay } from './LabPlay';
 import { MeasureView, CompareTable } from './LabMeasures';
 import { RuleEditor } from './RuleEditor';
+import { LabGen } from './LabGen';
 import './lab.css';
 
-type Tab = 'rules' | 'play' | 'measure' | 'compare';
+type Tab = 'rules' | 'play' | 'measure' | 'compare' | 'gen';
 const HEIGHTS = [4, 5, 6] as const;
 
 export function LabScreen() {
@@ -143,6 +144,7 @@ function Lab({ onLock }: { onLock: () => void }) {
             ['play', 'Gioca'],
             ['measure', 'Misura'],
             ['compare', 'Confronta'],
+            ['gen', 'Genera'],
           ] as [Tab, string][]
         ).map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={`lab-tab${tab === k ? ' on' : ''}`} data-testid={`lab-tab-${k}`} onClick={() => setTab(k)}>
@@ -236,6 +238,18 @@ function Lab({ onLock }: { onLock: () => void }) {
       )}
 
       {tab === 'compare' && <CompareTable rules={rules} n={n} measures={measures} />}
+
+      {tab === 'gen' && (
+        <LabGen
+          rules={rules}
+          n={n}
+          busy={!!run}
+          onSave={(r) => {
+            updateRules([...rules, r]);
+            setSelId(r.id);
+          }}
+        />
+      )}
 
       {editing && (
         <RuleEditor

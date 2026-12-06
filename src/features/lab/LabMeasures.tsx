@@ -3,6 +3,8 @@ import type { LabRules } from '../../lab/engine';
 import { measureKey, type MeasureMap } from '../../lab/store';
 import { eloGap, eloLadder, levelName, type Measure } from '../../lab/stats';
 
+/** Nella versione contano le Magie (e non gli spostamenti)? */
+const magicOf = (m: Measure): boolean => m.rules.kind === 'official' || ((m.rules.magic ?? 0) > 0 && m.rules.shift === 'none');
 const pct = (x: number | undefined) => (x === undefined ? null : `${Math.round(x * 100)}%`);
 const pct1 = (x: number | undefined) => (x === undefined ? null : `${(x * 100).toLocaleString('it-IT', { maximumFractionDigits: 1 })}%`);
 const num = (x: number | undefined, d = 1) => (x === undefined ? null : x.toLocaleString('it-IT', { maximumFractionDigits: d }));
@@ -52,7 +54,7 @@ const ROWS: Row[] = [
   { id: 'lenq', group: 'bots', label: () => 'Durata: 10% · mediana · 90%', help: 'Distribuzione delle durate Medio contro Medio: le Lune corte, quelle tipiche, quelle lunghe.', get: (m) => (m.mirror.lenMed === undefined ? null : `${m.mirror.lenP10} · ${m.mirror.lenMed} · ${m.mirror.lenP90}`) },
   { id: 'fw', group: 'bots', label: () => 'Vince chi inizia', help: 'Medio contro Medio. Vicino al 50% = nessun vantaggio per chi inizia.', get: (m) => pct(m.mirror.firstWin) },
   { id: 'mdraw', group: 'bots', label: () => 'Lune senza vincitore', help: 'Medio contro Medio: patte (200 mosse o totem bloccato).', get: (m) => pct(m.mirror.draws) },
-  { id: 'special', group: 'bots', label: (m) => (m.rules.kind === 'official' ? 'Magie sul totale delle mosse' : 'Spostamenti sul totale delle mosse'), help: 'Quanto viene usata la mossa speciale (Medio contro Medio).', get: (m) => pct(m.rules.kind === 'official' ? m.mirror.magicShare : m.mirror.shiftShare) },
+  { id: 'special', group: 'bots', label: (m) => (magicOf(m) ? 'Magie sul totale delle mosse' : 'Spostamenti sul totale delle mosse'), help: 'Quanto viene usata la mossa speciale (Medio contro Medio).', get: (m) => pct(magicOf(m) ? m.mirror.magicShare : m.mirror.shiftShare) },
   { id: 'flips', group: 'bots', label: () => 'Cambi di fronte per Luna', help: 'Quante volte, in una Luna Medio contro Medio, cambia chi vincerebbe col gioco perfetto (per un errore). Più cambi = più rimonte e tensione.', get: (m) => num(m.mirror.flips) },
   { id: 'settled', group: 'bots', label: () => 'La Luna si decide al', help: 'Punto della Luna (in % della durata) dopo cui il risultato non cambia più. Vicino al 100% = incerta fino alla fine.', get: (m) => pct(m.mirror.settledAt) },
   // bravura

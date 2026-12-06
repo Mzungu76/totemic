@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
-import { isOver, labApply, labMoves, labPlay, labStart, shiftAllowed, type LabRules } from './engine';
-import { codeOf, exactStats, moveValue, solve } from './solver';
+import { isOver, labApply, labMoves, labPlay, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
+import { codeOf, indexOf, exactStats, moveValue, solve } from './solver';
 import { measure, mulberry } from './stats';
 
 const BASE: LabRules = { id: 'b', name: 'Base', kind: 'lab', opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0 };
@@ -108,7 +108,7 @@ describe('laboratorio: «Sposta ovunque e dorme» e la tavola esatta', () => {
         while (!isOver(s) && s.ply < 60) {
           const ms = labMoves(r, s);
           const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
-          const u = sol.index[codeOf(s, sol.lay)];
+          const u = indexOf(sol, codeOf(s, sol.lay));
           expect(u).toBeGreaterThanOrEqual(0);
           expect(sol.value[u]).toBe(Math.max(...vals) + 0);
           s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
@@ -153,7 +153,7 @@ describe('laboratorio: regole dell’aquila', () => {
         while (!isOver(s) && s.ply < 60) {
           const ms = labMoves(r, s);
           const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
-          expect(sol.value[sol.index[codeOf(s, sol.lay)]]).toBe(Math.max(...vals) + 0);
+          expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
           s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
         }
       }
@@ -179,4 +179,87 @@ describe('laboratorio: analisi e misure', () => {
     expect(m.ladder).toHaveLength(3);
     expect(m.mirror.games).toBe(4);
   });
+});
+
+describe('laboratorio: Magie', () => {
+  const MAG: LabRules = { ...BASE, id: 'm', magic: 3, magicStack: 'one' };
+  const toLab = (m: { pos: number; steps: number }): LabMove => (m.steps > 0 ? { k: 'turn', pos: m.pos, steps: m.steps } : m.steps === 0 ? { k: 'sleep', pos: m.pos } : { k: 'rage', pos: m.pos });
+  const mkey = (ms: LabMove[]) => ms.map((m) => JSON.stringify(m)).sort().join(' ');
+  it('una alla volta è il regolamento ufficiale (Scintilla con 3 Magie): stesse mosse, stessa fine', () => {
+    for (const n of [4, 5]) {
+      for (let g = 0; g < 60; g++) {
+        const rand = mulberry(g + n * 1000);
+        let a = labStart(MAG, n, 0);
+        let b = withRounds(createGameFrom(new Array(n).fill(0), 0), 1);
+        while (!b.over) {
+          expect(mkey(labMoves(MAG, a))).toBe(mkey(sleepMoves(b).map(toLab)));
+          const ms = sleepMoves(b);
+          const mg = ms.filter((m) => m.steps <= 0);
+          const m = mg.length && rand() < 0.3 ? mg[Math.floor(rand() * mg.length)] : ms[Math.floor(rand() * ms.length)];
+          a = labApply(MAG, a, toLab(m));
+          b = applySleepMove(b, m);
+          expect(a.o).toEqual(b.o);
+          expect(isOver(a)).toBe(b.over);
+          if (!b.over) expect(a.cur).toBe(b.current);
+        }
+        expect(a.winner).toBe(b.winner);
+      }
+    }
+  });
+  const after = { ...labStart(MAG, 4, 0), opening: false, o: [1, 3, 5, 2] };
+  it('una alla volta: mentre agisce la Rabbia dell’avversario niente Magie', () => {
+    const s = labPlay(MAG, after, { k: 'rage', pos: 1 });
+    expect(s.aa).toBe(1 << 1);
+    expect(magicNow(MAG, s)).toBe(0);
+    // la testa arrabbiata non chiude collegamenti: la base non può girare fino a 3 (si allineerebbe con lei)
+    expect(labMoves(MAG, s).some((m) => m.k === 'turn' && m.pos === 0 && m.steps === 2)).toBe(false);
+  });
+  it('Magie insieme: si gioca un Sonno mentre agisce la Rabbia; una per testa', () => {
+    const r = { ...MAG, magicStack: 'reply' as const };
+    const s = labPlay(r, after, { k: 'rage', pos: 1 });
+    expect(magicNow(r, s)).toBe(3);
+    const t = labPlay(r, s, { k: 'sleep', pos: 3 });
+    expect(t.aa).toBe(0);
+    expect(t.zz).toBe(1 << 3);
+    expect(t.tok).toEqual([2, 2]);
+    expect(labMoves(r, t).some((m) => m.k === 'sleep' && (m.pos === 1 || m.pos === 3))).toBe(false);
+  });
+  for (const st of ['one', 'reply'] as const)
+    it(`tavola esatta coerente con il motore (Magie: ${st})`, () => {
+      const r: LabRules = { ...MAG, magicStack: st };
+      const sol = solve(r, 3, labStart(r, 3, 0))!;
+      const rand = mulberry(5);
+      for (let g = 0; g < 40; g++) {
+        let s = labStart(r, 3, 0);
+        while (!isOver(s)) {
+          const ms = labMoves(r, s);
+          const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+          expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+          s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+        }
+      }
+    });
+  it('Magie e «Sposta ovunque» insieme: tavola esatta coerente, e la Magia resta alla testa spostata', () => {
+    const r: LabRules = { ...MAG, shift: 'any', shiftLimit: 1 };
+    const s0 = labPlay(r, after, { k: 'sleep', pos: 0 });
+    const s1 = labPlay(r, s0, { k: 'turn', pos: 1, steps: 1 });
+    const s2 = labPlay(r, s1, { k: 'shift', from: 0, to: 3 });
+    expect(s2.fx).toBe(1 << 3);
+    const sol = solve(r, 3, labStart(r, 3, 0))!;
+    const rand = mulberry(9);
+    for (let g = 0; g < 40; g++) {
+      let s = labStart(r, 3, 0);
+      while (!isOver(s)) {
+        const ms = labMoves(r, s);
+        const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+        expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+        s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+      }
+    }
+  });
+  it('ufficiale a 4 teste: vince chi inizia, con 1 sola prima mossa vincente su 20', () => {
+    const st = exactStats(MAG, solve(MAG, 4, labStart(MAG, 4, 0))!);
+    expect(st.startValue).toBe('first');
+    expect([st.firstWinning, st.firstMoves]).toEqual([1, 20]);
+  }, 60_000);
 });

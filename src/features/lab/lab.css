@@ -58,3 +58,7 @@
 .lab-cmp h3 { margin: 4px 4px 8px; }
 .lab-cmp__grp th { padding-top: 14px; color: var(--n-me) !important; font: 900 11px var(--font-body); text-transform: uppercase; letter-spacing: 1.4px; }
 .lab-cmp__me th, .lab-cmp__me td { color: var(--n-me); }
+.lab-gen { display: flex; flex-direction: column; gap: 12px; }
+.lab-gen__objs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.lab-gen__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lab-gen__list .n-badge { margin-left: 6px; vertical-align: middle; }

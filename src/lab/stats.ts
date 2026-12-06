@@ -4,8 +4,8 @@
  */
 import { createGameFrom, type IMove, type IState } from '../domain/interlock/model';
 import { applySleepMove, botSleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
-import { isOver, labApply, labBotMove, labMoves, labStart, LAB_LEVELS, type LabMove, type LabRules, type LabState } from './engine';
-import { codeOf, exactStats, perfectMove, solve, type ExactStats, type Solution } from './solver';
+import { isMagicMove, isOver, labApply, labBotMove, labMoves, labStart, LAB_LEVELS, type LabMove, type LabRules, type LabState } from './engine';
+import { codeOf, indexOf, exactStats, perfectMove, solve, type ExactStats, type Solution } from './solver';
 
 export interface Runner<S, M> {
   start(starter: 0 | 1, seed: number): S;
@@ -43,14 +43,14 @@ export function labRunner(rules: LabRules, n: number, sol: Solution | null): Run
     winner: (s) => s.winner,
     mover: (s) => s.cur,
     isShift: (m) => m.k === 'shift',
-    isMagic: () => false,
+    isMagic: isMagicMove,
     bot: (s, level, rand) => (level >= 3 && sol ? perfectMove(rules, sol, s, rand, apply) : labBotMove(rules, s, level, rand)),
     ...(sol
       ? {
           value: (s: LabState) => {
             if (s.winner !== -1) return s.winner === 0 ? 1 : -1;
             if (s.draw) return 0;
-            const u = sol.index[codeOf(s, sol.lay)];
+            const u = indexOf(sol, codeOf(s, sol.lay));
             return u < 0 ? null : sol.value[u] * (s.cur === 0 ? 1 : -1);
           },
         }
@@ -312,4 +312,4 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
 }
 
 /** Chiave della soluzione esatta: dipende solo dalle regole di gioco, non dal nome. */
-export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}`;
+export const solKey = (r: LabRules, n: number): string => `${n}:${r.opening ? 1 : 0}:${r.shift}:${r.shiftBreaks ? 1 : 0}:${r.shift === 'none' ? 0 : r.shiftLimit}:${r.shiftSleep && r.shift !== 'none' ? 1 : 0}:${r.shift === 'none' ? 'free' : (r.eagle ?? 'free')}:${r.magic ?? 0}:${(r.magic ?? 0) > 0 ? (r.magicStack ?? 'one') : ''}`;

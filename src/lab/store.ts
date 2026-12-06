@@ -2,6 +2,7 @@
 import { readJSON, writeJSON } from '../services/localStorage';
 import type { LabRules } from './engine';
 import type { Measure } from './stats';
+import type { GenResult } from './explore';
 
 const RULES_KEY = 'makoka.lab.rules.v1';
 const MEASURES_KEY = 'makoka.lab.measures.v1';
@@ -12,6 +13,10 @@ const CODE_HASH = 'b89f18c52f9b1d7b6d3f24402b1951b7f61c33fcab18448c9e16bc0ca3ff0
 const base = { kind: 'lab' as const, opening: true, shiftBreaks: true, shiftLimit: 0, builtin: true };
 export const BUILTIN_RULES: LabRules[] = [
   { id: 'ufficiale', name: 'Ufficiale (con Magie)', note: "Il regolamento dell'app: una Luna con 3 Magie a testa. Solo per confronto (partite tra bot).", kind: 'official', opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 0, builtin: true },
+  { ...base, id: 'magie', name: 'Ufficiale nel laboratorio', note: "Le regole dell'app (una Luna, 3 Magie a testa tra Sonno e Rabbia, una alla volta) sul motore del laboratorio: stesse mosse dell'app (verificato), ma con l'analisi esatta fino a 4 teste e i bot del laboratorio, quindi si confronta alla pari con le altre versioni.", shift: 'none', magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-risposta', name: 'Magie insieme', note: "Come l'ufficiale, ma la Magia (una per turno, al posto della mossa, su una testa che in questa Luna non ne ha mai ricevuta una) si può giocare anche mentre ne agiscono altre: le Magie non si annullano tra loro. Ognuna dura come nell'app, la mossa dell'avversario. Per esempio si risponde alla Rabbia con un Sonno invece di perdere per blocco.", shift: 'none', magic: 3, magicStack: 'reply' },
+  { ...base, id: 'magie-ovunque', name: 'Ufficiale + sposta ovunque', note: "Le regole dell'app (3 Magie a testa, una alla volta) e in più, al posto di una mossa, una testa non allineata sale o scende dove vuole (senza addormentarsi). Gli spostamenti sono senza limite.", shift: 'any', magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-ovunque-2', name: 'Ufficiale + sposta ovunque (2 per Luna)', note: "Come «Ufficiale + sposta ovunque», con al massimo 2 spostamenti a testa per Luna.", shift: 'any', shiftLimit: 2, magic: 3, magicStack: 'one' },
   { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
   { ...base, id: 'sposta-su', name: 'Sposta in su', note: 'Senza Magie. Una testa non allineata può salire dove vuole (le teste in mezzo scendono di un posto).', shift: 'up' },
   { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
@@ -36,6 +41,11 @@ export const measureKey = (rulesId: string, n: number): string => `${rulesId}:${
 export const loadMeasures = (): MeasureMap => readJSON<MeasureMap>(MEASURES_KEY, {});
 export const saveMeasures = (m: MeasureMap): void => void writeJSON(MEASURES_KEY, m);
 
+/** Risultati del generatore, per numero di teste (si riprende da dove si era fermato). */
+const GEN_KEY = 'makoka.lab.gen.v1';
+export const loadGen = (): Record<string, GenResult[]> => readJSON<Record<string, GenResult[]>>(GEN_KEY, {});
+export const saveGen = (g: Record<string, GenResult[]>): void => void writeJSON(GEN_KEY, g);
+
 export const isUnlocked = (): boolean => readJSON<boolean>(UNLOCK_KEY, false) === true;
 export const lock = (): void => void writeJSON(UNLOCK_KEY, false);
 export async function tryUnlock(code: string): Promise<boolean> {
@@ -50,6 +60,7 @@ export async function tryUnlock(code: string): Promise<boolean> {
 export function describeRules(r: LabRules): string {
   if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
   const parts = [r.opening ? 'con apertura' : 'senza apertura'];
+  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
   if (r.shift === 'none') parts.push('nessuno spostamento');
   else {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);

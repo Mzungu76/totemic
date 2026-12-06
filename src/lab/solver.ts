@@ -11,15 +11,18 @@ import { LAB_LEVELS, labApply, labBotMove, labMoves, type LabMove, type LabRules
 export interface Solution {
   n: number;
   lay: Layout;
-  /** codice → indice della posizione (−1 = non raggiungibile). */
-  index: Int32Array;
+  /** codice → indice della posizione (−1 = non raggiungibile): tabella piena se i codici sono pochi, altrimenti una mappa. */
+  index: Int32Array | Map<number, number>;
   /** valore per chi muove: 1 vince, −1 perde, 0 patta. */
   value: Int8Array;
   /** mosse alla fine con il gioco migliore (vincere presto, perdere tardi). */
   depth: Int32Array;
-  codes: Int32Array;
+  codes: Float64Array;
   edges: number;
 }
+
+/** Indice della posizione con quel codice (−1 = non raggiunta). */
+export const indexOf = (sol: Pick<Solution, 'index'>, code: number): number => (sol.index instanceof Map ? (sol.index.get(code) ?? -1) : sol.index[code]);
 
 export interface ExactStats {
   /** posizioni raggiungibili (e quante dopo l'apertura). */
@@ -69,27 +72,72 @@ export interface Layout {
   L: number;
   S: number;
   E: number;
+  /** Magie: valori per le Magie in mano a ciascuno (Magie + 1) e stato delle teste (4^n: libera, già colpita, dorme, arrabbiata); 1 se senza Magie. */
+  T: number;
+  H: number;
 }
 export const layoutOf = (rules: LabRules, n: number): Layout => {
   const limit = rules.shift === 'none' ? 0 : rules.shiftLimit;
-  return { n, limit, L: limit > 0 ? limit + 1 : 1, S: rules.shiftSleep && rules.shift !== 'none' ? n + 1 : 1, E: rules.shift !== 'none' && (rules.eagle ?? 'free') !== 'free' ? n : 1 };
+  const mg = rules.magic ?? 0;
+  return {
+    n,
+    limit,
+    L: limit > 0 ? limit + 1 : 1,
+    S: rules.shiftSleep && rules.shift !== 'none' ? n + 1 : 1,
+    E: rules.shift !== 'none' && (rules.eagle ?? 'free') !== 'free' ? n : 1,
+    T: mg > 0 ? mg + 1 : 1,
+    H: mg > 0 ? 4 ** n : 1,
+  };
 };
+/** Quanti codici diversi dopo orientamenti e apertura. */
+const tail = (lay: Layout): number => lay.L * lay.L * lay.S * lay.E * lay.T * lay.T * lay.H;
 
-function encode(lay: Layout, o: readonly number[], opening: boolean, sm: number, so: number, sleeper: number, eagle: number): number {
+interface Extra {
+  kM: number;
+  kO: number;
+  fx: number;
+  zz: number;
+  aa: number;
+}
+function encode(lay: Layout, o: readonly number[], opening: boolean, sm: number, so: number, sleeper: number, eagle: number, x2?: Extra): number {
   let x = 0;
   for (let i = lay.n - 1; i >= 0; i--) x = x * 6 + o[i];
-  return ((((x * 2 + (opening ? 1 : 0)) * lay.L + sm) * lay.L + so) * lay.S + (lay.S > 1 ? sleeper + 1 : 0)) * lay.E + (lay.E > 1 ? eagle : 0);
+  const c = ((((x * 2 + (opening ? 1 : 0)) * lay.L + sm) * lay.L + so) * lay.S + (lay.S > 1 ? sleeper + 1 : 0)) * lay.E + (lay.E > 1 ? eagle : 0);
+  if (lay.T === 1) return c;
+  let h = 0;
+  for (let i = lay.n - 1; i >= 0; i--) h = h * 4 + ((x2!.aa >> i) & 1 ? 3 : (x2!.zz >> i) & 1 ? 2 : (x2!.fx >> i) & 1 ? 1 : 0);
+  return ((c * lay.T + x2!.kM) * lay.T + x2!.kO) * lay.H + h;
 }
 
 /** Codice della posizione per chi muove. */
-export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper' | 'perm'>, lay: Layout): number {
+export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper' | 'perm' | 'tok' | 'fx' | 'zz' | 'aa'>, lay: Layout): number {
   const sm = lay.limit > 0 ? s.shifts[s.cur] : 0;
   const so = lay.limit > 0 ? s.shifts[s.cur === 0 ? 1 : 0] : 0;
-  return encode(lay, s.o, s.opening, sm, so, s.sleeper ?? -1, lay.E > 1 ? s.perm.indexOf(lay.n - 1) : 0);
+  const x2 = lay.T > 1 ? { kM: s.tok?.[s.cur] ?? 0, kO: s.tok?.[s.cur === 0 ? 1 : 0] ?? 0, fx: s.fx ?? 0, zz: s.zz ?? 0, aa: s.aa ?? 0 } : undefined;
+  return encode(lay, s.o, s.opening, sm, so, s.sleeper ?? -1, lay.E > 1 ? s.perm.indexOf(lay.n - 1) : 0, x2);
 }
 
 /** La posizione come stato del motore, con chi muove = giocatore 0. Degli animali conta solo dove sta l'aquila. */
 function stateOf(code: number, lay: Layout): LabState {
+  let x2: Pick<LabState, 'tok' | 'fx' | 'zz' | 'aa'> = {};
+  if (lay.T > 1) {
+    let h = code % lay.H;
+    code = (code - h) / lay.H;
+    let fx = 0;
+    let zz = 0;
+    let aa = 0;
+    for (let i = 0; i < lay.n; i++, h = Math.floor(h / 4)) {
+      const d = h % 4;
+      if (d) fx |= 1 << i;
+      if (d === 2) zz |= 1 << i;
+      if (d === 3) aa |= 1 << i;
+    }
+    const kO = code % lay.T;
+    code = (code - kO) / lay.T;
+    const kM = code % lay.T;
+    code = (code - kM) / lay.T;
+    x2 = { tok: [kM, kO], fx, zz, aa };
+  }
   const ea = code % lay.E;
   code = (code - ea) / lay.E;
   const sl = code % lay.S;
@@ -108,11 +156,11 @@ function stateOf(code: number, lay: Layout): LabState {
   const eaglePos = lay.E > 1 ? ea : lay.n - 1;
   let other = 0;
   const perm = o.map((_, i) => (i === eaglePos ? lay.n - 1 : other++));
-  return { o, perm, opening, cur: 0, ply: 0, winner: -1, draw: false, shifts: [sm, so], last: null, sleeper: lay.S > 1 ? sl - 1 : -1 };
+  return { o, perm, opening, cur: 0, ply: 0, winner: -1, draw: false, shifts: [sm, so], last: null, sleeper: lay.S > 1 ? sl - 1 : -1, ...x2 };
 }
 
 /** È una posizione dell'apertura? */
-const openingOf = (code: number, lay: Layout): boolean => Math.floor(code / (lay.L * lay.L * lay.S * lay.E)) % 2 === 1;
+const openingOf = (code: number, lay: Layout): boolean => Math.floor(code / tail(lay)) % 2 === 1;
 
 /**
  * Le posizioni successive e l'esito immediato della mossa: 1 vince subito, −1 perde subito, 2 patta subito (totem bloccato), 0 si
@@ -132,9 +180,11 @@ function successors(rules: LabRules, code: number, lay: Layout, cb: (next: numbe
 /** Analisi esatta (null se le posizioni sono troppe). `progress` riceve una frazione 0..1. */
 export function solve(rules: LabRules, n: number, start: LabState, progress?: (f: number) => void): Solution | null {
   const lay = layoutOf(rules, n);
-  const size = pow6(n) * 2 * lay.L * lay.L * lay.S * lay.E;
-  if (size > 40_000_000) return null;
-  const index = new Int32Array(size).fill(-1);
+  const size = pow6(n) * 2 * tail(lay);
+  // tabella piena finché sta in memoria; oltre, una mappa (si analizzano comunque al massimo MAX_STATES posizioni)
+  const index: Int32Array | Map<number, number> = size <= 20_000_000 ? new Int32Array(size).fill(-1) : new Map<number, number>();
+  const get = (c: number): number => (index instanceof Map ? (index.get(c) ?? -1) : index[c]);
+  const set = (c: number, v: number): void => void (index instanceof Map ? index.set(c, v) : (index[c] = v));
   const codes: number[] = [];
   // archi: per ogni posizione l'elenco dei successori (codice negativo −1−x = la mossa vince subito)
   let tgt = new Int32Array(1 << 20);
@@ -142,7 +192,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   let edges = 0;
   const off: number[] = [0];
   const startCode = codeOf(start, lay);
-  index[startCode] = 0;
+  set(startCode, 0);
   codes.push(startCode);
   for (let q = 0; q < codes.length; q++) {
     if (codes.length > MAX_STATES || edges > MAX_EDGES) return null;
@@ -158,11 +208,13 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
       same[edges] = sm ? 1 : 0;
       if (res !== 0) tgt[edges++] = res === 1 ? -1 : res === -1 ? -2 : -3;
       else {
-        if (index[nx] < 0) {
-          index[nx] = codes.length;
+        let ix = get(nx);
+        if (ix < 0) {
+          ix = codes.length;
+          set(nx, ix);
           codes.push(nx);
         }
-        tgt[edges++] = index[nx];
+        tgt[edges++] = ix;
       }
     });
     off.push(edges);
@@ -226,7 +278,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
     if (progress && qh % 20000 === 0) progress(0.5 + (qh / N) * 0.5);
   }
   progress?.(1);
-  return { n, lay, index, value, depth, codes: Int32Array.from(codes), edges };
+  return { n, lay, index, value, depth, codes: Float64Array.from(codes), edges };
 }
 
 /** Statistiche della soluzione. */
@@ -253,7 +305,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
     successors(rules, sol.codes[u], sol.lay, (nx, res, sm) => {
       total++;
       // risultato della mossa per chi muove: 1 vince, −1 perde, 0 patta
-      const out = res === 1 ? 1 : res === -1 ? -1 : res === 2 ? 0 : (sm ? 1 : -1) * sol.value[sol.index[nx]];
+      const out = res === 1 ? 1 : res === -1 ? -1 : res === 2 ? 0 : (sm ? 1 : -1) * sol.value[indexOf(sol, nx)];
       if (out === 1) good++;
       if (out === sol.value[u]) safe++;
       seen |= 1 << (out + 1);
@@ -282,7 +334,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
   let firstMoves = 0;
   successors(rules, sol.codes[0], sol.lay, (nx, res, sm) => {
     firstMoves++;
-    if (res === 1 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) firstWinning++;
+    if (res === 1 || (res === 0 && sol.value[indexOf(sol, nx)] === (sm ? 1 : -1))) firstWinning++;
   });
   return {
     states: N,
@@ -308,7 +360,7 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
 export function moveValue(sol: Solution, s: LabState, next: LabState): { value: number; depth: number } {
   if (next.winner !== -1) return { value: next.winner === s.cur ? 1 : -1, depth: 0 };
   if (next.blocked) return { value: 0, depth: 0 };
-  const u = sol.index[codeOf(next, sol.lay)];
+  const u = indexOf(sol, codeOf(next, sol.lay));
   if (u < 0) return { value: 0, depth: 0 };
   // dopo un turno saltato muove ancora lo stesso giocatore
   const sign = next.cur === s.cur ? 1 : -1;
