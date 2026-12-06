@@ -1,6 +1,6 @@
 /** Risultati delle misure: la scheda di una versione, la tabella di confronto tra versioni e quella con altri giochi. */
 import type { LabRules } from '../../lab/engine';
-import { measureKey, type MeasureMap } from '../../lab/store';
+import { BUILTIN_RULES, measureKey, type MeasureMap } from '../../lab/store';
 import { eloGap, eloLadder, KNOWN_STATES, levelName, solKey, type MatchStats, type Measure } from '../../lab/stats';
 
 /** Nella versione contano le Magie (e non gli spostamenti)? */
@@ -14,10 +14,12 @@ const elo = (x: number) => `${x > 0 ? '+' : ''}${x}${Math.abs(x) >= 800 ? ' (≥
 /** Complessità dell'albero di gioco (Allis 1994): log10(b^d), con b mosse possibili a turno e d durata media in mosse. */
 export const matchTreeLog = (m: MatchStats): number => m.plies * Math.log10(Math.max(1, m.branch));
 /** Posizioni (log10): dall'analisi esatta o, se troppe per l'app, dal conto fatto a parte su un computer. */
-const statesLog = (m: Measure): { log: number; known: boolean } | null => {
+const statesLog = (m: Measure): { log: number; known: boolean; more?: boolean } | null => {
   if (m.exact) return { log: Math.log10(m.exact.states), known: true };
-  const k = m.rules.kind === 'lab' ? KNOWN_STATES[solKey(m.rules, m.n)] : undefined;
-  return k ? { log: Math.log10(k), known: false } : null;
+  // l'ufficiale dell'app ha le stesse posizioni della sua copia nel laboratorio (una Luna: stesse mosse, verificato)
+  const same = m.rules.kind === 'lab' ? m.rules : BUILTIN_RULES.find((r) => r.id === 'magie');
+  const k = same ? KNOWN_STATES[solKey(same, m.n)] : undefined;
+  return k ? { log: Math.log10(Math.abs(k)), known: false, more: k < 0 } : null;
 };
 export const treeLog = (m: Measure): number => m.mirror.avgLen * Math.log10(Math.max(1, m.mirror.avgBranch));
 
@@ -202,7 +204,7 @@ export function CompareTable({ rules, n, measures }: { rules: LabRules[]; n: num
                   <th scope="row">
                     {m.rulesName} ({n})
                   </th>
-                  <td>{states ? `${pow10(states.log)}${states.known ? '' : ' †'}` : '—'}</td>
+                  <td>{states ? `${states.more ? '> ' : ''}${pow10(states.log)}${states.known ? '' : ' †'}` : '—'}</td>
                   <td>{m.match ? pow10(matchTreeLog(m.match)) : `${pow10(treeLog(m))} *`}</td>
                   <td>{num(m.match ? m.match.branch : m.mirror.avgBranch)}</td>
                   <td>{m.match ? `${num(m.match.plies, 0)} (${num(m.match.lune)} Lune)` : `${num(m.mirror.avgLen)} *`}</td>

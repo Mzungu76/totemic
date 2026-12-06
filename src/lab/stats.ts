@@ -417,7 +417,8 @@ export function measure(rules: LabRules, n: number, games: number, progress?: (p
 /** Chiave della soluzione esatta: dipende solo dalle regole di gioco, non dal nome. */
 /**
  * Posizioni contate a parte (analisi esatta su un computer, con più memoria di quella che l'app si concede), per le versioni del laboratorio
- * che sul telefono non ci stanno. Chiave: `solKey`.
+ * che sul telefono non ci stanno. Chiave: `solKey`. Un numero negativo vuol dire «più di» (il conto si è fermato lì: troppe anche per il
+ * computer).
  */
 export const KNOWN_STATES: Record<string, number> = {};
 
