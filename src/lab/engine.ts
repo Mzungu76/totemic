@@ -439,9 +439,10 @@ export const LAB_LEVELS = ['Casuale', 'Facile', 'Medio', 'Perfetto'] as const;
 const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand() * xs.length)];
 
 /** Valore per chi muove con una ricerca a profondità limitata: 1 vince di sicuro, −1 perde di sicuro, 0 non si sa. */
-function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>): number {
+function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>, lim?: Limit): number {
   if (s.winner !== -1) return s.winner === s.cur ? 1 : -1;
   if (s.draw || depth === 0) return 0;
+  if (lim && (++lim.nodes & 255) === 0 && performance.now() > lim.until) throw TIMEOUT;
   const who = rules.shift !== 'none' && (rules.shiftWho === 'birds' || (rules.eagle ?? 'free') !== 'free') ? s.perm.join('') : '';
   const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
   const hit = memo.get(key);
@@ -449,12 +450,48 @@ function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, 
   let best = -1;
   for (const m of labMoves(rules, s)) {
     const n = labApply(rules, s, m);
-    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : n.cur === s.cur ? negamax(rules, n, depth - 1, memo) : -negamax(rules, n, depth - 1, memo);
+    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : n.cur === s.cur ? negamax(rules, n, depth - 1, memo, lim) : -negamax(rules, n, depth - 1, memo, lim);
     if (v > best) best = v;
     if (best === 1) break;
   }
   memo.set(key, best);
   return best;
+}
+
+/** Tempo massimo di una ricerca (`until`, come performance.now()) e nodi visitati. */
+type Limit = { until: number; nodes: number };
+const TIMEOUT = new Error('tempo scaduto');
+
+/**
+ * Bot a tempo (come lo Sciamano dell'app): ricerca sempre più profonda finché c'è tempo. Prende la vittoria più rapida che trova; se
+ * tutte le mosse perdono alla profondità raggiunta, sceglie tra quelle che resistevano più a lungo; altrimenti una a caso tra quelle che
+ * non perdono.
+ */
+export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, rand: () => number): LabMove {
+  const ms = labMoves(rules, s);
+  if (ms.length === 0) throw new Error('Nessuna mossa');
+  if (ms.length === 1) return ms[0];
+  const lim: Limit = { until: performance.now() + budgetMs, nodes: 0 };
+  const memo = new Map<string, number>();
+  let best = ms;
+  for (let depth = 1; depth <= MAX_PLY; depth++) {
+    const vals: number[] = [];
+    try {
+      for (const m of ms) {
+        const n = labApply(rules, s, m);
+        vals.push(n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : n.cur === s.cur ? negamax(rules, n, depth - 1, memo, lim) : -negamax(rules, n, depth - 1, memo, lim));
+      }
+    } catch (e) {
+      if (e === TIMEOUT) break;
+      throw e;
+    }
+    const top = Math.max(...vals);
+    if (top === 1) return pick(ms.filter((_, i) => vals[i] === 1), rand);
+    if (top === -1) break;
+    best = ms.filter((_, i) => vals[i] === 0);
+    if (performance.now() > lim.until) break;
+  }
+  return pick(best, rand);
 }
 
 /**

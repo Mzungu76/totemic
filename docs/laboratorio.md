@@ -20,7 +20,10 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
   «solo per incastrarsi» (la testa va solo dove si allinea: con la testa sotto, con quella sopra o, in fondo, con il Fuoco); freno sulla
   testa appena spostata (non cambia altezza, né spostandola né facendola scivolare: nella mossa dopo, al turno dopo di chi l'ha spostata, o
   per un giro); chi si sposta: tutte le teste o solo aquila e gufo (mai uno al posto dell'altro, ma possono scavalcarsi).
-- **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
+- **Gioca**: la versione scelta sul totem vero, contro un bot o in due. I bot sono quelli dell'app: Cucciolo (a caso), Esploratore
+  (coglie le vittorie, non le regala), Stratega (3 mezze mosse), Sciamano (ricerca sempre più profonda, mezzo secondo a mossa), Maestro
+  (gioco perfetto con la tavola esatta; la tavola si prepara a parte e finché non è pronta, o se le posizioni sono troppe, riflette un
+  secondo e mezzo a mossa). I bot hanno un worker tutto loro, quindi rispondono subito anche mentre si misura o si genera. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
-import { isOver, labApply, labMoves, labPlay, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
+import { isOver, labApply, labMoves, labPlay, labSearchMove, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
 import { codeOf, indexOf, exactStats, moveValue, solve } from './solver';
 import { measure, mulberry } from './stats';
 
@@ -308,6 +308,28 @@ describe('laboratorio: opzioni nuove (per il generatore)', () => {
         expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
         s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
       }
+    }
+  });
+});
+
+describe('laboratorio: bot a tempo (Sciamano)', () => {
+  const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
+  it('prende la vittoria, rispetta il tempo e gioca come la tavola esatta quando vince', () => {
+    const r: LabRules = { ...BASE, magic: 3, magicStack: 'one' };
+    // la cima manca di 1 scatto: si vince subito
+    expect(labSearchMove(r, at(r, [0, 0, 0, 5]), 200, mulberry(1))).toEqual({ k: 'turn', pos: 3, steps: 1 });
+    const t = performance.now();
+    labSearchMove({ ...r, shift: 'down', shiftWho: 'birds' }, at(r, [1, 3, 5, 2]), 300, mulberry(2));
+    expect(performance.now() - t).toBeLessThan(1500);
+    // dalla partenza a 3 teste, nelle posizioni vinte trova sempre una mossa vincente
+    const sol = solve(BASE, 3, labStart(BASE, 3, 0))!;
+    const rand = mulberry(3);
+    let s = labStart(BASE, 3, 0);
+    while (!isOver(s)) {
+      const m = labSearchMove(BASE, s, 300, rand);
+      const n = labApply(BASE, s, m);
+      if (sol.value[indexOf(sol, codeOf(s, sol.lay))] === 1) expect(moveValue(sol, s, n).value).toBe(1);
+      s = n;
     }
   });
 });
