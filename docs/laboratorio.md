@@ -12,10 +12,10 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 
 ## Cosa c'è
 - **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
-  e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
+  Sposta ovunque e dorme, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
-  di chi l'ha addormentata); limite di spostamenti a testa per Luna.
+  di chi l'ha addormentata; chi resta senza mosse salta il turno); limite di spostamenti a testa per Luna.
 - **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
@@ -51,3 +51,7 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
   4 teste, 88% a 5, 94% a 6). Con un limite le Lune finiscono sempre; rispetto a «in giù» senza sonno ci sono più posizioni (il sonno è
   un'informazione in più), meno mosse a turno, partite perfette un po' più corte (5 teste, 3 spostamenti: 97 mosse contro 103) e più
   mosse buone quando si è avanti (gioco più tollerante). A 6 teste con il limite le posizioni sono troppe per l'analisi esatta.
+- **«Sposta ovunque e dorme»** (06/12/2026): stesso risultato senza limite (posizioni senza fine 89% a 4 teste, 95% a 5, 97% a 6). Con un
+  limite le Lune finiscono; rispetto a «in giù e dorme» più posizioni, circa le stesse mosse a turno, gioco ancora più tollerante (quando
+  sei avanti tengono la vittoria il 57–63% delle mosse a 5 teste) e il gradino Medio–Facile più basso (60–87%): spostando in tutte e due
+  le direzioni il bot Facile si difende meglio. A 5 teste con 3 spostamenti la partita perfetta dura 101 mosse.

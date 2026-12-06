@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
 import { isOver, labApply, labMoves, labPlay, labStart, shiftAllowed, type LabRules } from './engine';
-import { exactStats, solve } from './solver';
+import { codeOf, exactStats, moveValue, solve } from './solver';
 import { measure, mulberry } from './stats';
 
 const BASE: LabRules = { id: 'b', name: 'Base', kind: 'lab', opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0 };
@@ -85,6 +85,37 @@ describe('laboratorio: «Sposta in giù e dorme»', () => {
     expect(st.drawShare).toBe(0);
     expect(st.startValue).toBe('first');
   });
+});
+
+describe('laboratorio: «Sposta ovunque e dorme» e la tavola esatta', () => {
+  const ANY: LabRules = { ...BASE, id: 'od', shift: 'any', shiftSleep: true };
+  it('chi resta senza mosse salta il turno: la testa si sveglia e muove ancora chi ha spostato', () => {
+    // base e seconda allineate al Fuoco, la terza (2) sale in cima e dorme: sotto è tutto allineato, l'avversario non ha mosse
+    const s = { ...labStart(ANY, 4, 0), opening: false, o: [0, 0, 2, 0] };
+    const n = labPlay(ANY, s, { k: 'shift', from: 2, to: 3 });
+    expect(n.o).toEqual([0, 0, 0, 2]);
+    expect(n.cur).toBe(0);
+    expect(n.skipped).toBe(true);
+    expect(n.sleeper ?? -1).toBe(-1);
+  });
+  for (const r of [ANY, { ...ANY, shiftLimit: 1 }, { ...BASE, id: 'gd', shift: 'down' as const, shiftSleep: true, shiftLimit: 2 }]) {
+    it(`la tavola esatta è coerente con il motore (${r.shift}, limite ${r.shiftLimit})`, () => {
+      const sol = solve(r, 4, labStart(r, 4, 0))!;
+      expect(sol).not.toBeNull();
+      const rand = mulberry(7);
+      for (let g = 0; g < 40; g++) {
+        let s = labStart(r, 4, 0);
+        while (!isOver(s) && s.ply < 60) {
+          const ms = labMoves(r, s);
+          const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+          const u = sol.index[codeOf(s, sol.lay)];
+          expect(u).toBeGreaterThanOrEqual(0);
+          expect(sol.value[u]).toBe(Math.max(...vals) + 0);
+          s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+        }
+      }
+    });
+  }
 });
 
 describe('laboratorio: analisi e misure', () => {

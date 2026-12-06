@@ -16,6 +16,7 @@ export const BUILTIN_RULES: LabRules[] = [
   { ...base, id: 'sposta-su', name: 'Sposta in su', note: 'Senza Magie. Una testa non allineata può salire dove vuole (le teste in mezzo scendono di un posto).', shift: 'up' },
   { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
   { ...base, id: 'giu-dorme', name: 'Sposta in giù e dorme', note: 'Senza Magie. Una testa non allineata può scendere dove vuole; lì si addormenta per la mossa dell’avversario, come con il Sonno (non gira, fa da muro, e se l’avversario completa il totem la Luna è tua).', shift: 'down', shiftSleep: true },
+  { ...base, id: 'ovunque-dorme', name: 'Sposta ovunque e dorme', note: 'Senza Magie. Una testa non allineata sale o scende dove vuole; lì si addormenta per la mossa dell’avversario, come con il Sonno. Se l’avversario resta senza mosse salta il turno.', shift: 'any', shiftSleep: true },
   { ...base, id: 'sposta-su-2', name: 'Sposta in su (2 per Luna)', note: 'Come «Sposta in su», al massimo 2 spostamenti a testa per Luna.', shift: 'up', shiftLimit: 2 },
   { ...base, id: 'sposta-giu-2', name: 'Sposta in giù (2 per Luna)', note: 'Come «Sposta in giù», al massimo 2 spostamenti a testa per Luna.', shift: 'down', shiftLimit: 2 },
 ];

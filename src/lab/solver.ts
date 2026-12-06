@@ -97,8 +97,11 @@ function decode(code: number, lay: Layout): { o: number[]; opening: boolean; sm:
 /** È una posizione dell'apertura? */
 const openingOf = (code: number, lay: Layout): boolean => Math.floor(code / (lay.L * lay.L * lay.S)) % 2 === 1;
 
-/** Le posizioni successive (codici per chi muove dopo) e l'esito immediato della mossa: 1 vince subito, −1 perde subito, 0 si continua. */
-function successors(rules: LabRules, code: number, lay: Layout, cb: (next: number, res: number) => void): void {
+/**
+ * Le posizioni successive e l'esito immediato della mossa: 1 vince subito, −1 perde subito, 0 si continua. Di norma il codice è per
+ * l'avversario (che muove dopo); con `same` è ancora per chi ha mosso: l'avversario non aveva mosse e ha saltato il turno.
+ */
+function successors(rules: LabRules, code: number, lay: Layout, cb: (next: number, res: number, same?: boolean) => void): void {
   const n = lay.n;
   const { o, opening, sm, so, sleeper } = decode(code, lay);
   if (opening) {
@@ -122,7 +125,11 @@ function successors(rules: LabRules, code: number, lay: Layout, cb: (next: numbe
       for (let j = 0; j < n; j++) {
         if (!shiftAllowed(rules, o, i, j)) continue;
         const o2 = shiftIds(n, i, j).map((k) => o[k]);
-        cb(encode(lay, o2, false, so, lay.limit > 0 ? sm + 1 : 0, lay.S > 1 ? j : -1), o2.every((v) => v === 0) ? 1 : 0);
+        const sm2 = lay.limit > 0 ? sm + 1 : 0;
+        if (o2.every((v) => v === 0)) cb(0, 1);
+        // la testa spostata dorme: se l'avversario non ha rotazioni (mentre dorme non si sposta niente) salta il turno e la testa si sveglia
+        else if (lay.S > 1 && movableGroups(o2, j).length === 0) cb(encode(lay, o2, false, sm2, so, -1), 0, true);
+        else cb(encode(lay, o2, false, so, sm2, lay.S > 1 ? j : -1), 0);
       }
 }
 
@@ -134,6 +141,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   const codes: number[] = [];
   // archi: per ogni posizione l'elenco dei successori (codice negativo −1−x = la mossa vince subito)
   let tgt = new Int32Array(1 << 20);
+  let same = new Uint8Array(1 << 20);
   let edges = 0;
   const off: number[] = [0];
   const startCode = codeOf(start, lay);
@@ -141,12 +149,16 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   codes.push(startCode);
   for (let q = 0; q < codes.length; q++) {
     if (codes.length > MAX_STATES || edges > MAX_EDGES) return null;
-    successors(rules, codes[q], lay, (nx, res) => {
+    successors(rules, codes[q], lay, (nx, res, sm) => {
       if (edges >= tgt.length) {
         const t2 = new Int32Array(tgt.length * 2);
         t2.set(tgt);
         tgt = t2;
+        const s2 = new Uint8Array(same.length * 2);
+        s2.set(same);
+        same = s2;
       }
+      same[edges] = sm ? 1 : 0;
       if (res !== 0) tgt[edges++] = res > 0 ? -1 : -2;
       else {
         if (index[nx] < 0) {
@@ -165,8 +177,14 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   for (let e = 0; e < edges; e++) if (tgt[e] >= 0) pc[tgt[e] + 1]++;
   for (let i = 0; i < N; i++) pc[i + 1] += pc[i];
   const pred = new Int32Array(pc[N]);
+  const predSame = new Uint8Array(pc[N]);
   const fill = pc.slice(0, N);
-  for (let u = 0; u < N; u++) for (let e = off[u]; e < off[u + 1]; e++) if (tgt[e] >= 0) pred[fill[tgt[e]]++] = u;
+  for (let u = 0; u < N; u++)
+    for (let e = off[u]; e < off[u + 1]; e++)
+      if (tgt[e] >= 0) {
+        predSame[fill[tgt[e]]] = same[e];
+        pred[fill[tgt[e]]++] = u;
+      }
   const value = new Int8Array(N);
   const depth = new Int32Array(N);
   const left = new Int32Array(N);
@@ -175,7 +193,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   let qt = 0;
   for (let u = 0; u < N; u++) {
     left[u] = off[u + 1] - off[u];
-    // chi non ha mosse salterebbe il turno: questo caso l'analisi esatta non lo tratta (succede solo con il sonno, raramente)
+    // (non succede: chi resterebbe senza mosse salta il turno già nell'arco che ci porta)
     if (left[u] === 0) return null;
     let win = false;
     for (let e = off[u]; e < off[u + 1]; e++) {
@@ -197,7 +215,8 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
     for (let k = pc[u]; k < pc[u + 1]; k++) {
       const p = pred[k];
       if (value[p] !== 0) continue;
-      if (value[u] === -1) {
+      // valore di u per chi muove in p: opposto, tranne dopo un turno saltato (muove ancora lui)
+      if ((predSame[k] ? -value[u] : value[u]) === -1) {
         value[p] = 1;
         depth[p] = depth[u] + 1;
         queue[qt++] = p;
@@ -227,9 +246,9 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
     const opening = openingOf(sol.codes[u], sol.lay);
     let total = 0;
     let good = 0;
-    successors(rules, sol.codes[u], sol.lay, (nx, res) => {
+    successors(rules, sol.codes[u], sol.lay, (nx, res, sm) => {
       total++;
-      if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === -1)) good++;
+      if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) good++;
     });
     if (!opening) {
       play++;
@@ -246,9 +265,9 @@ export function exactStats(rules: LabRules, sol: Solution): ExactStats {
   const v0 = sol.value[0];
   let firstWinning = 0;
   let firstMoves = 0;
-  successors(rules, sol.codes[0], sol.lay, (nx, res) => {
+  successors(rules, sol.codes[0], sol.lay, (nx, res, sm) => {
     firstMoves++;
-    if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === -1)) firstWinning++;
+    if (res > 0 || (res === 0 && sol.value[sol.index[nx]] === (sm ? 1 : -1))) firstWinning++;
   });
   return {
     states: N,
