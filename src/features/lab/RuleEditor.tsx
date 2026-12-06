@@ -49,6 +49,10 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
               <Segmented id="lab-breaks" label="Rompe allineamenti" value={r.shiftBreaks} options={[[true, 'Sì'], [false, 'No']]} onChange={(v) => set({ shiftBreaks: v })} />
             </div>
             <div className="lab-field">
+              <span>La testa spostata dorme per la mossa dell'avversario (come il Sonno)?</span>
+              <Segmented id="lab-sleep" label="Dorme dopo lo spostamento" value={!!r.shiftSleep} options={[[true, 'Sì'], [false, 'No']]} onChange={(v) => set({ shiftSleep: v })} />
+            </div>
+            <div className="lab-field">
               <span>Spostamenti a testa per Luna</span>
               <Segmented
                 id="lab-limit"

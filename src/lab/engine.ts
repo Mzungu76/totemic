@@ -15,6 +15,10 @@
  * scelta: 'up' solo più in alto, 'down' solo più in basso, 'any' ovunque. Con `shiftBreaks` falso non si può infilare tra due teste allineate
  * (né sotto una base allineata al Fuoco). `shiftLimit` = spostamenti per giocatore nella Luna (0 = senza limite).
  *
+ * Con `shiftSleep` la testa spostata **si addormenta** per la mossa dell'avversario, come il Sonno ufficiale: non gira, non si allinea con
+ * nessuno ed è un muro (chi sta sopra non ha limiti dal basso e non si allinea al Fuoco attraverso di lei); mentre dorme non si sposta
+ * niente. Se l'avversario completa il totem mentre dorme, la Luna è di chi l'ha addormentata. Chi non ha mosse salta il turno.
+ *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
 import { mod6 } from '../domain/model/orientation';
@@ -31,6 +35,8 @@ export interface LabRules {
   shift: ShiftDir;
   shiftBreaks: boolean;
   shiftLimit: number;
+  /** La testa spostata dorme per la mossa dell'avversario (come il Sonno). */
+  shiftSleep?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -51,6 +57,10 @@ export interface LabState {
   /** Spostamenti già fatti da ciascun giocatore. */
   shifts: [number, number];
   last: LabMove | null;
+  /** Testa (posizione) che dorme durante questa mossa, −1 o assente = nessuna (con `shiftSleep`). */
+  sleeper?: number;
+  /** La mossa precedente è stata saltata da chi doveva muovere (non aveva mosse). */
+  skipped?: boolean;
 }
 
 export const MAX_PLY = 200;
@@ -81,9 +91,9 @@ export function labStart(rules: LabRules, n: number, starter: 0 | 1, seed = 1): 
   return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null };
 }
 
-/** locked[i]: la testa i è allineata con quella sotto (la base: con il Fuoco). In apertura nessuna. */
-export function lockedOf(o: readonly number[], opening: boolean): boolean[] {
-  return o.map((v, i) => !opening && (i === 0 ? v === 0 : v === o[i - 1]));
+/** locked[i]: la testa i è allineata con quella sotto (la base: con il Fuoco). In apertura nessuna; chi dorme non ha legami. */
+export function lockedOf(o: readonly number[], opening: boolean, sleeper = -1): boolean[] {
+  return o.map((v, i) => !opening && i !== sleeper && (i === 0 ? v === 0 : i - 1 !== sleeper && v === o[i - 1]));
 }
 
 /** La testa i è allineata (sotto, sopra o con il Fuoco)? */
@@ -91,22 +101,26 @@ export function isAligned(o: readonly number[], i: number): boolean {
   return (i === 0 ? o[0] === 0 : o[i] === o[i - 1]) || (i < o.length - 1 && o[i + 1] === o[i]);
 }
 
-/** Gruppi che possono girare: estremi e scatti massimi (si ferma al primo allineamento). */
-export function movableGroups(o: readonly number[]): { lo: number; hi: number; max: number }[] {
+/** Gruppi che possono girare: estremi e scatti massimi (si ferma al primo allineamento). La testa che dorme (`sleeper`) è un muro. */
+export function movableGroups(o: readonly number[], sleeper = -1): { lo: number; hi: number; max: number }[] {
   const out: { lo: number; hi: number; max: number }[] = [];
   const n = o.length;
-  for (let lo = 0; lo < n; ) {
-    const v = o[lo];
-    let hi = lo;
-    while (hi + 1 < n && o[hi + 1] === v) hi++;
-    if (!(lo === 0 && v === 0)) {
-      const below = mod6((lo === 0 ? 0 : o[lo - 1]) - v);
-      const above = hi < n - 1 ? mod6(o[hi + 1] - v) : 99;
-      const max = Math.min(below, above, 5);
-      if (max > 0) out.push({ lo, hi, max });
+  const scan = (a: number, b: number, fromBase: boolean) => {
+    for (let lo = a; lo < b; ) {
+      const v = o[lo];
+      let hi = lo;
+      while (hi + 1 < b && o[hi + 1] === v) hi++;
+      if (!(fromBase && lo === 0 && v === 0)) {
+        const below = lo === a && !fromBase ? 99 : mod6((lo === 0 ? 0 : o[lo - 1]) - v);
+        const above = hi < b - 1 ? mod6(o[hi + 1] - v) : 99;
+        const max = Math.min(below, above, 5);
+        if (max > 0) out.push({ lo, hi, max });
+      }
+      lo = hi + 1;
     }
-    lo = hi + 1;
-  }
+  };
+  scan(0, sleeper >= 0 ? sleeper : n, true);
+  if (sleeper >= 0 && sleeper < n - 1) scan(sleeper + 1, n, false);
   return out;
 }
 
@@ -136,7 +150,7 @@ export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks'>, o: 
 }
 
 export function canShiftNow(rules: LabRules, s: LabState): boolean {
-  return rules.shift !== 'none' && !s.opening && !isOver(s) && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
+  return rules.shift !== 'none' && !s.opening && !isOver(s) && (s.sleeper ?? -1) < 0 && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
 }
 
 /** Mosse permesse. */
@@ -148,17 +162,18 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     for (let p = 0; p < n; p++) for (let k = 1; k <= OPEN_MAX - s.o[p]; k++) out.push({ k: 'turn', pos: p, steps: k });
     return out;
   }
-  for (const g of movableGroups(s.o)) for (let k = 1; k <= g.max; k++) out.push({ k: 'turn', pos: g.lo, steps: k });
+  for (const g of movableGroups(s.o, s.sleeper ?? -1)) for (let k = 1; k <= g.max; k++) out.push({ k: 'turn', pos: g.lo, steps: k });
   if (canShiftNow(rules, s)) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (shiftAllowed(rules, s.o, i, j)) out.push({ k: 'shift', from: i, to: j });
   return out;
 }
 
-/** Il gruppo che contiene la posizione `pos` (fuori dall'apertura). */
-export function groupOf(o: readonly number[], pos: number): { lo: number; hi: number } {
+/** Il gruppo che contiene la posizione `pos` (fuori dall'apertura); la testa che dorme non fa gruppo con nessuno. */
+export function groupOf(o: readonly number[], pos: number, sleeper = -1): { lo: number; hi: number } {
   let lo = pos;
   let hi = pos;
-  while (lo > 0 && o[lo - 1] === o[pos]) lo--;
-  while (hi < o.length - 1 && o[hi + 1] === o[pos]) hi++;
+  if (pos === sleeper) return { lo, hi };
+  while (lo > 0 && lo - 1 !== sleeper && o[lo - 1] === o[pos]) lo--;
+  while (hi < o.length - 1 && hi + 1 !== sleeper && o[hi + 1] === o[pos]) hi++;
   return { lo, hi };
 }
 
@@ -171,14 +186,17 @@ export function labPlay(rules: LabRules, s: LabState, m: LabMove): LabState {
 }
 
 /** Applica una mossa senza controllarla (per la ricerca). */
-export function labApply(_rules: LabRules, s: LabState, m: LabMove): LabState {
+export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   const me = s.cur;
   const other: 0 | 1 = me === 0 ? 1 : 0;
   let o: number[];
   let perm = s.perm;
   let opening = s.opening;
   let shifts = s.shifts;
+  const slept = s.sleeper ?? -1;
+  let sleeper = -1;
   if (m.k === 'shift') {
+    if (rules.shiftSleep) sleeper = m.to;
     const ids = shiftIds(s.o.length, m.from, m.to);
     o = ids.map((k) => s.o[k]);
     perm = ids.map((k) => s.perm[k]);
@@ -187,13 +205,17 @@ export function labApply(_rules: LabRules, s: LabState, m: LabMove): LabState {
     o = s.o.map((v, i) => (i === m.pos ? v + m.steps : v));
     if (o.every((v) => v > 0)) opening = false;
   } else {
-    const g = groupOf(s.o, m.pos);
+    const g = groupOf(s.o, m.pos, slept);
     o = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + m.steps) : v));
   }
-  const won = !opening && allZero(o);
+  const done = !opening && allZero(o);
+  // totem completo mentre una testa dormiva: la Luna è di chi l'ha addormentata (l'avversario di chi ha mosso)
+  const winner: -1 | 0 | 1 = done ? (slept >= 0 ? other : me) : -1;
   const ply = s.ply + 1;
-  const next: LabState = { o, perm, opening, cur: won ? me : other, ply, winner: won ? me : -1, draw: false, shifts, last: m };
-  if (!won && ply >= MAX_PLY) next.draw = true;
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}) };
+  if (!done && ply >= MAX_PLY) next.draw = true;
+  // chi dovrebbe muovere non ha mosse: salta il turno (la testa che dorme si sveglia) e muove ancora chi ha appena mosso
+  if (rules.shiftSleep && !isOver(next) && labMoves(rules, next).length === 0) next = { ...next, cur: me, sleeper: -1, skipped: true };
   return next;
 }
 
@@ -207,13 +229,13 @@ const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand(
 function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>): number {
   if (s.winner !== -1) return s.winner === s.cur ? 1 : -1;
   if (s.draw || depth === 0) return 0;
-  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${depth}`;
+  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;
   for (const m of labMoves(rules, s)) {
     const n = labApply(rules, s, m);
-    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : -negamax(rules, n, depth - 1, memo);
+    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : n.cur === s.cur ? negamax(rules, n, depth - 1, memo) : -negamax(rules, n, depth - 1, memo);
     if (v > best) best = v;
     if (best === 1) break;
   }
@@ -235,7 +257,7 @@ export function labBotMove(rules: LabRules, s: LabState, level: number, rand: ()
   let bestMs: LabMove[] = [];
   for (const m of ms) {
     const n = labApply(rules, s, m);
-    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : -negamax(rules, n, depth - 1, memo);
+    const v = n.winner !== -1 ? (n.winner === s.cur ? 1 : -1) : n.cur === s.cur ? negamax(rules, n, depth - 1, memo) : -negamax(rules, n, depth - 1, memo);
     if (v > best) {
       best = v;
       bestMs = [m];

@@ -11,9 +11,11 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - Il codice del laboratorio si scarica solo quando si apre la pagina (non appesantisce l'app).
 
 ## Cosa c'è
-- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, e le due con al massimo
-  2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
-  su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; limite di spostamenti a testa per Luna.
+- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
+  e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
+  su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
+  Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
+  di chi l'ha addormentata); limite di spostamenti a testa per Luna.
 - **Gioca**: la versione scelta sul totem vero, contro un bot del laboratorio (Casuale, Facile, Medio, Perfetto) o in due. «Analisi»
   colora ogni mossa: verde vince, rosso perde, viola si può girare in tondo per sempre (e in quante mosse). «Annulla» torna indietro.
 - **Misura**: analisi esatta (tutte le posizioni) e partite tra bot. **Confronta**: tabella con tutte le versioni misurate a quell'altezza.
@@ -45,3 +47,7 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
 - **Con un limite (1–3 spostamenti a testa per Luna)** le Lune tornano a finire sempre; più spostamenti = più posizioni (×3 con 1, ×6 con
   2 a 4 teste), più mosse a turno e partite perfette più lunghe. «In giù» allunga le partite perfette più di «in su» (5 teste, 3
   spostamenti: 103 mosse contro 85).
+- **«Sposta in giù e dorme»** (06/12/2026): il sonno **non basta** a fermare le Lune infinite (senza limite: posizioni senza fine 78% a
+  4 teste, 88% a 5, 94% a 6). Con un limite le Lune finiscono sempre; rispetto a «in giù» senza sonno ci sono più posizioni (il sonno è
+  un'informazione in più), meno mosse a turno, partite perfette un po' più corte (5 teste, 3 spostamenti: 97 mosse contro 103) e più
+  mosse buone quando si è avanti (gioco più tollerante). A 6 teste con il limite le posizioni sono troppe per l'analisi esatta.

@@ -54,6 +54,39 @@ describe('laboratorio: motore', () => {
   });
 });
 
+describe('laboratorio: «Sposta in giù e dorme»', () => {
+  const SLEEP: LabRules = { ...BASE, id: 'gd', shift: 'down', shiftSleep: true };
+  it('la testa spostata dorme per la mossa dell’avversario: non gira, fa da muro, poi si sveglia', () => {
+    const s = { ...labStart(SLEEP, 5, 0), opening: false, o: [2, 3, 4, 5, 1] };
+    // la cima (1) scende alla base: le altre salgono, la nuova base dorme
+    const a = labPlay(SLEEP, s, { k: 'shift', from: 4, to: 0 });
+    expect(a.o).toEqual([1, 2, 3, 4, 5]);
+    expect(a.sleeper).toBe(0);
+    const ms = labMoves(SLEEP, a);
+    expect(ms.some((m) => m.k === 'shift')).toBe(false); // mentre dorme non si sposta niente
+    expect(ms.some((m) => m.k === 'turn' && m.pos === 0)).toBe(false); // chi dorme non gira
+    // sopra chi dorme non c'è limite dal basso: la testa 1 (2) gira fino all'allineamento con la 2 (3)
+    expect(ms.filter((m) => m.k === 'turn' && m.pos === 1).length).toBe(1);
+    const b = labPlay(SLEEP, a, ms.find((m) => m.k === 'turn')!);
+    expect(b.sleeper ?? -1).toBe(-1);
+    expect(labMoves(SLEEP, b).some((m) => m.k === 'shift')).toBe(true);
+  });
+  it('se l’avversario completa il totem mentre la testa dorme, vince chi l’ha addormentata', () => {
+    // tutte allineate al Fuoco tranne la cima (5) che dorme già a 0? Costruiamo: cima a 0 che dorme, il resto un gruppo a 5 che con 1 scatto va a 0
+    const s = { ...labStart(SLEEP, 4, 0), opening: false, o: [5, 5, 5, 0], sleeper: 3, cur: 1 as const };
+    const n = labPlay(SLEEP, s, { k: 'turn', pos: 0, steps: 1 });
+    expect(n.o).toEqual([0, 0, 0, 0]);
+    expect(n.winner).toBe(0);
+  });
+  it('analisi esatta: senza limite si gira ancora in tondo; con 1 spostamento la Luna finisce sempre', () => {
+    expect(exactStats(SLEEP, solve(SLEEP, 4, labStart(SLEEP, 4, 0))!).startValue).toBe('draw');
+    const one = { ...SLEEP, shiftLimit: 1 };
+    const st = exactStats(one, solve(one, 4, labStart(one, 4, 0))!);
+    expect(st.drawShare).toBe(0);
+    expect(st.startValue).toBe('first');
+  });
+});
+
 describe('laboratorio: analisi e misure', () => {
   it('gioco base a 4 teste: 1.966 posizioni, vince chi inizia, nessuna patta', () => {
     const sol = solve(BASE, 4, labStart(BASE, 4, 0))!;
