@@ -357,6 +357,22 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
     const s3 = labPlay(r, s2, labMoves(r, s2).find((m) => m.k === 'turn')!);
     expect(s3.moved).toEqual([-1, -1]);
   });
+  it('il giro di 4 mosse resta possibile anche con la testa ferma: lo spostamento restituisce gli scatti che le rotazioni consumano', () => {
+    // scatti mancanti ai collegamenti in alto (testa 1–2, testa 2–3): 3 e 2; lo spostamento li porta a 5 e 4, tre rotazioni li riportano a 3 e 2
+    for (const rest of ['next', 'both'] as const) {
+      const r: LabRules = { ...BASE, id: 'su', shift: 'up', shiftRest: rest };
+      let s = at(r, [5, 5, 2, 0]);
+      for (let k = 0; k < 6; k++) {
+        s = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
+        expect(s.o).toEqual([5, 5, 0, 2]);
+        s = labPlay(r, s, { k: 'turn', pos: 3, steps: 3 });
+        s = labPlay(r, s, { k: 'turn', pos: 2, steps: 2 });
+        s = labPlay(r, s, { k: 'turn', pos: 3, steps: 1 });
+        expect(s.o).toEqual([5, 5, 2, 0]);
+        expect(isOver(s)).toBe(false);
+      }
+    }
+  });
   it('«solo per incastrarsi»: la testa va solo dove si allinea con qualcosa', () => {
     const r = { shift: 'any' as const, shiftBreaks: true, shiftAlign: true };
     expect(shiftAllowed(r, [1, 3, 5, 3], 3, 1)).toBe(true);
