@@ -13,7 +13,8 @@
  * «Sposta» (solo dopo l'apertura): una testa NON allineata (né con la testa sotto o il Fuoco, né con la testa sopra) si toglie e si infila a
  * un'altra altezza mantenendo l'orientamento; le teste in mezzo scivolano di un posto. `shift` dice in che direzione può andare la testa
  * scelta: 'up' solo più in alto, 'down' solo più in basso, 'any' ovunque. Con `shiftBreaks` falso non si può infilare tra due teste allineate
- * (né sotto una base allineata al Fuoco). `shiftLimit` = spostamenti per giocatore nella Luna (0 = senza limite).
+ * (né sotto una base allineata al Fuoco). `shiftLimit` = spostamenti per giocatore nella Luna (0 = senza limite). Con `shiftAlign` la testa si
+ * sposta solo per incastrarsi: dove arriva deve allinearsi (con la testa sotto, con quella sopra o, in fondo, con il Fuoco).
  *
  * Con `shiftSleep` la testa spostata **si addormenta** per la mossa dell'avversario, come il Sonno ufficiale: non gira, non si allinea con
  * nessuno ed è un muro (chi sta sopra non ha limiti dal basso e non si allinea al Fuoco attraverso di lei); mentre dorme non si sposta
@@ -38,12 +39,17 @@
  * `fireLast` la base non si allinea al Fuoco finché il resto non è allineato (se non c'è altra mossa, sì); `misere` chi completa il totem
  * perde la Luna; `magicTypes` quali Magie esistono ('both', solo 'sleep', solo 'rage').
  *
+ * Testa appena spostata (`shiftRest`, per frenare gli spostamenti senza contarli): 'next' l'avversario non può spostarla nella mossa
+ * subito dopo (niente «disfo quello che hai fatto»); 'mine' chi l'ha spostata non può rispostarla al suo turno dopo; 'both' resta ferma
+ * per un giro intero (nessuno dei due). Vale solo per lo spostamento: girarla con il suo gruppo si può sempre.
+ *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
 import { mod6 } from '../domain/model/orientation';
 
 export type ShiftDir = 'none' | 'up' | 'down' | 'any';
 export type MagicStack = 'one' | 'reply';
+export type ShiftRest = 'none' | 'next' | 'mine' | 'both';
 
 export interface LabRules {
   id: string;
@@ -77,6 +83,10 @@ export interface LabRules {
   misere?: boolean;
   /** Quali Magie: entrambe (assente), solo Sonno, solo Rabbia. */
   magicTypes?: 'both' | 'sleep' | 'rage';
+  /** La testa si sposta solo dove si allinea (sotto, sopra o con il Fuoco). */
+  shiftAlign?: boolean;
+  /** Chi non può spostare la testa appena spostata: nessun freno (assente), l'avversario subito dopo, chi l'ha spostata al turno dopo, entrambi. */
+  shiftRest?: ShiftRest;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -124,6 +134,8 @@ export interface LabState {
   aa?: number;
   /** Luna vinta perché l'avversario è rimasto senza mosse per la Rabbia. */
   stuck?: boolean;
+  /** Con `shiftRest`: posizione della testa che ciascun giocatore ha spostato nella sua ultima mossa (−1 = la sua ultima mossa non era uno spostamento). */
+  moved?: [number, number];
 }
 
 export const MAX_PLY = 200;
@@ -152,7 +164,7 @@ export function labStart(rules: LabRules, n: number, starter: 0 | 1, seed = 1): 
     }
   }
   const mg = rules.magic ?? 0;
-  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}) };
+  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}), ...(restOf(rules) !== 'none' ? { moved: [-1, -1] as [number, number] } : {}) };
 }
 
 /** Teste che dormono adesso (maschera): la testa spostata che dorme e quelle addormentate dalle Magie. Sono muri. */
@@ -211,7 +223,7 @@ export function shiftIds(n: number, from: number, to: number): number[] {
 }
 
 /** Lo spostamento `from` → `to` è permesso da queste regole (direzione, testa non allineata, allineamenti da non rompere)? */
-export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks'>, o: readonly number[], from: number, to: number): boolean {
+export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks' | 'shiftAlign'>, o: readonly number[], from: number, to: number): boolean {
   const n = o.length;
   if (from === to || to < 0 || to >= n) return false;
   if (rules.shift === 'none' || (rules.shift === 'up' && to < from) || (rules.shift === 'down' && to > from)) return false;
@@ -224,6 +236,8 @@ export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks'>, o: 
     if (to === 0 && o2[1] === 0) return false;
     if (to > 0 && to < n - 1 && o2[to - 1] === o2[to + 1]) return false;
   }
+  // per incastrarsi: dove arriva si allinea con qualcosa
+  if (rules.shiftAlign && !((to === 0 ? o2[0] === 0 : o2[to - 1] === o2[to]) || (to < n - 1 && o2[to + 1] === o2[to]))) return false;
   return true;
 }
 
@@ -245,6 +259,18 @@ export function magicNow(rules: LabRules, s: LabState): number {
   return s.tok?.[s.cur] ?? 0;
 }
 const hasFx = (s: LabState, i: number): boolean => (((s.fx ?? 0) >> i) & 1) === 1;
+
+/** Il freno sulla testa appena spostata (conta solo con «Sposta»). */
+export const restOf = (rules: Pick<LabRules, 'shift' | 'shiftRest'>): ShiftRest => (rules.shift === 'none' ? 'none' : (rules.shiftRest ?? 'none'));
+/** Teste (posizioni) che chi muove non può spostare adesso per il freno `shiftRest`. */
+export function restingOf(rules: Pick<LabRules, 'shift' | 'shiftRest'>, s: Pick<LabState, 'moved' | 'cur'>): number[] {
+  const r = restOf(rules);
+  if (r === 'none' || !s.moved) return [];
+  const out: number[] = [];
+  if (r !== 'mine' && s.moved[s.cur === 0 ? 1 : 0] >= 0) out.push(s.moved[s.cur === 0 ? 1 : 0]);
+  if (r !== 'next' && s.moved[s.cur] >= 0) out.push(s.moved[s.cur]);
+  return out;
+}
 
 export function canShiftNow(rules: LabRules, s: LabState): boolean {
   return rules.shift !== 'none' && !s.opening && !isOver(s) && wallsOf(s) === 0 && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
@@ -285,15 +311,18 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
       for (let k = 1; k <= back; k++) if (!rules.turnExact || k === back) turn(g, -k);
     }
   }
-  if (canShiftNow(rules, s))
+  if (canShiftNow(rules, s)) {
+    const resting = restingOf(rules, s);
     for (let i = 0; i < n; i++) {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
+      if (resting.includes(i)) continue;
       for (let j = 0; j < n; j++) {
         if (!shiftAllowed(rules, s.o, i, j)) continue;
         if (an && closesAngry(s.o, shiftIds(n, i, j).map((k) => s.o[k]), an)) continue;
         out.push({ k: 'shift', from: i, to: j });
       }
     }
+  }
   const t = magicNow(rules, s);
   if (t > 0) {
     const types = rules.magicTypes ?? 'both';
@@ -335,6 +364,8 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let aa = 0;
   let tok = s.tok;
   let fx = s.fx ?? 0;
+  // freno sulla testa appena spostata: chi muove ora dimentica la sua ultima (la rimette sotto se sposta)
+  let moved: [number, number] | undefined = s.moved ? (me === 0 ? [-1, s.moved[1]] : [s.moved[0], -1]) : undefined;
   if (m.k === 'sleep' || m.k === 'rage') {
     // Magia: niente rotazione; agisce nella mossa dell'avversario (quella dell'avversario, se c'era, finisce adesso come nell'app: dura una mossa)
     o = [...s.o];
@@ -354,6 +385,11 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
     shifts = me === 0 ? [s.shifts[0] + 1, s.shifts[1]] : [s.shifts[0], s.shifts[1] + 1];
     // le Magie già ricevute restano alla testa, ovunque vada
     if (fx) fx = ids.reduce((acc, k, pos) => acc | (((fx >> k) & 1) << pos), 0);
+    // la testa spostata dall'avversario nella sua ultima mossa scivola con le altre
+    if (moved) {
+      const theirs = moved[other] >= 0 ? ids.indexOf(moved[other]) : -1;
+      moved = me === 0 ? [m.to, theirs] : [theirs, m.to];
+    }
   } else if (s.opening) {
     o = s.o.map((v, i) => (i === m.pos ? v + m.steps : v));
     if (o.every((v) => v > 0)) opening = false;
@@ -368,7 +404,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   const winner: -1 | 0 | 1 = done ? (closerWins ? me : other) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
-  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}) };
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
   if (!isOver(next) && aa && labMoves(rules, next).length === 0) {
     // Rabbia: l'avversario non ha mosse che non chiudano un collegamento della testa arrabbiata, quindi perde
@@ -376,7 +412,8 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   }
   // chi dovrebbe muovere non ha mosse: salta il turno (la testa che dorme si sveglia) e muove ancora chi ha appena mosso
   if (!isOver(next) && labMoves(rules, next).length === 0) {
-    next = { ...next, cur: me, sleeper: -1, skipped: true, ...(mg ? { zz: 0, aa: 0 } : {}) };
+    // chi salta il turno non ha spostato niente
+    next = { ...next, cur: me, sleeper: -1, skipped: true, ...(mg ? { zz: 0, aa: 0 } : {}), ...(next.moved ? { moved: (other === 0 ? [-1, next.moved[1]] : [next.moved[0], -1]) as [number, number] } : {}) };
     // nemmeno chi ha mosso ha mosse: totem bloccato, patta
     if (labMoves(rules, next).length === 0) next = { ...next, draw: true, blocked: true };
   }
@@ -393,7 +430,7 @@ const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand(
 function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>): number {
   if (s.winner !== -1) return s.winner === s.cur ? 1 : -1;
   if (s.draw || depth === 0) return 0;
-  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${depth}`;
+  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;

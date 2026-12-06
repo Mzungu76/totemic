@@ -311,3 +311,65 @@ describe('laboratorio: opzioni nuove (per il generatore)', () => {
     }
   });
 });
+
+describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
+  const ANY: LabRules = { ...BASE, id: 'a', shift: 'any' };
+  const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
+  const shiftsFrom = (r: LabRules, s: ReturnType<typeof at>, i: number) => labMoves(r, s).some((m) => m.k === 'shift' && m.from === i);
+  it('«l’avversario»: subito dopo non può spostare la testa appena spostata; chi l’ha spostata sì', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'next' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(s.o).toEqual([1, 5, 2, 3]);
+    expect(shiftsFrom(r, s, 3)).toBe(false);
+    expect(shiftsFrom(ANY, s, 3)).toBe(true);
+    // l'avversario sposta un'altra testa: ora la testa spostata da lui è ferma, la mia no
+    const s2 = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
+    expect(shiftsFrom(r, s2, 3)).toBe(false);
+    expect(shiftsFrom(r, s2, 2)).toBe(true);
+  });
+  it('«chi l’ha spostata»: al suo turno dopo non la risposta, anche se nel frattempo è scivolata', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'mine' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(shiftsFrom(r, s, 3)).toBe(true);
+    // l'avversario sposta la testa in 2 in cima: la mia (orientamento 3) scivola in 2
+    const s2 = labPlay(r, s, { k: 'shift', from: 2, to: 3 });
+    expect(s2.o).toEqual([1, 5, 3, 2]);
+    expect(s2.moved).toEqual([2, 3]);
+    expect(shiftsFrom(r, s2, 2)).toBe(false);
+    expect(shiftsFrom(ANY, s2, 2)).toBe(true);
+  });
+  it('«nessuno per un giro»: ferma per l’avversario e per chi l’ha spostata; dopo una rotazione si libera', () => {
+    const r: LabRules = { ...ANY, shiftRest: 'both' };
+    const s = labPlay(r, at(r, [1, 3, 5, 2]), { k: 'shift', from: 1, to: 3 });
+    expect(shiftsFrom(r, s, 3)).toBe(false);
+    const rot = labMoves(r, s).find((m) => m.k === 'turn' && m.pos === 0)!;
+    const s2 = labPlay(r, s, rot);
+    expect(s2.moved).toEqual([3, -1]);
+    const s3 = labPlay(r, s2, labMoves(r, s2).find((m) => m.k === 'turn')!);
+    expect(s3.moved).toEqual([-1, -1]);
+  });
+  it('«solo per incastrarsi»: la testa va solo dove si allinea con qualcosa', () => {
+    const r = { shift: 'any' as const, shiftBreaks: true, shiftAlign: true };
+    expect(shiftAllowed(r, [1, 3, 5, 3], 3, 1)).toBe(true);
+    expect(shiftAllowed(r, [1, 3, 5, 3], 3, 0)).toBe(false);
+    expect(shiftAllowed({ ...r, shiftAlign: false }, [1, 3, 5, 3], 3, 0)).toBe(true);
+    expect(shiftAllowed(r, [1, 3, 5, 0], 3, 0)).toBe(true);
+  });
+  for (const rest of ['next', 'mine', 'both'] as const)
+    it(`tavola esatta coerente con il motore (freno «${rest}», anche con le Magie)`, () => {
+      for (const r of [{ ...ANY, shiftRest: rest }, { ...ANY, shiftRest: rest, shift: 'up' as const, magic: 1 }, { ...ANY, shiftRest: rest, shiftAlign: true }]) {
+        const sol = solve(r, 4, labStart(r, 4, 0))!;
+        expect(sol).not.toBeNull();
+        const rand = mulberry(13);
+        for (let g = 0; g < 25; g++) {
+          let s = labStart(r, 4, 0);
+          while (!isOver(s) && s.ply < 60) {
+            const ms = labMoves(r, s);
+            const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+            expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+            s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+          }
+        }
+      }
+    });
+});

@@ -74,6 +74,10 @@ export function describeRules(r: LabRules): string {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);
     parts.push(r.shiftBreaks ? 'può rompere allineamenti' : 'non rompe allineamenti');
     if (r.shiftSleep) parts.push('poi dorme un turno');
+    if (r.shiftAlign) parts.push('si sposta solo per incastrarsi');
+    if (r.shiftRest === 'next') parts.push('la testa appena spostata non la sposta l’avversario subito dopo');
+    if (r.shiftRest === 'mine') parts.push('la stessa testa non si sposta due volte di fila');
+    if (r.shiftRest === 'both') parts.push('la testa appena spostata resta ferma un giro');
     if (r.eagle === 'top') parts.push('aquila in cima per chiudere');
     if (r.eagle === 'fixed') parts.push('aquila non si sposta');
     parts.push(r.shiftLimit > 0 ? `${r.shiftLimit} per Luna` : 'senza limite');

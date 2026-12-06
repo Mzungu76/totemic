@@ -9,7 +9,7 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { NIcon, Segmented } from '../../components/night';
 import { TurnStage } from '../incastro/TurnStage';
 import { useTweenedAngles } from '../incastro/motion';
-import { bitsOf, groupOf, isOver, wallsOf, labApply, labMoves, labStart, lockedOf, LAB_LEVELS, MAX_PLY, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { bitsOf, groupOf, isOver, wallsOf, labApply, labMoves, labStart, lockedOf, LAB_LEVELS, MAX_PLY, restingOf, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
 import { labBot, labEval } from '../../lab/labClient';
 import type { MoveEval } from '../../lab/lab.worker';
 import { describeRules } from '../../lab/store';
@@ -109,6 +109,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
     const e = evalOf(m);
     return !e ? undefined : e.value > 0 ? `Vinci (in ${e.depth + 1} mosse)` : e.value < 0 ? `Perdi (in ${e.depth + 1} mosse)` : 'Si può girare in tondo per sempre';
   };
+  const resting = s.opening ? [] : restingOf(rules, s);
   const who = (p: 0 | 1) => (two ? `Giocatore ${p + 1}` : p === me ? 'Tu' : `Bot ${LAB_LEVELS[opp]}`);
   const status = over
     ? s.draw
@@ -118,7 +119,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
       : `${two ? `Makoka! Vince il Giocatore ${s.winner + 1}` : s.winner === me ? 'Makoka! Hai vinto' : 'Ha vinto il bot'}${s.stuck ? ' (avversario senza mosse per la Rabbia)' : ''}`
     : thinking
       ? 'Il bot pensa…'
-      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
+      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${resting.length ? ` · non si sposta: ${resting.map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
   const undo = () => {
     setSel(null);
     setHist((h) => {
