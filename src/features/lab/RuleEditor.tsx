@@ -109,7 +109,7 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
               options={[
                 ['one', 'Una alla volta'],
                 ['reply', 'Anche in risposta'],
-                ['pair', 'Anche due nella stessa mossa'],
+                ['pair', 'Più Magie insieme'],
               ]}
               onChange={(v) => set({ magicStack: v })}
             />

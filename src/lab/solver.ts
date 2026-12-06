@@ -72,10 +72,9 @@ export interface Layout {
   L: number;
   S: number;
   E: number;
-  /** Magie: valori per le Magie in mano a ciascuno (Magie + 1), teste già colpite (2^n), testa arrabbiata (n + 1); 1 se senza Magie. */
+  /** Magie: valori per le Magie in mano a ciascuno (Magie + 1) e stato delle teste (4^n: libera, già colpita, dorme, arrabbiata); 1 se senza Magie. */
   T: number;
-  M: number;
-  A: number;
+  H: number;
 }
 export const layoutOf = (rules: LabRules, n: number): Layout => {
   const limit = rules.shift === 'none' ? 0 : rules.shiftLimit;
@@ -84,51 +83,60 @@ export const layoutOf = (rules: LabRules, n: number): Layout => {
     n,
     limit,
     L: limit > 0 ? limit + 1 : 1,
-    S: (rules.shiftSleep && rules.shift !== 'none') || mg > 0 ? n + 1 : 1,
+    S: rules.shiftSleep && rules.shift !== 'none' ? n + 1 : 1,
     E: rules.shift !== 'none' && (rules.eagle ?? 'free') !== 'free' ? n : 1,
     T: mg > 0 ? mg + 1 : 1,
-    M: mg > 0 ? 2 ** n : 1,
-    A: mg > 0 ? n + 1 : 1,
+    H: mg > 0 ? 4 ** n : 1,
   };
 };
 /** Quanti codici diversi dopo orientamenti e apertura. */
-const tail = (lay: Layout): number => lay.L * lay.L * lay.S * lay.E * lay.T * lay.T * lay.M * lay.A;
+const tail = (lay: Layout): number => lay.L * lay.L * lay.S * lay.E * lay.T * lay.T * lay.H;
 
 interface Extra {
   kM: number;
   kO: number;
   fx: number;
-  angry: number;
+  zz: number;
+  aa: number;
 }
 function encode(lay: Layout, o: readonly number[], opening: boolean, sm: number, so: number, sleeper: number, eagle: number, x2?: Extra): number {
   let x = 0;
   for (let i = lay.n - 1; i >= 0; i--) x = x * 6 + o[i];
   const c = ((((x * 2 + (opening ? 1 : 0)) * lay.L + sm) * lay.L + so) * lay.S + (lay.S > 1 ? sleeper + 1 : 0)) * lay.E + (lay.E > 1 ? eagle : 0);
   if (lay.T === 1) return c;
-  return (((c * lay.T + x2!.kM) * lay.T + x2!.kO) * lay.M + x2!.fx) * lay.A + x2!.angry + 1;
+  let h = 0;
+  for (let i = lay.n - 1; i >= 0; i--) h = h * 4 + ((x2!.aa >> i) & 1 ? 3 : (x2!.zz >> i) & 1 ? 2 : (x2!.fx >> i) & 1 ? 1 : 0);
+  return ((c * lay.T + x2!.kM) * lay.T + x2!.kO) * lay.H + h;
 }
 
 /** Codice della posizione per chi muove. */
-export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper' | 'perm' | 'tok' | 'fx' | 'angry'>, lay: Layout): number {
+export function codeOf(s: Pick<LabState, 'o' | 'opening' | 'shifts' | 'cur' | 'sleeper' | 'perm' | 'tok' | 'fx' | 'zz' | 'aa'>, lay: Layout): number {
   const sm = lay.limit > 0 ? s.shifts[s.cur] : 0;
   const so = lay.limit > 0 ? s.shifts[s.cur === 0 ? 1 : 0] : 0;
-  const x2 = lay.T > 1 ? { kM: s.tok?.[s.cur] ?? 0, kO: s.tok?.[s.cur === 0 ? 1 : 0] ?? 0, fx: s.fx ?? 0, angry: s.angry ?? -1 } : undefined;
+  const x2 = lay.T > 1 ? { kM: s.tok?.[s.cur] ?? 0, kO: s.tok?.[s.cur === 0 ? 1 : 0] ?? 0, fx: s.fx ?? 0, zz: s.zz ?? 0, aa: s.aa ?? 0 } : undefined;
   return encode(lay, s.o, s.opening, sm, so, s.sleeper ?? -1, lay.E > 1 ? s.perm.indexOf(lay.n - 1) : 0, x2);
 }
 
 /** La posizione come stato del motore, con chi muove = giocatore 0. Degli animali conta solo dove sta l'aquila. */
 function stateOf(code: number, lay: Layout): LabState {
-  let x2: Pick<LabState, 'tok' | 'fx' | 'angry'> = {};
+  let x2: Pick<LabState, 'tok' | 'fx' | 'zz' | 'aa'> = {};
   if (lay.T > 1) {
-    const an = code % lay.A;
-    code = (code - an) / lay.A;
-    const fx = code % lay.M;
-    code = (code - fx) / lay.M;
+    let h = code % lay.H;
+    code = (code - h) / lay.H;
+    let fx = 0;
+    let zz = 0;
+    let aa = 0;
+    for (let i = 0; i < lay.n; i++, h = Math.floor(h / 4)) {
+      const d = h % 4;
+      if (d) fx |= 1 << i;
+      if (d === 2) zz |= 1 << i;
+      if (d === 3) aa |= 1 << i;
+    }
     const kO = code % lay.T;
     code = (code - kO) / lay.T;
     const kM = code % lay.T;
     code = (code - kM) / lay.T;
-    x2 = { tok: [kM, kO], fx, angry: an - 1 };
+    x2 = { tok: [kM, kO], fx, zz, aa };
   }
   const ea = code % lay.E;
   code = (code - ea) / lay.E;

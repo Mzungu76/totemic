@@ -9,7 +9,7 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { NIcon, Segmented } from '../../components/night';
 import { TurnStage } from '../incastro/TurnStage';
 import { useTweenedAngles } from '../incastro/motion';
-import { groupOf, isOver, labApply, labMoves, labStart, lockedOf, LAB_LEVELS, MAX_PLY, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { bitsOf, groupOf, isOver, wallsOf, labApply, labMoves, labStart, lockedOf, LAB_LEVELS, MAX_PLY, sameMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
 import { labBot, labEval } from '../../lab/labClient';
 import type { MoveEval } from '../../lab/lab.worker';
 import { describeRules } from '../../lab/store';
@@ -20,8 +20,13 @@ function moveText(m: LabMove, n: number, names: readonly string[]): string {
   if (m.k === 'turn') return `${names[m.pos]} gira di ${m.steps} ${m.steps === 1 ? 'scatto' : 'scatti'}`;
   if (m.k === 'sleep') return `Sonno su ${names[m.pos]}`;
   if (m.k === 'rage') return `Rabbia su ${names[m.pos]}`;
-  if (m.k === 'pair') return `Sonno su ${names[m.sleep]} e Rabbia su ${names[m.rage]}`;
+  if (m.k === 'multi') return comboText(m.zz, m.aa, names);
   return `${names[m.from]} si sposta ${posName(m.to, n)}`;
+}
+
+function comboText(zz: number, aa: number, names: readonly string[]): string {
+  const part = (mask: number, what: string) => (mask ? `${what} su ${bitsOf(mask).map((i) => names[i]).join(' e ')}` : '');
+  return [part(zz, 'Sonno'), part(aa, 'Rabbia')].filter(Boolean).join(', ');
 }
 
 const ANIMAL_IT: Record<string, string> = { bear: 'Orso', bison: 'Bisonte', wolf: 'Lupo', puma: 'Puma', owl: 'Gufo', eagle: 'Aquila' };
@@ -40,8 +45,10 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
   const two = opp < 0;
   const humanTurn = two || s.cur === me;
   const over = isOver(s);
-  const sl = s.sleeper ?? -1;
-  const an = s.angry ?? -1;
+  const walls = wallsOf(s);
+  const an = s.aa ?? 0;
+  const [combo, setCombo] = useState<{ of: LabState; zz: number; aa: number } | null>(null);
+  const cz = combo && combo.of === s ? combo : { of: s, zz: 0, aa: 0 };
   const thinking = !setup && !over && !humanTurn;
   const names = s.perm.map((a) => ANIMAL_IT[order[a]] ?? order[a]);
 
@@ -89,18 +96,23 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
   const angles = useTweenedAngles(s.perm, s.o, reduced ? 0 : 110);
   const blocks: RenderBlock[] = order.map((id, a) => {
     const pos = s.perm.indexOf(a);
-    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: pos, asleep: pos === sl, angry: pos === an, ...(s.opening ? { opening: s.o[pos] === 0 } : {}) };
+    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: pos, asleep: ((walls >> pos) & 1) === 1, angry: ((an >> pos) & 1) === 1, ...(s.opening ? { opening: s.o[pos] === 0 } : {}) };
   });
-  const locked = lockedOf(s.o, s.opening, sl);
+  const locked = lockedOf(s.o, s.opening, walls);
   const lit = sel === null ? null : s.opening ? [sel] : (() => {
-    const g = groupOf(s.o, sel, sl);
+    const g = groupOf(s.o, sel, walls);
     return Array.from({ length: g.hi - g.lo + 1 }, (_, k) => g.lo + k);
   })();
   const selMoves =
     sel === null
       ? []
-      : moves.filter((m) => (m.k === 'turn' ? (s.opening ? m.pos === sel : groupOf(s.o, sel, sl).lo === m.pos) : m.k === 'shift' ? m.from === sel : m.k === 'pair' ? m.sleep === sel : m.pos === sel));
-  const magicMoves = selMoves.filter((m) => m.k === 'sleep' || m.k === 'rage' || m.k === 'pair');
+      : moves.filter((m) => (m.k === 'turn' ? (s.opening ? m.pos === sel : groupOf(s.o, sel, walls).lo === m.pos) : m.k === 'shift' ? m.from === sel : m.k === 'multi' ? false : m.pos === sel));
+  const magicMoves = selMoves.filter((m) => m.k === 'sleep' || m.k === 'rage');
+  // più Magie insieme: si compongono testa per testa, poi si giocano tutte in una mossa
+  const multis = moves.filter((m): m is Extract<LabMove, { k: 'multi' }> => m.k === 'multi');
+  const canAdd = (zz: number, aa: number) => multis.some((m) => (m.zz & zz) === zz && (m.aa & aa) === aa);
+  const comboMove = multis.find((m) => m.zz === cz.zz && m.aa === cz.aa);
+  const inCombo = sel !== null && (((cz.zz | cz.aa) >> sel) & 1) === 1;
   const evalOf = (m: LabMove) => evals?.find((e) => sameMove(e.move, m));
   const evalCls = (m: LabMove) => {
     const e = evalOf(m);
@@ -119,7 +131,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
       : `${two ? `Makoka! Vince il Giocatore ${s.winner + 1}` : s.winner === me ? 'Makoka! Hai vinto' : 'Ha vinto il bot'}${s.stuck ? ' (avversario senza mosse per la Rabbia)' : ''}`
     : thinking
       ? 'Il bot pensa…'
-      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${sl >= 0 ? ` · ${names[sl]} dorme` : ''}${an >= 0 ? ` · ${names[an]} è arrabbiato` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
+      : `Tocca a ${two ? `Giocatore ${s.cur + 1}` : s.cur === me ? 'te' : 'bot'}${s.opening ? ` · apertura: ${s.o.filter((v) => v === 0).length} teste sul Fuoco` : ''}${walls ? ` · dorme: ${bitsOf(walls).map((i) => names[i]).join(', ')}` : ''}${an ? ` · arrabbiato: ${bitsOf(an).map((i) => names[i]).join(', ')}` : ''}${s.skipped ? ' · turno saltato (nessuna mossa)' : ''}`;
   const undo = () => {
     setSel(null);
     setHist((h) => {
@@ -180,7 +192,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
             {humanTurn && sel === null && s.last && <p className="n-muted">Tocca una testa per vedere le sue mosse.</p>}
             {humanTurn && sel !== null && (
               <div className="lab-moves" data-testid="lab-moves">
-                {selMoves.length === 0 && <span className="n-muted">{names[sel]}: {sel === sl ? 'dorme, non si muove.' : 'nessuna mossa (è allineata o bloccata).'}</span>}
+                {selMoves.length === 0 && <span className="n-muted">{names[sel]}: {((walls >> sel) & 1) === 1 ? 'dorme, non si muove.' : 'nessuna mossa (è allineata o bloccata).'}</span>}
                 {magicMoves.length > 0 && <span className="n-lbl">Magie su {names[sel]}</span>}
                 {magicMoves.length > 0 && (
                   <div className="lab-moves__row">
@@ -191,11 +203,25 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
                         className={`lab-mv${evalCls(m)}`}
                         title={evalTitle(m)}
                         onClick={() => push(m)}
-                        data-testid={m.k === 'pair' ? `lab-pair-${m.rage}` : `lab-${m.k}`}
+                        data-testid={`lab-${m.k}`}
                       >
-                        {m.k === 'sleep' ? 'Sonno' : m.k === 'rage' ? 'Rabbia' : m.k === 'pair' ? `Sonno + Rabbia su ${names[m.rage]}` : ''}
+                        {m.k === 'sleep' ? 'Sonno' : 'Rabbia'}
                       </button>
                     ))}
+                    {multis.length > 0 && !inCombo && (
+                      <>
+                        {canAdd(cz.zz | (1 << sel), cz.aa) && (
+                          <button type="button" className="lab-mv" onClick={() => setCombo({ of: s, zz: cz.zz | (1 << sel), aa: cz.aa })} data-testid="lab-add-sleep">
+                            + Sonno
+                          </button>
+                        )}
+                        {canAdd(cz.zz, cz.aa | (1 << sel)) && (
+                          <button type="button" className="lab-mv" onClick={() => setCombo({ of: s, zz: cz.zz, aa: cz.aa | (1 << sel) })} data-testid="lab-add-rage">
+                            + Rabbia
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
                 {selMoves.some((m) => m.k === 'turn') && <span className="n-lbl">Gira</span>}
@@ -219,6 +245,19 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
                         </button>
                       ) : null,
                     )}
+                </div>
+              </div>
+            )}
+            {humanTurn && (cz.zz | cz.aa) !== 0 && (
+              <div className="lab-moves" data-testid="lab-combo">
+                <span className="n-lbl">Magie insieme: {comboText(cz.zz, cz.aa, names)}</span>
+                <div className="lab-moves__row">
+                  <button type="button" className={`lab-mv${comboMove ? evalCls(comboMove) : ''}`} disabled={!comboMove} title={comboMove ? evalTitle(comboMove) : 'Servono almeno due Magie'} onClick={() => comboMove && push(comboMove)} data-testid="lab-combo-play">
+                    Gioca insieme
+                  </button>
+                  <button type="button" className="n-chip" onClick={() => setCombo(null)} data-testid="lab-combo-clear">
+                    Svuota
+                  </button>
                 </div>
               </div>
             )}

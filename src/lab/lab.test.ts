@@ -209,7 +209,7 @@ describe('laboratorio: Magie', () => {
   const after = { ...labStart(MAG, 4, 0), opening: false, o: [1, 3, 5, 2] };
   it('una alla volta: mentre agisce la Rabbia dell’avversario niente Magie', () => {
     const s = labPlay(MAG, after, { k: 'rage', pos: 1 });
-    expect(s.angry).toBe(1);
+    expect(s.aa).toBe(1 << 1);
     expect(magicNow(MAG, s)).toBe(0);
     // la testa arrabbiata non chiude collegamenti: la base non può girare fino a 3 (si allineerebbe con lei)
     expect(labMoves(MAG, s).some((m) => m.k === 'turn' && m.pos === 0 && m.steps === 2)).toBe(false);
@@ -219,20 +219,27 @@ describe('laboratorio: Magie', () => {
     const s = labPlay(r, after, { k: 'rage', pos: 1 });
     expect(magicNow(r, s)).toBe(3);
     const t = labPlay(r, s, { k: 'sleep', pos: 3 });
-    expect(t.angry).toBe(-1);
-    expect(t.sleeper).toBe(3);
+    expect(t.aa).toBe(0);
+    expect(t.zz).toBe(1 << 3);
     expect(t.tok).toEqual([2, 2]);
     expect(labMoves(r, t).some((m) => m.k === 'sleep' && (m.pos === 1 || m.pos === 3))).toBe(false);
   });
-  it('insieme: Sonno e Rabbia nella stessa mossa costano due Magie e agiscono insieme', () => {
+  it('insieme: più Magie nella stessa mossa, su teste diverse, agiscono tutte (due muri e una testa arrabbiata)', () => {
     const r = { ...MAG, magicStack: 'pair' as const };
-    const s = labPlay(r, after, { k: 'pair', sleep: 3, rage: 1 });
-    expect(s.sleeper).toBe(3);
-    expect(s.angry).toBe(1);
-    expect(s.tok).toEqual([1, 3]);
-    expect(labMoves(r, s).some((m) => m.k === 'pair')).toBe(true);
-    const t = labPlay(r, s, { k: 'rage', pos: 0 });
-    expect(labMoves(r, t).some((m) => m.k === 'pair')).toBe(false);
+    const ms = labMoves(r, after).filter((m) => m.k === 'multi');
+    // 4 teste libere, ognuna Sonno o Rabbia, da 2 a 3 Magie: 6·4 + 4·8 = 56
+    expect(ms).toHaveLength(56);
+    const s = labPlay(r, after, { k: 'multi', zz: (1 << 0) | (1 << 3), aa: 1 << 1 });
+    expect(s.tok).toEqual([0, 3]);
+    expect([s.zz, s.aa, s.fx]).toEqual([9, 2, 11]);
+    const mv = labMoves(r, s);
+    // le teste che dormono non girano; la testa arrabbiata non si allinea con quella sopra
+    expect(mv.some((m) => m.k === 'turn' && (m.pos === 0 || m.pos === 3))).toBe(false);
+    expect(mv.some((m) => m.k === 'turn' && m.pos === 1 && m.steps === 2)).toBe(false);
+    expect(mv.some((m) => m.k === 'turn' && m.pos === 1 && m.steps === 1)).toBe(true);
+    // una sola Magia per testa: resta libera solo la terza
+    expect(mv.flatMap((m) => (m.k === 'sleep' || m.k === 'rage' ? [m.pos] : []))).toEqual([2, 2]);
+    expect(mv.some((m) => m.k === 'multi')).toBe(false);
   });
   for (const st of ['one', 'reply', 'pair'] as const)
     it(`tavola esatta coerente con il motore (Magie: ${st})`, () => {

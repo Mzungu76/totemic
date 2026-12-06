@@ -28,8 +28,9 @@
  * mossa; ogni testa ne riceve al massimo una per Luna. Sonno: la testa dorme per la mossa dell'avversario (come sopra). Rabbia: se la testa è
  * allineata si stacca di uno scatto (non si può se così si allineerebbe con qualcosa); nella mossa dell'avversario nessuna mossa può chiudere
  * un suo collegamento (sotto o sopra); chi resta senza mosse per la Rabbia perde. `magicStack`: 'one' (app) una alla volta, mai mentre ne
- * agisce un'altra; 'reply' si può rispondere a una Magia con una Magia (la propria mossa fa finire quella dell'avversario); 'pair' come
- * 'reply' e in più Sonno e Rabbia insieme nella stessa mossa, su due teste diverse (costano due Magie e agiscono insieme).
+ * agisce un'altra; 'reply' si può giocare una Magia anche mentre agisce quella dell'avversario; 'pair' (Magie insieme) come 'reply' e in
+ * più, nella stessa mossa, quante Magie si vuole (fino a quelle in mano) su teste diverse, di qualsiasi tipo: agiscono tutte insieme e non
+ * si annullano (più teste addormentate = più muri, più teste arrabbiate = più divieti). Ogni Magia dura come nell'app: la mossa dell'avversario.
  *
  * Le partite infinite sono possibili (lo spostamento può far tornare il totem com'era): dopo `MAX_PLY` mosse la Luna è patta.
  */
@@ -54,7 +55,7 @@ export interface LabRules {
   eagle?: 'free' | 'top' | 'fixed';
   /** Magie a testa per la Luna (Sonno o Rabbia a scelta); 0 o assente = niente Magie. */
   magic?: number;
-  /** Magie contemporanee: 'one' una alla volta (app), 'reply' anche in risposta, 'pair' anche Sonno e Rabbia insieme. */
+  /** Magie contemporanee: 'one' una alla volta (app), 'reply' anche in risposta, 'pair' anche più Magie insieme nella stessa mossa. */
   magicStack?: MagicStack;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
@@ -65,8 +66,15 @@ export type LabMove =
   | { k: 'shift'; from: number; to: number }
   | { k: 'sleep'; pos: number }
   | { k: 'rage'; pos: number }
-  | { k: 'pair'; sleep: number; rage: number };
-export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage' || m.k === 'pair';
+  /** Più Magie nella stessa mossa: teste addormentate e teste arrabbiate (maschere di bit delle posizioni, disgiunte). */
+  | { k: 'multi'; zz: number; aa: number };
+export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage' || m.k === 'multi';
+const bitsOf = (mask: number): number[] => {
+  const out: number[] = [];
+  for (let i = 0; mask >> i; i++) if ((mask >> i) & 1) out.push(i);
+  return out;
+};
+export { bitsOf };
 
 export interface LabState {
   /** Orientamento della testa in ogni posizione (0 = base). */
@@ -92,8 +100,10 @@ export interface LabState {
   tok?: [number, number];
   /** Teste (posizioni, maschera di bit) che hanno già ricevuto una Magia. */
   fx?: number;
-  /** Testa arrabbiata durante questa mossa (−1 o assente = nessuna). */
-  angry?: number;
+  /** Teste addormentate dalle Magie durante questa mossa (maschera di posizioni). */
+  zz?: number;
+  /** Teste arrabbiate durante questa mossa (maschera di posizioni). */
+  aa?: number;
   /** Luna vinta perché l'avversario è rimasto senza mosse per la Rabbia. */
   stuck?: boolean;
 }
@@ -124,12 +134,16 @@ export function labStart(rules: LabRules, n: number, starter: 0 | 1, seed = 1): 
     }
   }
   const mg = rules.magic ?? 0;
-  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, angry: -1 } : {}) };
+  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}) };
 }
 
+/** Teste che dormono adesso (maschera): la testa spostata che dorme e quelle addormentate dalle Magie. Sono muri. */
+export const wallsOf = (s: Pick<LabState, 'sleeper' | 'zz'>): number => (s.zz ?? 0) | ((s.sleeper ?? -1) >= 0 ? 1 << s.sleeper! : 0);
+const isWall = (walls: number, i: number): boolean => i >= 0 && ((walls >> i) & 1) === 1;
+
 /** locked[i]: la testa i è allineata con quella sotto (la base: con il Fuoco). In apertura nessuna; chi dorme non ha legami. */
-export function lockedOf(o: readonly number[], opening: boolean, sleeper = -1): boolean[] {
-  return o.map((v, i) => !opening && i !== sleeper && (i === 0 ? v === 0 : i - 1 !== sleeper && v === o[i - 1]));
+export function lockedOf(o: readonly number[], opening: boolean, walls = 0): boolean[] {
+  return o.map((v, i) => !opening && !isWall(walls, i) && (i === 0 ? v === 0 : !isWall(walls, i - 1) && v === o[i - 1]));
 }
 
 /** La testa i è allineata (sotto, sopra o con il Fuoco)? */
@@ -137,8 +151,8 @@ export function isAligned(o: readonly number[], i: number): boolean {
   return (i === 0 ? o[0] === 0 : o[i] === o[i - 1]) || (i < o.length - 1 && o[i + 1] === o[i]);
 }
 
-/** Gruppi che possono girare: estremi e scatti massimi (si ferma al primo allineamento). La testa che dorme (`sleeper`) è un muro. */
-export function movableGroups(o: readonly number[], sleeper = -1): { lo: number; hi: number; max: number }[] {
+/** Gruppi che possono girare: estremi e scatti massimi (si ferma al primo allineamento). Le teste che dormono (`walls`, maschera) sono muri. */
+export function movableGroups(o: readonly number[], walls = 0): { lo: number; hi: number; max: number }[] {
   const out: { lo: number; hi: number; max: number }[] = [];
   const n = o.length;
   const scan = (a: number, b: number, fromBase: boolean) => {
@@ -155,8 +169,15 @@ export function movableGroups(o: readonly number[], sleeper = -1): { lo: number;
       lo = hi + 1;
     }
   };
-  scan(0, sleeper >= 0 ? sleeper : n, true);
-  if (sleeper >= 0 && sleeper < n - 1) scan(sleeper + 1, n, false);
+  // tratti tra un muro e l'altro: il primo poggia sul Fuoco, gli altri su una testa che dorme (nessun limite dal basso)
+  let a = 0;
+  let fromBase = true;
+  for (let i = 0; i <= n; i++)
+    if (i === n || isWall(walls, i)) {
+      if (i > a) scan(a, i, fromBase);
+      a = i + 1;
+      fromBase = false;
+    }
   return out;
 }
 
@@ -187,9 +208,9 @@ export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks'>, o: 
 
 /** Il collegamento l (tra la testa l−1 e la testa l; 0 = con il Fuoco) è chiuso? */
 const linkClosed = (o: readonly number[], l: number): boolean => (l === 0 ? o[0] === 0 : o[l] === o[l - 1]);
-/** Da `o` a `o2` si chiude un collegamento della testa arrabbiata `an` (sotto o sopra)? */
-export function closesAngry(o: readonly number[], o2: readonly number[], an: number): boolean {
-  return an >= 0 && [an, an + 1].some((l) => l < o.length && !linkClosed(o, l) && linkClosed(o2, l));
+/** Da `o` a `o2` si chiude un collegamento (sotto o sopra) di una delle teste arrabbiate (`aa`, maschera)? */
+export function closesAngry(o: readonly number[], o2: readonly number[], aa: number): boolean {
+  return bitsOf(aa).some((an) => [an, an + 1].some((l) => l < o.length && !linkClosed(o, l) && linkClosed(o2, l)));
 }
 /** Staccandosi di uno scatto la testa i si allineerebbe con qualcosa (sotto, sopra o il Fuoco)? Allora la Rabbia non si può usare su di lei. */
 export function detachAligns(o: readonly number[], i: number): boolean {
@@ -199,13 +220,13 @@ export function detachAligns(o: readonly number[], i: number): boolean {
 /** Magie che chi muove può usare adesso (0 = nessuna: non ce ne sono, apertura, o ne agisce già una e si gioca una alla volta). */
 export function magicNow(rules: LabRules, s: LabState): number {
   if (!((rules.magic ?? 0) > 0) || s.opening || isOver(s)) return 0;
-  if ((rules.magicStack ?? 'one') === 'one' && ((s.sleeper ?? -1) >= 0 || (s.angry ?? -1) >= 0)) return 0;
+  if ((rules.magicStack ?? 'one') === 'one' && (wallsOf(s) !== 0 || (s.aa ?? 0) !== 0)) return 0;
   return s.tok?.[s.cur] ?? 0;
 }
 const hasFx = (s: LabState, i: number): boolean => (((s.fx ?? 0) >> i) & 1) === 1;
 
 export function canShiftNow(rules: LabRules, s: LabState): boolean {
-  return rules.shift !== 'none' && !s.opening && !isOver(s) && (s.sleeper ?? -1) < 0 && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
+  return rules.shift !== 'none' && !s.opening && !isOver(s) && wallsOf(s) === 0 && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
 }
 
 /** Mosse permesse. */
@@ -219,14 +240,14 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   }
   const eagleRule = rules.shift === 'none' ? 'free' : (rules.eagle ?? 'free');
   const eagleAt = eagleRule === 'free' ? -1 : s.perm.indexOf(n - 1);
-  const sl = s.sleeper ?? -1;
-  const an = s.angry ?? -1;
-  for (const g of movableGroups(s.o, sl))
+  const walls = wallsOf(s);
+  const an = s.aa ?? 0;
+  for (const g of movableGroups(s.o, walls))
     for (let k = 1; k <= g.max; k++) {
       // aquila in cima per chiudere: niente rotazioni che allineano tutto con l'aquila altrove
       if (eagleRule === 'top' && eagleAt !== n - 1 && s.o.every((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v) === 0)) continue;
       // Rabbia: nessun collegamento della testa arrabbiata si chiude
-      if (an >= 0 && closesAngry(s.o, s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v)), an)) continue;
+      if (an && closesAngry(s.o, s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v)), an)) continue;
       out.push({ k: 'turn', pos: g.lo, steps: k });
     }
   if (canShiftNow(rules, s))
@@ -234,7 +255,7 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
       for (let j = 0; j < n; j++) {
         if (!shiftAllowed(rules, s.o, i, j)) continue;
-        if (an >= 0 && closesAngry(s.o, shiftIds(n, i, j).map((k) => s.o[k]), an)) continue;
+        if (an && closesAngry(s.o, shiftIds(n, i, j).map((k) => s.o[k]), an)) continue;
         out.push({ k: 'shift', from: i, to: j });
       }
     }
@@ -242,19 +263,32 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   if (t > 0) {
     for (let i = 0; i < n; i++) if (!hasFx(s, i)) out.push({ k: 'sleep', pos: i });
     for (let i = 0; i < n; i++) if (!hasFx(s, i) && !detachAligns(s.o, i)) out.push({ k: 'rage', pos: i });
-    if (t >= 2 && rules.magicStack === 'pair')
-      for (let i = 0; i < n; i++) if (!hasFx(s, i)) for (let j = 0; j < n; j++) if (j !== i && !hasFx(s, j) && !detachAligns(s.o, j)) out.push({ k: 'pair', sleep: i, rage: j });
+    if (t >= 2 && rules.magicStack === 'pair') {
+      // più Magie insieme: ogni testa libera riceve niente, Sonno o Rabbia; da 2 Magie fino a quelle in mano
+      const choices = (i: number): number[] => (hasFx(s, i) ? [0] : detachAligns(s.o, i) ? [0, 1] : [0, 1, 2]);
+      const rec = (i: number, zz: number, aa: number, k: number) => {
+        if (i === n) {
+          if (k >= 2) out.push({ k: 'multi', zz, aa });
+          return;
+        }
+        for (const c of choices(i)) {
+          if (c && k >= t) continue;
+          rec(i + 1, c === 1 ? zz | (1 << i) : zz, c === 2 ? aa | (1 << i) : aa, k + (c ? 1 : 0));
+        }
+      };
+      rec(0, 0, 0, 0);
+    }
   }
   return out;
 }
 
 /** Il gruppo che contiene la posizione `pos` (fuori dall'apertura); la testa che dorme non fa gruppo con nessuno. */
-export function groupOf(o: readonly number[], pos: number, sleeper = -1): { lo: number; hi: number } {
+export function groupOf(o: readonly number[], pos: number, walls = 0): { lo: number; hi: number } {
   let lo = pos;
   let hi = pos;
-  if (pos === sleeper) return { lo, hi };
-  while (lo > 0 && lo - 1 !== sleeper && o[lo - 1] === o[pos]) lo--;
-  while (hi < o.length - 1 && hi + 1 !== sleeper && o[hi + 1] === o[pos]) hi++;
+  if (isWall(walls, pos)) return { lo, hi };
+  while (lo > 0 && !isWall(walls, lo - 1) && o[lo - 1] === o[pos]) lo--;
+  while (hi < o.length - 1 && !isWall(walls, hi + 1) && o[hi + 1] === o[pos]) hi++;
   return { lo, hi };
 }
 
@@ -274,26 +308,21 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let perm = s.perm;
   let opening = s.opening;
   let shifts = s.shifts;
-  const slept = s.sleeper ?? -1;
+  const walls = wallsOf(s);
   let sleeper = -1;
-  let angry = -1;
+  let zz = 0;
+  let aa = 0;
   let tok = s.tok;
   let fx = s.fx ?? 0;
-  if (m.k === 'sleep' || m.k === 'rage' || m.k === 'pair') {
-    // Magia: niente rotazione; la Magia dell'avversario (se c'era) finisce con questa mossa
+  if (m.k === 'sleep' || m.k === 'rage' || m.k === 'multi') {
+    // Magie: niente rotazione; agiscono nella mossa dell'avversario (quelle dell'avversario finiscono comunque adesso, come nell'app)
     o = [...s.o];
-    const zz = m.k === 'sleep' ? m.pos : m.k === 'pair' ? m.sleep : -1;
-    const rr = m.k === 'rage' ? m.pos : m.k === 'pair' ? m.rage : -1;
-    if (zz >= 0) {
-      sleeper = zz;
-      fx |= 1 << zz;
-    }
-    if (rr >= 0) {
-      angry = rr;
-      fx |= 1 << rr;
-      if (isAligned(s.o, rr)) o[rr] = mod6(o[rr] + 1); // allineata: si stacca di uno scatto
-    }
-    const cost = m.k === 'pair' ? 2 : 1;
+    zz = m.k === 'sleep' ? 1 << m.pos : m.k === 'multi' ? m.zz : 0;
+    aa = m.k === 'rage' ? 1 << m.pos : m.k === 'multi' ? m.aa : 0;
+    fx |= zz | aa;
+    // le teste arrabbiate allineate si staccano di uno scatto (tutte insieme)
+    for (const r of bitsOf(aa)) if (isAligned(s.o, r)) o[r] = mod6(o[r] + 1);
+    const cost = bitsOf(zz | aa).length;
     const t0 = tok ?? [0, 0];
     tok = me === 0 ? [t0[0] - cost, t0[1]] : [t0[0], t0[1] - cost];
   } else if (m.k === 'shift') {
@@ -308,23 +337,23 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
     o = s.o.map((v, i) => (i === m.pos ? v + m.steps : v));
     if (o.every((v) => v > 0)) opening = false;
   } else {
-    const g = groupOf(s.o, m.pos, slept);
+    const g = groupOf(s.o, m.pos, walls);
     o = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + m.steps) : v));
   }
   const done = !opening && allZero(o);
   // totem completo mentre una testa dormiva: la Luna è di chi l'ha addormentata (l'avversario di chi ha mosso)
-  const winner: -1 | 0 | 1 = done ? (slept >= 0 ? other : me) : -1;
+  const winner: -1 | 0 | 1 = done ? (walls ? other : me) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
-  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, angry } : {}) };
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
-  if (!isOver(next) && angry >= 0 && labMoves(rules, next).length === 0) {
+  if (!isOver(next) && aa && labMoves(rules, next).length === 0) {
     // Rabbia: l'avversario non ha mosse che non chiudano un collegamento della testa arrabbiata, quindi perde
     next = { ...next, winner: me, cur: me, stuck: true };
   }
   // chi dovrebbe muovere non ha mosse: salta il turno (la testa che dorme si sveglia) e muove ancora chi ha appena mosso
   if (!isOver(next) && labMoves(rules, next).length === 0) {
-    next = { ...next, cur: me, sleeper: -1, skipped: true, ...(mg ? { angry: -1 } : {}) };
+    next = { ...next, cur: me, sleeper: -1, skipped: true, ...(mg ? { zz: 0, aa: 0 } : {}) };
     // nemmeno chi ha mosso ha mosse: totem bloccato, patta
     if (labMoves(rules, next).length === 0) next = { ...next, draw: true, blocked: true };
   }
@@ -341,7 +370,7 @@ const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand(
 function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>): number {
   if (s.winner !== -1) return s.winner === s.cur ? 1 : -1;
   if (s.draw || depth === 0) return 0;
-  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.angry}` : ''}.${depth}`;
+  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;
