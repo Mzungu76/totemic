@@ -204,7 +204,7 @@ function successors(rules: LabRules, code: number, lay: Layout, cb: (next: numbe
 }
 
 /** Analisi esatta (null se le posizioni sono troppe). `progress` riceve una frazione 0..1. */
-export function solve(rules: LabRules, n: number, start: LabState, progress?: (f: number) => void, maxStates = MAX_STATES): Solution | null {
+export function solve(rules: LabRules, n: number, start: LabState, progress?: (f: number) => void, maxStates = MAX_STATES, maxEdges = MAX_EDGES): Solution | null {
   const lay = layoutOf(rules, n);
   const size = pow6(n) * 2 * tail(lay);
   // tabella piena finché sta in memoria; oltre, una mappa (si analizzano comunque al massimo MAX_STATES posizioni)
@@ -221,7 +221,7 @@ export function solve(rules: LabRules, n: number, start: LabState, progress?: (f
   set(startCode, 0);
   codes.push(startCode);
   for (let q = 0; q < codes.length; q++) {
-    if (codes.length > maxStates || edges > MAX_EDGES) return null;
+    if (codes.length > maxStates || edges > maxEdges) return null;
     successors(rules, codes[q], lay, (nx, res, sm) => {
       if (edges >= tgt.length) {
         const t2 = new Int32Array(tgt.length * 2);
