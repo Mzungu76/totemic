@@ -158,3 +158,42 @@ Le Magie dell'app (3, una alla volta) più «Sposta ovunque» senza sonno. 4 tes
   spostamento e le Magie scendono al 9%; vince chi inizia il 60%. Scala Elo 0 · 636 · 937 · 1735.
 - **2 spostamenti per Luna**: oltre 600.000 posizioni, niente analisi esatta a 4 teste. Lune di 23,4 mosse, 12,5 mosse a turno, 13% spostamenti
   e 14% Magie; vince chi inizia il 60%.
+
+## Spostamento senza contatori (06/12/2026)
+Domanda: le Magie dell'app più lo spostamento in verticale, senza limite per Luna; che regola semplice evita le patte? 4 teste, 3 Magie
+una alla volta, analisi esatta («patta» = col gioco perfetto chi sta perdendo fa durare la Luna per sempre; tra parentesi la quota di
+posizioni patte).
+
+| Spostamento | Nessun freno | Freno: l'avversario non la risposta subito | Freno: chi l'ha spostata non la risposta | Freno: ferma un giro per tutti | Solo per incastrarsi |
+|---|---|---|---|---|---|
+| In su | patta (81%) | patta (81%) | patta (55%) | patta (55%) | **vince chi inizia (0%)** |
+| In giù | patta (75%) | patta (75%) | patta (54%) | patta (53%) | **vince chi inizia (0%)** |
+| Ovunque | patta (97%) | patta (96%) | troppe posizioni | troppe posizioni | **vince chi inizia (0%)** |
+
+Anche «non rompe allineamenti» lascia la patta (74–96%). Il freno sulla testa appena spostata non basta per lo **scambio**: con due teste
+non allineate in cima io porto A sopra B, tu porti B sopra A. È un'altra testa, quindi il freno non la ferma, ma il totem torna com'era
+(l'analisi esatta trova giri di 12 mosse così). Il freno guarda la testa, il problema è la posizione che si ripete.
+
+«Solo per incastrarsi» funziona senza contatori: la rotazione non apre mai collegamenti e uno spostamento per incastrarsi ne chiude almeno
+uno, quindi i collegamenti chiusi crescono e la Luna finisce (le Magie ne riaprono, ma sono poche). Confronto con l'ufficiale (Elo con 60
+partite per gradino; con ~ solo 20):
+
+| Versione | Esito perfetto | Prime mosse vincenti | La scelta conta | Albero | Mosse a turno | Spostamenti (Medio–Medio) | Elo Casuale → Perfetto |
+|---|---|---|---|---|---|---|---|
+| Ufficiale | vince chi inizia in 77 | 1/20 | 65% | 10^22,1 | 8,5 | — | 1590 |
+| Ufficiale + incastro (ovunque) | vince chi inizia in 73 | 2/20 | 68% | 10^22,5 | 9,3 | 3% | 1837 |
+| Incastro in giù | vince chi inizia in 73 | 1/20 | 67% | 10^22,5 | 9,0 | 2% | 1667 |
+| Incastro in su | vince chi inizia in 91 | 1/20 | 66% | 10^22,7 | 8,8 | 1% | ~1611 |
+| Incastro ovunque + Magie insieme | vince chi inizia in 75 | 2/20 | 81% | 10^24,5 | 10,8 | 3% | 1393 |
+| Sposta su e dorme (per confronto) | vince chi inizia in 89 | 4/20 | 48% | 10^30,9 | 9,5 | 10% | ~1787 |
+
+Le posizioni restano 211.811 come l'ufficiale: nel modello le teste contano solo per il loro orientamento, quindi spostarle in verticale
+non crea posizioni nuove, solo strade nuove tra le stesse. Per lo stesso motivo «Ufficiale + sposta ovunque» senza limite sembra avere un
+albero enorme nella scheda Misure (10^41 contro 10^21): lì l'albero viene dalla durata delle partite tra bot Medio (37 mosse invece di 21),
+che si allungano perché nessuno riesce a chiudere, non perché il gioco sia più ricco.
+
+In breve: l'incastro toglie le patte e lascia il gioco com'era, un po' più aperto (2 prime mosse vincenti, la scelta conta un po' di più,
+partite tra bot più equilibrate). Gli spostamenti sono rari (2–3% delle mosse): un colpo ogni tanto, non un'altra cosa da calcolare a ogni
+turno. L'Elo in più (1837 contro 1590) sta quasi tutto nel primo gradino: chi gioca a caso perde di più contro chi sta appena attento.
+Con Magie insieme la scelta conta di più (81%) ma la scala Elo si accorcia (1393). Versioni pronte: «Ufficiale + incastro» e, per provare
+lo scambio infinito a mano, «Ufficiale + sposta in su · ferma un giro».
