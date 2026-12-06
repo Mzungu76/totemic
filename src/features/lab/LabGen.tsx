@@ -17,6 +17,9 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
   const [picked, setPicked] = useState<string[]>(['magie-risposta']);
   const [simplest, setSimplest] = useState(false);
   const [path, setPath] = useState<string[]>([]);
+  const [withElo, setWithElo] = useState(false);
+  /** Partite per coppia di bot quando si misura anche l'Elo. */
+  const ELO_GAMES = 10;
   const [objs, setObjs] = useState<string[]>(['tree', 'matters']);
   const [noDraw, setNoDraw] = useState(true);
   const [all, setAll] = useState(loadGen);
@@ -25,7 +28,8 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
   // (i risultati salvati prima delle opzioni nuove si portano al formato di adesso)
   const results = useMemo(() => (all[String(n)] ?? []).map((r) => ({ ...r, dims: normalize(r.dims), key: JSON.stringify(normalize(r.dims)) })), [all, n]);
   const cands = useMemo(() => candidates(rules, true), [rules]);
-  const doneKeys = new Set(results.map((r) => r.key));
+  // con l'Elo da misurare, anche le versioni già misurate senza Elo si rifanno (non quelle troppo grandi)
+  const doneKeys = new Set(results.filter((r) => !withElo || !r.stats || r.stats.elo).map((r) => r.key));
   const isNew = (c: GenDims) => !doneKeys.has(JSON.stringify(c));
   const todo = cands.filter(isNew);
   const existing = new Map(rules.filter((r) => r.kind === 'lab').map((r) => [ruleKey(r), r.name] as [string, string]));
@@ -50,8 +54,9 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
 
   const measureOne = async (d: GenDims, known: Map<string, GenResult>) => {
     const key = JSON.stringify(d);
-    if (known.has(key)) return;
-    const stats = await labExact({ id: 'gen', name: 'gen', kind: 'lab', ...d }, n);
+    const had = known.get(key);
+    if (had && (!withElo || !had.stats || had.stats.elo)) return;
+    const stats = await labExact({ id: 'gen', name: 'gen', kind: 'lab', ...d }, n, withElo ? ELO_GAMES : undefined);
     const r = { key, dims: d, stats };
     known.set(key, r);
     store((cur) => [...cur.filter((x) => x.key !== key), r]);
@@ -64,7 +69,10 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
     const log: string[] = [];
     setPath([]);
     for (let round = 1; round <= 10 && seeds.length && !stop.current; round++) {
-      const list = [...seeds, ...seeds.flatMap((sd) => neighbors(sd))].filter((d) => !known.has(JSON.stringify(d)));
+      const list = [...seeds, ...seeds.flatMap((sd) => neighbors(sd))].filter((d) => {
+        const had = known.get(JSON.stringify(d));
+        return !had || (withElo && had.stats && !had.stats.elo);
+      });
       for (let i = 0; i < list.length && !stop.current; i++) {
         setRunning({ done: i, total: list.length, name: `giro ${round} · ${genName(list[i])}` });
         try {
@@ -102,7 +110,7 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
       const d = list[i];
       setRunning({ done: i, total: list.length, name: genName(d) });
       try {
-        const stats = await labExact({ id: 'gen', name: 'gen', kind: 'lab', ...d }, n);
+        const stats = await labExact({ id: 'gen', name: 'gen', kind: 'lab', ...d }, n, withElo ? ELO_GAMES : undefined);
         const key = JSON.stringify(d);
         store((cur) => [...cur.filter((r) => r.key !== key), { key, dims: d, stats }]);
       } catch (e) {
@@ -169,6 +177,9 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
           </div>
         )}
         <label className="lab-check">
+          <input type="checkbox" checked={withElo} onChange={(e) => setWithElo(e.target.checked)} data-testid="lab-gen-elo" /> Misura anche l'Elo ({ELO_GAMES} partite per coppia di bot: molto più lento; serve per gli obiettivi Elo)
+        </label>
+        <label className="lab-check">
           <input type="checkbox" checked={simplest} onChange={(e) => setSimplest(e.target.checked)} data-testid="lab-gen-simplest" /> Solo le più semplici: nessun'altra ha meno regole e numeri non peggiori negli obiettivi scelti
         </label>
         <label className="lab-check">
@@ -185,6 +196,11 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
                   ? `${near.length} combinazioni a un'opzione di distanza dalle prime 3 in classifica, da misurare.`
                   : 'Prima serve qualche risultato in classifica.'}
         </p>
+        {objs.some((o) => o.startsWith('elo')) && !withElo && (
+          <p className="n-muted" data-testid="lab-gen-elo-hint">
+            Gli obiettivi Elo usano solo le versioni con l'Elo misurato: spunta «Misura anche l'Elo».
+          </p>
+        )}
         <div className="lab-acts">
           {running ? (
             <button type="button" className="n-cta" onClick={() => (stop.current = true)} data-testid="lab-gen-stop">

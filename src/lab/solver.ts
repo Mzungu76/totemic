@@ -54,6 +54,9 @@ export interface ExactStats {
   avgDepth: number;
   /** durata massima col gioco perfetto (la posizione più lunga da risolvere). */
   maxDepth: number;
+  /** Solo nel generatore, se misurato con le partite tra bot: scala Elo (Casuale, Facile, Medio, Perfetto) e errori per mossa del Medio. */
+  elo?: number[];
+  mediumErr?: number;
 }
 
 /** Numero massimo di posizioni da analizzare (oltre si rinuncia all'analisi esatta). */
