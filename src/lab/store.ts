@@ -12,6 +12,9 @@ const CODE_HASH = 'b89f18c52f9b1d7b6d3f24402b1951b7f61c33fcab18448c9e16bc0ca3ff0
 const base = { kind: 'lab' as const, opening: true, shiftBreaks: true, shiftLimit: 0, builtin: true };
 export const BUILTIN_RULES: LabRules[] = [
   { id: 'ufficiale', name: 'Ufficiale (con Magie)', note: "Il regolamento dell'app: una Luna con 3 Magie a testa. Solo per confronto (partite tra bot).", kind: 'official', opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 0, builtin: true },
+  { ...base, id: 'magie', name: 'Ufficiale nel laboratorio', note: "Le regole dell'app (una Luna, 3 Magie a testa tra Sonno e Rabbia, una alla volta) sul motore del laboratorio: stesse mosse dell'app (verificato), ma con l'analisi esatta fino a 4 teste e i bot del laboratorio, quindi si confronta alla pari con le altre versioni.", shift: 'none', magic: 3, magicStack: 'one' },
+  { ...base, id: 'magie-risposta', name: 'Magie anche in risposta', note: "Come l'ufficiale, ma si può usare una Magia anche mentre agisce quella dell'avversario (la propria mossa la fa finire): per esempio rispondere alla Rabbia con un Sonno invece di perdere per blocco.", shift: 'none', magic: 3, magicStack: 'reply' },
+  { ...base, id: 'magie-insieme', name: 'Magie insieme', note: "Come «Magie anche in risposta», e in più Sonno e Rabbia nella stessa mossa su due teste diverse: costano due Magie e agiscono insieme durante la mossa dell'avversario.", shift: 'none', magic: 3, magicStack: 'pair' },
   { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
   { ...base, id: 'sposta-su', name: 'Sposta in su', note: 'Senza Magie. Una testa non allineata può salire dove vuole (le teste in mezzo scendono di un posto).', shift: 'up' },
   { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
@@ -50,6 +53,7 @@ export async function tryUnlock(code: string): Promise<boolean> {
 export function describeRules(r: LabRules): string {
   if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
   const parts = [r.opening ? 'con apertura' : 'senza apertura'];
+  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'pair' ? 'anche due nella stessa mossa' : r.magicStack === 'reply' ? 'anche in risposta' : 'una alla volta'}`);
   if (r.shift === 'none') parts.push('nessuno spostamento');
   else {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);

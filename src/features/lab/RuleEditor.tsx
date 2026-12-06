@@ -1,7 +1,7 @@
 /** Scheda di una versione di regolamento del laboratorio: nome, note e le regole che si possono combinare. */
 import { useState } from 'react';
 import { Segmented, Sheet } from '../../components/night';
-import type { LabRules, ShiftDir } from '../../lab/engine';
+import type { LabRules, MagicStack, ShiftDir } from '../../lab/engine';
 
 export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; onSave: (r: LabRules) => void; onClose: () => void }) {
   const [r, setR] = useState<LabRules>({ ...initial, builtin: false, kind: 'lab' });
@@ -83,6 +83,37 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
               />
             </div>
           </>
+        )}
+        <div className="lab-field">
+          <span>Magie a testa per Luna (Sonno o Rabbia a scelta, dopo l'apertura, al posto di una mossa)</span>
+          <Segmented
+            id="lab-magic"
+            label="Magie"
+            value={String(r.magic ?? 0)}
+            options={[
+              ['0', 'No'],
+              ['1', '1'],
+              ['2', '2'],
+              ['3', '3'],
+            ]}
+            onChange={(v) => set({ magic: Number(v) })}
+          />
+        </div>
+        {(r.magic ?? 0) > 0 && (
+          <div className="lab-field">
+            <span>Più Magie insieme?</span>
+            <Segmented<MagicStack>
+              id="lab-stack"
+              label="Magie insieme"
+              value={r.magicStack ?? 'one'}
+              options={[
+                ['one', 'Una alla volta'],
+                ['reply', 'Anche in risposta'],
+                ['pair', 'Anche due nella stessa mossa'],
+              ]}
+              onChange={(v) => set({ magicStack: v })}
+            />
+          </div>
         )}
         <button type="submit" className="n-cta n-cta--gold" data-testid="lab-save">
           Salva

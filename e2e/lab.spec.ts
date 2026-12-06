@@ -62,6 +62,32 @@ test.describe('Laboratorio delle regole', () => {
     await expect(page.locator('.lab-rule b', { hasText: 'Su, al massimo 1' })).toBeVisible();
   });
 
+  test('«Magie insieme»: in due, Sonno e Rabbia nella stessa mossa', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true }));
+      localStorage.setItem('makoka.lab.unlocked', 'true');
+    });
+    await page.goto('/#/lab');
+    await page.getByTestId('lab-n-4').click();
+    await page.getByTestId('lab-select').selectOption('magie-insieme');
+    await page.getByTestId('lab-tab-play').click();
+    await page.getByTestId('lab-play').click();
+    await page.getByTestId('lab-opp--1').click();
+    await page.getByTestId('lab-start').click();
+    for (const [pos, k] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
+      await page.getByTestId(`block-${pos}`).click({ force: true });
+      await page.getByTestId(`lab-turn-${k}`).click();
+    }
+    await expect(page.getByTestId('lab-tokens')).toContainText('3 / 3');
+    // la base si addormenta e la cima si arrabbia, insieme
+    await page.getByTestId('block-1').click({ force: true });
+    await expect(page.getByTestId('lab-sleep')).toBeVisible();
+    await page.getByTestId('lab-pair-3').click();
+    await expect(page.getByTestId('lab-status')).toContainText('dorme');
+    await expect(page.getByTestId('lab-status')).toContainText('arrabbiato');
+    await expect(page.getByTestId('lab-tokens')).toContainText('1 / 3');
+  });
+
   test('il resto dell’app non porta al laboratorio', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('a[href*="lab"], [data-testid^="lab"]')).toHaveCount(0);

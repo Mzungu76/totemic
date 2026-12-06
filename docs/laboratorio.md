@@ -11,7 +11,7 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
 - Il codice del laboratorio si scarica solo quando si apre la pagina (non appesantisce l'app).
 
 ## Cosa c'è
-- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
+- **Regolamenti**: le versioni già pronte (Ufficiale con Magie, Ufficiale nel laboratorio, Magie anche in risposta, Magie insieme, Base senza Magie, Sposta in su, Sposta in giù, Sposta in giù e dorme,
   Sposta ovunque e dorme, le due con le regole dell'aquila, e le due con al massimo 2 spostamenti per Luna) più quelle create da te (Duplica / Nuova versione). Le regole combinabili oggi: apertura sì/no; «Sposta» no, in
   su, in giù, ovunque; se lo spostamento può infilarsi tra due teste allineate; se la testa spostata dorme per la mossa dell'avversario (come il
   Sonno: non gira, fa da muro, non si allinea con nessuno; mentre dorme non si sposta niente; se l'avversario completa il totem la Luna è
@@ -47,6 +47,11 @@ mosse del motore stesso (le regole stanno in un posto solo); è più lenta, quin
 
 `src/lab/engine.ts` è separato da quello ufficiale (`src/domain/interlock/sleep.ts`). Senza «Sposta» è identico al gioco base ufficiale
 senza Magie: lo controlla `src/lab/lab.test.ts` (stesse mosse e stessa fine in partite casuali, 1.966 posizioni a 4 teste).
+Con le **Magie** (3 a testa, Sonno o Rabbia, una alla volta) è identico all'ufficiale (Scintilla, una Luna): stesse mosse e stessa fine in
+partite casuali con molte Magie, compresi Rabbia che blocca e turno saltato; a 4 teste l'analisi esatta ritrova il risultato del rapporto
+indipendente (vince chi inizia, 1 prima mossa vincente su 20). L'analisi esatta con le Magie arriva a 4 teste (5 teste supera le 600.000 posizioni).
+Opzione `magicStack`: «una alla volta» (app), «anche in risposta» (una Magia anche mentre agisce quella dell'avversario: la propria mossa la
+fa finire), «anche due nella stessa mossa» (in più Sonno e Rabbia insieme su due teste diverse: costano due Magie e agiscono insieme).
 
 ## Portare una regola nell'app ufficiale
 Quando una versione convince:
@@ -87,3 +92,22 @@ Il laboratorio resta com'è, con la versione promossa al posto di «Ufficiale» 
 | Cambi di fronte (Medio–Medio) | 8,4 | 9,8 |
 | Scala Elo Casuale→Facile→Medio→Perfetto | 0 · 458 · 840 · 1638 | 0 · 585 · 792 · 1590 |
 | Errori per mossa (Casuale / Facile / Medio) | 68% / 61% / 39% | 70% / 59% / 39% |
+
+## Più Magie insieme (06/12/2026)
+Le Magie durano solo la mossa dell'avversario, quindi «contemporanee» può voler dire due cose; le abbiamo misurate entrambe.
+
+| 4 teste (analisi esatta, 40 partite) | Una alla volta (app) | Anche in risposta | Sonno e Rabbia insieme |
+|---|---|---|---|
+| Posizioni | 211.811 | 211.970 | 270.912 |
+| Col gioco perfetto | vince chi inizia, 77 mosse | vince chi inizia, 75 | vince **chi risponde**, 70 |
+| Prime mosse vincenti | 1 su 20 | 4 su 20 | 0 su 20 |
+| La scelta conta | 65% | 81% | 81% |
+| Mosse sicure | 58% | 49% | 51% |
+| Mosse a turno (Medio–Medio) | 9,5 | 9,7 | 10,5 |
+| Vince chi inizia (Medio–Medio) | 60% | 47% | 35% |
+| Elo Casuale→Facile→Medio→Perfetto | 0 · 636 · 804 · 1602 | 0 · 636 · 827 · 1625 | 0 · 301 · 448 · 1246 |
+
+A 5 teste (30 partite, senza analisi esatta) vince chi inizia nel 53% / 50% / 43% delle partite Medio–Medio.
+«Anche in risposta» è la più interessante: più posizioni in cui la scelta conta, meno mosse sicure (serve più precisione), chi inizia non è
+più favorito tra bot uguali e la scala di bravura resta lunga. «Insieme» sposta il vantaggio a chi risponde e accorcia la scala tra i bot
+deboli (Facile batte Casuale solo nell'85% delle partite): la mossa doppia è forte anche giocata a caso.
