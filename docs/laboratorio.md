@@ -41,6 +41,18 @@ Una pagina per provare regolamenti nuovi **senza toccare l'app**: si scrivono pi
   l'esito teorico) e quota di posizioni vincenti buttate.
 - Le misure salvate prima di queste aggiunte non hanno i nuovi campi: rifarle con «Misura tutte».
 
+## Genera (generatore di versioni)
+Scheda «Genera» (`src/lab/explore.ts`, `src/features/lab/LabGen.tsx`): combina le opzioni del regolamento (apertura, Sposta e direzione,
+rottura degli allineamenti, limite, sonno, aquila, Magie e come si giocano), prendendo solo i valori usati dalle versioni presenti oppure
+tutti, e misura ogni combinazione con l'analisi esatta (con l'altezza scelta; 4 teste consigliate, con 5–6 molte sono troppo grandi). Le
+opzioni che non contano si tolgono (senza Sposta non contano limite, sonno e aquila), così non ci sono doppioni. Le combinazioni rapide
+vengono prima; si può fermare e riprendere (i risultati restano nel browser, `makoka.lab.gen.v1`).
+
+Obiettivi, anche più di uno: più posizioni, albero più grande (mosse a turno ^ durata media col gioco perfetto, in potenze di 10), Lune
+più lunghe col gioco perfetto, la scelta conta, più precisione (poche mosse sicure), più scelta a turno, partenza aperta (prime mosse
+vincenti). Con più obiettivi conta il posto medio in classifica (0–100). Si possono escludere le versioni patte col gioco perfetto.
+Cambiare obiettivi riordina subito, senza ricalcolare. «Salva come versione» la aggiunge ai regolamenti, pronta per «Misura» (bot ed Elo).
+
 ## Motore
 Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le
 mosse del motore stesso (le regole stanno in un posto solo); è più lenta, quindi a 5 teste con l'aquila in cima può servire un minuto.

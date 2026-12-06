@@ -4,19 +4,21 @@
  * Le soluzioni esatte restano in memoria (per regole e altezza), così dopo la prima volta le risposte sono immediate.
  */
 import { labApply, labBotMove, labMoves, labStart, type LabMove, type LabRules, type LabState } from './engine';
-import { moveValue, perfectMove, solve, type Solution } from './solver';
+import { exactStats, moveValue, perfectMove, solve, type ExactStats, type Solution } from './solver';
 import { measure, mulberry, solKey, type Measure } from './stats';
 
 export type LabRequest =
   | { id: number; type: 'measure'; rules: LabRules; n: number; games: number }
   | { id: number; type: 'bot'; rules: LabRules; n: number; state: LabState; level: number; seed: number }
-  | { id: number; type: 'eval'; rules: LabRules; n: number; state: LabState };
+  | { id: number; type: 'eval'; rules: LabRules; n: number; state: LabState }
+  | { id: number; type: 'exact'; rules: LabRules; n: number };
 export type MoveEval = { move: LabMove; value: number; depth: number };
 export type LabResponse =
   | { id: number; type: 'progress'; phase: string; f: number }
   | { id: number; type: 'measure'; measure: Measure }
   | { id: number; type: 'bot'; move: LabMove }
   | { id: number; type: 'eval'; moves: MoveEval[] | null }
+  | { id: number; type: 'exact'; stats: ExactStats | null }
   | { id: number; type: 'error'; error: string };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -45,6 +47,10 @@ ctx.onmessage = (ev: MessageEvent<LabRequest>) => {
       const apply = (s: LabState, m: LabMove) => labApply(q.rules, s, m);
       const move = sol ? perfectMove(q.rules, sol, q.state, rand, apply) : labBotMove(q.rules, q.state, q.level, rand);
       ctx.postMessage({ id: q.id, type: 'bot', move } satisfies LabResponse);
+    } else if (q.type === 'exact') {
+      // generatore: solo l'analisi esatta, senza tenere la soluzione in memoria
+      const sol = solve(q.rules, q.n, labStart(q.rules, q.n, 0));
+      ctx.postMessage({ id: q.id, type: 'exact', stats: sol ? exactStats(q.rules, sol) : null } satisfies LabResponse);
     } else {
       const sol = solFor(q.rules, q.n);
       const moves = sol ? labMoves(q.rules, q.state).map((m) => ({ move: m, ...moveValue(sol, q.state, labApply(q.rules, q.state, m)) })) : null;

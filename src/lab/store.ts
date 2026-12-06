@@ -2,6 +2,7 @@
 import { readJSON, writeJSON } from '../services/localStorage';
 import type { LabRules } from './engine';
 import type { Measure } from './stats';
+import type { GenResult } from './explore';
 
 const RULES_KEY = 'makoka.lab.rules.v1';
 const MEASURES_KEY = 'makoka.lab.measures.v1';
@@ -39,6 +40,11 @@ export type MeasureMap = Record<string, Measure>;
 export const measureKey = (rulesId: string, n: number): string => `${rulesId}:${n}`;
 export const loadMeasures = (): MeasureMap => readJSON<MeasureMap>(MEASURES_KEY, {});
 export const saveMeasures = (m: MeasureMap): void => void writeJSON(MEASURES_KEY, m);
+
+/** Risultati del generatore, per numero di teste (si riprende da dove si era fermato). */
+const GEN_KEY = 'makoka.lab.gen.v1';
+export const loadGen = (): Record<string, GenResult[]> => readJSON<Record<string, GenResult[]>>(GEN_KEY, {});
+export const saveGen = (g: Record<string, GenResult[]>): void => void writeJSON(GEN_KEY, g);
 
 export const isUnlocked = (): boolean => readJSON<boolean>(UNLOCK_KEY, false) === true;
 export const lock = (): void => void writeJSON(UNLOCK_KEY, false);
