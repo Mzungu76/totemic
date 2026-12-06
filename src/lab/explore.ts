@@ -6,9 +6,13 @@ import type { LabRules } from './engine';
 import type { ExactStats } from './solver';
 
 /** Le opzioni che si combinano. */
-type Dims = Pick<LabRules, 'opening' | 'shift' | 'shiftBreaks' | 'shiftLimit' | 'shiftSleep' | 'eagle' | 'magic' | 'magicStack'>;
+type Dims = Pick<
+  LabRules,
+  'opening' | 'shift' | 'shiftBreaks' | 'shiftLimit' | 'shiftSleep' | 'eagle' | 'magic' | 'magicStack' | 'magicTypes' | 'openMax' | 'maxSteps' | 'turnExact' | 'bothWays' | 'fireLast' | 'misere'
+>;
+export type GenDims = Required<Dims>;
 
-const ALL: { [K in keyof Required<Dims>]: Required<Dims>[K][] } = {
+const ALL: { [K in keyof GenDims]: GenDims[K][] } = {
   opening: [true, false],
   shift: ['none', 'up', 'down', 'any'],
   shiftBreaks: [true, false],
@@ -17,10 +21,18 @@ const ALL: { [K in keyof Required<Dims>]: Required<Dims>[K][] } = {
   eagle: ['free', 'top', 'fixed'],
   magic: [0, 1, 2, 3],
   magicStack: ['one', 'reply'],
+  magicTypes: ['both', 'sleep', 'rage'],
+  openMax: [5, 3],
+  maxSteps: [5, 3, 2],
+  turnExact: [false, true],
+  bothWays: [false, true],
+  fireLast: [false, true],
+  misere: [false, true],
 };
+const KEYS = Object.keys(ALL) as (keyof GenDims)[];
 
 /** Toglie le opzioni che non contano (senza spostamenti non contano limite, sonno, aquila; senza Magie non conta come si giocano). */
-export function normalize(d: Dims): Required<Dims> {
+export function normalize(d: Dims): GenDims {
   const shift = d.shift;
   const mg = d.magic ?? 0;
   return {
@@ -32,19 +44,26 @@ export function normalize(d: Dims): Required<Dims> {
     eagle: shift === 'none' ? 'free' : (d.eagle ?? 'free'),
     magic: mg,
     magicStack: mg > 0 ? (d.magicStack ?? 'one') : 'one',
+    magicTypes: mg > 0 ? (d.magicTypes ?? 'both') : 'both',
+    openMax: d.opening ? (d.openMax ?? 5) : 5,
+    maxSteps: d.maxSteps ?? 5,
+    turnExact: !!d.turnExact,
+    bothWays: !!d.bothWays,
+    fireLast: !!d.fireLast,
+    misere: !!d.misere,
   };
 }
 export const ruleKey = (d: Dims): string => JSON.stringify(normalize(d));
 
 /** Tutte le combinazioni: con `present` ogni opzione prende solo i valori usati da almeno una delle versioni date. Le più rapide prima. */
-export function candidates(sources: readonly LabRules[], present: boolean): Required<Dims>[] {
+export function candidates(sources: readonly LabRules[], present: boolean): GenDims[] {
   const labs = sources.filter((r) => r.kind === 'lab').map(normalize);
-  const vals = <K extends keyof Required<Dims>>(k: K): Required<Dims>[K][] => {
+  const vals = <K extends keyof GenDims>(k: K): GenDims[K][] => {
     if (!present) return ALL[k];
     const seen = ALL[k].filter((v) => labs.some((r) => r[k] === v));
     return seen.length ? seen : [ALL[k][0]];
   };
-  const out = new Map<string, Required<Dims>>();
+  const out = new Map<string, GenDims>();
   for (const opening of vals('opening'))
     for (const shift of vals('shift'))
       for (const shiftBreaks of vals('shiftBreaks'))
@@ -53,17 +72,46 @@ export function candidates(sources: readonly LabRules[], present: boolean): Requ
             for (const eagle of vals('eagle'))
               for (const magic of vals('magic'))
                 for (const magicStack of vals('magicStack')) {
-                  const d = normalize({ opening, shift, shiftBreaks, shiftLimit, shiftSleep, eagle, magic, magicStack });
+                  // le opzioni nuove (non usate da nessuna versione) restano al valore di sempre
+                  const rest = { magicTypes: vals('magicTypes')[0], openMax: vals('openMax')[0], maxSteps: vals('maxSteps')[0], turnExact: vals('turnExact')[0], bothWays: vals('bothWays')[0], fireLast: vals('fireLast')[0], misere: vals('misere')[0] };
+                  const d = normalize({ opening, shift, shiftBreaks, shiftLimit, shiftSleep, eagle, magic, magicStack, ...rest });
                   out.set(JSON.stringify(d), d);
                 }
   return [...out.values()].sort((a, b) => cost(a) - cost(b));
 }
+
+/** Quante combinazioni diverse esistono con tutte le opzioni (senza doppioni). */
+export function allCount(): number {
+  const shiftCombos = 1 + (ALL.shift.length - 1) * ALL.shiftBreaks.length * ALL.shiftLimit.length * ALL.shiftSleep.length * ALL.eagle.length;
+  const magicCombos = 1 + (ALL.magic.length - 1) * ALL.magicStack.length * ALL.magicTypes.length;
+  const rot = ALL.maxSteps.length * ALL.turnExact.length * ALL.bothWays.length * ALL.fireLast.length * ALL.misere.length;
+  return shiftCombos * magicCombos * rot * (1 + ALL.openMax.length);
+}
+
+/** Una combinazione a caso tra tutte. */
+export function randomDims(rand: () => number): GenDims {
+  const d = Object.fromEntries(KEYS.map((k) => [k, ALL[k][Math.floor(rand() * ALL[k].length)]])) as unknown as GenDims;
+  return normalize(d);
+}
+
+/** Le combinazioni che differiscono da `d` per una sola opzione (per migliorare le migliori). */
+export function neighbors(d: GenDims): GenDims[] {
+  const me = JSON.stringify(normalize(d));
+  const out = new Map<string, GenDims>();
+  for (const k of KEYS)
+    for (const v of ALL[k] as unknown[]) {
+      const x = normalize({ ...d, [k]: v } as GenDims);
+      const key = JSON.stringify(x);
+      if (key !== me) out.set(key, x);
+    }
+  return [...out.values()].sort((a, b) => cost(a) - cost(b));
+}
 /** Stima grossolana di quanto costa l'analisi esatta (per fare prima le combinazioni rapide). */
-const cost = (d: Required<Dims>): number => (d.magic > 0 ? 100 : 1) * (d.shift === 'none' ? 1 : 10) * (d.shiftSleep ? 3 : 1) * (d.eagle === 'free' ? 1 : 2) * (d.shiftLimit > 0 ? d.shiftLimit + 1 : 1);
+const cost = (d: GenDims): number => (d.magic > 0 ? 100 : 1) * (d.bothWays ? 2 : 1) * (d.shift === 'none' ? 1 : 10) * (d.shiftSleep ? 3 : 1) * (d.eagle === 'free' ? 1 : 2) * (d.shiftLimit > 0 ? d.shiftLimit + 1 : 1);
 
 export interface GenResult {
   key: string;
-  dims: Required<Dims>;
+  dims: GenDims;
   /** null = troppe posizioni per l'analisi esatta. */
   stats: ExactStats | null;
 }
@@ -107,10 +155,17 @@ export function rank(results: readonly GenResult[], objectives: readonly string[
 }
 
 /** Nome breve di una combinazione. */
-export function genName(d: Required<Dims>): string {
+export function genName(d: GenDims): string {
   const p: string[] = [];
   if (d.shift !== 'none') p.push(`sposta ${d.shift === 'up' ? 'su' : d.shift === 'down' ? 'giù' : 'ovunque'}${d.shiftLimit ? ` ${d.shiftLimit}` : ''}${d.shiftSleep ? ' e dorme' : ''}${d.eagle === 'top' ? ', aquila in cima' : d.eagle === 'fixed' ? ', aquila ferma' : ''}`);
   if (d.magic > 0) p.push(`${d.magic} Magie${d.magicStack === 'reply' ? ' insieme' : ''}`);
+  if (d.magic > 0 && d.magicTypes !== 'both') p[p.length - 1] += d.magicTypes === 'sleep' ? ' (solo Sonno)' : ' (solo Rabbia)';
   if (!d.opening) p.push('senza apertura');
+  else if (d.openMax !== 5) p.push(`apertura ${d.openMax}`);
+  if (d.maxSteps !== 5) p.push(`giri fino a ${d.maxSteps}`);
+  if (d.turnExact) p.push('giro esatto');
+  if (d.bothWays) p.push('due sensi');
+  if (d.fireLast) p.push('Fuoco per ultimo');
+  if (d.misere) p.push('chi chiude perde');
   return p.length ? p.join(' · ') : 'Base';
 }

@@ -101,7 +101,7 @@ test.describe('Laboratorio delle regole', () => {
       localStorage.setItem('makoka.lab.unlocked', 'true');
       // risultati già misurati: si riprende da qui (niente calcoli lunghi nel test)
       const st = (states: number, matters: number) => ({ states, playStates: states, branching: 5, branchingPlay: 6, startValue: 'first', perfectLength: 30, firstWinning: 1, firstMoves: 20, drawShare: 0, precision: 0.5, onlyMoveShare: 0.3, winShare: 0.7, matters, safeShare: 0.5, avgDepth: 20, maxDepth: 40 });
-      const d = (shift: string, magic: number) => ({ opening: true, shift, shiftBreaks: true, shiftLimit: shift === 'none' ? 0 : 2, shiftSleep: false, eagle: 'free', magic, magicStack: 'one' });
+      const d = (shift: string, magic: number) => ({ opening: true, shift, shiftBreaks: true, shiftLimit: shift === 'none' ? 0 : 2, shiftSleep: false, eagle: 'free', magic, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
       const r = (shift: string, magic: number, states: number, matters: number) => ({ key: JSON.stringify(d(shift, magic)), dims: d(shift, magic), stats: st(states, matters) });
       localStorage.setItem('makoka.lab.gen.v1', JSON.stringify({ 4: [r('none', 0, 1966, 0.5), r('down', 3, 500000, 0.8), r('up', 0, 30000, 0.9)] }));
     });

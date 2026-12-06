@@ -60,7 +60,13 @@ export async function tryUnlock(code: string): Promise<boolean> {
 export function describeRules(r: LabRules): string {
   if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
   const parts = [r.opening ? 'con apertura' : 'senza apertura'];
-  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
+  if ((r.magic ?? 0) > 0) parts.push(`${r.magic} Magie a testa${r.magicTypes === 'sleep' ? ' (solo Sonno)' : r.magicTypes === 'rage' ? ' (solo Rabbia)' : ''}, ${r.magicStack === 'reply' ? 'anche con Magie attive' : 'una alla volta'}`);
+  if ((r.openMax ?? 5) !== 5) parts.push(`apertura fino a ${r.openMax} scatti`);
+  if ((r.maxSteps ?? 5) !== 5) parts.push(`rotazioni fino a ${r.maxSteps} scatti`);
+  if (r.turnExact) parts.push('si gira solo fino all’allineamento');
+  if (r.bothWays) parts.push('si gira nei due sensi');
+  if (r.fireLast) parts.push('il Fuoco per ultimo');
+  if (r.misere) parts.push('chi completa il totem perde');
   if (r.shift === 'none') parts.push('nessuno spostamento');
   else {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);

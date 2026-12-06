@@ -1,27 +1,38 @@
 /**
  * Scheda «Genera»: combina le opzioni del regolamento, misura ogni combinazione con l'analisi esatta e le ordina secondo gli obiettivi
- * scelti (anche più di uno). I risultati restano in questo browser: si può fermare e riprendere, e cambiare gli obiettivi senza ricalcolare.
+ * scelti (anche più di uno). Tre modi: tutte le combinazioni delle opzioni usate dalle versioni presenti; prove a caso tra tutte le opzioni
+ * (anche quelle che nessuna versione usa); «migliora»: le combinazioni a un'opzione di distanza dalle prime in classifica. I risultati restano in questo browser: si può fermare e riprendere, e cambiare gli obiettivi senza ricalcolare.
  */
 import { useMemo, useRef, useState } from 'react';
 import { Segmented } from '../../components/night';
 import type { LabRules } from '../../lab/engine';
-import { candidates, genName, OBJECTIVES, rank, ruleKey, type GenResult } from '../../lab/explore';
+import { allCount, candidates, genName, neighbors, normalize, OBJECTIVES, randomDims, rank, ruleKey, type GenDims, type GenResult } from '../../lab/explore';
 import { labExact } from '../../lab/labClient';
 import { loadGen, saveGen } from '../../lab/store';
 
 export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: number; busy: boolean; onSave: (r: LabRules) => void }) {
-  const [present, setPresent] = useState(true);
+  const [mode, setMode] = useState<'present' | 'random' | 'improve'>('present');
   const [objs, setObjs] = useState<string[]>(['tree', 'matters']);
   const [noDraw, setNoDraw] = useState(true);
   const [all, setAll] = useState(loadGen);
   const [running, setRunning] = useState<{ done: number; total: number; name: string } | null>(null);
   const stop = useRef(false);
-  const results = useMemo(() => all[String(n)] ?? [], [all, n]);
-  const cands = useMemo(() => candidates(rules, present), [rules, present]);
+  // (i risultati salvati prima delle opzioni nuove si portano al formato di adesso)
+  const results = useMemo(() => (all[String(n)] ?? []).map((r) => ({ ...r, dims: normalize(r.dims), key: JSON.stringify(normalize(r.dims)) })), [all, n]);
+  const cands = useMemo(() => candidates(rules, true), [rules]);
   const doneKeys = new Set(results.map((r) => r.key));
-  const todo = cands.filter((c) => !doneKeys.has(JSON.stringify(c)));
+  const isNew = (c: GenDims) => !doneKeys.has(JSON.stringify(c));
+  const todo = cands.filter(isNew);
   const existing = new Map(rules.filter((r) => r.kind === 'lab').map((r) => [ruleKey(r), r.name] as [string, string]));
   const ranked = rank(results, objs, noDraw);
+  // migliora: le vicine (un'opzione diversa) delle prime 3 in classifica, non ancora misurate
+  const near = (() => {
+    const out = new Map<string, GenDims>();
+    for (const { r } of ranked.slice(0, 3)) for (const d of neighbors(r.dims)) if (isNew(d)) out.set(JSON.stringify(d), d);
+    return [...out.values()].slice(0, 40);
+  })();
+  const BATCH = 20;
+  const total = allCount();
   const tooBig = results.filter((r) => !r.stats).length;
   const draws = results.filter((r) => r.stats?.startValue === 'draw').length;
 
@@ -34,7 +45,15 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
 
   const start = async () => {
     stop.current = false;
-    const list = todo;
+    let list: GenDims[] = mode === 'present' ? todo : near;
+    if (mode === 'random') {
+      const pick = new Map<string, GenDims>();
+      for (let t = 0; t < 5000 && pick.size < BATCH; t++) {
+        const d = randomDims(Math.random);
+        if (isNew(d)) pick.set(JSON.stringify(d), d);
+      }
+      list = [...pick.values()];
+    }
     for (let i = 0; i < list.length && !stop.current; i++) {
       const d = list[i];
       setRunning({ done: i, total: list.length, name: genName(d) });
@@ -71,12 +90,13 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
           <Segmented
             id="lab-gen-mode"
             label="Combina"
-            value={present}
+            value={mode}
             options={[
-              [true, 'Le opzioni delle versioni presenti'],
-              [false, 'Tutte le opzioni'],
+              ['present', 'Opzioni delle versioni'],
+              ['random', 'Tutte, a caso'],
+              ['improve', 'Migliora le prime'],
             ]}
-            onChange={setPresent}
+            onChange={setMode}
           />
         </div>
         <div className="lab-field">
@@ -93,7 +113,13 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
           <input type="checkbox" checked={noDraw} onChange={(e) => setNoDraw(e.target.checked)} /> Escludi le versioni patte col gioco perfetto (si gira in tondo)
         </label>
         <p className="n-muted" data-testid="lab-gen-count">
-          {cands.length} combinazioni · {cands.length - todo.length} già misurate con {n} teste{todo.length ? ` · ${todo.length} da misurare` : ''}
+          {mode === 'present'
+            ? `${cands.length} combinazioni delle opzioni usate dalle versioni · ${cands.length - todo.length} già misurate con ${n} teste${todo.length ? ` · ${todo.length} da misurare` : ''}`
+            : mode === 'random'
+              ? `${total.toLocaleString('it-IT')} combinazioni con tutte le opzioni (anche quelle nuove: due sensi, giro esatto, scatti massimi, apertura corta, Fuoco per ultimo, chi chiude perde, un solo tipo di Magia): ne prova ${BATCH} a caso alla volta. Misurate finora: ${results.length}.`
+              : ranked.length
+                ? `${near.length} combinazioni a un'opzione di distanza dalle prime 3 in classifica, da misurare.`
+                : 'Prima serve qualche risultato in classifica.'}
         </p>
         <div className="lab-acts">
           {running ? (
@@ -101,8 +127,8 @@ export function LabGen({ rules, n, busy, onSave }: { rules: LabRules[]; n: numbe
               Ferma
             </button>
           ) : (
-            <button type="button" className="n-cta n-cta--gold" disabled={busy || todo.length === 0} onClick={() => void start()} data-testid="lab-gen-start">
-              {cands.length - todo.length > 0 ? 'Continua' : 'Genera'}
+            <button type="button" className="n-cta n-cta--gold" disabled={busy || (mode === 'present' ? todo.length === 0 : mode === 'improve' ? near.length === 0 : false)} onClick={() => void start()} data-testid="lab-gen-start">
+              {mode === 'random' ? `Prova ${BATCH} a caso` : mode === 'improve' ? 'Migliora' : cands.length - todo.length > 0 ? 'Continua' : 'Genera'}
             </button>
           )}
           {!running && results.length > 0 && (

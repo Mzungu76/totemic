@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { candidates, normalize, rank, ruleKey, type GenResult } from './explore';
+import { allCount, candidates, neighbors, normalize, randomDims, rank, ruleKey, type GenResult } from './explore';
+import { mulberry } from './stats';
 import { BUILTIN_RULES } from './store';
 import type { ExactStats } from './solver';
 
 describe('laboratorio: generatore', () => {
   it('normalizza: senza spostamenti non contano limite, sonno e aquila; senza Magie non conta come si giocano', () => {
     const a = normalize({ opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 3, shiftSleep: true, eagle: 'top', magic: 0, magicStack: 'reply' });
-    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, eagle: 'free', magic: 0, magicStack: 'one' });
+    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, eagle: 'free', magic: 0, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
     expect(ruleKey(BUILTIN_RULES.find((r) => r.id === 'base')!)).toBe(JSON.stringify(a));
   });
   it('combina le opzioni delle versioni presenti (tutte diverse, comprese quelle che ci sono già)', () => {
@@ -33,5 +34,18 @@ describe('laboratorio: generatore', () => {
       ['a', 0.5],
       ['b', 0.5],
     ]);
+  });
+  it('tutte le opzioni: a caso e vicine (un’opzione diversa), senza doppioni', () => {
+    expect(allCount()).toBeGreaterThan(100_000);
+    const rand = mulberry(1);
+    const base = normalize(BUILTIN_RULES.find((r) => r.id === 'base')!);
+    const ns = neighbors(base);
+    expect(new Set(ns.map((d) => JSON.stringify(d))).size).toBe(ns.length);
+    expect(ns.some((d) => d.bothWays)).toBe(true);
+    expect(ns.some((d) => d.misere)).toBe(true);
+    for (let i = 0; i < 50; i++) {
+      const d = randomDims(rand);
+      expect(normalize(d)).toEqual(d);
+    }
   });
 });

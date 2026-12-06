@@ -263,3 +263,51 @@ describe('laboratorio: Magie', () => {
     expect([st.firstWinning, st.firstMoves]).toEqual([1, 20]);
   }, 60_000);
 });
+
+describe('laboratorio: opzioni nuove (per il generatore)', () => {
+  const at = (r: LabRules, o: number[]) => ({ ...labStart(r, o.length, 0), opening: false, o });
+  const turns = (r: LabRules, o: number[]) => labMoves(r, at(r, o)).flatMap((m) => (m.k === 'turn' ? [`${m.pos}:${m.steps}`] : []));
+  it('due sensi, giro esatto, scatti massimi', () => {
+    expect(turns({ ...BASE, bothWays: true }, [1, 2, 4, 5])).toContain('1:-1');
+    expect(turns(BASE, [1, 2, 4, 5])).not.toContain('1:-1');
+    // giro esatto: solo fino al primo allineamento (la base 1 → Fuoco a 5 scatti, ma la seconda testa (2) la ferma a 1)
+    expect(turns({ ...BASE, turnExact: true }, [1, 2, 4, 5]).filter((m) => m.startsWith('0:'))).toEqual(['0:1']);
+    expect(turns({ ...BASE, maxSteps: 2 }, [3, 5, 1, 2]).every((m) => Math.abs(Number(m.split(':')[1])) <= 2)).toBe(true);
+  });
+  it('apertura corta: al massimo 3 scatti dal Fuoco', () => {
+    const r = { ...BASE, openMax: 3 };
+    expect(Math.max(...labMoves(r, labStart(r, 4, 0)).map((m) => (m.k === 'turn' ? m.steps : 0)))).toBe(3);
+  });
+  it('Fuoco per ultimo: la base non torna sul Fuoco se il resto non è allineato', () => {
+    const r = { ...BASE, fireLast: true };
+    expect(turns(r, [5, 3, 3, 1])).not.toContain('0:1');
+    expect(turns(BASE, [5, 3, 3, 1])).toContain('0:1');
+    // se completa il totem si può
+    expect(turns(r, [5, 0, 0, 0])).toContain('0:1');
+  });
+  it('chi completa il totem perde', () => {
+    const r = { ...BASE, misere: true };
+    const s = labPlay(r, at(r, [5, 0, 0, 0]), { k: 'turn', pos: 0, steps: 1 });
+    expect(s.winner).toBe(1);
+  });
+  it('solo Sonno: niente Rabbia', () => {
+    const r: LabRules = { ...BASE, magic: 2, magicTypes: 'sleep' };
+    const ms = labMoves(r, { ...at(r, [1, 3, 5, 2]) });
+    expect(ms.some((m) => m.k === 'sleep')).toBe(true);
+    expect(ms.some((m) => m.k === 'rage')).toBe(false);
+  });
+  it('tavola esatta coerente con il motore (due sensi, Fuoco per ultimo, chi chiude perde, giri fino a 3)', () => {
+    const r: LabRules = { ...BASE, bothWays: true, fireLast: true, misere: true, maxSteps: 3, openMax: 3 };
+    const sol = solve(r, 4, labStart(r, 4, 0))!;
+    const rand = mulberry(11);
+    for (let g = 0; g < 30; g++) {
+      let s = labStart(r, 4, 0);
+      while (!isOver(s) && s.ply < 80) {
+        const ms = labMoves(r, s);
+        const vals = ms.map((m) => moveValue(sol, s, labApply(r, s, m)).value);
+        expect(sol.value[indexOf(sol, codeOf(s, sol.lay))]).toBe(Math.max(...vals) + 0);
+        s = labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+      }
+    }
+  });
+});
