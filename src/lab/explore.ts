@@ -151,6 +151,20 @@ export const OBJECTIVES: Objective[] = [
   { id: 'matters', label: 'La scelta conta', help: 'Quota di posizioni in cui non tutte le mosse portano allo stesso esito.', get: (s) => s.matters, show: (s) => `la scelta conta ${pc(s.matters)}` },
   { id: 'severe', label: 'Più precisione', help: 'Poche mosse sicure: gli errori si pagano.', get: (s) => 1 - s.safeShare, show: (s) => `mosse sicure ${pc(s.safeShare)}` },
   { id: 'branch', label: 'Più scelta a turno', help: 'Mosse possibili in media dopo l’apertura.', get: (s) => s.branchingPlay, show: (s) => `${f1(s.branchingPlay)} mosse a turno` },
+  {
+    id: 'elo',
+    label: 'Elo: quanto si può migliorare',
+    help: 'Punti Elo tra chi gioca a caso e chi gioca perfetto (partite tra bot): più sono, più livelli di bravura ci sono. Serve «misura anche l’Elo».',
+    get: (s) => s.elo?.[3] ?? -1,
+    show: (s) => (s.elo ? `Elo 0 → ${Math.round(s.elo[3])}` : 'Elo non misurato'),
+  },
+  {
+    id: 'eloNeed',
+    label: 'Elo: quanto serve per vincere',
+    help: 'Punti Elo tra un buon giocatore (il bot Medio) e il gioco perfetto: quanto deve ancora migliorare chi gioca bene. A pari Elo (il Perfetto vince sempre) conta quanto sbaglia il Medio.',
+    get: (s) => (s.elo ? s.elo[3] - s.elo[2] + (s.mediumErr ?? 0) * 100 : -1),
+    show: (s) => (s.elo ? `Medio → Perfetto +${Math.round(s.elo[3] - s.elo[2])} Elo${s.mediumErr !== undefined ? ` (il Medio sbaglia il ${Math.round(s.mediumErr * 100)}% delle mosse)` : ''}` : 'Elo non misurato'),
+  },
   { id: 'simple', label: 'Meno regole', help: 'Quante regole si aggiungono al gioco base (meno = più semplice da spiegare).', get: () => 0, show: () => '' },
   { id: 'open', label: 'Partenza aperta', help: 'Più prime mosse vincenti: la partita non si decide alla prima mossa.', get: (s) => (s.startValue === 'first' ? s.firstWinning / Math.max(1, s.firstMoves) : 0), show: (s) => `${s.firstWinning}/${s.firstMoves} prime mosse vincenti` },
 ];
@@ -162,6 +176,8 @@ export const OBJECTIVES: Objective[] = [
 export function rank(results: readonly GenResult[], objectives: readonly string[], noDraw: boolean, simplest = false): { r: GenResult; score: number }[] {
   let ok = results.filter((r) => r.stats && !(noDraw && r.stats.startValue === 'draw'));
   const objs = OBJECTIVES.filter((o) => objectives.includes(o.id));
+  // con un obiettivo Elo restano in classifica solo le versioni con l'Elo misurato
+  if (objs.some((o) => o.id.startsWith('elo'))) ok = ok.filter((r) => r.stats!.elo);
   if (simplest) ok = frontier(ok, objs.filter((o) => o.id !== 'simple'));
   if (!objs.length || !ok.length) return ok.map((r) => ({ r, score: 0 }));
   const pct = objs.map((o) => {

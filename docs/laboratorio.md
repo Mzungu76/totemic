@@ -70,6 +70,10 @@ Altri strumenti di Genera:
   nessun'altra batte con non più regole e numeri non peggiori negli obiettivi scelti (frontiera di Pareto). Con gli obiettivi posizioni,
   albero e la scelta conta dà le versioni più semplici che li mantengono.
 - Valori in più per tutte le opzioni: 4 Magie a testa, apertura fino a 4 o 2 scatti.
+- **Obiettivi Elo** (con «Misura anche l'Elo»: per ogni combinazione 10 partite per coppia di bot, molto più lento): *quanto si può
+  migliorare* = Elo del Perfetto con il Casuale a 0; *quanto serve per vincere* = Elo tra il Medio e il Perfetto (con il Perfetto che
+  vince sempre il gradino arriva al tetto di 800: a pari Elo conta quanto sbaglia il Medio, errori per mossa dalla tavola esatta). In
+  classifica restano solo le versioni con l'Elo misurato.
 
 ## Motore
 Se nessuno dei due ha mosse (può succedere con «aquila in cima per chiudere») la Luna è patta: totem bloccato. L'analisi esatta usa le

@@ -64,4 +64,17 @@ describe('laboratorio: generatore', () => {
     expect(bestStep(base, res, ['states', 'matters'], true)).toEqual(nb[0]);
     expect(bestStep(nb[0], res, ['states', 'matters'], true)).toBeNull();
   });
+  it('obiettivi Elo: in classifica solo le versioni con l’Elo misurato; a pari Elo conta quanto sbaglia il Medio', () => {
+    const base = normalize(BUILTIN_RULES.find((r) => r.id === 'base')!);
+    const nb = neighbors(base);
+    const st = (elo: number[] | undefined, mediumErr?: number) => ({ states: 10, matters: 0.5, startValue: 'first', elo, mediumErr }) as ExactStats;
+    const res: GenResult[] = [
+      { key: JSON.stringify(base), dims: base, stats: st([0, 400, 700, 1500], 0.3) },
+      { key: JSON.stringify(nb[0]), dims: nb[0], stats: st([0, 300, 600, 1400], 0.5) },
+      { key: JSON.stringify(nb[1]), dims: nb[1], stats: st(undefined) },
+    ];
+    expect(rank(res, ['elo'], true).map((x) => x.r.key)).toEqual([res[0].key, res[1].key]);
+    // Medio → Perfetto: 800 per tutti e due, ma nella seconda il Medio sbaglia di più
+    expect(rank(res, ['eloNeed'], true)[0].r.key).toBe(res[1].key);
+  });
 });

@@ -40,8 +40,8 @@ export async function labBot(rules: LabRules, n: number, state: LabState, level:
   if (r.type !== 'bot') throw new Error('Risposta inattesa');
   return r.move;
 }
-export async function labExact(rules: LabRules, n: number): Promise<ExactStats | null> {
-  const r = await ask({ type: 'exact', rules, n });
+export async function labExact(rules: LabRules, n: number, games?: number): Promise<ExactStats | null> {
+  const r = await ask({ type: 'exact', rules, n, ...(games ? { games } : {}) });
   if (r.type !== 'exact') throw new Error('Risposta inattesa');
   return r.stats;
 }
