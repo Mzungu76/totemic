@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { labApply, labMoves, labStart, type LabMove } from '../../lab/engine';
+import { mulberry } from '../../lab/stats';
+import { createGameFrom, type IMove, type IState } from '../interlock/model';
+import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, voloMoves, withRounds, withVolo } from '../interlock/sleep';
+import { fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
+
+const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
+const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
+/** Totem già oltre l'apertura (per i test sulle regole del volo). */
+const after = (o: number[], perm?: number[]): IState => {
+  const g = volo(o.length);
+  return { ...g, o, turn: 10, sleep: { ...g.sleep!, open: o.map(() => 1), ...(perm ? { perm } : {}) } };
+};
+
+describe('modalità Volo', () => {
+  it('in apertura non si vola; dopo, solo aquila e gufo non allineati, solo verso il basso e mai al posto dell’altro uccello', () => {
+    expect(canVolo(volo(5))).toBe(false);
+    // 5 teste: 0 orso… 3 gufo, 4 aquila. Gufo (3) allineato con la testa sotto: non vola; l'aquila sì, ma non al posto del gufo
+    const s = after([1, 2, 4, 4, 5]);
+    expect(isBirdAt(s, 3) && isBirdAt(s, 4) && !isBirdAt(s, 2)).toBe(true);
+    expect(key(voloMoves(s))).toBe(key([0, 1, 2].map((to) => ({ pos: 4, steps: -4, to }))));
+    // l'aquila scende alla base: le altre salgono di un posto, gli animali la seguono
+    const t = applySleepMove(s, { pos: 4, steps: -4, to: 0 });
+    expect(t.o).toEqual([5, 1, 2, 4, 4]);
+    expect(t.sleep!.perm).toEqual([4, 0, 1, 2, 3]);
+    expect(t.current).toBe(1);
+    expect(t.log.at(-1)!.volo).toEqual({ animal: 4, from: 4, to: 0 });
+    // adesso l'aquila (in basso) non può più volare: scende soltanto
+    expect(voloMoves(t, 0)).toEqual([]);
+  });
+
+  it('mentre una testa dorme non si vola', () => {
+    const s = after([1, 2, 3, 4, 5]);
+    expect(voloMoves(s).length).toBeGreaterThan(0);
+    const z = applySleepMove(s, { pos: 0, steps: 0 });
+    expect(voloMoves(z)).toEqual([]);
+  });
+
+  it('a ogni Luna il totem torna com’era', () => {
+    const s = volo(4, 0, 2);
+    const t = { ...s, o: [0, 0, 1, 0], turn: 10, sleep: { ...s.sleep!, open: [1, 1, 1, 1], perm: [0, 1, 3, 2] } };
+    const won = applySleepMove(t, { pos: 2, steps: 5 });
+    expect(won.sleep!.rounds!.lap).toBe(2);
+    expect(won.sleep!.perm).toEqual([0, 1, 2, 3]);
+  });
+
+  it('stesse mosse e stesse posizioni del laboratorio («Ufficiale + uccelli in giù»), partite a caso a 4 e 5 teste', () => {
+    let flights = 0;
+    for (const n of [4, 5]) {
+      for (let g = 0; g < 80; g++) {
+        const rand = mulberry(g + n * 1000);
+        let a = labStart(VOLO_RULES, n, 0);
+        let b = volo(n);
+        while (!b.over) {
+          const ms = sleepMoves(b);
+          expect(key(labMoves(VOLO_RULES, a).map(fromLab))).toBe(key(ms));
+          if (!inOpening(b)) expect(key(labMoves(VOLO_RULES, toLab(b)).map(fromLab))).toBe(key(ms));
+          // gli uccelli volano più spesso del caso, per provare tante posizioni
+          const fl = ms.filter((m) => m.steps === -4);
+          const m = fl.length && rand() < 0.3 ? fl[Math.floor(rand() * fl.length)] : ms[Math.floor(rand() * ms.length)];
+          if (m.steps === -4) flights++;
+          const lm = labMoves(VOLO_RULES, a).find((x) => key([fromLab(x)]) === key([m])) as LabMove;
+          a = labApply(VOLO_RULES, a, lm);
+          b = applySleepMove(b, m);
+          expect(b.o).toEqual(a.o.map((v) => v % 6));
+          if (!b.over) expect(b.sleep!.perm).toEqual(a.perm);
+          expect(b.over).toBe(a.winner !== -1);
+          if (b.over) expect(b.winner).toBe(a.winner);
+        }
+      }
+    }
+    expect(flights).toBeGreaterThan(100);
+  });
+
+  it('il bot gioca mosse legali e sa volare (incontro intero a Tre Lune)', () => {
+    let flights = 0;
+    for (const level of [0, 1, 2]) {
+      const rand = mulberry(7 + level);
+      let s = volo(4, 0, 2);
+      for (let ply = 0; !s.over && ply < 600; ply++) {
+        const m = voloBotMove(s, level, rand);
+        expect(sleepMoves(s).some((x) => key([x]) === key([m]))).toBe(true);
+        if (m.steps === -4) flights++;
+        s = applySleepMove(s, m);
+      }
+      expect(s.over).toBe(true);
+    }
+    expect(flights).toBeGreaterThan(0);
+  });
+});

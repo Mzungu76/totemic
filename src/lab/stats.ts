@@ -450,7 +450,7 @@ export const KNOWN_STATES: Record<string, number> = {
   '4:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 211_918, // Ufficiale + sposta ovunque
   '4:1:any:1:2:0:free:3:oneboth:5:5:0:0:0:0:none:0:a': 1_901_571, // … (2 per Luna)
   '4:1:any:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:1:a': 211_811, // Ufficiale + incastro
-  '4:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_920, // Ufficiale + uccelli in giù
+  '4:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_958, // Ufficiale + uccelli in giù
   '4:1:down:0:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_787, // … · non rompe
   '4:1:up:1:0:0:free:3:oneboth:5:5:0:0:0:0:both:0:a': 1_048_093, // Ufficiale + sposta in su · ferma un giro
   '4:1:any:1:2:1:top:0::5:5:0:0:0:0:none:0:a': 149_195, // Ovunque e dorme · aquila in cima

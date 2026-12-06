@@ -29,7 +29,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, withVolo, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -134,6 +134,8 @@ type Fmt = 'bo3' | 'single';
 /** Modalità: Tre Lune (la normale, al meglio di tre Lune, l'unica che vale per la classifica) o Scintilla (una Luna sola, allenamento). */
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
+/** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
+const VOLO_KEY = 'totem.incastro.volo.v1';
 export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
 export interface Series {
   fmt: Fmt;
@@ -198,6 +200,8 @@ export function IncastroScreen() {
   const [mode, setMode] = useState<Mode>(() => (readJSON<string>(MODE_KEY, 'lune') === 'scintilla' ? 'scintilla' : 'lune'));
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
   const seriesMode = useRef<Mode>(boot ? 'scintilla' : 'lune');
+  const [volo, setVolo] = useState<boolean>(() => !boot && readJSON<boolean>(VOLO_KEY, false) === true);
+  const seriesVolo = useRef(false);
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
   const [award, setAward] = useState<EndAward | null>(null);
   /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
@@ -228,13 +232,16 @@ export function IncastroScreen() {
       return;
     }
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
-    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
+    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
+    const g = seriesVolo.current ? withVolo(g0) : g0;
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES('single');
     seriesMode.current = mode;
+    seriesVolo.current = volo;
+    writeJSON(VOLO_KEY, volo);
     seriesStamp.current = Date.now();
     setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, gameHeight, mode))); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
@@ -254,7 +261,7 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
-    if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || testClassic()) return;
+    if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || seriesVolo.current || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
@@ -348,6 +355,15 @@ export function IncastroScreen() {
                   </button>
                 ))}
               </div>
+              <span className="n-lbl">Regole</span>
+              <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Regole">
+                <button type="button" role="radio" aria-checked={!volo} onClick={() => setVolo(false)} data-testid="volo-off">
+                  Ufficiali
+                </button>
+                <button type="button" role="radio" aria-checked={volo} onClick={() => setVolo(true)} data-testid="volo-on">
+                  Volo <small>in prova</small>
+                </button>
+              </div>
               <span className="n-lbl">Orologio</span>
               <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Orologio">
                 {TIME_OPTIONS.map(([t, name]) => (
@@ -366,6 +382,11 @@ export function IncastroScreen() {
             <p className="n-set__hint n-train__rule" data-testid="rules-hint">
               {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune, vince chi ne prende due. La Luna dopo la comincia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince.'} 3 Magie a testa per tutta la partita{mode === 'lune' ? ', +1 allo spareggio' : ''}.
             </p>
+            {volo && (
+              <p className="n-set__hint n-train__rule" data-testid="volo-hint">
+                <b>Volo</b> (in prova): dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono; le teste in mezzo salgono di un posto. Mai al posto dell’altro uccello, ma lo possono scavalcare. Non si vola mentre una testa dorme. Gli uccelli possono solo scendere, quindi i voli finiscono da soli e non ci sono patte. Non dà punti.
+              </p>
+            )}
           </div>
         </div>
         <div className="n-train__go">
@@ -534,7 +555,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const view: IState = useMemo(() => {
     if (!ui.fearing || ui.fearHead == null || ui.fearTo == null) return game;
     try {
-      return applySleepMove(game, { pos: ui.fearHead, steps: -2, to: ui.fearTo });
+      return applySleepMove(game, { pos: ui.fearHead, steps: game.sleep?.volo ? -4 : -2, to: ui.fearTo });
     } catch {
       return game;
     }
@@ -677,6 +698,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setCaption({ text: `${names[ev.player]} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${next.sleep?.v2 ? ' Resta bloccat' + (ANIMAL_NAMES_IT[order[f.animal]] === 'Aquila' ? 'a' : 'o') + ' per la mossa dell’avversario.' : ''}${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-fear`, pos: f.to, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => setFx([]), 1600);
+      } else if (state && next.log.at(-1)?.volo !== undefined) {
+        // Volo: un uccello scende (sostituisce la rotazione)
+        const ev = next.log.at(-1)!;
+        const f = ev.volo!;
+        const dest = f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: scende ${dest} e le teste in mezzo salgono di un posto.${skip}`, key: next.turn });
+        setOppGlow(null);
+        setFx([{ id: `${next.turn}-volo`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1600);
       } else if (state && next.over && next.log.at(-1)?.wakeWin) {
@@ -1004,15 +1036,20 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const rageAvailable = !!game.sleep?.rage && myTurn && canRage(game);
   const rageOffered = rageAvailable && (ui.tap ?? sel) !== null && canRageAnimal(game, (ui.tap ?? sel) as number);
   /** Variante Paura: la pietra «Paura» compare se è ancora disponibile e quell'animale può essere spostato. */
-  const fearAvailable = !!game.sleep?.fear && myTurn && canFear(game);
-  const fearOffered = fearAvailable && tapPos !== null && canFearAnimal(game, tapPos);
+  // Volo: la stessa scelta (testa → posto → conferma), ma solo aquila e gufo e solo verso il basso
+  const isVolo = !!game.sleep?.volo;
+  const canShiftAnimal = (g: IState, pos: number) => (isVolo ? canVoloAnimal(g, pos) : canFearAnimal(g, pos));
+  const shiftMovesOf = (g: IState, pos: number) => (isVolo ? voloMoves(g, pos) : fearMoves(g, pos));
+  const fearAvailable = myTurn && (isVolo ? canVolo(game) : !!game.sleep?.fear && canFear(game));
+  const fearOffered = fearAvailable && tapPos !== null && canShiftAnimal(game, tapPos);
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
-        if (canFearAnimal(game, pos)) patch({ fearHead: pos, fearTo: null });
+        if (canShiftAnimal(game, pos)) patch({ fearHead: pos, fearTo: null });
+        else if (isVolo) setNotice(`${nameAt(game, pos)} non può volare: volano solo l’Aquila e il Gufo, e solo se non sono allineati.`);
         else setNotice(`${nameAt(game, pos)} non si può spostare: ha già ricevuto una Magia o non cambierebbe nulla.`);
         return;
       }
@@ -1022,8 +1059,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         return;
       }
       if (pos === ui.fearHead) patch({ fearTo: null }); // torna al posto di partenza
-      else if (fearMoves(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-      else setNotice('Da lì il totem resta uguale: scegli un altro posto.');
+      else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
+      else setNotice(isVolo ? 'Gli uccelli scendono soltanto, e mai al posto dell’altro uccello: scegli un posto più in basso.' : 'Da lì il totem resta uguale: scegli un altro posto.');
       return;
     }
     if (pos === sleeper) {
@@ -1054,7 +1091,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       setNotice('Queste due teste sono in lite: il giunto appena spezzato non si può richiudere in questa mossa. Gira un altro gruppo.');
       return;
     }
-    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canFearAnimal(game, pos)))) {
+    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canShiftAnimal(game, pos)))) {
       if (ui.want) patch({ want: undefined });
       if (inOpening(game)) {
         setNotice(`In apertura ogni testa gira da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
@@ -1072,18 +1109,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const pick = (st: number) => patch({ steps: st, sleepPick: null });
   const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined });
-  const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: null, fearTo: null });
+  // con il Volo l'uccello toccato è già scelto: si sceglie subito dove scende
+  const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: isVolo && tapPos !== null && canShiftAnimal(game, tapPos) ? tapPos : null, fearTo: null });
   const confirmFear = () => {
     if (!ui.fearing) return;
     if (ui.fearHead == null) {
-      setNotice('Tocca la testa che deve scappare (sono tutte in grigio).');
+      setNotice(isVolo ? 'Tocca l’uccello che vola.' : 'Tocca la testa che deve scappare (sono tutte in grigio).');
       return;
     }
     if (ui.fearTo == null) {
-      setNotice('Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
+      setNotice(isVolo ? 'Tocca il posto, più in basso, dove deve scendere: lo vedrai subito.' : 'Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
       return;
     }
-    const m: IMove = { pos: ui.fearHead, steps: -2, to: ui.fearTo };
+    const m: IMove = { pos: ui.fearHead, steps: isVolo ? -4 : -2, to: ui.fearTo };
     patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
     if (remote) remote.send(m); // online: anche la Paura passa dal server
     else commit(game, m);
@@ -1281,7 +1319,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || (remote && remote.forfeitWinner !== null) ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || (remote && remote.forfeitWinner !== null) ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1304,7 +1342,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           let body = null;
           if (ui.fearing && myTurn) {
             // Paura: niente anello; in basso la pietra «Paura» (scegli la testa → scegli il posto → conferma) e «annulla»
-            const phaseLabel = ui.fearHead == null ? 'Testa?' : ui.fearTo == null ? 'Dove?' : 'Conferma';
+            const phaseLabel = ui.fearHead == null ? (isVolo ? 'Uccello?' : 'Testa?') : ui.fearTo == null ? 'Dove?' : 'Conferma';
             body = (
               <SpiritRing
                 dockOnly
@@ -1320,7 +1358,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
+                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined, volo: isVolo }}
               />
             );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
@@ -1347,7 +1385,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 noDock={!ui.fearing && !fearOffered}
                 sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
                 rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
-                fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
+                fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear, volo: isVolo } : undefined}
               />
             );
           }
@@ -1516,11 +1554,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {statusKind === 'fear' && (
           <div className="n-dock__status sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
-            <b>Paura</b>{' '}
+            <b>{isVolo ? 'Volo' : 'Paura'}</b>{' '}
             {ui.fearHead == null
-              ? 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
+              ? isVolo
+                ? 'Tocca l’Aquila o il Gufo: vola solo un uccello non allineato.'
+                : 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
               : ui.fearTo == null
-                ? `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
+                ? isVolo
+                  ? `Tocca il posto, più in basso, dove far scendere ${withArticle(nameAt(game, ui.fearHead))}: le teste in mezzo salgono di un posto.`
+                  : `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
                 : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
           </div>
         )}

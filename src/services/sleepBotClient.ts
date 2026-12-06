@@ -4,6 +4,7 @@
  */
 import type { IMove, IState } from '../domain/interlock/model';
 import { botSleepMove } from '../domain/interlock/sleep';
+import { voloBotMove } from '../domain/interlock/voloBot';
 import { createRng } from '../domain/model/rng';
 import type { SleepBotRequest, SleepBotResponse } from '../workers/sleepBot.worker';
 
@@ -45,7 +46,7 @@ export function requestSleepBotMove(state: IState, level: number, seed: number):
     new Promise<IMove>((resolve) =>
       setTimeout(() => {
         const rng = createRng(seed >>> 0);
-        resolve(botSleepMove(state, level, () => rng.next()));
+        resolve((state.sleep?.volo ? voloBotMove : botSleepMove)(state, level, () => rng.next()));
       }, 0),
     );
   const w = getWorker();

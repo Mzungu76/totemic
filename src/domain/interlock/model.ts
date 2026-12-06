@@ -30,7 +30,7 @@ export const MIN_BLOCKS = 3;
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
   pos: number;
-  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti). */
+  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti); −4 = Volo (l'uccello in `pos` scende in `to`). */
   steps: number;
   /** Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). Versione torneo 2, Rabbia: il vicino. */
   to?: number;
@@ -113,6 +113,13 @@ export interface SleepState {
   tok?: [number, number];
   /** Gettoni di ciascuno all'inizio del giro in corso (per il bot, che dosa gli effetti tra i giri). */
   tokG?: [number, number];
+  /**
+   * Modalità «Volo» (in prova, docs/laboratorio.md «Si spostano solo aquila e gufo»): dopo l'apertura, al posto di una mossa, l'aquila o il
+   * gufo (se non allineati e se nessuno dorme) scendono dove vogliono: le teste in mezzo salgono di un posto. Mai al posto dell'altro uccello
+   * (ma lo possono scavalcare). Senza limiti: gli uccelli possono solo scendere, quindi i voli finiscono da soli. `perm` dice chi sta dove;
+   * a ogni Luna il totem torna com'era.
+   */
+  volo?: boolean;
 }
 
 export interface IState {
@@ -122,7 +129,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; volo?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
   sleep?: SleepState;
 }
 

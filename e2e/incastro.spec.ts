@@ -278,6 +278,9 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('mode-lune')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('mode-scintilla')).toBeVisible();
     await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(0);
+    // regole: le ufficiali di base, «Volo» in prova
+    await expect(page.getByTestId('volo-off')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('volo-hint')).toHaveCount(0);
   });
 
   for (const n of [3, 4, 5]) {

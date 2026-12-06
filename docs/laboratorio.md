@@ -271,3 +271,15 @@ milioni. Il telefono si ferma a 600.000, un PC (nel laboratorio) a 6 milioni.
 Lettura: per l'albero l'incontro di Makoka a 5 teste (10^58–10^87) sta tra l'Othello (10^58) e gli scacchi (10^123). Per le posizioni di una
 Luna (10^6,5–10^7,2) è piccolo, tra il Tris e il Forza 4: si può risolvere per intero, ma la partita è lunga e varia. Contando anche il
 punteggio dell'incontro e le Magie già spese le posizioni crescono di poco (un fattore di qualche decina).
+
+## Modalità «Volo» nell'app (06/12/2026)
+«Ufficiale + uccelli in giù» si prova nell'app, in **Allenamento → Regole → Volo (in prova)**, contro gli spiriti o in due sullo stesso
+telefono, a Tre Lune o Scintilla. Le regole sono quelle dell'app (Magie per tutto l'incontro, +1 allo spareggio) più il volo: dopo
+l'apertura, al posto di una mossa, l'aquila o il gufo, se non allineati e se nessuna testa dorme, scendono dove vogliono (mai al posto
+dell'altro uccello); le teste in mezzo salgono di un posto. Con la Rabbia il volo non può far trovare la testa arrabbiata allineata con
+una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'era. Non dà punti né Elo.
+- Motore: `voloMoves`, mossa con `steps` −4 e `to` (`src/domain/interlock/sleep.ts`); `perm` dice chi sta dove.
+- Bot: in apertura quello dell'app; dopo, il motore del laboratorio (`src/domain/interlock/voloBot.ts`): Facile e Medio a profondità 2 e
+  3, Difficile 0,4 s e Maestro 1,2 s di ricerca a tempo. Le mosse sono le stesse del laboratorio (test su 160 partite a caso con più di
+  100 voli: stesse mosse e stesse posizioni a ogni passo).
+- Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
