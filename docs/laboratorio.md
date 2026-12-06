@@ -164,15 +164,21 @@ Domanda: le Magie dell'app più lo spostamento in verticale, senza limite per Lu
 una alla volta, analisi esatta («patta» = col gioco perfetto chi sta perdendo fa durare la Luna per sempre; tra parentesi la quota di
 posizioni patte).
 
-| Spostamento | Nessun freno | Freno: l'avversario non la risposta subito | Freno: chi l'ha spostata non la risposta | Freno: ferma un giro per tutti | Solo per incastrarsi |
-|---|---|---|---|---|---|
-| In su | patta (81%) | patta (81%) | patta (55%) | patta (55%) | **vince chi inizia (0%)** |
-| In giù | patta (75%) | patta (75%) | patta (54%) | patta (53%) | **vince chi inizia (0%)** |
-| Ovunque | patta (97%) | patta (96%) | troppe posizioni | troppe posizioni | **vince chi inizia (0%)** |
+Il freno: la testa appena spostata **non cambia altezza in nessun modo**, né spostandola né spostando un'altra testa che la farebbe
+scivolare (quindi niente scambio immediato: per portare B sopra A, A dovrebbe scendere).
 
-Anche «non rompe allineamenti» lascia la patta (74–96%). Il freno sulla testa appena spostata non basta per lo **scambio**: con due teste
-non allineate in cima io porto A sopra B, tu porti B sopra A. È un'altra testa, quindi il freno non la ferma, ma il totem torna com'era
-(l'analisi esatta trova giri di 12 mosse così). Il freno guarda la testa, il problema è la posizione che si ripete.
+| Spostamento | Nessun freno | Ferma nella mossa dopo | Ferma per un giro | Solo per incastrarsi |
+|---|---|---|---|---|
+| In su | patta (81%) | patta (79%) | patta (80%) | **vince chi inizia (0%)** |
+| In giù | patta (75%) | patta (72%) | patta (72%) | **vince chi inizia (0%)** |
+| Ovunque | patta (97%) | patta (96%) | non misurata (troppo lunga) | **vince chi inizia (0%)** |
+
+Anche «non rompe allineamenti» lascia la patta (74–96%), e così un freno più debole che blocca solo la testa stessa (lì lo scambio si fa
+subito). Il freno a tempo si aggira **aspettando**: in Makoka c'è sempre una mossa d'attesa (girare di qualche scatto una testa in cima
+che non si allinea), e dopo l'attesa la testa non è più ferma. L'analisi esatta trova giri di 4 mosse con «ferma per un giro»: sposto la
+testa in 2 sopra quella in 3, tu giri quella in cima, io giro l'altra, tu giri di nuovo quella in cima, e il totem è come prima (con
+le teste scambiate; dopo altre 4 mosse anche l'ordine degli animali torna uguale). Ogni regola che ferma una testa per un tempo fisso fa
+lo stesso: rimanda il giro, non lo impedisce.
 
 «Solo per incastrarsi» funziona senza contatori: la rotazione non apre mai collegamenti e uno spostamento per incastrarsi ne chiude almeno
 uno, quindi i collegamenti chiusi crescono e la Luna finisce (le Magie ne riaprono, ma sono poche). Confronto con l'ufficiale (Elo con 60
