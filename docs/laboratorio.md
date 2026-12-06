@@ -225,7 +225,10 @@ volta, analisi esatta (oltre il limite dell'app: fatta fuori, fino a 8 milioni d
   ma chi scavalca scende di almeno due (non può fermarsi al posto dell'altro), quindi la somma delle altezze dei due uccelli scende
   sempre. Gli spostamenti finiscono da soli: al massimo 4 per Luna con 4 teste (2n − 4 con n teste).
 - Le posizioni sono davvero di più (circa 11 volte): ora conta dove stanno gli uccelli, mentre nell'ufficiale l'ordine non cambia mai.
-- **Ovunque** torna patta (gli uccelli salgono e scendono in tondo), anche senza rompere allineamenti (77%).
+- **Ovunque** torna patta col gioco perfetto, già dalla partenza (85% delle posizioni), anche senza rompere allineamenti (77%) e anche con
+  la testa appena spostata ferma nella mossa dopo (75–78%). Il giro tipico: un uccello libero fa la spola tra due posti, e in quelle
+  posizioni allinearlo fa perdere chi lo allinea. In pratica però è rara: tra bot Medio 0 patte su 100 partite (Lune di 26 mosse; con
+  «non rompe» 10 su 100). Per giocarla davvero servirebbe una regola di fine come negli scacchi (stessa posizione tre volte = patta).
 
 Versioni pronte: «Ufficiale + uccelli in giù» e «Ufficiale + uccelli in giù · non rompe». Nel laboratorio l'analisi esatta a 4 teste di
 queste versioni supera il limite di 600.000 posizioni (a 3 teste si fa).
