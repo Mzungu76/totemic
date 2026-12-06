@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Route = 'home' | 'incastro' | 'online' | 'puzzle' | 'album' | 'board' | 'settings' | 'profile' | 'camp' | 'learn' | 'friends';
+export type Route = 'home' | 'incastro' | 'online' | 'puzzle' | 'album' | 'board' | 'settings' | 'profile' | 'camp' | 'learn' | 'friends' | 'lab';
 
-const ROUTES: Route[] = ['home', 'incastro', 'online', 'puzzle', 'album', 'board', 'settings', 'profile', 'camp', 'learn', 'friends'];
+const ROUTES: Route[] = ['home', 'incastro', 'online', 'puzzle', 'album', 'board', 'settings', 'profile', 'camp', 'learn', 'friends', 'lab'];
 
 /** Anteprima incorporata (senza server): il gioco online non c'è. */
 export const ONLINE_AVAILABLE = import.meta.env.VITE_MEMORY_ROUTER !== '1';

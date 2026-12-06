@@ -1,0 +1,56 @@
+/** Regolamenti e misure del laboratorio, salvati in questo browser. */
+import { readJSON, writeJSON } from '../services/localStorage';
+import type { LabRules } from './engine';
+import type { Measure } from './stats';
+
+const RULES_KEY = 'makoka.lab.rules.v1';
+const MEASURES_KEY = 'makoka.lab.measures.v1';
+const UNLOCK_KEY = 'makoka.lab.unlocked';
+/** SHA-256 del codice di accesso (il codice non sta nel codice dell'app). */
+const CODE_HASH = 'b89f18c52f9b1d7b6d3f24402b1951b7f61c33fcab18448c9e16bc0ca3ff0f2d';
+
+const base = { kind: 'lab' as const, opening: true, shiftBreaks: true, shiftLimit: 0, builtin: true };
+export const BUILTIN_RULES: LabRules[] = [
+  { id: 'ufficiale', name: 'Ufficiale (con Magie)', note: "Il regolamento dell'app: una Luna con 3 Magie a testa. Solo per confronto (partite tra bot).", kind: 'official', opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 0, builtin: true },
+  { ...base, id: 'base', name: 'Base senza Magie', note: 'Apertura e rotazioni, niente altro.', shift: 'none' },
+  { ...base, id: 'sposta-su', name: 'Sposta in su', note: 'Senza Magie. Una testa non allineata può salire dove vuole (le teste in mezzo scendono di un posto).', shift: 'up' },
+  { ...base, id: 'sposta-giu', name: 'Sposta in giù', note: 'Senza Magie. Una testa non allineata può scendere dove vuole (le teste in mezzo salgono di un posto).', shift: 'down' },
+  { ...base, id: 'sposta-su-2', name: 'Sposta in su (2 per Luna)', note: 'Come «Sposta in su», al massimo 2 spostamenti a testa per Luna.', shift: 'up', shiftLimit: 2 },
+  { ...base, id: 'sposta-giu-2', name: 'Sposta in giù (2 per Luna)', note: 'Come «Sposta in giù», al massimo 2 spostamenti a testa per Luna.', shift: 'down', shiftLimit: 2 },
+];
+
+export function loadRules(): LabRules[] {
+  const mine = readJSON<LabRules[]>(RULES_KEY, []);
+  return [...BUILTIN_RULES, ...(Array.isArray(mine) ? mine.filter((r) => r && typeof r.id === 'string' && !r.builtin) : [])];
+}
+export function saveRules(all: readonly LabRules[]): void {
+  void writeJSON(RULES_KEY, all.filter((r) => !r.builtin));
+}
+
+export type MeasureMap = Record<string, Measure>;
+export const measureKey = (rulesId: string, n: number): string => `${rulesId}:${n}`;
+export const loadMeasures = (): MeasureMap => readJSON<MeasureMap>(MEASURES_KEY, {});
+export const saveMeasures = (m: MeasureMap): void => void writeJSON(MEASURES_KEY, m);
+
+export const isUnlocked = (): boolean => readJSON<boolean>(UNLOCK_KEY, false) === true;
+export const lock = (): void => void writeJSON(UNLOCK_KEY, false);
+export async function tryUnlock(code: string): Promise<boolean> {
+  const data = new TextEncoder().encode(code.trim().toLowerCase());
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const ok = hash === CODE_HASH;
+  if (ok) writeJSON(UNLOCK_KEY, true);
+  return ok;
+}
+
+/** Descrizione breve delle regole. */
+export function describeRules(r: LabRules): string {
+  if (r.kind === 'official') return 'Regolamento ufficiale, con le Magie';
+  const parts = [r.opening ? 'con apertura' : 'senza apertura'];
+  if (r.shift === 'none') parts.push('nessuno spostamento');
+  else {
+    parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);
+    parts.push(r.shiftBreaks ? 'può rompere allineamenti' : 'non rompe allineamenti');
+    parts.push(r.shiftLimit > 0 ? `${r.shiftLimit} per Luna` : 'senza limite');
+  }
+  return parts.join(' · ');
+}
