@@ -3,7 +3,8 @@ import { createGameFrom } from '../domain/interlock/model';
 import { applySleepMove, sleepMoves, withRounds } from '../domain/interlock/sleep';
 import { isOver, labApply, labMoves, labPlay, labSearchMove, labStart, magicNow, shiftAllowed, type LabMove, type LabRules } from './engine';
 import { codeOf, indexOf, exactStats, moveValue, solve } from './solver';
-import { measure, mulberry } from './stats';
+import { KNOWN_STATES, labMatch, measure, mulberry, officialMatch, solKey } from './stats';
+import { BUILTIN_RULES } from './store';
 
 const BASE: LabRules = { id: 'b', name: 'Base', kind: 'lab', opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0 };
 const UP: LabRules = { ...BASE, id: 'su', shift: 'up' };
@@ -174,10 +175,23 @@ describe('laboratorio: analisi e misure', () => {
     expect(st.drawShare).toBeGreaterThan(0.5);
   });
   it('misura completa (4 teste, poche partite)', () => {
-    const m = measure({ ...UP, shiftLimit: 2 }, 4, 4);
+    const m = measure({ ...UP, shiftLimit: 2 }, 4, 4, undefined, { matchGames: 1 });
     expect(m.exact?.startValue).toBeDefined();
     expect(m.ladder).toHaveLength(3);
     expect(m.mirror.games).toBe(4);
+    expect(m.match?.games).toBe(1);
+  });
+  it('incontro a Tre Lune: finisce quando uno vince 2 Lune (o dopo 5), contando tutte le mosse', () => {
+    for (let g = 0; g < 3; g++) {
+      const r = labMatch({ ...UP, shiftLimit: 2 }, 3, g, 5);
+      expect(r.lune).toBeGreaterThanOrEqual(r.won ? 2 : 5);
+      expect(r.lune).toBeLessThanOrEqual(5);
+      expect(r.plies).toBeGreaterThan(r.lune);
+      expect(r.branchSum).toBeGreaterThanOrEqual(r.plies);
+    }
+    const o = officialMatch(4, 1);
+    expect(o.won).toBe(true);
+    expect(o.lune).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -435,4 +449,13 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
         }
       }
     });
+});
+
+describe('posizioni contate a parte', () => {
+  it('le chiavi corrispondono alle versioni già pronte (4 teste: uguali all’analisi esatta)', () => {
+    const keys = new Set(BUILTIN_RULES.flatMap((r) => [4, 5].map((n) => solKey(r, n))));
+    for (const k of Object.keys(KNOWN_STATES)) expect(keys.has(k)).toBe(true);
+    const r = BUILTIN_RULES.find((x) => x.id === 'magie-insieme-ap3-sonno')!;
+    expect(solve(r, 4, labStart(r, 4, 0), undefined, 1_000_000)!.value.length).toBe(KNOWN_STATES[solKey(r, 4)]);
+  });
 });

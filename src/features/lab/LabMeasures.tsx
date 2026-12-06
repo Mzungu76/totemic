@@ -1,7 +1,7 @@
 /** Risultati delle misure: la scheda di una versione, la tabella di confronto tra versioni e quella con altri giochi. */
 import type { LabRules } from '../../lab/engine';
-import { measureKey, type MeasureMap } from '../../lab/store';
-import { eloGap, eloLadder, levelName, type Measure } from '../../lab/stats';
+import { BUILTIN_RULES, measureKey, type MeasureMap } from '../../lab/store';
+import { eloGap, eloLadder, KNOWN_STATES, levelName, solKey, type MatchStats, type Measure } from '../../lab/stats';
 
 /** Nella versione contano le Magie (e non gli spostamenti)? */
 const magicOf = (m: Measure): boolean => m.rules.kind === 'official' || ((m.rules.magic ?? 0) > 0 && m.rules.shift === 'none');
@@ -12,6 +12,15 @@ const pow10 = (x: number) => `10^${x.toLocaleString('it-IT', { maximumFractionDi
 const elo = (x: number) => `${x > 0 ? '+' : ''}${x}${Math.abs(x) >= 800 ? ' (≥)' : ''}`;
 
 /** Complessità dell'albero di gioco (Allis 1994): log10(b^d), con b mosse possibili a turno e d durata media in mosse. */
+export const matchTreeLog = (m: MatchStats): number => m.plies * Math.log10(Math.max(1, m.branch));
+/** Posizioni (log10): dall'analisi esatta o, se troppe per l'app, dal conto fatto a parte su un computer. */
+const statesLog = (m: Measure): { log: number; known: boolean; more?: boolean } | null => {
+  if (m.exact) return { log: Math.log10(m.exact.states), known: true };
+  // l'ufficiale dell'app ha le stesse posizioni della sua copia nel laboratorio (una Luna: stesse mosse, verificato)
+  const same = m.rules.kind === 'lab' ? m.rules : BUILTIN_RULES.find((r) => r.id === 'magie');
+  const k = same ? KNOWN_STATES[solKey(same, m.n)] : undefined;
+  return k ? { log: Math.log10(Math.abs(k)), known: false, more: k < 0 } : null;
+};
 export const treeLog = (m: Measure): number => m.mirror.avgLen * Math.log10(Math.max(1, m.mirror.avgBranch));
 
 type Group = 'cmp' | 'exact' | 'bots' | 'skill';
@@ -188,18 +197,21 @@ export function CompareTable({ rules, n, measures }: { rules: LabRules[]; n: num
             </tr>
           </thead>
           <tbody>
-            {cols.map((m) => (
-              <tr key={m.rulesId} className="lab-cmp__me">
-                <th scope="row">
-                  {m.rulesName} ({n})
-                </th>
-                <td>{m.exact ? pow10(Math.log10(m.exact.states)) : '—'}</td>
-                <td>{pow10(treeLog(m))}</td>
-                <td>{num(m.mirror.avgBranch)}</td>
-                <td>{num(m.mirror.avgLen)}</td>
-                <td>{m.exact ? { first: 'vince chi inizia', second: 'vince chi risponde', draw: 'patta' }[m.exact.startValue] : '—'}</td>
-              </tr>
-            ))}
+            {cols.map((m) => {
+              const states = statesLog(m);
+              return (
+                <tr key={m.rulesId} className="lab-cmp__me">
+                  <th scope="row">
+                    {m.rulesName} ({n})
+                  </th>
+                  <td>{states ? `${states.more ? '> ' : ''}${pow10(states.log)}${states.known ? '' : ' †'}` : '—'}</td>
+                  <td>{m.match ? pow10(matchTreeLog(m.match)) : `${pow10(treeLog(m))} *`}</td>
+                  <td>{num(m.match ? m.match.branch : m.mirror.avgBranch)}</td>
+                  <td>{m.match ? `${num(m.match.plies, 0)} (${num(m.match.lune)} Lune)` : `${num(m.mirror.avgLen)} *`}</td>
+                  <td>{m.exact ? { first: 'vince chi inizia', second: 'vince chi risponde', draw: 'patta' }[m.exact.startValue] : '—'}</td>
+                </tr>
+              );
+            })}
             {OTHER_GAMES.map(([name, s, tr, b, d, res]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
@@ -213,7 +225,9 @@ export function CompareTable({ rules, n, measures }: { rules: LabRules[]; n: num
           </tbody>
         </table>
         <p className="n-muted lab-cmp__foot">
-          Valori indicativi dalla letteratura (Allis 1994; van den Herik e altri 2002). Per Makoka: posizioni dall’analisi esatta, mosse a turno e durata dalle partite Medio contro Medio (una Luna), albero = mosse a turno elevato alla durata. Una Luna di Makoka è una partita breve: Tre Lune vale circa due o tre Lune.
+          Come per gli altri giochi (Allis 1994; van den Herik e altri 2002), mosse a turno e durata vengono da partite intere tra buoni giocatori: per
+          Makoka incontri completi al meglio delle Tre Lune tra due bot forti (Sciamano; Difficile per l’ufficiale dell’app), albero = mosse a
+          turno elevato alla durata. Posizioni: dall’analisi esatta; † = contate a parte su un computer (troppe per il telefono). * = misura vecchia, su una Luna sola tra bot Medio: rifai la misura per il confronto giusto.
         </p>
       </div>
     </>

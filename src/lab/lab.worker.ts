@@ -4,7 +4,7 @@
  * Le soluzioni esatte restano in memoria (per regole e altezza), così dopo la prima volta le risposte sono immediate.
  */
 import { labApply, labBotMove, labMoves, labSearchMove, labStart, type LabMove, type LabRules, type LabState } from './engine';
-import { exactStats, moveValue, perfectMove, solve, type ExactStats, type Solution } from './solver';
+import { exactStats, MAX_EDGES, MAX_STATES, moveValue, perfectMove, solve, type ExactStats, type Solution } from './solver';
 import { eloLadder, measure, mulberry, solKey, type Measure } from './stats';
 
 export type LabRequest =
@@ -29,10 +29,17 @@ const ctx = self as unknown as DedicatedWorkerGlobalScope;
 /** Tempo di riflessione dello Sciamano e del Maestro senza tavola (ms). */
 export const SCIAMANO_MS = 500;
 export const MAESTRO_MS = 1500;
+/**
+ * Su un computer (non telefono o tablet, con almeno 8 GB se il browser lo dice) l'analisi esatta può andare molto più in là: per esempio
+ * l'ufficiale a 5 teste (3,2 milioni di posizioni) in due o tre minuti. Il generatore resta ai limiti piccoli, per provare tante versioni.
+ */
+const nav = (ctx.navigator ?? {}) as WorkerNavigator & { deviceMemory?: number };
+export const IS_PC = !/Mobi|Android|iPhone|iPad|Tablet/i.test(nav.userAgent ?? '') && (nav.deviceMemory ?? 8) >= 8;
+const LIMITS = IS_PC ? { states: 6_000_000, edges: 150_000_000 } : { states: MAX_STATES, edges: MAX_EDGES };
 const cache = new Map<string, Solution | null>();
 const solFor = (rules: LabRules, n: number): Solution | null => {
   const k = solKey(rules, n);
-  if (!cache.has(k)) cache.set(k, solve(rules, n, labStart(rules, n, 0)));
+  if (!cache.has(k)) cache.set(k, solve(rules, n, labStart(rules, n, 0), undefined, LIMITS.states, LIMITS.edges));
   return cache.get(k)!;
 };
 
@@ -46,7 +53,7 @@ ctx.onmessage = (ev: MessageEvent<LabRequest>) => {
         if (now - last < 120 && f < 1) return;
         last = now;
         ctx.postMessage({ id: q.id, type: 'progress', phase, f } satisfies LabResponse);
-      }, cache);
+      }, { solCache: cache, limits: LIMITS });
       ctx.postMessage({ id: q.id, type: 'measure', measure: m } satisfies LabResponse);
     } else if (q.type === 'bot') {
       const rand = mulberry(q.seed);
@@ -66,7 +73,7 @@ ctx.onmessage = (ev: MessageEvent<LabRequest>) => {
       let stats: ExactStats | null;
       if (q.games) {
         // anche l'Elo: misura completa con poche partite (il Perfetto usa la tavola esatta)
-        const m = measure(q.rules, q.n, q.games);
+        const m = measure(q.rules, q.n, q.games, undefined, { matchGames: 0 });
         stats = m.exact ? { ...m.exact, elo: eloLadder(m), ...(m.levelErr ? { mediumErr: m.levelErr[2].err } : {}) } : null;
       } else {
         const sol = solve(q.rules, q.n, labStart(q.rules, q.n, 0));

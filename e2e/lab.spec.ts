@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Laboratorio delle regole', () => {
   test('pagina nascosta: serve il codice, poi si gioca «Sposta in su» in due e si misura una versione', async ({ page }) => {
+    test.setTimeout(180_000);
     await page.addInitScript(() => localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true, reducedMotion: true })));
     await page.goto('/#/lab');
     await expect(page.getByTestId('lab-gate')).toBeVisible();
@@ -42,13 +43,15 @@ test.describe('Laboratorio delle regole', () => {
     await page.getByTestId('lab-tab-measure').click();
     await page.getByTestId('lab-games-20').click();
     await page.getByTestId('lab-measure').click();
-    await expect(page.getByTestId('lab-measure-view')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('lab-measure-view')).toBeVisible({ timeout: 120_000 });
     await expect(page.getByTestId('lab-m-start')).toContainText('patta');
     await expect(page.getByTestId('lab-m-elo')).toBeVisible();
     await expect(page.getByTestId('lab-m-flips')).toBeVisible();
     await page.getByTestId('lab-tab-compare').click();
     await expect(page.getByTestId('lab-compare')).toContainText('Sposta in su');
     await expect(page.getByTestId('lab-other-games')).toContainText('Scacchi');
+    // confronto con gli altri giochi: incontri interi a Tre Lune
+    await expect(page.getByTestId('lab-other-games')).toContainText('Lune)');
 
     // una versione nuova: duplica e cambia il limite
     await page.getByTestId('lab-tab-rules').click();
