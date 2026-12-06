@@ -104,6 +104,7 @@ docs/            vedi sotto
 **Attuale**
 - `docs/passaggio-di-consegne.md`: stato, decisioni prese, punti aperti, come si lavora.
 - `docs/versioni.md`: storia delle regole e delle versioni (l'ultima sezione è lo stato attuale).
+- `docs/laboratorio.md`: la pagina nascosta per provare regolamenti nuovi (`#/lab`).
 - `docs/architettura-online.md`, `docs/classifica-elo.md`, `docs/progressione.md`, `docs/campo.md`, `docs/deployment.md`, `docs/backlog.md`.
 - `docs/analisi-indipendente/`: le analisi su cui si basano le regole attuali (gettoni e spareggio: rapporto 07).
 - Procedure per l'arte: `docs/prompt-occhi-chiusi.md`, `docs/facce-arrabbiate.md`; script in `scripts/art/`.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppContext, type AppContextValue } from './AppContext';
 import { useHashRoute } from './routes';
 import { loadSettings, saveSettings, systemPrefersReducedMotion, type Settings } from '../services/settings';
@@ -17,6 +17,9 @@ import { FriendsScreen } from '../features/friends/FriendsScreen';
 import { InviteBanner } from '../features/friends/InviteBanner';
 import { useProfile } from '../features/profile/profile';
 import { startAccountSync, syncAccount } from '../services/account';
+
+/** Laboratorio delle regole (pagina nascosta): si scarica solo quando si apre. */
+const LabScreen = lazy(() => import('../features/lab/LabScreen'));
 
 export function App() {
   const [route, go, back] = useHashRoute();
@@ -99,6 +102,13 @@ export function App() {
     case 'friends':
       screen = <FriendsScreen />;
       break;
+    case 'lab':
+      screen = (
+        <Suspense fallback={null}>
+          <LabScreen />
+        </Suspense>
+      );
+      break;
     case 'settings': // le opzioni ora stanno nel Profilo
     case 'profile':
       screen = <ProfileScreen />;
@@ -110,7 +120,7 @@ export function App() {
   return (
     <AppContext.Provider value={ctx}>
       {screen}
-      {route !== 'incastro' && route !== 'online' && <InviteBanner />}
+      {route !== 'incastro' && route !== 'online' && route !== 'lab' && <InviteBanner />}
       {toastMsg && (
         <div className="toast" role="status" aria-live="polite">
           {toastMsg}

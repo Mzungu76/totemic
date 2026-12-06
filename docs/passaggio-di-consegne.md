@@ -40,6 +40,10 @@ Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca
 - **Accessibilità**: axe senza violazioni su tutte le schermate; «riduci animazioni» ferma ogni animazione continua; test in
   `e2e/responsive.spec.ts` su quattro formati.
 
+## Laboratorio delle regole
+Pagina nascosta `#/lab` (codice d'accesso, motore separato in `src/lab/`): versioni di regolamento, partite di prova, analisi esatta,
+partite tra bot e confronto. Dettagli e procedura per portare una regola nell'app: `docs/laboratorio.md`.
+
 ## Punti aperti
 Vedi `docs/backlog.md`. I principali: orologio nelle partite online, vista iniziale degli enigmi (alcuni partono con le teste di schiena),
 accesso con Google/Apple per tenere l'account su più dispositivi.
