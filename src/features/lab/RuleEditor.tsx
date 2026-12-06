@@ -53,6 +53,19 @@ export function RuleEditor({ initial, onSave, onClose }: { initial: LabRules; on
               <Segmented id="lab-sleep" label="Dorme dopo lo spostamento" value={!!r.shiftSleep} options={[[true, 'Sì'], [false, 'No']]} onChange={(v) => set({ shiftSleep: v })} />
             </div>
             <div className="lab-field">
+              <span>Chi si sposta? Con «solo gli uccelli» aquila e gufo non finiscono mai uno al posto dell'altro.</span>
+              <Segmented
+                id="lab-who"
+                label="Chi si sposta"
+                value={r.shiftWho ?? 'all'}
+                options={[
+                  ['all', 'Tutte le teste'],
+                  ['birds', 'Solo aquila e gufo'],
+                ]}
+                onChange={(v) => set({ shiftWho: v })}
+              />
+            </div>
+            <div className="lab-field">
               <span>Si sposta solo dove si incastra (si allinea con la testa sotto, sopra o con il Fuoco)?</span>
               <Segmented id="lab-align" label="Solo per incastrarsi" value={!!r.shiftAlign} options={[[false, 'No'], [true, 'Sì']]} onChange={(v) => set({ shiftAlign: v })} />
             </div>

@@ -373,6 +373,22 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
       }
     }
   });
+  it('«solo aquila e gufo»: si spostano solo gli uccelli, mai uno al posto dell’altro (ma possono scavalcarsi)', () => {
+    const r: LabRules = { ...ANY, shiftWho: 'birds' };
+    // 4 teste dal basso: lupo, puma, gufo, aquila
+    const s = at(r, [1, 3, 5, 2]);
+    const sh = labMoves(r, s).flatMap((m) => (m.k === 'shift' ? [`${m.from}>${m.to}`] : []));
+    expect(sh.every((x) => x.startsWith('2>') || x.startsWith('3>'))).toBe(true);
+    expect(sh).not.toContain('2>3');
+    expect(sh).not.toContain('3>2');
+    // l'aquila scende al posto del puma scavalcando il gufo, che sale in cima
+    const s2 = labPlay(r, s, { k: 'shift', from: 3, to: 1 });
+    expect(s2.perm).toEqual([0, 3, 1, 2]);
+    const sh2 = labMoves(r, s2).flatMap((m) => (m.k === 'shift' ? [`${m.from}>${m.to}`] : []));
+    expect(sh2.every((x) => x.startsWith('1>') || x.startsWith('3>'))).toBe(true);
+    expect(sh2).not.toContain('1>3');
+    expect(sh2).not.toContain('3>1');
+  });
   it('«solo per incastrarsi»: la testa va solo dove si allinea con qualcosa', () => {
     const r = { shift: 'any' as const, shiftBreaks: true, shiftAlign: true };
     expect(shiftAllowed(r, [1, 3, 5, 3], 3, 1)).toBe(true);
@@ -382,7 +398,7 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
   });
   for (const rest of ['next', 'mine', 'both'] as const)
     it(`tavola esatta coerente con il motore (freno «${rest}», anche con le Magie)`, () => {
-      for (const r of [{ ...ANY, shiftRest: rest }, { ...ANY, shiftRest: rest, shift: 'up' as const, magic: 1 }, { ...ANY, shiftRest: rest, shiftAlign: true }]) {
+      for (const r of [{ ...ANY, shiftRest: rest }, { ...ANY, shiftRest: rest, shift: 'up' as const, magic: 1 }, { ...ANY, shiftRest: rest, shiftAlign: true }, { ...ANY, shiftRest: rest, shiftWho: 'birds' as const }]) {
         const sol = solve(r, 4, labStart(r, 4, 0))!;
         expect(sol).not.toBeNull();
         const rand = mulberry(13);

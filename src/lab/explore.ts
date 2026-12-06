@@ -8,7 +8,7 @@ import type { ExactStats } from './solver';
 /** Le opzioni che si combinano. */
 type Dims = Pick<
   LabRules,
-  'opening' | 'shift' | 'shiftBreaks' | 'shiftLimit' | 'shiftSleep' | 'shiftAlign' | 'shiftRest' | 'eagle' | 'magic' | 'magicStack' | 'magicTypes' | 'openMax' | 'maxSteps' | 'turnExact' | 'bothWays' | 'fireLast' | 'misere'
+  'opening' | 'shift' | 'shiftBreaks' | 'shiftLimit' | 'shiftSleep' | 'shiftAlign' | 'shiftRest' | 'shiftWho' | 'eagle' | 'magic' | 'magicStack' | 'magicTypes' | 'openMax' | 'maxSteps' | 'turnExact' | 'bothWays' | 'fireLast' | 'misere'
 >;
 export type GenDims = Required<Dims>;
 
@@ -19,6 +19,7 @@ const ALL: { [K in keyof GenDims]: GenDims[K][] } = {
   shiftLimit: [0, 1, 2, 3, 5],
   shiftSleep: [false, true],
   shiftAlign: [false, true],
+  shiftWho: ['all', 'birds'],
   shiftRest: ['none', 'next', 'mine', 'both'],
   eagle: ['free', 'top', 'fixed'],
   magic: [0, 1, 2, 3, 4],
@@ -44,6 +45,7 @@ export function normalize(d: Dims): GenDims {
     shiftLimit: shift === 'none' ? 0 : d.shiftLimit,
     shiftSleep: shift === 'none' ? false : !!d.shiftSleep,
     shiftAlign: shift === 'none' ? false : !!d.shiftAlign,
+    shiftWho: shift === 'none' ? 'all' : (d.shiftWho ?? 'all'),
     shiftRest: shift === 'none' ? 'none' : (d.shiftRest ?? 'none'),
     eagle: shift === 'none' ? 'free' : (d.eagle ?? 'free'),
     magic: mg,
@@ -79,13 +81,13 @@ export function candidates(sources: readonly LabRules[], present: boolean): GenD
 }
 
 /** L'opzione `k` conta, viste quelle già scelte (in `KEYS` apertura, Sposta e Magie vengono prima di quelle che ne dipendono)? */
-const SHIFT_KEYS: (keyof GenDims)[] = ['shiftBreaks', 'shiftLimit', 'shiftSleep', 'shiftAlign', 'shiftRest', 'eagle'];
+const SHIFT_KEYS: (keyof GenDims)[] = ['shiftBreaks', 'shiftLimit', 'shiftSleep', 'shiftAlign', 'shiftWho', 'shiftRest', 'eagle'];
 const counts = (k: keyof GenDims, p: Partial<GenDims>): boolean =>
   SHIFT_KEYS.includes(k) ? p.shift !== 'none' : k === 'magicStack' || k === 'magicTypes' ? (p.magic ?? 0) > 0 : k === 'openMax' ? p.opening !== false : true;
 
 /** Quante combinazioni diverse esistono con tutte le opzioni (senza doppioni). */
 export function allCount(): number {
-  const shiftCombos = 1 + (ALL.shift.length - 1) * ALL.shiftBreaks.length * ALL.shiftLimit.length * ALL.shiftSleep.length * ALL.shiftAlign.length * ALL.shiftRest.length * ALL.eagle.length;
+  const shiftCombos = 1 + (ALL.shift.length - 1) * ALL.shiftBreaks.length * ALL.shiftLimit.length * ALL.shiftSleep.length * ALL.shiftAlign.length * ALL.shiftWho.length * ALL.shiftRest.length * ALL.eagle.length;
   const magicCombos = 1 + (ALL.magic.length - 1) * ALL.magicStack.length * ALL.magicTypes.length;
   const rot = ALL.maxSteps.length * ALL.turnExact.length * ALL.bothWays.length * ALL.fireLast.length * ALL.misere.length;
   return shiftCombos * magicCombos * rot * (1 + ALL.openMax.length);
@@ -110,7 +112,7 @@ export function neighbors(d: GenDims): GenDims[] {
   return [...out.values()].sort((a, b) => cost(a) - cost(b));
 }
 /** Stima grossolana di quanto costa l'analisi esatta (per fare prima le combinazioni rapide). */
-const cost = (d: GenDims): number => (d.magic > 0 ? 100 : 1) * (d.bothWays ? 2 : 1) * (d.shift === 'none' ? 1 : 10) * (d.shiftSleep ? 3 : 1) * (d.shiftRest === 'none' ? 1 : d.shiftRest === 'both' ? 10 : 3) * (d.eagle === 'free' ? 1 : 2) * (d.shiftLimit > 0 ? d.shiftLimit + 1 : 1);
+const cost = (d: GenDims): number => (d.magic > 0 ? 100 : 1) * (d.bothWays ? 2 : 1) * (d.shift === 'none' ? 1 : 10) * (d.shiftSleep ? 3 : 1) * (d.shiftRest === 'none' ? 1 : d.shiftRest === 'both' ? 10 : 3) * (d.shiftWho === 'birds' ? 12 : 1) * (d.eagle === 'free' ? 1 : 2) * (d.shiftLimit > 0 ? d.shiftLimit + 1 : 1);
 
 export interface GenResult {
   key: string;
@@ -141,6 +143,7 @@ export function complexity(d: GenDims): number {
     (d.shiftSleep ? 1 : 0) +
     (d.shiftRest !== 'none' ? 1 : 0) +
     (d.shiftAlign ? 1 : 0) +
+    (d.shiftWho !== 'all' ? 1 : 0) +
     (d.eagle !== 'free' ? 1 : 0) +
     (d.magic > 0 ? 1 : 0) +
     (d.magicStack !== 'one' ? 1 : 0) +
@@ -235,7 +238,7 @@ const REST_SHORT: Record<GenDims['shiftRest'], string> = { none: '', next: ', fe
 /** Nome breve di una combinazione. */
 export function genName(d: GenDims): string {
   const p: string[] = [];
-  if (d.shift !== 'none') p.push(`sposta ${d.shift === 'up' ? 'su' : d.shift === 'down' ? 'giù' : 'ovunque'}${d.shiftLimit ? ` ${d.shiftLimit}` : ''}${d.shiftAlign ? ' per incastrarsi' : ''}${d.shiftSleep ? ' e dorme' : ''}${REST_SHORT[d.shiftRest]}${d.eagle === 'top' ? ', aquila in cima' : d.eagle === 'fixed' ? ', aquila ferma' : ''}`);
+  if (d.shift !== 'none') p.push(`${d.shiftWho === 'birds' ? 'uccelli: ' : ''}sposta ${d.shift === 'up' ? 'su' : d.shift === 'down' ? 'giù' : 'ovunque'}${d.shiftLimit ? ` ${d.shiftLimit}` : ''}${d.shiftAlign ? ' per incastrarsi' : ''}${d.shiftSleep ? ' e dorme' : ''}${REST_SHORT[d.shiftRest]}${d.eagle === 'top' ? ', aquila in cima' : d.eagle === 'fixed' ? ', aquila ferma' : ''}`);
   if (d.magic > 0) p.push(`${d.magic} Magie${d.magicStack === 'reply' ? ' insieme' : ''}`);
   if (d.magic > 0 && d.magicTypes !== 'both') p[p.length - 1] += d.magicTypes === 'sleep' ? ' (solo Sonno)' : ' (solo Rabbia)';
   if (!d.opening) p.push('senza apertura');

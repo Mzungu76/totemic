@@ -6,8 +6,8 @@ import type { ExactStats } from './solver';
 
 describe('laboratorio: generatore', () => {
   it('normalizza: senza spostamenti non contano limite, sonno e aquila; senza Magie non conta come si giocano', () => {
-    const a = normalize({ opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 3, shiftSleep: true, shiftAlign: true, shiftRest: 'both', eagle: 'top', magic: 0, magicStack: 'reply' });
-    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, shiftAlign: false, shiftRest: 'none', eagle: 'free', magic: 0, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
+    const a = normalize({ opening: true, shift: 'none', shiftBreaks: false, shiftLimit: 3, shiftSleep: true, shiftAlign: true, shiftWho: 'birds', shiftRest: 'both', eagle: 'top', magic: 0, magicStack: 'reply' });
+    expect(a).toEqual({ opening: true, shift: 'none', shiftBreaks: true, shiftLimit: 0, shiftSleep: false, shiftAlign: false, shiftWho: 'all', shiftRest: 'none', eagle: 'free', magic: 0, magicStack: 'one', magicTypes: 'both', openMax: 5, maxSteps: 5, turnExact: false, bothWays: false, fireLast: false, misere: false });
     expect(ruleKey(BUILTIN_RULES.find((r) => r.id === 'base')!)).toBe(JSON.stringify(a));
   });
   it('combina le opzioni delle versioni presenti (tutte diverse, comprese quelle che ci sono già)', () => {

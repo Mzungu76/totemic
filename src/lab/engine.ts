@@ -14,7 +14,9 @@
  * un'altra altezza mantenendo l'orientamento; le teste in mezzo scivolano di un posto. `shift` dice in che direzione può andare la testa
  * scelta: 'up' solo più in alto, 'down' solo più in basso, 'any' ovunque. Con `shiftBreaks` falso non si può infilare tra due teste allineate
  * (né sotto una base allineata al Fuoco). `shiftLimit` = spostamenti per giocatore nella Luna (0 = senza limite). Con `shiftAlign` la testa si
- * sposta solo per incastrarsi: dove arriva deve allinearsi (con la testa sotto, con quella sopra o, in fondo, con il Fuoco).
+ * sposta solo per incastrarsi: dove arriva deve allinearsi (con la testa sotto, con quella sopra o, in fondo, con il Fuoco). Con `shiftWho`
+ * 'birds' si spostano solo gli uccelli (aquila e gufo, gli ultimi due animali dell'ordine di partenza) e nessuno dei due può finire al posto
+ * dell'altro (niente scambio): si ferma al posto di un'altra testa, anche scavalcando l'altro uccello.
  *
  * Con `shiftSleep` la testa spostata **si addormenta** per la mossa dell'avversario, come il Sonno ufficiale: non gira, non si allinea con
  * nessuno ed è un muro (chi sta sopra non ha limiti dal basso e non si allinea al Fuoco attraverso di lei); mentre dorme non si sposta
@@ -85,6 +87,8 @@ export interface LabRules {
   magicTypes?: 'both' | 'sleep' | 'rage';
   /** La testa si sposta solo dove si allinea (sotto, sopra o con il Fuoco). */
   shiftAlign?: boolean;
+  /** Chi si sposta: tutte le teste (assente) o solo gli uccelli (aquila e gufo), che non finiscono mai uno al posto dell'altro. */
+  shiftWho?: 'all' | 'birds';
   /** La testa appena spostata non cambia altezza (né direttamente né facendola scivolare): nessun freno (assente), nella mossa dell'avversario subito dopo, nel turno dopo di chi l'ha spostata, per un giro intero. */
   shiftRest?: ShiftRest;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
@@ -260,6 +264,9 @@ export function magicNow(rules: LabRules, s: LabState): number {
 }
 const hasFx = (s: LabState, i: number): boolean => (((s.fx ?? 0) >> i) & 1) === 1;
 
+/** In posizione i c'è un uccello (aquila o gufo: gli ultimi due animali dell'ordine di partenza)? */
+export const isBird = (perm: readonly number[], i: number): boolean => perm[i] >= perm.length - 2;
+
 /** Il freno sulla testa appena spostata (conta solo con «Sposta»). */
 export const restOf = (rules: Pick<LabRules, 'shift' | 'shiftRest'>): ShiftRest => (rules.shift === 'none' ? 'none' : (rules.shiftRest ?? 'none'));
 /** Teste (posizioni) che adesso non possono cambiare altezza per il freno `shiftRest`. */
@@ -288,6 +295,7 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   }
   const eagleRule = rules.shift === 'none' ? 'free' : (rules.eagle ?? 'free');
   const eagleAt = eagleRule === 'free' ? -1 : s.perm.indexOf(n - 1);
+  const birds = rules.shift !== 'none' && rules.shiftWho === 'birds';
   const walls = wallsOf(s);
   const an = s.aa ?? 0;
   const cap = rules.maxSteps ?? 5;
@@ -315,7 +323,10 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     const resting = restingOf(rules, s);
     for (let i = 0; i < n; i++) {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
+      if (birds && !isBird(s.perm, i)) continue;
       for (let j = 0; j < n; j++) {
+        // un uccello non finisce al posto dell'altro
+        if (birds && j !== i && isBird(s.perm, j)) continue;
         // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
         if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
         if (!shiftAllowed(rules, s.o, i, j)) continue;
@@ -431,7 +442,8 @@ const pick = <T>(xs: readonly T[], rand: () => number): T => xs[Math.floor(rand(
 function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, number>): number {
   if (s.winner !== -1) return s.winner === s.cur ? 1 : -1;
   if (s.draw || depth === 0) return 0;
-  const key = `${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
+  const who = rules.shift !== 'none' && (rules.shiftWho === 'birds' || (rules.eagle ?? 'free') !== 'free') ? s.perm.join('') : '';
+  const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;

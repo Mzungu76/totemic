@@ -76,6 +76,7 @@ export function describeRules(r: LabRules): string {
     parts.push(`sposta ${r.shift === 'up' ? 'in su' : r.shift === 'down' ? 'in giù' : 'ovunque'}`);
     parts.push(r.shiftBreaks ? 'può rompere allineamenti' : 'non rompe allineamenti');
     if (r.shiftSleep) parts.push('poi dorme un turno');
+    if (r.shiftWho === 'birds') parts.push('si spostano solo aquila e gufo (mai uno al posto dell’altro)');
     if (r.shiftAlign) parts.push('si sposta solo per incastrarsi');
     if (r.shiftRest === 'next') parts.push('la testa appena spostata non cambia altezza nella mossa dopo');
     if (r.shiftRest === 'mine') parts.push('la testa appena spostata non cambia altezza al turno dopo di chi l’ha spostata');
