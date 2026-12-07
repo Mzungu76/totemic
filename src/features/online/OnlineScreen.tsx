@@ -92,6 +92,8 @@ function Hub() {
   const [busy, setBusy] = useState<'create' | 'queue' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [since, setSince] = useState(0);
+  /** Attesa in più (chi abbandona spesso): fino a quest'ora non si viene accoppiati. */
+  const [holdUntil, setHoldUntil] = useState(0);
   const [now, setNow] = useState(0);
   const queue = useRef<WebSocket | null>(null);
   const online = useOnlineCount(true, busy);
@@ -145,13 +147,16 @@ function Hub() {
     setSince(t);
     setNow(t);
     setBusy('queue');
+    setHoldUntil(0);
     setError(null);
     const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws`);
     queue.current = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config, profile: { ...getProfile(), rating: getProgress().rating.rating } }));
+    const auth = accountAuth();
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config, profile: { ...getProfile(), rating: getProgress().rating.rating }, ...(auth ? { auth } : {}) }));
     ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as QueueServerMsg;
-      if (m.t === 'matched') {
+      if (m.t === 'waiting' && m.delayMs) setHoldUntil(Date.now() + m.delayMs);
+      else if (m.t === 'matched') {
         queue.current = null;
         goRoom(m.room);
       } else if (m.t === 'error') {
@@ -228,7 +233,12 @@ function Hub() {
             <span className="n-chip">{height} teste</span>
             <OnlineChip n={online} />
           </div>
-          {slow && (
+          {holdUntil > now && (
+            <p className="n-search__slow" data-testid="queue-hold">
+              Hai lasciato diverse partite di recente: aspetti ancora {Math.ceil((holdUntil - now) / 1000)} secondi prima di essere accoppiato.
+            </p>
+          )}
+          {slow && holdUntil <= now && (
             <p className="n-search__slow" data-testid="queue-slow">
               Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.
             </p>
@@ -554,7 +564,9 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     oppConnected: opp?.connected ?? false,
     iAmReady: view.ready[seat],
     oppReady: view.ready[1 - seat],
-    forfeitWinner: view.forfeit && derived && derived.seriesWinner !== -1 ? derived.seriesWinner : null,
+    stop: derived?.stop ? { ...derived.stop, winner: derived.seriesWinner === -1 ? null : derived.seriesWinner } : null,
+    clock: derived?.clock ? { ...derived.clock, since: derived.clock.since + st.skew } : null,
+    resign: () => client.resign(),
     say,
     onSaid,
     onNew,

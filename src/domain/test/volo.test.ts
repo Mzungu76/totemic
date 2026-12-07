@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { labApply, labMoves, labStart, type LabMove } from '../../lab/engine';
 import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
-import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, voloMoves, withRounds, withVolo } from '../interlock/sleep';
+import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
 import { fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
@@ -115,4 +115,51 @@ describe('modalità Volo', () => {
     }
     expect(flights).toBeGreaterThan(0);
   });
+});
+
+/** Esito esatto con le sole regole dell'app (lento, per confronto): chi muove vince? in quanti mezzi turni? */
+function brute(s: IState, memo = new Map<string, { win: boolean; plies: number }>()): { win: boolean; plies: number } {
+  const k = JSON.stringify([s.o, s.current, { ...s.sleep, fx: undefined, hot: undefined }]);
+  const hit = memo.get(k);
+  if (hit) return hit;
+  let bestWin = Infinity;
+  let worstLoss = 0;
+  for (const m of sleepMoves(s)) {
+    const nx = applySleepMove(s, m);
+    let win: boolean;
+    let plies: number;
+    if (nx.over) [win, plies] = [nx.winner === s.current, 1];
+    else if (nx.current === s.current) {
+      const r = brute(nx, memo);
+      [win, plies] = [r.win, r.plies + 2];
+    } else {
+      const r = brute(nx, memo);
+      [win, plies] = [!r.win, r.plies + 1];
+    }
+    if (win) bestWin = Math.min(bestWin, plies);
+    else worstLoss = Math.max(worstLoss, plies);
+  }
+  const r = bestWin < Infinity ? { win: true, plies: bestWin } : { win: false, plies: worstLoss };
+  memo.set(k, r);
+  return r;
+}
+
+describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
+  /** Partita senza giri con il Volo: chi muove ha le Magie indicate, l'altro nessuna (come negli enigmi). */
+  const game = (o: number[], fx: { sleep?: boolean; rage?: boolean }): IState => {
+    const s = withVolo(withSleep({ ...createGameFrom(o, 0), turn: 1 }, false, !!fx.rage, false, false));
+    return { ...s, sleep: { ...s.sleep!, used: [!fx.sleep, true], ...(fx.rage ? { rageUsed: [false, true] as [boolean, boolean] } : {}) } };
+  };
+  it('dà lo stesso esito delle regole dell’app (rotazioni, Sonno, Rabbia)', () => {
+    const rnd = mulberry(7);
+    const memo = new Map<string, { win: boolean; plies: number }>();
+    for (const [n, fx, count] of [[3, {}, 40], [4, {}, 12], [3, { sleep: true }, 20], [3, { rage: true }, 20], [3, { sleep: true, rage: true }, 10]] as const) {
+      for (let t = 0; t < count; t++) {
+        const o = Array.from({ length: n }, () => Math.floor(rnd() * 6));
+        if (o.every((v) => v === 0)) continue;
+        const s = game(o, fx);
+        expect(sleepSolve(s), `${JSON.stringify(o)} ${JSON.stringify(fx)}`).toEqual(brute(s, memo));
+      }
+    }
+  }, 120_000);
 });

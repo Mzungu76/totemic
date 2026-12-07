@@ -272,16 +272,17 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
             </li>
             <li>Nel Makoka del giorno le Magie che hai le decide l’enigma. Chi non ha mosse salta il turno.</li>
           </Rule>
-          <Rule icon={<NIcon name="wing" size={24} stroke={2.4} />} tone="var(--n-gold, #f2b84b)" title="Volo (in prova)" line="Aquila e Gufo scendono" testid="incastro-volo-rules">
-            <li>Si sceglie in Allenamento, nelle Regole. Tutto il resto è uguale, Magie comprese, e non dà punti.</li>
+          <Rule icon={<NIcon name="wing" size={24} stroke={2.4} />} tone="var(--n-gold, #f2b84b)" title="Il Volo" line="Aquila e Gufo scendono" testid="incastro-volo-rules">
+            <li>Vale in ogni partita: contro gli spiriti, online e nel Makoka del giorno (lì volano anche gli uccelli del Maestro).</li>
             <li>Dopo l’apertura, al posto di girare, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono: tocca l’uccello, poi «Vola», poi il posto. Le teste in mezzo salgono di un posto.</li>
             <li>Mai al posto dell’altro uccello (ma lo possono scavalcare). Si vola anche nel Sonno e nella Rabbia: l’uccello che dorme non vola (la testa che dorme, se scavalcata, sale con le altre) e il volo non può allineare la testa arrabbiata.</li>
             <li>Gli uccelli possono solo scendere, quindi i voli finiscono da soli: nessuna patta. A ogni Luna il totem torna com’era.</li>
           </Rule>
-          <Rule icon={<NIcon name="spin" size={24} stroke={2.6} />} tone="var(--n-opp)" title="Altre regole" line="Vista, classifica, orologio, da tavolo" testid="incastro-setup-rules">
+          <Rule icon={<NIcon name="spin" size={24} stroke={2.6} />} tone="var(--n-opp)" title="Altre regole" line="Vista, classifica, orologio, abbandono, da tavolo" testid="incastro-setup-rules">
             <li>Trascina il dito a destra o a sinistra per girare la vista del totem.</li>
-            <li>Solo la Tre Lune conta per la classifica.</li>
-            <li>Orologio (facoltativo, contro gli spiriti o sullo stesso telefono): come agli scacchi, chi finisce il tempo perde.</li>
+            <li>Solo la Tre Lune online conta per la classifica.</li>
+            <li data-testid="incastro-clock-rules">Orologio online: come agli scacchi, ognuno ha un tempo per tutta la partita (3, 4 o 5 minuti con 4, 5 o 6 teste; metà nella Scintilla) più 3 secondi a ogni mossa. Chi lo finisce perde. Contro gli spiriti o sullo stesso telefono l’orologio è facoltativo.</li>
+            <li data-testid="incastro-quit-rules">Abbandono online: «Abbandona» o 90 secondi senza tornare dopo essersi scollegati valgono una sconfitta. Se chi lascia non ha ancora fatto due mosse la partita è annullata e nessuno perde punti. Chi lascia spesso aspetta di più per trovare un avversario.</li>
             <li>Gioco da tavolo: impila {n} blocchi sul Fuoco con l’Aquila in cima, tutti rivolti al Fuoco; una moneta decide chi inizia.</li>
           </Rule>
           <Rule icon={<NIcon name="target" size={24} stroke={2.6} />} tone="var(--n-ok)" title="Consigli" line="Come pensa uno sciamano esperto" testid="incastro-strategy">

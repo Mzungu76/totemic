@@ -21,7 +21,7 @@ ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
   const { id, state, level, seed } = ev.data;
   try {
     const rng = createRng(seed >>> 0);
-    ctx.postMessage({ id, move: (state.sleep?.volo ? voloBotMove : botSleepMove)(state, level, () => rng.next()) } satisfies SleepBotResponse);
+    ctx.postMessage({ id, move: (state.sleep?.volo && state.sleep.rounds ? voloBotMove : botSleepMove)(state, level, () => rng.next()) } satisfies SleepBotResponse);
   } catch (e) {
     ctx.postMessage({ id, error: e instanceof Error ? e.message : String(e) } satisfies SleepBotResponse);
   }

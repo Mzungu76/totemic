@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRIEND_CODE_RE, SIGNUP_RATING_MAX } from './protocol';
-import { acceptDays, newFriendCode, rateMatch, seasonRange, seasonScore, signupBravura } from './players';
+import { acceptDays, newFriendCode, queueDelayMs, rateMatch, seasonRange, seasonScore, signupBravura } from './players';
 
 describe('server dei giocatori', () => {
   it('codici amico validi', () => {
@@ -40,5 +40,11 @@ describe('server dei giocatori', () => {
     const [a, b] = rateMatch([{ rating: 1000, games: 30 }, null], [undefined, 1400], 0);
     expect(b).toBeNull();
     expect(a!.rating).toBeGreaterThan(1020);
+  });
+});
+
+describe('attesa in coda di chi abbandona', () => {
+  it('un abbandono capita; due fanno aspettare 30 secondi, tre o più un minuto', () => {
+    expect([0, 1, 2, 3, 7].map(queueDelayMs)).toEqual([0, 0, 30_000, 60_000, 60_000]);
   });
 });

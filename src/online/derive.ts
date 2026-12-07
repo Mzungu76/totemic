@@ -14,6 +14,10 @@ export interface Derived {
   /** Partite vinte nella stanza [mie, dell'avversario] e chi ha vinto la partita (0 = io, 1 = avversario, −1 = nessuno). */
   wins: [number, number];
   seriesWinner: -1 | 0 | 1;
+  /** Partita finita non con il Makoka (tempo, «Abbandona», assenza): chi ha lasciato (0 = io) e se è annullata. */
+  stop: { reason: 'timeout' | 'resign' | 'forfeit'; quitter: 0 | 1; void: boolean } | null;
+  /** Orologio della partita (ora del server): tempo rimasto [mio, dell'avversario], di chi scorre (−1 = fermo) e da quando. */
+  clock: { bank: [number, number]; turn: -1 | 0 | 1; since: number } | null;
 }
 
 const flip = <T extends 0 | 1>(x: T, mySeat: number): 0 | 1 => (mySeat === 0 ? x : ((1 - x) as 0 | 1));
@@ -26,10 +30,14 @@ export function derive(view: MatchView, mySeat: number): Derived | null {
   let state = initial;
   for (const m of g.moves) state = applySleepMove(state, m);
   const w = view.series.wins;
+  const e = view.end;
+  const c = view.clock;
   return {
     initial,
     state,
     wins: mySeat === 0 ? [w[0], w[1]] : [w[1], w[0]],
     seriesWinner: view.seriesWinner === -1 ? -1 : flip(view.seriesWinner, mySeat),
+    stop: e && e.reason !== 'makoka' && e.quitter !== undefined ? { reason: e.reason, quitter: flip(e.quitter, mySeat), void: !!e.void } : null,
+    clock: c ? { bank: mySeat === 0 ? [c.bank[0], c.bank[1]] : [c.bank[1], c.bank[0]], turn: c.turn === -1 ? -1 : flip(c.turn, mySeat), since: c.since } : null,
   };
 }

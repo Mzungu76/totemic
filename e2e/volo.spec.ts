@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// Modalità «Volo» (in prova, solo in Allenamento): l'aquila e il gufo, se non allineati, scendono dove vogliono.
-test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salgono', async ({ page }) => {
+// Il Volo (regola ufficiale dal 07/12/2026, in ogni partita): l'aquila e il gufo, se non allineati, scendono dove vogliono.
+test('Volo: è sempre attivo, l’aquila scende alla base e le altre salgono', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretSeed', '4');
     localStorage.setItem('totem.secretBotDelay', '40');
@@ -13,7 +13,6 @@ test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salg
   await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-4').click();
-  await page.getByTestId('volo-on').click();
   await expect(page.getByTestId('volo-hint')).toContainText('scendono dove vogliono');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-setup.png', fullPage: true });
   await page.getByTestId('incastro-start').click();
@@ -69,7 +68,6 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dall’icona sop
   await page.getByTestId('mode-lune').click();
   await page.getByTestId('opp-4').click();
   await page.getByTestId('height-4').click();
-  await page.getByTestId('volo-on').click();
   await page.getByTestId('incastro-start').click();
   const board = page.getByTestId('incastro');
   await expect(board).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });

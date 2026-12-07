@@ -11,6 +11,8 @@ export interface ClientState {
   status: Status;
   seat: number;
   view: MatchView | null;
+  /** Orologio locale meno orologio del server all'arrivo dell'ultimo stato (per far scorrere l'orologio della partita qui). */
+  skew: number;
   /** Messaggio da mostrare se il collegamento è fallito per sempre. */
   error: string | null;
 }
@@ -39,7 +41,7 @@ export interface ClientOptions {
 const tokenKey = (room: string) => `makoka.token.${room}`;
 
 export class MatchClient {
-  private st: ClientState = { status: 'connecting', seat: -1, view: null, error: null };
+  private st: ClientState = { status: 'connecting', seat: -1, view: null, skew: 0, error: null };
   private listeners = new Set<() => void>();
   private sayListeners = new Set<(seat: number, i: number) => void>();
   private socket: SocketLike | null = null;
@@ -126,9 +128,9 @@ export class MatchClient {
       } catch {
         /* senza archiviazione non si recupera il posto dopo un ricaricamento */
       }
-      this.set({ status: 'open', seat: msg.seat, view: msg.view, error: null });
+      this.set({ status: 'open', seat: msg.seat, view: msg.view, skew: skewOf(msg.view), error: null });
     } else if (msg.t === 'state') {
-      this.set({ view: msg.view });
+      this.set({ view: msg.view, skew: skewOf(msg.view) });
     } else if (msg.t === 'said') {
       this.sayListeners.forEach((l) => l(msg.seat, msg.i));
     } else if (msg.t === 'error') {
@@ -157,6 +159,11 @@ export class MatchClient {
     this.sendRaw({ t: 'ready' });
   }
 
+  /** «Abbandona»: la partita è persa (annullata se non si sono ancora fatte le prime mosse). */
+  resign(): void {
+    this.sendRaw({ t: 'resign' });
+  }
+
   /** Manda un messaggio rapido (indice in QUICK_MESSAGES). */
   say(i: number): void {
     this.sendRaw({ t: 'say', i });
@@ -174,6 +181,8 @@ export class MatchClient {
     this.socket?.close();
   }
 }
+
+const skewOf = (v: MatchView): number => (v.clock ? Date.now() - v.clock.now : 0);
 
 /** Dimentica il gettone di una stanza (quando si lascia la partita di proposito). */
 export function forgetRoom(room: string, storage?: Pick<Storage, 'removeItem'>): void {

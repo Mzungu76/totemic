@@ -1,6 +1,6 @@
 /**
  * Regole del server dei giocatori, senza dipendenze dal Worker (così si provano con vitest):
- * bravura dopo una partita Tre Lune, giorni di costanza accettati, codici amico, bravura iniziale.
+ * bravura dopo una partita Tre Lune, giorni di costanza accettati, codici amico, bravura iniziale, attesa in coda di chi abbandona.
  */
 import { applyScore, clampRating, costanza, START_RATING, type Bravura } from '../domain/progress/score';
 import { SIGNUP_RATING_MAX } from './protocol';
@@ -57,4 +57,17 @@ export function rateMatch(known: (Bravura | null)[], declared: (number | undefin
     const opp = known[o]?.rating ?? declared[o] ?? START_RATING;
     return applyScore(me, clampRating(opp), winner === i ? 1 : 0).next;
   });
+}
+
+/** Su quante delle ultime partite online si guarda chi abbandona. */
+export const QUIT_WINDOW = 10;
+
+/**
+ * Attesa in più in «Trova avversario» per chi ha abbandonato `quits` delle ultime QUIT_WINDOW partite:
+ * un abbandono capita (nessuna attesa), due fanno aspettare 30 secondi, tre o più un minuto.
+ */
+export function queueDelayMs(quits: number): number {
+  if (quits >= 3) return 60_000;
+  if (quits === 2) return 30_000;
+  return 0;
 }

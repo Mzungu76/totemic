@@ -38,7 +38,8 @@ export const TIEBREAK_REFILL = 1;
  * `tokens` effetti per tutta la partita, ciascuno a scelta Sonno o Rabbia; si usano dopo l'apertura, al posto di una mossa, uno alla volta,
  * e ogni animale ne riceve al massimo uno per giro. Allo spareggio un gettone in più a testa (fino a `TOKENS`). `tokens` 0 = gioco base senza effetti.
  */
-export const withRounds = (g: IState, target = 2, tokens = TOKENS): IState => {
+/** Il gioco ufficiale: Tre Lune (`target` 2) o Scintilla (1), con le Magie (gettoni) e, dal 07/12/2026, il Volo (`volo` = false solo per prove e misure). */
+export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, tokens > 0, false, false);
   const tk: [number, number] = [tokens, tokens];
   return {
@@ -49,6 +50,7 @@ export const withRounds = (g: IState, target = 2, tokens = TOKENS): IState => {
       ...(tokens > 0 ? { rageUsed: [true, true] as [boolean, boolean], tok: tk, tokG: tk } : {}),
       open: g.o.map(() => 0),
       rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) },
+      ...(volo ? { volo: true, perm: g.o.map((_, i) => i) } : {}),
     },
   };
 };
@@ -718,12 +720,16 @@ interface St {
   tk?: 1;
   kM?: number;
   kO?: number;
+  /** Volo (dopo l'apertura): maschera delle posizioni degli uccelli (assente = niente Volo). */
+  bd?: number;
 }
 /** I gettoni passano all'altro giocatore a ogni mossa; chi ha appena usato un effetto ne spende uno (`spend`). */
 const TK = (st: St, spend = 0): { tk?: 1; kM?: number; kO?: number } => (st.tk ? { tk: 1, kM: st.kO!, kO: st.kM! - spend } : {});
 
 /** Il flag della versione torneo 2 si porta dietro in ogni stato successivo. */
 const V2F = (st: St): { v2?: 1 } => (st.v2 ? { v2: 1 as const } : {});
+/** Il Volo si porta dietro la posizione degli uccelli (che cambia solo con un volo). */
+const BD = (st: St): { bd?: number } => (st.bd !== undefined ? { bd: st.bd } : {});
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
 function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
@@ -757,14 +763,14 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st) };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), ...BD(st) };
       if (st.sl >= 0 && allZero(r)) n.lw = 1;
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && (closesAngryLink(st.o, r, st.an) || ((st.an2 ?? -1) >= 0 && closesAngryLink(st.o, r, st.an2!)))) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1) }, true, { pos: i, steps: 0 }); }
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st) }, true, { pos: i, steps: 0 }); }
   if (canRageHere && st.v2) {
     // versione torneo 2: la testa e un vicino ruotano insieme di uno scatto
     const n = st.o.length;
@@ -777,7 +783,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
         const hi = Math.max(i, p);
         if ((lo > 0 && r[lo - 1] === r[lo]) || (hi < n - 1 && r[hi + 1] === r[hi]) || (lo === 0 && r[0] === 0)) continue;
         any = true;
-        cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i) | (1 << p), fl: st.fl, rg: 1, an: i, an2: p, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, v2: 1 }, true, { pos: i, steps: -1, to: p });
+        cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i) | (1 << p), fl: st.fl, rg: 1, an: i, an2: p, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, v2: 1, ...BD(st) }, true, { pos: i, steps: -1, to: p });
       }
     }
   } else if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
@@ -785,7 +791,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1) }, true, { pos: i, steps: -1 });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st) }, true, { pos: i, steps: -1 });
   }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
     // Paura: una testa si sposta in verticale (senza mosse a vuoto), può rompere e creare allineamenti; porta con sé il suo segno di effetto
@@ -800,6 +806,28 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
         for (let p = 0; p < n; p++) if (st.sm & (1 << p)) sm2 |= 1 << ids.indexOf(p);
         any = true;
         cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: 1, fM: st.fO, fO: 1, ...V2F(st), ...(st.v2 ? { fz: j } : {}) }, true, { pos: i, steps: -2, to: j });
+      }
+    }
+  }
+  if (st.bd !== undefined) {
+    // Volo: un uccello sveglio e non allineato scende in un posto più basso (non quello dell'altro uccello), le teste in mezzo salgono;
+    // gli effetti ricevuti restano alle teste, il Sonno e la Rabbia finiscono con la mossa (come in `voloMoves`/`applySleepMove`)
+    const n = st.o.length;
+    for (let i = 0; i < n; i++) {
+      if (!(st.bd & (1 << i)) || i === st.sl || isAlignedAt(st.o, i)) continue;
+      for (let j = 0; j < i; j++) {
+        if (st.bd & (1 << j)) continue;
+        const { o: o2, ids } = fearShift(st.o, i, j);
+        if (o2.every((v, k) => v === st.o[k])) continue;
+        if ((st.an >= 0 && shiftClosesAngry(st.o, o2, ids, st.an)) || ((st.an2 ?? -1) >= 0 && shiftClosesAngry(st.o, o2, ids, st.an2!))) continue;
+        let sm2 = 0;
+        let bd2 = 0;
+        for (let k = 0; k < n; k++) {
+          if (st.sm & (1 << ids[k])) sm2 |= 1 << k;
+          if (st.bd & (1 << ids[k])) bd2 |= 1 << k;
+        }
+        any = true;
+        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), bd: bd2 }, false, { pos: i, steps: -4, to: j });
       }
     }
   }
@@ -818,7 +846,15 @@ const keyOf = (st: St): number => {
   if (st.tk) return (k5 * 16 + st.kM! * 4 + st.kO!) * 4 + 3; // con i gettoni (mai insieme alla versione torneo 2)
   return st.v2 ? ((k5 * 7 + (st.an2 ?? -1) + 1) * 7 + (st.fz ?? -1) + 1) * 2 + 1 : k5 * 2;
 };
-const memo = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
+const memo0 = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
+/** Con il Volo una memoria per ogni posizione degli uccelli (la chiave numerica non ha spazio per altri bit). */
+const memoV = new Map<number, Map<number, number>>();
+const memoOf = <T,>(base: Map<number, T>, byBirds: Map<number, Map<number, T>>, st: St): Map<number, T> => {
+  if (st.bd === undefined) return base;
+  let m = byBirds.get(st.bd);
+  if (!m) byBirds.set(st.bd, (m = new Map()));
+  return m;
+};
 
 /**
  * Ha mosse chi muove in `st`? Senza generarle: può addormentare (se non l'ha già fatto e nessuno dorme), oppure sopra l'animale che dorme
@@ -840,7 +876,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n), ...TK(n) });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n), ...TK(n), ...BD(n) });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
@@ -859,6 +895,7 @@ function after(n: St): { win: boolean; plies: number } {
 function solveSt(st: St): number {
   if (allZero(st.o)) return 0; // finito: perde chi deve muovere
   const k = (keyOf(st) * 8 + st.o.length) * 2 + st.fl;
+  const memo = memoOf(memo0, memoV, st);
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
   let bestWin = Infinity;
@@ -875,8 +912,10 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.tok ? { tk: 1 as const, kM: sl.tok[state.current], kO: sl.tok[state.current === 0 ? 1 : 0] } : {}) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.tok ? { tk: 1 as const, kM: sl.tok[state.current], kO: sl.tok[state.current === 0 ? 1 : 0] } : {}), ...(sl.volo && !inOpening({ sleep: sl, over: false }) ? { bd: birdMask(state) } : {}) };
 }
+/** Posizioni degli uccelli (gufo e aquila) come maschera. */
+const birdMask = (state: Pick<IState, 'o' | 'sleep'>): number => state.o.reduce((m, _, i) => (isBirdAt(state, i) ? m | (1 << i) : m), 0);
 
 /** Per il laboratorio: esito esatto e mezzi turni di gioco perfetto da questo stato (dal punto di vista di chi deve muovere). */
 export function sleepSolve(state: Pick<IState, 'o' | 'current' | 'sleep'>): { win: boolean; plies: number } {
@@ -896,13 +935,16 @@ let nodes = 0;
 const tick = () => {
   if ((++nodes & 31) === 0 && Date.now() > deadline) throw TIMEOUT;
 };
-const fMemo = new Map<number, boolean>();
-const lMemo = new Map<number, boolean>();
+const fMemo0 = new Map<number, boolean>();
+const lMemo0 = new Map<number, boolean>();
+const fMemoV = new Map<number, Map<number, boolean>>();
+const lMemoV = new Map<number, Map<number, boolean>>();
 const memoKey = (st: St, depth: number) => ((keyOf(st) * 8 + st.o.length) * 2 + st.fl) * 32 + depth;
 function forced(st: St, depth: number): boolean {
   if (allZero(st.o) || depth <= 0) return false;
   tick();
   const mk = memoKey(st, depth);
+  const fMemo = memoOf(fMemo0, fMemoV, st);
   const hit = fMemo.get(mk);
   if (hit !== undefined) return hit;
   let w = false;
@@ -924,6 +966,7 @@ function forcedLoss(st: St, depth: number): boolean {
   if (depth <= 0) return false;
   tick();
   const mk = memoKey(st, depth);
+  const lMemo = memoOf(lMemo0, lMemoV, st);
   const hit = lMemo.get(mk);
   if (hit !== undefined) return hit;
   let any = false;
@@ -1058,9 +1101,11 @@ function botRageMove(state: IState, level: number, rand: () => number): IMove {
   const next = nextList(st, all);
   const finishing = next.filter((x) => allZero(x.n.o) && !x.n.lw);
   if (finishing.length) return pick(finishing).m;
-  if (fMemo.size + lMemo.size > 4_000_000) {
-    fMemo.clear();
-    lMemo.clear();
+  if (fMemo0.size + lMemo0.size + [...fMemoV.values(), ...lMemoV.values()].reduce((a, m) => a + m.size, 0) > 4_000_000) {
+    fMemo0.clear();
+    lMemo0.clear();
+    fMemoV.clear();
+    lMemoV.clear();
   }
   let safe = next;
   let allLose = false;
@@ -1141,7 +1186,7 @@ function roundsOpeningBot(state: IState, level: number, rand: () => number): IMo
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
   if (rand() >= [0.3, 0.65, 0.85, 0.96][Math.max(0, Math.min(level, 3))]) return pick(rots.length ? rots : all);
   if (!labOpts.opening) return legacyOpening(state, rots, pick);
-  if (memo.size > 6_000_000) memo.clear();
+  if (sleepMemoSize() > 6_000_000) clearSleepMemo();
   const depths = state.o.length <= 4 && level >= 2 ? [99] : level >= 3 ? [2, 3] : [2];
   let best: IMove[] | null = null;
   deadline = Date.now() + (state.o.length <= 4 ? 8000 : level >= 3 ? 1500 : 900);
@@ -1303,5 +1348,8 @@ export function sleepStartResult(o: readonly number[], rage = true): { win: bool
 export const sleepStartingPlayerWins = (o: readonly number[], rage = true): boolean => sleepStartResult(o, rage).win;
 
 /** Svuota la memoria del solutore (serve solo agli script che risolvono migliaia di partenze). */
-export const clearSleepMemo = (): void => memo.clear();
-export const sleepMemoSize = (): number => memo.size;
+export const clearSleepMemo = (): void => {
+  memo0.clear();
+  memoV.clear();
+};
+export const sleepMemoSize = (): number => memo0.size + [...memoV.values()].reduce((a, m) => a + m.size, 0);

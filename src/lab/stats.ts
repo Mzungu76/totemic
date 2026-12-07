@@ -60,10 +60,10 @@ export function labRunner(rules: LabRules, n: number, sol: Solution | null): Run
 
 const OFFICIAL_MAX_PLY = 300;
 type OState = IState & { _ply?: number };
-/** Il regolamento ufficiale: una Luna (Scintilla) con 3 Magie a testa; bot dell'app (Facile, Medio, Difficile: il Maestro è troppo lento per le misure). */
+/** Il regolamento ufficiale fino al 07/12/2026 (senza Volo): una Luna (Scintilla) con 3 Magie a testa; bot dell'app (Facile, Medio, Difficile: il Maestro è troppo lento per le misure). Il Volo si misura con le regole del laboratorio («magie-uccelli-sonno»). */
 export function officialRunner(n: number): Runner<OState, IMove> {
   return {
-    start: (starter) => withRounds(createGameFrom(new Array(n).fill(0), starter), 1),
+    start: (starter) => withRounds(createGameFrom(new Array(n).fill(0), starter), 1, undefined, false),
     moves: (s) => sleepMoves(s),
     play: (s, m) => ({ ...applySleepMove(s, m), _ply: (s._ply ?? 0) + 1 }),
     done: (s) => s.over || (s._ply ?? 0) >= OFFICIAL_MAX_PLY,
@@ -322,10 +322,10 @@ export function labMatch(rules: LabRules, n: number, seed: number, budgetMs: num
   return { lune, plies, branchSum, won: pts[0] >= 2 || pts[1] >= 2 };
 }
 
-/** Un incontro col regolamento dell'app (Tre Lune, Magie per tutto l'incontro), bot Difficile. */
+/** Un incontro col regolamento dell'app fino al 07/12/2026 (Tre Lune, Magie per tutto l'incontro, senza Volo), bot Difficile. */
 export function officialMatch(n: number, seed: number): OneMatch {
   const rand = mulberry(seed);
-  let s: IState = withRounds(createGameFrom(new Array(n).fill(0), seed % 2 === 0 ? 0 : 1));
+  let s: IState = withRounds(createGameFrom(new Array(n).fill(0), seed % 2 === 0 ? 0 : 1), undefined, undefined, false);
   let plies = 0;
   let branchSum = 0;
   while (!s.over && plies < OFFICIAL_MATCH_PLY) {

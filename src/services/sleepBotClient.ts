@@ -46,7 +46,7 @@ export function requestSleepBotMove(state: IState, level: number, seed: number):
     new Promise<IMove>((resolve) =>
       setTimeout(() => {
         const rng = createRng(seed >>> 0);
-        resolve((state.sleep?.volo ? voloBotMove : botSleepMove)(state, level, () => rng.next()));
+        resolve((state.sleep?.volo && state.sleep.rounds ? voloBotMove : botSleepMove)(state, level, () => rng.next()));
       }, 0),
     );
   const w = getWorker();

@@ -22,6 +22,7 @@ import { MILESTONES } from '../../domain/progress/rules';
 import { streakState } from '../../domain/progress/streak';
 import { awardDaily } from '../progress/progressStore';
 import { takeRequestedDay } from './dayRequest';
+import { readJSON, writeJSON } from '../../services/localStorage';
 import { finishOfficial, lastDays, loadDays, officialSpent, startOfficial, type PuzzleDays } from './puzzleStore';
 
 const FX_NAME = { sleep: 'Sonno', rage: 'Rabbia', fear: 'Paura' } as const;
@@ -30,6 +31,18 @@ const LEVELS = ['facile', 'facile', 'media', 'media', 'difficile', 'difficile', 
 const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'UTC' });
 
 /** «il Sonno», «il Sonno e la Rabbia», «la Rabbia» (la Paura resta solo per i dati vecchi). */
+const PUZZLE_CACHE_KEY = 'totem.puzzleCache.v1';
+/** L'enigma di un giorno, ricordato per i giorni già calcolati (gli ultimi pochi): il generatore è deterministico, la memoria evita l'attesa. */
+function cachedPuzzle(dateKey: string): Puzzle {
+  const cache = readJSON<Record<string, Puzzle>>(PUZZLE_CACHE_KEY, {});
+  const hit = cache[dateKey];
+  if (hit && Array.isArray(hit.o) && hit.dateKey === dateKey) return hit;
+  const p = puzzleFor(dateKey);
+  const keep = Object.keys(cache).sort().slice(-4);
+  writeJSON(PUZZLE_CACHE_KEY, { ...Object.fromEntries(keep.map((k) => [k, cache[k]])), [dateKey]: p });
+  return p;
+}
+
 function fxNames(fx: NonNullable<Puzzle['fx']>): string {
   const names = [fx.sleep && 'il Sonno', fx.rage && 'la Rabbia', fx.fear && 'la Paura'].filter(Boolean) as string[];
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? '';
@@ -59,9 +72,9 @@ export function PuzzleScreen() {
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
 
-  // il totem del giorno si calcola con il solutore: un attimo dopo aver mostrato la schermata
+  // il totem del giorno si calcola con il solutore: un attimo dopo aver mostrato la schermata (e si ricorda: con il Volo ci vuole un po')
   useEffect(() => {
-    const t = setTimeout(() => setPuzzle(puzzleFor(today)), 40);
+    const t = setTimeout(() => setPuzzle(cachedPuzzle(today)), 40);
     return () => clearTimeout(t);
   }, [today]);
 
@@ -134,7 +147,7 @@ export function PuzzleScreen() {
   const game0 = useMemo(() => (puzzle ? puzzleGame(puzzle) : null), [puzzle]);
   // la soluzione si calcola solo quando serve (con gli effetti il solutore impiega qualche istante)
   const solution = useMemo(
-    () => (solutionOpen && puzzle && game0 ? (puzzle.fx ? fxPuzzleSolution(puzzle).reduce(applySleepMove, game0) : puzzleSolution(puzzle.o).reduce(applyMove, game0)) : null),
+    () => (solutionOpen && puzzle && game0 ? (puzzle.fx || puzzle.volo ? fxPuzzleSolution(puzzle).reduce(applySleepMove, game0) : puzzleSolution(puzzle.o).reduce(applyMove, game0)) : null),
     [solutionOpen, puzzle, game0],
   );
 
@@ -221,7 +234,7 @@ export function PuzzleScreen() {
               <>
                 <div className="n-day__preview" aria-hidden>
                   {[...puzzle.o].map((o, pos) => ({ o, pos })).reverse().map(({ o, pos }) => (
-                    <Tile key={pos} animal={order(puzzle.blocks)[pos]} tile={[0, 2, 5, 6, 7, 10][o % 6]} width={92} />
+                    <Tile key={pos} animal={order(puzzle.blocks)[puzzle.perm?.[pos] ?? pos]} tile={[0, 2, 5, 6, 7, 10][o % 6]} width={92} />
                   ))}
                 </div>
                 <div className="n-day__info">
@@ -251,6 +264,11 @@ export function PuzzleScreen() {
                 {puzzle.fx && (
                   <p className="n-day__note" data-testid="puzzle-fx">
                     Hai {fxNames(puzzle.fx)}, Luna Grigia nessuna. Senza Magie non ce la fai: vinci entro {puzzle.moves} mosse.
+                  </p>
+                )}
+                {puzzle.volo && (
+                  <p className="n-day__note" data-testid="puzzle-volo">
+                    Si vola: aquila e gufo, se non sono allineati, possono scendere al posto di una mossa. Anche quelli del Maestro.
                   </p>
                 )}
                 {spent && (
