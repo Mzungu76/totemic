@@ -49,6 +49,7 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-actions .n-btn { min-height: 42px; padding: 0 14px; font-size: 0.88rem; }
 .pt-linkbox { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; padding: 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.3); border: 1.5px dashed rgba(255, 201, 74, 0.5); }
 .pt-linkbox code { flex: 1 1 260px; word-break: break-all; font: 600 0.8rem/1.4 ui-monospace, monospace; color: #ffe27a; align-self: center; }
+.pt-linkbox a.n-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .pt-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-weight: 600; }
 .pt-table th, .pt-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--n-line); }
 .pt-table th { font: 900 11px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--n-muted); }

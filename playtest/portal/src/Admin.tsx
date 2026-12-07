@@ -36,6 +36,7 @@ interface FreshLink {
   code: string;
   name: string;
   link: string;
+  email: string;
 }
 
 async function copy(text: string): Promise<boolean> {
@@ -93,12 +94,22 @@ export function Admin() {
       {fresh.map((f) => (
         <section key={f.id} className="pt-card n-glass n-glass--hi" data-testid={`fresh-link-${f.code}`}>
           <h2>Link personale di {f.name} ({f.code})</h2>
-          <p>Mandalo tu al tester (WhatsApp, email personale…). Lo vedi solo ora: se lo perdi, ne generi uno nuovo.</p>
+          <p>
+            Mandalo tu al tester: <b data-testid="fresh-email">{f.email}</b>. Lo vedi solo ora: se lo perdi, ne generi uno nuovo.
+          </p>
           <div className="pt-linkbox" data-testid="personal-link">
             <code>{f.link}</code>
             <button type="button" className="n-btn n-btn--gold" onClick={() => void copy(f.link).then((ok) => setFlash(ok ? 'Link copiato.' : 'Non riesco a copiare: selezionalo a mano.'))} data-testid="copy-link">
               Copia
             </button>
+            <a className="n-btn" href={mailtoFor(f)} data-testid="mailto-link">
+              Scrivi email
+            </a>
+            {typeof navigator !== 'undefined' && 'share' in navigator && (
+              <button type="button" className="n-btn" onClick={() => void navigator.share({ title: 'MAKOKA · Playtest', text: inviteText(f) }).catch(() => undefined)}>
+                Condividi
+              </button>
+            )}
             <button type="button" className="n-btn" onClick={() => setFresh((l) => l.filter((x) => x.id !== f.id))}>
               Nascondi
             </button>
@@ -110,13 +121,23 @@ export function Admin() {
       ) : tab === 'acceptances' ? (
         <Acceptances />
       ) : (
-        <Testers status={tab === 'all' ? null : tab} mailEnabled={who.mailEnabled} onLink={(t, link) => setFresh((l) => [{ id: t.id, code: t.code, name: t.name, link }, ...l.filter((x) => x.id !== t.id)])} onFlash={setFlash} />
+        <Testers status={tab === 'all' ? null : tab} mailEnabled={who.mailEnabled} onLink={(t, link) => setFresh((l) => [{ id: t.id, code: t.code, name: t.name, email: t.email, link }, ...l.filter((x) => x.id !== t.id)])} onFlash={setFlash} />
       )}
       <footer className="pt-foot">
         <span>© 2026 D. Mansetti. Tutti i diritti riservati.</span>
       </footer>
     </div>
   );
+}
+
+function inviteText(f: FreshLink): string {
+  return `Ciao ${f.name}, sei tra i tester di MAKOKA. Questo è il tuo link personale per entrare (non condividerlo): ${f.link}`;
+}
+
+function mailtoFor(f: FreshLink): string {
+  const subject = 'MAKOKA · il tuo link per il playtest';
+  const body = `Ciao ${f.name},\n\nsei stato ammesso al playtest di MAKOKA. Questo è il tuo link personale per entrare: è solo tuo, non condividerlo.\n\n${f.link}\n\nA presto!`;
+  return `mailto:${encodeURIComponent(f.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 function Box({ children, testid }: { children: ReactNode; testid?: string }) {
