@@ -292,7 +292,8 @@ una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'
   sale a destra e scende in picchiata (luce calda, scia di vento, piume d'oro, onda d'urto e scossone `EAGLE_SHAKE`); il gufo fa una planata
   a sinistra: al decollo scende il buio, gira la faccia verso chi guarda (se mostrava la schiena o un fianco) e nel buio si vedono
   quasi solo i suoi occhi accesi, le piume e la polvere di luna; posato, gli occhi si spengono, torna girato com'era e la luce
-  ritorna piano. In volo tutti e due si piegano e girano un po' la testa su sé stessa verso dove vanno (vista di tre quarti).
+  ritorna piano. Anche l'aquila al decollo gira la faccia verso chi guarda; in volo
+  tutti e due la tengono dritta in camera e pendono in avanti di circa 25° verso il posto d'arrivo, poi posati tornano girati com'erano.
   Mentre scegli il posto la testa non si muove: si illuminano l'uccello e il posto. Il bot aspetta la fine dell'effetto prima di muovere. Con animazioni ridotte o istantanee resta solo un bagliore.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
 

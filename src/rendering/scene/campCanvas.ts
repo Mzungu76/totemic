@@ -586,13 +586,9 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? (b.feud ? tintedImage(imRage, b.feud, FEUD_TINT) : ragedImage(imRage, RAGE_TINT)) : b.feud ? tintedImage(im0, b.feud, FEUD_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
           const opening = b.openFade ?? 0;
-          // Volo: il gufo gira la faccia verso chi guarda (per la via più corta) e poi torna com'era; in volo la testa gira un po'
-          // su sé stessa per guardare dove va (di tre quarti)
+          // Volo: l'uccello gira la faccia verso chi guarda (per la via più corta), vola così e posato torna com'era
           let angle = b.angle;
-          if (b.fly) {
-            if (b.fly.face > 0) angle += (((((yaw / 60 - b.angle) % 6) + 9) % 6) - 3) * b.fly.face;
-            if (b.fly.look !== 0) angle -= b.fly.look * 0.5 * (Math.cos(((angle - yaw / 60) * Math.PI) / 3) >= 0 ? 1 : -1);
-          }
+          if (b.fly && b.fly.face > 0) angle += (((((yaw / 60 - b.angle) % 6) + 9) % 6) - 3) * b.fly.face;
           // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia (non per chi vola)
           const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
           const moving = Math.abs(vel) > 0.6;

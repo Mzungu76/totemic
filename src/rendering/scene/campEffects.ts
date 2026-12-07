@@ -464,7 +464,7 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
     }
     ctx.restore();
     // riflesso del sole quando si ferma in cima
-    const tA = 0.36 * D;
+    const tA = 450;
     const ag = 1 - Math.abs(ageMs - tA) / 200;
     if (ag > 0) glint(env, b.x + tw * 0.22, b.y - S * 0.32, tw * 0.7 * ag, ag);
     // piume dorate che si staccano in volo e cadono girando
