@@ -453,6 +453,8 @@ export const KNOWN_STATES: Record<string, number> = {
   '4:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_958, // Ufficiale + uccelli in giù
   '4:1:down:0:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': 2_323_787, // … · non rompe
   '4:1:down:1:0:0:free:0::5:5:0:0:0:0:none:0:b': 14_916, // Uccelli in giù (senza Magie)
+  '4:1:down:1:0:0:free:1:oneboth:5:5:0:0:0:0:none:0:b': 565_497, // Uccelli in giù + 1 Magia
+  '4:1:down:1:0:0:free:2:oneboth:5:5:0:0:0:0:none:0:b': 1_742_551, // Uccelli in giù + 2 Magie
   '4:1:up:1:0:0:free:3:oneboth:5:5:0:0:0:0:both:0:a': 1_048_093, // Ufficiale + sposta in su · ferma un giro
   '4:1:any:1:2:1:top:0::5:5:0:0:0:0:none:0:a': 149_195, // Ovunque e dorme · aquila in cima
   // 5 teste
@@ -465,6 +467,8 @@ export const KNOWN_STATES: Record<string, number> = {
   '5:1:down:1:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': -16_777_216, // Ufficiale + uccelli in giù: più di 2^24 (limite delle mappe di JavaScript)
   '5:1:down:0:0:0:free:3:oneboth:5:5:0:0:0:0:none:0:b': -16_777_216, // … · non rompe
   '5:1:down:1:0:0:free:0::5:5:0:0:0:0:none:0:b': 152_376, // Uccelli in giù (senza Magie)
+  '5:1:down:1:0:0:free:1:oneboth:5:5:0:0:0:0:none:0:b': 8_769_170, // Uccelli in giù + 1 Magia
+  '5:1:down:1:0:0:free:2:oneboth:5:5:0:0:0:0:none:0:b': -16_777_216, // Uccelli in giù + 2 Magie: più di 2^24
   '5:1:any:1:2:1:top:0::5:5:0:0:0:0:none:0:a': 1_332_278, // Ovunque e dorme · aquila in cima
   '5:1:any:1:2:1:fixed:0::5:5:0:0:0:0:none:0:a': 740_937, // Ovunque e dorme · aquila ferma
 };

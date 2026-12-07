@@ -322,3 +322,32 @@ laboratorio (Medio contro Medio, 40 partite; scala di bravura Casuale → Maestr
   vittoria (con le Magie quasi una su due).
 - Con il gioco perfetto vince sempre chi inizia la Luna, in tutte e quattro. Senza Magie le mosse d'apertura vincenti sono 2 su 25
   (uccelli) e 5 su 25 (base).
+
+## Per la Scintilla: uccelli e meno Magie (07/12/2026)
+Nuove versioni **«Uccelli in giù + 1 Magia»** e **«+ 2 Magie»** (a testa, per Luna). Misura su **una Luna sola**, come la Scintilla:
+albero dalle Lune giocate tra Sciamani (90 Lune, 20 ms a mossa, chi inizia si alterna). La Scintilla ufficiale ha 3 Magie: è «Ufficiale nel
+laboratorio».
+
+| 5 teste, una Luna | Posizioni | Albero della Luna | Mosse a turno | Durata (mezze mosse) | Magie e voli a Luna |
+|---|---|---|---|---|---|
+| Base | 12 426 | 10^21 ±1 | 9,0 | 22 | — |
+| Uccelli (senza Magie) | 152 376 | 10^20 ±1 | 10,0 | 20 | 1,0 voli |
+| **Uccelli + 1 Magia** | **8 769 170** | **10^26 ±2** | 11,2 | 25 | 1,9 Magie, 1,4 voli |
+| Uccelli + 2 Magie | più di 16,8 milioni | 10^31 ±2 | 11,5 | 29 | 3,6 Magie, 1,7 voli |
+| Scintilla ufficiale (3 Magie) | 3 210 178 | 10^31 ±2 | 10,3 | 31 | 4,5 Magie |
+| Ufficiale + uccelli (3 Magie) | più di 16,8 milioni | 10^35 ±2 | 11,4 | 33 | 4,6 Magie, 2,2 voli |
+
+| 4 teste | Posizioni | Albero della Luna | Luna Medio–Medio | Ribaltoni | Deciso al | Bravura (Elo) | Mosse che tengono la vittoria | Prime mosse vincenti |
+|---|---|---|---|---|---|---|---|---|
+| Base | 1 966 | 10^17 | 12 | 5,9 | 63% | 1314 | 19% | 2 su 20 |
+| Uccelli (senza Magie) | 14 916 | 10^16 | 13 | 6,3 | 67% | 1207 | 19% | 3 su 20 |
+| **Uccelli + 1 Magia** | **565 497** | **10^19** | 18 | 8,4 | 72% | 1395 | 40% | 1 su 20 |
+| Uccelli + 2 Magie | 1 742 551 | 10^24 | 23 | 7,8 | 57% | 1648 | 66% | 4 su 20 |
+| Scintilla ufficiale (3 Magie) | 211 811 | 10^24 | 21 | 9,8 | 72% | 1602 | 47% | 1 su 20 |
+| Ufficiale + uccelli (3 Magie) | 2 323 958 | 10^26 | 25 | 11,6 | 75% | 1811 | 48% | 3 su 20 |
+
+- **Uccelli + 1 Magia sta a metà strada**: l'albero (10^26 a 5 teste) è a metà tra la base (10^21) e la Scintilla ufficiale (10^31), la
+  Luna è più corta di un quinto (25 mezze mosse invece di 31), ma resta mossa (8,4 ribaltoni a 4 teste: più vicina alle Magie, 9,8, che
+  alla base, 5,9) e perdona come le Magie (40% delle mosse tiene la vittoria, contro il 19% senza Magie).
+- Con 2 Magie si torna all'albero della Scintilla ufficiale: il risparmio vero c'è solo con una Magia.
+- Con il gioco perfetto vince chi inizia, con una sola prima mossa vincente su 20 (4 teste) o 25 (5 teste), come nell'ufficiale.
