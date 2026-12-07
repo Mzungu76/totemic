@@ -6,7 +6,7 @@
 import { b64urlDecode } from './crypto';
 import type { PtEnv } from './env';
 
-export type AdminCheck = { ok: true; email: string } | { ok: false; reason: 'not_configured' | 'no_token' | 'bad_token' | 'wrong_email' };
+export type AdminCheck = { ok: true; email: string } | { ok: false; reason: 'not_configured' | 'no_token' | 'bad_token' | 'wrong_email'; detail?: string };
 
 interface Jwk extends JsonWebKey {
   kid?: string;
@@ -35,29 +35,37 @@ export interface VerifyOptions {
   getKeys: (force: boolean) => Promise<Jwk[]>;
 }
 
-/** Verifica un gettone di Access (RS256). Restituisce l'email, o null se qualcosa non torna. */
-export async function verifyAccessJwt(jwt: string, o: VerifyOptions): Promise<string | null> {
+export type VerifyResult = { email: string } | { fail: string };
+
+/** Come verifyAccessJwt, ma dice quale controllo non torna (solo il nome del passo, mai valori). */
+export async function inspectAccessJwt(jwt: string, o: VerifyOptions): Promise<VerifyResult> {
   const parts = jwt.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3) return { fail: 'formato' };
   try {
     const header = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[0]))) as { alg?: string; kid?: string };
-    if (header.alg !== 'RS256' || !header.kid) return null;
+    if (header.alg !== 'RS256' || !header.kid) return { fail: 'algoritmo' };
     let key = (await o.getKeys(false)).find((k) => k.kid === header.kid);
     if (!key) key = (await o.getKeys(true)).find((k) => k.kid === header.kid); // chiavi ruotate
-    if (!key) return null;
+    if (!key) return { fail: 'chiave non trovata tra quelle del team' };
     const pub = await crypto.subtle.importKey('jwk', key, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     const okSig = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', pub, b64urlDecode(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
-    if (!okSig) return null;
+    if (!okSig) return { fail: 'firma' };
     const p = JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1]))) as { aud?: string | string[]; iss?: string; exp?: number; nbf?: number; email?: string };
-    if (typeof p.exp !== 'number' || p.exp <= o.nowSec) return null;
-    if (typeof p.nbf === 'number' && p.nbf > o.nowSec + 30) return null;
+    if (typeof p.exp !== 'number' || p.exp <= o.nowSec) return { fail: 'scaduto' };
+    if (typeof p.nbf === 'number' && p.nbf > o.nowSec + 30) return { fail: 'non ancora valido' };
     const auds = Array.isArray(p.aud) ? p.aud : [p.aud];
-    if (!auds.includes(o.aud)) return null;
-    if (p.iss !== `https://${o.team}`) return null;
-    return typeof p.email === 'string' && p.email ? p.email : null;
-  } catch {
-    return null;
+    if (!auds.includes(o.aud)) return { fail: 'ACCESS_AUD diverso dal tag dell\'applicazione' };
+    if (p.iss !== `https://${o.team}`) return { fail: 'ACCESS_TEAM_DOMAIN diverso dall\'emittente' };
+    return typeof p.email === 'string' && p.email ? { email: p.email } : { fail: 'il gettone non contiene un\'email' };
+  } catch (e) {
+    return { fail: e instanceof Error && /^certs \d+$/.test(e.message) ? `chiavi del team non scaricabili (${e.message})` : 'errore nel controllo' };
   }
+}
+
+/** Verifica un gettone di Access (RS256). Restituisce l'email, o null se qualcosa non torna. */
+export async function verifyAccessJwt(jwt: string, o: VerifyOptions): Promise<string | null> {
+  const r = await inspectAccessJwt(jwt, o);
+  return 'email' in r ? r.email : null;
 }
 
 const isLocal = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
@@ -69,8 +77,9 @@ export async function checkAdmin(request: Request, env: PtEnv, now: number, fetc
   const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
   if (!jwt) return { ok: false, reason: 'no_token' };
   const team = teamHost(env.ACCESS_TEAM_DOMAIN);
-  const email = await verifyAccessJwt(jwt, { team, aud: env.ACCESS_AUD, nowSec: Math.floor(now / 1000), getKeys: (force) => fetchAccessKeys(team, fetchFn, now, force) });
-  if (!email) return { ok: false, reason: 'bad_token' };
+  const r = await inspectAccessJwt(jwt, { team, aud: env.ACCESS_AUD, nowSec: Math.floor(now / 1000), getKeys: (force) => fetchAccessKeys(team, fetchFn, now, force) });
+  if ('fail' in r) return { ok: false, reason: 'bad_token', detail: r.fail };
+  const email = r.email;
   if (env.ADMIN_EMAIL && env.ADMIN_EMAIL.trim().toLowerCase() !== email.toLowerCase()) return { ok: false, reason: 'wrong_email' };
   return { ok: true, email };
 }
