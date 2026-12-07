@@ -290,7 +290,11 @@ una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'
 - In partita, quando apri il cerchio degli spiriti sull'aquila o sul gufo e può scendere, sopra la sua testa compare la sua icona; toccandola scegli dove.
 - Il volo si vede: la testa esce dal totem e si posa nel posto scelto mentre le altre salgono (`src/rendering/scene/flight.ts`). L'aquila
   sale a destra e scende in picchiata (luce calda, scia di vento, piume d'oro, onda d'urto e scossone `EAGLE_SHAKE`); il gufo fa una planata
-  a sinistra (notte, polvere di luna, piume chiare, due occhi nel cielo, nebbia). Con animazioni ridotte o istantanee resta solo un bagliore.
+  a sinistra: al decollo scende il buio, gira la faccia verso chi guarda (se mostrava la schiena o un fianco) e nel buio si vedono
+  quasi solo i suoi occhi accesi, le piume e la polvere di luna; posato, gli occhi si spengono, torna girato com'era e la luce
+  ritorna piano. Anche l'aquila al decollo gira la faccia verso chi guarda; in volo
+  tutti e due la tengono dritta in camera e pendono in avanti di circa 25° verso il posto d'arrivo, poi posati tornano girati com'erano.
+  Mentre scegli il posto la testa non si muove: si illuminano l'uccello e il posto. Il bot aspetta la fine dell'effetto prima di muovere. Con animazioni ridotte o istantanee resta solo un bagliore.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
 
 ## Quanto pesano le Magie (07/12/2026)
@@ -322,3 +326,32 @@ laboratorio (Medio contro Medio, 40 partite; scala di bravura Casuale → Maestr
   vittoria (con le Magie quasi una su due).
 - Con il gioco perfetto vince sempre chi inizia la Luna, in tutte e quattro. Senza Magie le mosse d'apertura vincenti sono 2 su 25
   (uccelli) e 5 su 25 (base).
+
+## Per la Scintilla: uccelli e meno Magie (07/12/2026)
+Nuove versioni **«Uccelli in giù + 1 Magia»** e **«+ 2 Magie»** (a testa, per Luna). Misura su **una Luna sola**, come la Scintilla:
+albero dalle Lune giocate tra Sciamani (90 Lune, 20 ms a mossa, chi inizia si alterna). La Scintilla ufficiale ha 3 Magie: è «Ufficiale nel
+laboratorio».
+
+| 5 teste, una Luna | Posizioni | Albero della Luna | Mosse a turno | Durata (mezze mosse) | Magie e voli a Luna |
+|---|---|---|---|---|---|
+| Base | 12 426 | 10^21 ±1 | 9,0 | 22 | — |
+| Uccelli (senza Magie) | 152 376 | 10^20 ±1 | 10,0 | 20 | 1,0 voli |
+| **Uccelli + 1 Magia** | **8 769 170** | **10^26 ±2** | 11,2 | 25 | 1,9 Magie, 1,4 voli |
+| Uccelli + 2 Magie | più di 16,8 milioni | 10^31 ±2 | 11,5 | 29 | 3,6 Magie, 1,7 voli |
+| Scintilla ufficiale (3 Magie) | 3 210 178 | 10^31 ±2 | 10,3 | 31 | 4,5 Magie |
+| Ufficiale + uccelli (3 Magie) | più di 16,8 milioni | 10^35 ±2 | 11,4 | 33 | 4,6 Magie, 2,2 voli |
+
+| 4 teste | Posizioni | Albero della Luna | Luna Medio–Medio | Ribaltoni | Deciso al | Bravura (Elo) | Mosse che tengono la vittoria | Prime mosse vincenti |
+|---|---|---|---|---|---|---|---|---|
+| Base | 1 966 | 10^17 | 12 | 5,9 | 63% | 1314 | 19% | 2 su 20 |
+| Uccelli (senza Magie) | 14 916 | 10^16 | 13 | 6,3 | 67% | 1207 | 19% | 3 su 20 |
+| **Uccelli + 1 Magia** | **565 497** | **10^19** | 18 | 8,4 | 72% | 1395 | 40% | 1 su 20 |
+| Uccelli + 2 Magie | 1 742 551 | 10^24 | 23 | 7,8 | 57% | 1648 | 66% | 4 su 20 |
+| Scintilla ufficiale (3 Magie) | 211 811 | 10^24 | 21 | 9,8 | 72% | 1602 | 47% | 1 su 20 |
+| Ufficiale + uccelli (3 Magie) | 2 323 958 | 10^26 | 25 | 11,6 | 75% | 1811 | 48% | 3 su 20 |
+
+- **Uccelli + 1 Magia sta a metà strada**: l'albero (10^26 a 5 teste) è a metà tra la base (10^21) e la Scintilla ufficiale (10^31), la
+  Luna è più corta di un quinto (25 mezze mosse invece di 31), ma resta mossa (8,4 ribaltoni a 4 teste: più vicina alle Magie, 9,8, che
+  alla base, 5,9) e perdona come le Magie (40% delle mosse tiene la vittoria, contro il 19% senza Magie).
+- Con 2 Magie si torna all'albero della Scintilla ufficiale: il risparmio vero c'è solo con una Magia.
+- Con il gioco perfetto vince chi inizia, con una sola prima mossa vincente su 20 (4 teste) o 25 (5 teste), come nell'ufficiale.
