@@ -3,11 +3,12 @@
  *  - la coda di «Trova avversario»: due giocatori con le stesse scelte (altezza e modalità) e bravura vicina vengono accoppiati;
  *    la fascia di bravura si allarga con l'attesa (src/online/queue.ts) e un allarme riprova ogni pochi secondi.
  *    Il lobby crea la stanza (MatchDO) e dice a entrambi il codice; poi si ricollegano alla stanza come per una stanza privata.
+ *  - chi abbandona spesso le partite (server dei giocatori) entra in coda con un'attesa in più: fino ad allora non viene accoppiato.
  *  - il conteggio dei giocatori collegati (GET /stats): chi è in coda più chi siede a un tavolo (ogni stanza lo comunica qui).
  * Chi aspetta resta in un WebSocket in sospensione: se chiude, esce dalla coda da solo.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { PROTOCOL_VERSION, type MatchConfig, type QueueClientMsg, type QueueServerMsg, type StatsResponse } from '../src/online/protocol';
+import { PROTOCOL_VERSION, type Auth, type MatchConfig, type QueueClientMsg, type QueueServerMsg, type StatsResponse } from '../src/online/protocol';
 import { cleanConfig } from '../src/online/match';
 import { pairAll, pickOpponent, type QueueEntry } from '../src/online/queue';
 import { newCode } from './util';
@@ -74,6 +75,18 @@ export class LobbyDO extends DurableObject<Env> {
     }
   }
 
+  /** Attesa in più per chi abbandona spesso (0 se non ha account o se il server dei giocatori non risponde). */
+  private async penalty(auth: Auth | undefined): Promise<number> {
+    if (!auth) return 0;
+    try {
+      const res = await this.env.PLAYERS.get(this.env.PLAYERS.idFromName('main')).fetch(new Request('https://players/penalty', { method: 'POST', body: JSON.stringify({ auth }) }));
+      const d = res.ok ? ((await res.json()) as { delayMs?: number }) : null;
+      return typeof d?.delayMs === 'number' && d.delayMs > 0 ? Math.min(120_000, d.delayMs) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   /** Crea la stanza per due giocatori e li manda lì. */
   private async match(a: WebSocket, b: WebSocket, config: MatchConfig): Promise<boolean> {
     const room = newCode();
@@ -102,13 +115,14 @@ export class LobbyDO extends DurableObject<Env> {
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
     const config: MatchConfig = cleanConfig(msg.config);
     const r = Number(msg.profile?.rating);
+    const delayMs = await this.penalty(msg.auth);
     const now = Date.now();
-    const me: Waiter = { key: keyOf(config), config, rating: Number.isFinite(r) ? Math.max(400, Math.min(3000, Math.round(r))) : 1000, at: now };
+    const me: Waiter = { key: keyOf(config), config, rating: Number.isFinite(r) ? Math.max(400, Math.min(3000, Math.round(r))) : 1000, at: now + delayMs };
     const others = this.waiters().filter((x) => x.ws !== ws);
     const k = pickOpponent(me, others.map((x) => x.w), now);
     if (k >= 0 && (await this.match(ws, others[k].ws, config))) return;
     ws.serializeAttachment(me);
-    this.reply(ws, { t: 'waiting' });
+    this.reply(ws, delayMs ? { t: 'waiting', delayMs } : { t: 'waiting' });
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + RETRY_MS);
   }
 

@@ -5,12 +5,13 @@ import { spezzaCompactMoves } from '../interlock/spezzaBot';
 import { createRng } from '../model/rng';
 
 /** Tre giri con Spezza e Sigilla (ritirata dall'app, il motore resta). */
-const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withSpezza(withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0));
+const game = (n: number, starter: 0 | 1 = 0, target = 2): IState => withSpezza(withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0, false));
 const key = (m: IMove) => `${m.pos},${m.steps},${m.to ?? ''}`;
 /** Tre giri senza effetti (il gioco base, in app fino al 03/12/2026). */
-const classic = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0);
+const classic = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, 0, false);
 /** Tre giri come in app: 3 gettoni a testa per la partita. */
-const tokens = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target);
+// il gioco ufficiale senza il Volo (il Volo ha i suoi test in volo.test.ts)
+const tokens = (n: number, starter: 0 | 1 = 0, target = 2): IState => withRounds(createGameFrom(Array.from({ length: n }, () => 1), starter), target, undefined, false);
 /** Giro in corso con i gettoni, apertura finita. */
 const tokPlaying = (o: number[], tok: [number, number], current: 0 | 1 = 0, pts: [number, number] = [0, 0], lap = 1): IState => {
   const g = tokens(o.length, current);
@@ -64,7 +65,7 @@ describe('Tre giri in app: 3 gettoni per la partita, +1 allo spareggio', () => {
     expect(b.sleep!.tok).toEqual([2, 3]);
     expect(b.log.at(-1)!.lapRefill).toBe(true);
     // Scintilla: un giro solo, nessun reintegro
-    const c = withRounds(createGameFrom([1, 1, 1, 1], 0), 1);
+    const c = withRounds(createGameFrom([1, 1, 1, 1], 0), 1, undefined, false);
     expect(c.sleep!.tok).toEqual([3, 3]);
   });
 
@@ -327,7 +328,7 @@ describe('Tre giri con Spezza e Sigilla (fuori dall\'app, motore conservato)', (
     const rng = createRng(3);
     let checked = 0;
     for (let k = 0; k < 120; k++) {
-      let s = withSpezza(withRounds(createGameFrom([1, 1, 1, 1, 1], (k % 2) as 0 | 1)));
+      let s = withSpezza(withRounds(createGameFrom([1, 1, 1, 1, 1], (k % 2) as 0 | 1), undefined, undefined, false));
       let guard = 0;
       while (!s.over && guard++ < 600) {
         const all = sleepMoves(s);

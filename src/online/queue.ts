@@ -7,12 +7,13 @@ import { searchWindow } from './protocol';
 export interface QueueEntry {
   key: string;
   rating: number;
-  /** Quando è entrato in coda (ms). */
+  /** Da quando cerca (ms): di solito l'ingresso in coda; nel futuro per chi deve aspettare perché ha abbandonato molte partite. */
   at: number;
 }
 
-/** Possono giocare insieme adesso? */
-export const compatible = (a: QueueEntry, b: QueueEntry, now: number): boolean => a.key === b.key && Math.abs(a.rating - b.rating) <= Math.max(searchWindow(now - a.at), searchWindow(now - b.at));
+/** Possono giocare insieme adesso? (Chi deve ancora aspettare non si accoppia.) */
+export const compatible = (a: QueueEntry, b: QueueEntry, now: number): boolean =>
+  a.key === b.key && now >= a.at && now >= b.at && Math.abs(a.rating - b.rating) <= Math.max(searchWindow(now - a.at), searchWindow(now - b.at));
 
 /** Il miglior avversario per `me` tra chi aspetta (indice in `others`), o −1. */
 export function pickOpponent(me: QueueEntry, others: readonly QueueEntry[], now: number): number {

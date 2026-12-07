@@ -1,12 +1,12 @@
 /**
- * Logica pura di una partita online (senza Cloudflare né rete): due posti, la partita Tre giri (Tre Lune o Scintilla), mosse, abbandoni,
- * rivincita. La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
+ * Logica pura di una partita online (senza Cloudflare né rete): due posti, la partita Tre giri (Tre Lune o Scintilla, con le Magie e il
+ * Volo), mosse, orologio, abbandoni («Abbandona», assenza troppo lunga, partite annullate), rivincita. La stanza (Durable Object) la tiene in memoria e la salva ad ogni cambiamento; i test la provano da sola.
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
 import { createGameFrom, isPassMove, type IState } from '../domain/interlock/model';
 import { applySleepMove, withRounds } from '../domain/interlock/sleep';
 import { checkNickname } from '../domain/rating/nickname';
-import { ABANDON_MS, FORFEIT_MS, FRIEND_CODE_RE, NICK_MAX, WAITING_MS, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
+import { ABANDON_MS, CLOCK_INC_MS, FORFEIT_MS, FRIEND_CODE_RE, LAP_GRACE_MS, MOVE_GRACE_MS, NICK_MAX, START_GRACE_MS, VOID_MOVES, WAITING_MS, clockBaseMs, type EndInfo, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
   token: string;
@@ -27,7 +27,20 @@ export interface MatchData {
   forfeit: boolean;
   gameId: number;
   /** La partita: totem allineato, `target` giri da vincere (2 = Tre Lune, 1 = Scintilla). */
-  game: { starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; /** Regole della partita: 'gettoni' = Tre giri con 3 effetti (Sonno o Rabbia) per la partita e +1 allo spareggio (protocollo 9); 'classico' = gioco base senza effetti (protocollo 8); 'spezza' = con Spezza e Sigilla (protocollo 7). Solo 'gettoni' è in uso. */ rules?: 'gettoni' | 'classico' | 'spezza' } | null;
+  game: {
+    starter: 0 | 1;
+    blocks: number;
+    target: number;
+    moves: MoveRec[];
+    /** Chi ha fatto ogni mossa (per le partite annullate: chi se ne va prima di `VOID_MOVES` mosse). */
+    by?: (0 | 1)[];
+    /** Regole: 'volo' = Magie e Volo (protocollo 10); 'gettoni' = Tre giri con 3 Magie e +1 allo spareggio (9); 'classico' (8); 'spezza' (7). Solo 'volo' è in uso. */
+    rules?: 'volo' | 'gettoni' | 'classico' | 'spezza';
+    /** Orologio (vedi `ClockView`): tempo rimasto a testa al momento `since`, chi è di turno (−1 = fermo). */
+    clock?: { bank: [number, number]; turn: -1 | 0 | 1; since: number };
+  } | null;
+  /** Come è finita l'ultima partita. */
+  end?: EndInfo | null;
   ready: [boolean, boolean];
   createdAt: number;
 }
@@ -90,7 +103,7 @@ export class MatchCore {
     const c = new MatchCore(data.room, data.config, data.createdAt);
     c.data = data;
     // stanze salvate da versioni precedenti (gioco classico, regola della torta, Tre giri con gli effetti di prima, con Spezza e Sigilla o senza effetti): si chiudono
-    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'gettoni'))) {
+    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'volo'))) {
       c.data = { ...data, config: cleanConfig(data.config), phase: 'closed', game: null, ready: [false, false] };
     }
     return c;
@@ -101,7 +114,7 @@ export class MatchCore {
   }
 
   /** Siede un giocatore (il primo che arriva ha il posto 0) o lo riporta al suo posto se ha già un gettone. */
-  join(token: string | null, profile: Partial<Profile>, _now: number, newToken: () => string, rand: () => number): Result<{ seat: number; token: string }> {
+  join(token: string | null, profile: Partial<Profile>, now: number, newToken: () => string, rand: () => number): Result<{ seat: number; token: string }> {
     const d = this.data;
     if (d.phase === 'closed') return fail('closed', 'La stanza è chiusa.');
     const clean = cleanProfile(profile);
@@ -119,7 +132,7 @@ export class MatchCore {
     if (free < 0) return fail('full', 'La stanza è già al completo.');
     const t = newToken();
     d.seats[free] = { token: t, profile: clean, connected: true, absentSince: null };
-    if (d.seats[0] && d.seats[1] && d.phase === 'waiting') this.startGame(rand);
+    if (d.seats[0] && d.seats[1] && d.phase === 'waiting') this.startGame(rand, now);
     return { ok: true, seat: free, token: t };
   }
 
@@ -132,21 +145,73 @@ export class MatchCore {
   }
 
   /** Nuova partita: totem allineato; la prima la inizia la sorte, la rivincita chi ha perso. */
-  private startGame(rand: () => number): void {
+  private startGame(rand: () => number, now: number): void {
     const d = this.data;
     d.ready = [false, false];
     const starter: 0 | 1 = d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [], rules: 'gettoni' };
+    const base = clockBaseMs(d.config.height, d.config.mode);
+    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [], by: [], rules: 'volo', clock: { bank: [base, base], turn: starter, since: now + START_GRACE_MS } };
+    d.end = null;
     d.series.done = false;
     d.phase = 'playing';
   }
 
-  move(seat: number, seq: number, pos: number, steps: number, to?: number): Result {
+  /** Mosse fatte da `seat` nella partita in corso. */
+  private movesBy(seat: 0 | 1): number {
+    return (this.data.game?.by ?? []).filter((b) => b === seat).length;
+  }
+
+  /**
+   * Fine della partita senza Makoka: tempo scaduto, «Abbandona» o assenza. Vince l'altro, salvo che chi se ne va non abbia ancora fatto
+   * `VOID_MOVES` mosse: allora la partita è annullata (nessun vincitore, la bravura non cambia). Il tempo scaduto dopo qualche mossa è una
+   * sconfitta normale, non un abbandono.
+   */
+  private quit(seat: 0 | 1, reason: 'timeout' | 'resign' | 'forfeit'): void {
+    const d = this.data;
+    const other: 0 | 1 = seat === 0 ? 1 : 0;
+    const isVoid = this.movesBy(seat) < VOID_MOVES;
+    d.phase = 'over';
+    d.series.done = true;
+    d.ready = [false, false];
+    d.forfeit = reason !== 'timeout';
+    d.end = { reason, quitter: seat, ...(isVoid ? { void: true } : {}) };
+    if (d.game?.clock) d.game.clock = { ...d.game.clock, turn: -1 };
+    if (isVoid) {
+      d.seriesWinner = -1;
+      d.series.loser = null;
+      return;
+    }
+    d.series.wins[other]++;
+    d.series.loser = seat;
+    d.seriesWinner = other;
+  }
+
+  /** «Abbandona»: solo durante la partita. */
+  resign(seat: number): Result {
     const d = this.data;
     if (d.phase !== 'playing' || !d.game) return fail('stale', 'Non si sta giocando una partita.');
+    this.quit(seat as 0 | 1, 'resign');
+    return { ok: true };
+  }
+
+  /** Il tempo è finito per chi è di turno? (Allora la partita è finita.) */
+  private expired(now: number): boolean {
+    const c = this.data.game?.clock;
+    if (!c || c.turn < 0 || this.data.phase !== 'playing') return false;
+    const turn = c.turn as 0 | 1;
+    if (now - c.since < c.bank[turn]) return false;
+    c.bank[turn] = 0;
+    this.quit(turn, 'timeout');
+    return true;
+  }
+
+  move(seat: number, seq: number, pos: number, steps: number, to?: number, now = Date.now()): Result {
+    const d = this.data;
+    if (d.phase !== 'playing' || !d.game) return fail('stale', 'Non si sta giocando una partita.');
+    if (this.expired(now)) return fail('stale', 'Tempo scaduto.');
     if (!Number.isInteger(pos) || !Number.isInteger(steps) || (to !== undefined && !Number.isInteger(to))) return fail('illegal', 'Mossa non valida.');
-    // il «passo» (tempo scaduto) esiste solo nel gioco locale: online non c'è un timer del turno, e il client non può saltare il turno da sé
+    // il «passo» (tempo scaduto del turno) esiste solo nel gioco locale: online c'è l'orologio della partita, e il client non può saltare il turno da sé
     if (isPassMove({ pos, steps })) return fail('illegal', 'Mossa non valida.');
     if (seq !== d.game.moves.length) return fail('stale', 'La mossa arriva fuori tempo.');
     const state = replay(d.game);
@@ -159,19 +224,29 @@ export class MatchCore {
       return fail('illegal', 'Mossa illegale.');
     }
     d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}) });
+    (d.game.by ??= []).push(seat as 0 | 1);
+    const c = d.game.clock;
+    if (c && c.turn === seat) {
+      // il tempo speso (mai negativo: durante le pause non scorre) più l'incremento
+      c.bank[seat] = c.bank[seat] - Math.max(0, now - c.since) + CLOCK_INC_MS;
+      const lapEnded = (next.sleep?.rounds?.lap ?? 1) !== (state.sleep?.rounds?.lap ?? 1);
+      c.turn = next.over ? -1 : next.current;
+      c.since = now + (lapEnded ? LAP_GRACE_MS : MOVE_GRACE_MS);
+    }
     if (next.over) {
       const w = next.winner as 0 | 1;
       d.series.wins[w]++;
       d.series.loser = w === 0 ? 1 : 0;
       d.series.done = true;
       d.seriesWinner = w;
+      d.end = { reason: 'makoka' };
       d.phase = 'over';
     }
     return { ok: true };
   }
 
   /** «Sono pronto»: quando lo sono entrambi parte la prossima partita (o una nuova serie dopo la fine). */
-  ready(seat: number, rand: () => number): Result {
+  ready(seat: number, rand: () => number, now = Date.now()): Result {
     const d = this.data;
     if (d.phase !== 'over') return fail('stale', 'Non è il momento.');
     d.ready[seat] = true;
@@ -180,7 +255,7 @@ export class MatchCore {
       d.series.game++;
       d.seriesWinner = -1;
       d.forfeit = false;
-      this.startGame(rand);
+      this.startGame(rand, now);
     }
     return { ok: true };
   }
@@ -205,14 +280,12 @@ export class MatchCore {
     for (const seat of [0, 1] as const) {
       const other = (1 - seat) as 0 | 1;
       if (LIVE.includes(d.phase) && gone[seat] > FORFEIT_MS && d.seats[other]?.connected) {
-        d.phase = 'over';
-        d.series.done = true;
-        d.seriesWinner = other;
-        d.forfeit = true;
-        d.ready = [false, false];
+        this.quit(seat, 'forfeit');
         changed = true;
       }
     }
+    // tempo scaduto (anche per chi è scollegato: l'orologio continua a scorrere)
+    if (this.expired(now)) changed = true;
     return changed;
   }
 
@@ -228,12 +301,18 @@ export class MatchCore {
         t = t === null ? c : Math.min(t, c);
       }
     }
-    if (t !== null) return Math.max(t, now + 1000);
+    const c = d.game?.clock;
+    if (d.phase === 'playing' && c && c.turn >= 0) {
+      const e = c.since + c.bank[c.turn as 0 | 1] + 1;
+      t = t === null ? e : Math.min(t, e);
+    }
+    if (t !== null) return Math.max(t, now + 250);
     return null;
   }
 
-  view(): MatchView {
+  view(now = Date.now()): MatchView {
     const d = this.data;
+    const c = d.game?.clock;
     return {
       room: d.room,
       config: d.config,
@@ -242,6 +321,8 @@ export class MatchCore {
       series: { wins: [d.series.wins[0], d.series.wins[1]], game: d.series.game, done: d.series.done },
       seriesWinner: d.seriesWinner,
       forfeit: d.forfeit,
+      end: d.end ?? null,
+      clock: c ? { bank: [c.bank[0], c.bank[1]], turn: c.turn, since: c.since, now } : null,
       game: d.game ? { id: d.gameId, starter: d.game.starter, blocks: d.game.blocks, target: d.game.target, moves: d.game.moves.map((m) => ({ ...m })) } : null,
       ready: [d.ready[0], d.ready[1]],
     };

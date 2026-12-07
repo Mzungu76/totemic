@@ -5,16 +5,20 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { cleanConfig, cleanProfile, publicNick } from '../src/online/match';
-import { acceptDays, newFriendCode, rateMatch, seasonRange, seasonScore, signupBravura } from '../src/online/players';
+import { acceptDays, newFriendCode, QUIT_WINDOW, queueDelayMs, rateMatch, seasonRange, seasonScore, signupBravura } from '../src/online/players';
 import { FRIEND_CODE_RE, INVITE_MS, ONLINE_MS, ROOM_CODE_RE, type Auth, type BoardResponse, type BoardRow, type FriendInfo, type FriendsRequest, type InviteInfo, type InviteRequest, type MeRequest, type MeResponse } from '../src/online/protocol';
 import type { Bravura } from '../src/domain/progress/score';
 import { randomToken, randomUnit } from './util';
 
-/** Risultato di una partita Tre Lune, mandato da una stanza. */
+/**
+ * Risultato di una partita online, mandato da una stanza: `winner` 0/1 per una Tre Lune che conta per la bravura, −1 se non conta
+ * (Scintilla o partita annullata); `quitter` = chi ha abbandonato («Abbandona», assenza, o tempo finito prima di fare le prime mosse).
+ */
 export interface MatchResult {
   key: string;
-  winner: 0 | 1;
+  winner: -1 | 0 | 1;
   seats: ({ auth: Auth | null; rating?: number } | null)[];
+  quitter?: 0 | 1;
 }
 
 interface PlayerRow {
@@ -52,6 +56,8 @@ export class PlayersDO extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS invites (to_id TEXT NOT NULL, from_id TEXT NOT NULL, room TEXT NOT NULL, config TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (to_id, from_id));
       CREATE TABLE IF NOT EXISTS results (key TEXT PRIMARY KEY, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS played (id TEXT NOT NULL, at INTEGER NOT NULL, quit INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS played_id ON played (id, at);
     `);
   }
 
@@ -67,6 +73,7 @@ export class PlayersDO extends DurableObject<Env> {
       if (path === 'friends') return await this.friends(body as unknown as FriendsRequest);
       if (path === 'invite') return await this.invite(body as unknown as InviteRequest);
       if (path === 'result') return Response.json(await this.result(body as unknown as MatchResult));
+      if (path === 'penalty') return Response.json({ delayMs: await this.penalty(body as { auth?: Auth }) });
       return fail(404, 'Not found');
     } catch (e) {
       return fail(500, e instanceof Error ? e.message : 'Errore');
@@ -189,13 +196,19 @@ export class PlayersDO extends DurableObject<Env> {
     return new Response(null, { status: 204 });
   }
 
-  /** Fine di una partita Tre Lune: aggiorna la bravura dei posti con un account verificato (una volta sola per partita). */
+  /**
+   * Fine di una partita online: per una Tre Lune che conta aggiorna la bravura dei posti con un account verificato; in ogni caso
+   * annota la partita (e chi ha abbandonato) per l'attesa in coda. Una volta sola per partita.
+   */
   private async result(r: MatchResult): Promise<{ ok: boolean }> {
-    if (typeof r.key !== 'string' || (r.winner !== 0 && r.winner !== 1) || !Array.isArray(r.seats)) return { ok: false };
+    if (typeof r.key !== 'string' || (r.winner !== -1 && r.winner !== 0 && r.winner !== 1) || !Array.isArray(r.seats)) return { ok: false };
     if (this.sql.exec('SELECT 1 FROM results WHERE key = ?', r.key).toArray().length) return { ok: true };
-    this.sql.exec('INSERT INTO results (key, at) VALUES (?, ?)', r.key, Date.now());
+    const now = Date.now();
+    this.sql.exec('INSERT INTO results (key, at) VALUES (?, ?)', r.key, now);
     const players = await Promise.all([0, 1].map((i) => this.verify(r.seats[i]?.auth)));
     if (players[0] && players[1] && players[0].id === players[1].id) return { ok: false }; // contro sé stessi non vale
+    players.forEach((p, i) => p && this.sql.exec('INSERT INTO played (id, at, quit) VALUES (?, ?, ?)', p.id, now, r.quitter === i ? 1 : 0));
+    if (r.winner === -1) return { ok: true }; // Scintilla o partita annullata: la bravura non cambia
     const known: (Bravura | null)[] = players.map((p) => (p ? { rating: p.rating, games: p.games } : null));
     const next = rateMatch(known, [0, 1].map((i) => r.seats[i]?.rating), r.winner);
     const d = today();
@@ -206,6 +219,14 @@ export class PlayersDO extends DurableObject<Env> {
       this.sql.exec('INSERT OR IGNORE INTO days (id, day) VALUES (?, ?)', p.id, d);
     });
     return { ok: true };
+  }
+
+  /** Attesa in più in coda per chi abbandona spesso (src/online/players.ts); senza account non si sa, quindi nessuna. */
+  private async penalty(req: { auth?: Auth }): Promise<number> {
+    const p = await this.verify(req?.auth);
+    if (!p) return 0;
+    const rows = this.sql.exec<{ quit: number }>('SELECT quit FROM played WHERE id = ? ORDER BY at DESC LIMIT ?', p.id, QUIT_WINDOW).toArray();
+    return queueDelayMs(rows.reduce((n, x) => n + x.quit, 0));
   }
 
   private board(): BoardResponse {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGameFrom, isFinished, mustWin, solve, startingPlayerWins, turnGroup, legalMoves, winningMoves } from '../interlock/model';
-import { dateKeyOf, fxPuzzleSolution, NO_OBVIOUS_FROM, puzzleFor, puzzleGame, puzzleNumber, puzzleSolution, starsFor, winnerAlignsBoth, winningFirstMoves } from '../interlock/puzzle';
-import { applySleepMove, sleepSolve } from '../interlock/sleep';
+import { dateKeyOf, fxPuzzleSolution, NO_OBVIOUS_FROM, puzzleFor, VOLO_FROM, puzzleGame, puzzleNumber, puzzleSolution, starsFor, winnerAlignsBoth, winningFirstMoves } from '../interlock/puzzle';
+import { applySleepMove, botSleepMove, sleepMoves, sleepSolve } from '../interlock/sleep';
 
 describe('solve', () => {
   it('è coerente con mustWin e conta i mezzi turni', () => {
@@ -94,8 +94,9 @@ describe('niente mossa vincente ovvia', () => {
   it('i puzzle già giocati non cambiano (27 novembre) e dal 28 la mossa vincente non allinea sotto e sopra insieme', () => {
     expect(puzzleFor('2026-11-27').o).toEqual([5, 3, 2, 2, 3, 1]);
     expect(winnerAlignsBoth(puzzleFor('2026-11-27').o)).toBe(true); // era il caso facile
-    for (let d = 0; d < 120; d++) {
+    for (let d = 0; d < 10; d++) {
       const key = new Date(Date.UTC(2026, 10, 28 + d)).toISOString().slice(0, 10);
+      if (key >= VOLO_FROM) break; // dall'8 dicembre gli enigmi hanno il Volo (sotto)
       const p = puzzleFor(key);
       expect(key >= NO_OBVIOUS_FROM).toBe(true);
       if (p.fx) continue; // gli enigmi con gli effetti hanno le loro regole (sotto)
@@ -107,7 +108,7 @@ describe('niente mossa vincente ovvia', () => {
 
 describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
   it('martedì, giovedì, venerdì e sabato: si vince in 2–3 mosse solo usando gli effetti, con una sola prima mossa giusta', () => {
-    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08', '2026-12-10', '2026-12-12', '2026-12-17', '2026-12-19'];
+    const days = ['2026-12-03', '2026-12-04', '2026-12-05'];
     for (const key of days) {
       const p = puzzleFor(key);
       expect(p.fx).toBeTruthy();
@@ -137,5 +138,73 @@ describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
     expect(puzzleFor('2026-12-06').fx).toBeUndefined(); // domenica
     expect(puzzleFor('2026-12-05').fx).toEqual({ sleep: true, rage: true });
     expect(puzzleFor('2026-12-03').fx).toEqual({ rage: true }); // giovedì: niente Paura negli enigmi // sabato: due effetti
+  });
+});
+
+describe('Makoka del giorno con il Volo (dall’8 dicembre 2026)', () => {
+  it('i giorni fino al 7 dicembre restano identici', () => {
+    const before: [string, number[]][] = [
+      ['2026-12-01', [5, 3, 5, 5]],
+      ['2026-12-02', [3, 3, 2, 2, 3]],
+      ['2026-12-03', [4, 3, 3, 3]],
+      ['2026-12-05', [3, 0, 5, 3]],
+      ['2026-12-06', [5, 3, 3, 0, 2, 2]],
+      ['2026-12-07', [4, 5, 3, 3]],
+    ];
+    for (const [key, o] of before) {
+      const p = puzzleFor(key);
+      expect(p.o, key).toEqual(o);
+      expect(p.volo).toBeUndefined();
+      expect(p.perm).toBeUndefined();
+    }
+  });
+
+  it('una settimana di enigmi: vittoria forzata nel numero di mosse, una sola prima mossa giusta, qualcuno vola, al massimo 5 teste', () => {
+    for (let d = 0; d < 7; d++) {
+      const key = new Date(Date.UTC(2026, 11, 8 + d)).toISOString().slice(0, 10);
+      const p = puzzleFor(key);
+      expect(p.volo, key).toBe(true);
+      expect(p.blocks).toBeLessThanOrEqual(5);
+      expect(p.perm!.slice().sort()).toEqual([...Array(p.blocks).keys()]);
+      const s = puzzleGame(p);
+      expect(s.sleep!.volo).toBe(true);
+      const v = sleepSolve(s);
+      expect(v.win, key).toBe(true);
+      expect((v.plies + 1) / 2).toBe(p.moves);
+      if (p.fx) expect(p.moves).toBeLessThanOrEqual(4);
+      const line = fxPuzzleSolution(p);
+      expect(line.some((m) => m.steps === -4), key).toBe(true);
+      if (p.fx) expect(line.some((m, k) => k % 2 === 0 && m.steps <= 0 && m.steps !== -4)).toBe(true);
+      const end = line.reduce(applySleepMove, s);
+      expect(end.over && end.winner === 0).toBe(true);
+      expect(end.log.filter((e) => e.player === 0).length).toBe(p.moves);
+      if (!p.fx) {
+        // una sola mossa vincente (non solo la più rapida)
+        const wins = sleepMoves(s).filter((m) => {
+          const nx = applySleepMove(s, m);
+          return nx.over ? nx.winner === 0 : nx.current === 0 ? sleepSolve(nx).win : !sleepSolve(nx).win;
+        });
+        expect(wins.length, key).toBe(1);
+      }
+    }
+  }, 120_000);
+
+  it('il Maestro difende con le regole del Volo (anche lui vola) e non regala l’enigma', () => {
+    const p = puzzleFor('2026-12-09');
+    let s = puzzleGame(p);
+    const line = fxPuzzleSolution(p);
+    // le mie mosse della linea perfetta contro le risposte del Maestro: la vittoria resta forzata
+    s = applySleepMove(s, line[0]);
+    for (let i = 0; i < 40 && !s.over; i++) {
+      if (s.current === 1) s = applySleepMove(s, botSleepMove(s, 3, () => 0.5));
+      else {
+        const best = sleepMoves(s).find((m) => {
+          const nx = applySleepMove(s, m);
+          return nx.over ? nx.winner === 0 : nx.current === 0 ? sleepSolve(nx).win : !sleepSolve(nx).win;
+        })!;
+        s = applySleepMove(s, best);
+      }
+    }
+    expect(s.over && s.winner === 0).toBe(true);
   });
 });

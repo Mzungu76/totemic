@@ -18,15 +18,15 @@ ogni mossa con il motore (turno, legalità, Magie): un client non può barare. L
 
 | File | Cosa fa |
 |---|---|
-| `src/online/protocol.ts` | Messaggi, tipi e costanti (`PROTOCOL_VERSION` 9: Tre Lune/Scintilla con le Magie; tempi di abbandono; codici; messaggi rapidi) |
-| `src/online/match.ts` | `MatchCore`: logica pura di una stanza (posti, Lune, mosse, abbandoni, rivincita). Test in `match.test.ts` |
+| `src/online/protocol.ts` | Messaggi, tipi e costanti (`PROTOCOL_VERSION` 10: Tre Lune/Scintilla con le Magie e il Volo; orologio; abbandono; codici; messaggi rapidi) |
+| `src/online/match.ts` | `MatchCore`: logica pura di una stanza (posti, Lune, mosse, orologio, «Abbandona», assenze, rivincita). Test in `match.test.ts` |
 | `src/online/queue.ts` | Abbinamento della coda per bravura vicina (finestra che si allarga con l'attesa, `searchWindow`). Test in `queue.test.ts` |
-| `src/online/players.ts` | Regole pure del server dei giocatori: codice amico, bravura iniziale, Elo dopo una partita, giorni di costanza. Test in `players.test.ts` |
+| `src/online/players.ts` | Regole pure del server dei giocatori: codice amico, bravura iniziale, Elo dopo una partita, giorni di costanza, attesa in coda di chi abbandona. Test in `players.test.ts` |
 | `src/online/derive.ts` | Dalla vista della stanza allo stato del motore «dal punto di vista di chi gioca» (io = giocatore 0) |
 | `worker/index.ts` | Instradamento: `POST /api/rooms`, `/api/rooms/:codice/ws`, `/api/queue/ws`, `/api/me`, `/api/friends`, `/api/invite`, `/api/board`, `/api/stats`, `/api/health` |
-| `worker/match-do.ts` | Stanza: WebSocket con «hibernation», salvataggio, allarme per gli abbandoni; a fine partita Tre Lune manda il risultato a `PlayersDO` |
-| `worker/lobby-do.ts` | Coda «Trova avversario» e conteggio dei giocatori in linea (`/api/stats`) |
-| `worker/players-do.ts` | Giocatori (tabelle `players`, `days`, `friends`, `invites`, `results`) |
+| `worker/match-do.ts` | Stanza: WebSocket con «hibernation», salvataggio, allarme per gli abbandoni e per l'orologio; a fine partita manda il risultato a `PlayersDO` (bravura con la Tre Lune, abbandoni sempre) |
+| `worker/lobby-do.ts` | Coda «Trova avversario» (con l'attesa in più per chi abbandona spesso) e conteggio dei giocatori in linea (`/api/stats`) |
+| `worker/players-do.ts` | Giocatori (tabelle `players`, `days`, `friends`, `invites`, `results`, `played`) |
 | `src/client/matchClient.ts` | Collegamento del browser alla stanza: si ricollega da solo e ricorda il gettone del posto |
 | `src/services/account.ts` | Account del browser: registrazione automatica, sincronizzazione ogni 20 s, amici, sfide, classifica |
 | `src/features/online/OnlineScreen.tsx` | Coda, stanza privata, sala d'attesa e partita (riusa `Play` della partita locale) |
@@ -37,8 +37,14 @@ ogni mossa con il motore (turno, legalità, Magie): un client non può barare. L
 - Il primo che entra ha il posto 0, il secondo il posto 1; la partita parte quando sono in due. La prima Luna la inizia la sorte, poi chi ha
   perso. Tra una partita e l'altra (e per la rivincita) serve il «pronto» di entrambi.
 - Un gettone (salvato nel browser) riporta lo stesso giocatore al suo posto dopo un ricaricamento; un solo collegamento per posto.
-- Abbandoni: chi resta assente **90 secondi** in partita perde a tavolino; se spariscono entrambi per 15 minuti la stanza si chiude; una
-  stanza in cui non entra nessuno si chiude dopo 30 minuti.
+- **Orologio** (dal protocollo 10): 3/4/5 minuti a testa con 4/5/6 teste (metà nella Scintilla) +3 s a mossa. Lo tiene `MatchCore`
+  (`game.clock`: tempo rimasto, di chi scorre, da quando); la vista lo manda con l'ora del server (`clock.now`) e il client lo fa scorrere
+  correggendo la differenza tra gli orologi. Chi lo finisce perde (`end.reason: 'timeout'`); l'allarme della stanza (`nextCheck`) se ne
+  accorge anche senza messaggi.
+- **Abbandoni**: «Abbandona» (`{t:'resign'}`) e chi resta assente **90 secondi** perdono (`end.reason` `resign`/`forfeit`); prima di 2 mosse
+  di chi lascia la partita è annullata (`end.void`, nessun vincitore, la bravura non cambia). La stanza manda a `PlayersDO` chi ha lasciato;
+  la coda chiede a `PlayersDO` l'attesa in più (`/penalty`, interno) per chi entra con l'account. Se spariscono entrambi per 15 minuti la
+  stanza si chiude; una stanza in cui non entra nessuno si chiude dopo 30 minuti.
 - Messaggi rapidi (`QUICK_MESSAGES`), non testo libero.
 - Le stanze salvate con un protocollo precedente si chiudono.
 
@@ -64,6 +70,5 @@ piena, codice sbagliato, coda, ricaricamento, amicizia, sfida, classifica degli 
 
 ## Cosa manca
 
-- **Orologio online** (oggi solo nelle partite locali): serve un orologio sul server (`docs/backlog.md`).
 - **Account su più dispositivi**: l'account vive nel browser; un accesso Google/Apple permetterebbe di ritrovarlo altrove.
 - Il Worker non limita le richieste per indirizzo: se servisse, si aggiunge con le regole di rate limiting di Cloudflare.

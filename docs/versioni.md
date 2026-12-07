@@ -460,3 +460,29 @@ Nessuna regola del gioco cambia, tranne la Paura negli enigmi. Cambiano i nomi, 
   testa non è allineata» altrimenti (la regola è invariata).
 - **Soprannomi filtrati.** `checkNickname` ora si applica nel profilo (un soprannome offensivo non si salva) e sul server
   (`publicNick`: diventa «Giocatore» in classifica, tra gli amici e nelle stanze).
+
+## Il Volo è ufficiale; orologio e abbandono online (07/12/2026)
+Decisioni dell'autore (D. Mansetti) del 07/12/2026.
+- **Volo in ogni partita.** Dopo l'apertura, al posto di una mossa, l'Aquila o il Gufo, se non sono allineati, scendono in un posto più basso
+  (mai al posto dell'altro uccello); le teste in mezzo salgono di un posto. Si vola anche nel Sonno e nella Rabbia (l'uccello che dorme non
+  vola; la testa che dorme, se scavalcata, sale con le altre; il volo non può allineare la testa arrabbiata). Gli uccelli scendono soltanto:
+  i voli finiscono da soli, nessuna patta. A ogni Luna il totem torna com'era. Vale contro gli spiriti, in due sullo stesso telefono, online
+  (protocollo 10, stanze con `rules: 'volo'`), nella partita guidata e nel **Makoka del giorno dall'08/12/2026** (i giorni prima restano
+  identici). Non c'è più la scelta «Regole: Ufficiali/Volo». Misure: `docs/laboratorio.md` («Ufficiale + uccelli in giù · si vola nel Sonno»).
+  Codice: `withRounds(g, target, tokens, volo = true)` in `src/domain/interlock/sleep.ts`; `volo = false` resta solo per test e misure del
+  gioco di prima.
+- **Makoka del giorno con il Volo.** `VOLO_FROM` in `src/domain/interlock/puzzle.ts`. Gli uccelli possono essere già scesi (posti a caso,
+  `perm`), volano anche quelli del Maestro e la linea perfetta contiene almeno un volo. Il solutore esatto del Sonno (`sleepSolve`) conosce il
+  Volo (maschera degli uccelli `bd`), verificato contro le regole dell'app in `src/domain/test/volo.test.ts`. Con il Volo il solutore a 6
+  teste è troppo lento per un telefono (3,4 s su un PC), quindi gli enigmi restano a 4–5 teste: domenica 5 teste in 8 mosse. Con le Magie si
+  vince in 2–4 mosse (con 3 gli enigmi possibili erano pochi e si sarebbero ripetuti). L'enigma calcolato si ricorda nel browser
+  (`totem.puzzleCache.v1`). Il Maestro degli enigmi usa il solutore esatto (`botSleepMove`); nelle partite a Lune resta `voloBotMove`.
+- **Orologio online** (prima solo locale). Ritmo unico per la classifica: **3, 4 o 5 minuti a testa con 4, 5 o 6 teste** (metà nella
+  Scintilla) **più 3 secondi a mossa**. Lo tiene il server (`MatchCore`, `clockBaseMs`, `CLOCK_INC_MS` in `src/online/protocol.ts`): scorre
+  per chi deve muovere, con un margine all'inizio della partita (6 s), dopo ogni Luna (4 s) e dopo ogni mossa (0,8 s, la rete). **Chi lo
+  finisce perde la partita.** L'allarme della stanza controlla la scadenza anche se nessuno manda messaggi; il client lo fa solo scorrere.
+- **Abbandono online.** «Abbandona» (menu della partita, con conferma) e l'assenza oltre 90 secondi valgono una **sconfitta** (anche per la
+  bravura). Se chi lascia (o finisce il tempo) **non ha ancora fatto 2 mosse**, la partita è **annullata**: nessuno perde o guadagna punti.
+  Gli abbandoni si contano (`PlayersDO`, tabella `played`): chi ne ha 2 nelle ultime 10 partite aspetta 30 secondi in più in coda, chi ne ha 3
+  o più un minuto (`queueDelayMs` in `src/online/players.ts`).
+- **Regolamento** v1.1 (PDF) aggiornato con queste regole.

@@ -97,6 +97,30 @@ test.describe('Makoka online', () => {
     await expect(a.getByTestId('turn-label')).toContainText('Anna');
   });
 
+  test('orologio del server e «Abbandona»: prima delle due mosse la partita è annullata', async ({ browser }) => {
+    const a = await newPlayer(browser, 'Anna', 2);
+    const b = await newPlayer(browser, 'Bruno', 9);
+    await a.getByTestId('play').click();
+    await a.getByTestId('home-online').click();
+    await a.getByTestId('o-height-4').click();
+    await a.getByTestId('room-create').click();
+    const code = (await a.getByTestId('room-code-big').textContent())!.trim();
+    await b.getByTestId('play').click();
+    await b.getByTestId('home-online').click();
+    await b.getByTestId('room-code').fill(code);
+    await b.getByTestId('room-join').click();
+    for (const p of [a, b]) await expect(p.getByTestId('incastro')).toBeVisible({ timeout: 15_000 });
+    // l'orologio c'è per entrambi: 3 minuti con 4 teste
+    for (const p of [a, b]) for (const c of ['clock-0', 'clock-1']) await expect(p.getByTestId(c)).toContainText(/[23]:\d\d/, { timeout: 10_000 });
+    await a.getByTestId('match-menu-btn').click();
+    await a.getByTestId('resign').click();
+    await expect(a.getByTestId('resign-text')).toContainText('annullata');
+    await a.getByTestId('resign-yes').click();
+    for (const p of [a, b]) await expect(p.getByTestId('winner')).toContainText('Partita annullata', { timeout: 10_000 });
+    await expect(a.getByTestId('series-score')).toContainText('Hai abbandonato');
+    await expect(b.getByTestId('series-score')).toContainText('Anna ha abbandonato');
+  });
+
   test('un terzo non può entrare in una stanza piena, un codice sbagliato dà un errore chiaro', async ({ browser }) => {
     const a = await newPlayer(browser, 'Anna', 2);
     const b = await newPlayer(browser, 'Bruno', 9);

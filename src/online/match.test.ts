@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PASS_STEPS } from '../domain/interlock/model';
 import { sleepMoves } from '../domain/interlock/sleep';
 import { derive } from './derive';
 import { cleanConfig, MatchCore, replay, type MatchData } from './match';
-import { FORFEIT_MS, ABANDON_MS, WAITING_MS } from './protocol';
+import { ABANDON_MS, CLOCK_INC_MS, clockBaseMs, FORFEIT_MS, WAITING_MS } from './protocol';
 
 let n = 0;
 const tok = () => `t${++n}`;
@@ -26,6 +26,22 @@ function playOut(m: MatchCore) {
     const s = replay(m.data.game!);
     const mv = sleepMoves(s).find((x) => x.steps > 0)!;
     expect(m.move(s.current, m.data.game!.moves.length, mv.pos, mv.steps).ok).toBe(true);
+  }
+}
+
+// le mosse senza orario usano Date.now(): lo si ferma all'inizio, così l'orologio della partita (che parte a 0) non scade
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(1000);
+});
+afterEach(() => vi.useRealTimers());
+
+/** Fa `n` mosse (la prima testa che si può girare), alternando i giocatori. */
+function playMoves(m: MatchCore, n: number, now = 1000) {
+  for (let i = 0; i < n; i++) {
+    const s = replay(m.data.game!);
+    const mv = sleepMoves(s).find((x) => x.steps > 0)!;
+    expect(m.move(s.current, m.data.game!.moves.length, mv.pos, mv.steps, undefined, now).ok).toBe(true);
   }
 }
 
@@ -122,9 +138,10 @@ describe('MatchCore (Tre giri)', () => {
 
   it('chi resta assente troppo a lungo perde a tavolino; se spariscono entrambi la stanza si chiude', () => {
     const { m } = twoPlayers();
+    playMoves(m, 4);
     m.disconnect(1, 1000);
     expect(m.tick(1000 + FORFEIT_MS + 1)).toBe(true);
-    expect(m.view()).toMatchObject({ phase: 'over', seriesWinner: 0, forfeit: true });
+    expect(m.view()).toMatchObject({ phase: 'over', seriesWinner: 0, forfeit: true, end: { reason: 'forfeit', quitter: 1 } });
     m.disconnect(0, 2000);
     expect(m.tick(2000 + ABANDON_MS + 1)).toBe(true);
     expect(m.view().phase).toBe('closed');
@@ -190,5 +207,60 @@ describe('MatchCore (Tre giri)', () => {
     expect(MatchCore.restore(old).view().phase).toBe('closed');
     old.game!.rules = 'classico';
     expect(MatchCore.restore(old).view().phase).toBe('closed');
+  });
+
+  describe('orologio e abbandono', () => {
+    it('l\'orologio parte con il tempo della partita (240 s a 5 teste), scala per chi muove e aggiunge 3 secondi a mossa', () => {
+      const { m } = twoPlayers('lune', 5);
+      const v0 = m.view(1000);
+      const base = clockBaseMs(5, 'lune');
+      expect(base).toBe(240_000);
+      expect(v0.clock).toMatchObject({ bank: [base, base], now: 1000 });
+      const p = v0.clock!.turn as 0 | 1;
+      const t = v0.clock!.since + 10_000; // dieci secondi per pensare (dopo la tolleranza d'inizio)
+      const s = replay(m.data.game!);
+      const mv = sleepMoves(s).find((x) => x.steps > 0)!;
+      expect(m.move(s.current, 0, mv.pos, mv.steps, undefined, t).ok).toBe(true);
+      const c = m.view(t).clock!;
+      expect(c.bank[p]).toBe(base - 10_000 + CLOCK_INC_MS);
+      expect(c.bank[1 - p]).toBe(base);
+      expect(c.turn).toBe(1 - p);
+      expect(clockBaseMs(4, 'lune')).toBe(180_000);
+      expect(clockBaseMs(6, 'lune')).toBe(300_000);
+      expect(clockBaseMs(6, 'scintilla')).toBe(150_000);
+    });
+
+    it('chi finisce il tempo perde la partita (dopo le prime mosse)', () => {
+      const { m } = twoPlayers('lune', 4);
+      playMoves(m, 4);
+      const c = m.view(1000).clock!;
+      const p = c.turn as 0 | 1;
+      const late = c.since + c.bank[p] + 1;
+      expect(m.nextCheck(1000)).toBeLessThanOrEqual(late);
+      expect(m.tick(late)).toBe(true);
+      expect(m.view(late)).toMatchObject({ phase: 'over', seriesWinner: 1 - p, forfeit: false, end: { reason: 'timeout', quitter: p } });
+      expect(m.view(late).end!.void).toBeUndefined();
+    });
+
+    it('«Abbandona»: sconfitta; prima delle prime due mosse di chi abbandona la partita è annullata', () => {
+      const a = twoPlayers('lune', 4);
+      playMoves(a.m, 4);
+      expect(a.m.resign(0).ok).toBe(true);
+      expect(a.m.view()).toMatchObject({ phase: 'over', seriesWinner: 1, forfeit: true, end: { reason: 'resign', quitter: 0 } });
+      expect(a.m.resign(0).ok).toBe(false);
+
+      const b = twoPlayers('lune', 4);
+      playMoves(b.m, 1);
+      expect(b.m.resign(1).ok).toBe(true);
+      expect(b.m.view()).toMatchObject({ phase: 'over', seriesWinner: -1, end: { reason: 'resign', quitter: 1, void: true } });
+      expect(b.m.view().series.wins).toEqual([0, 0]);
+    });
+
+    it('chi sparisce subito, senza aver giocato, non fa perdere punti a nessuno', () => {
+      const { m } = twoPlayers();
+      m.disconnect(1, 1000);
+      expect(m.tick(1000 + FORFEIT_MS + 1)).toBe(true);
+      expect(m.view()).toMatchObject({ phase: 'over', seriesWinner: -1, end: { reason: 'forfeit', quitter: 1, void: true } });
+    });
   });
 });

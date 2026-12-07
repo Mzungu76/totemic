@@ -16,7 +16,7 @@ describe('laboratorio: motore', () => {
       for (let g = 0; g < 30; g++) {
         const rand = mulberry(g + n * 100);
         let a = labStart(BASE, n, 0);
-        let b = withRounds(createGameFrom(new Array(n).fill(0), 0), 1, 0);
+        let b = withRounds(createGameFrom(new Array(n).fill(0), 0), 1, 0, false);
         while (!isOver(a)) {
           const la = labMoves(BASE, a).map((m) => (m.k === 'turn' ? { pos: m.pos, steps: m.steps } : { pos: -1, steps: -1 }));
           expect(key(la)).toBe(key(sleepMoves(b)));
@@ -204,7 +204,7 @@ describe('laboratorio: Magie', () => {
       for (let g = 0; g < 60; g++) {
         const rand = mulberry(g + n * 1000);
         let a = labStart(MAG, n, 0);
-        let b = withRounds(createGameFrom(new Array(n).fill(0), 0), 1);
+        let b = withRounds(createGameFrom(new Array(n).fill(0), 0), 1, undefined, false);
         while (!b.over) {
           expect(mkey(labMoves(MAG, a))).toBe(mkey(sleepMoves(b).map(toLab)));
           const ms = sleepMoves(b);

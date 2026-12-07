@@ -27,4 +27,9 @@ describe('coda per bravura', () => {
     expect(pairAll([e(1000, 0), e(1500, 0)], 1_000)).toEqual([]);
     expect(pairAll([e(1000, 0), e(1500, 0)], 60_000)).toEqual([[0, 1]]);
   });
+  it('chi deve aspettare (ha abbandonato spesso) non si accoppia finché l’attesa non è finita', () => {
+    expect(compatible(e(1300, 30_000), e(1300, 0), 10_000)).toBe(false);
+    expect(compatible(e(1300, 30_000), e(1300, 0), 30_000)).toBe(true);
+    expect(pickOpponent(e(1300, 0), [e(1300, 30_000)], 1_000)).toBe(-1);
+  });
 });

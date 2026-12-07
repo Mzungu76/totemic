@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 9; // 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
+export const PROTOCOL_VERSION = 10; // 10: Volo nel gioco ufficiale (steps −4 con `to`), orologio del server, «Abbandona» e partite annullate; 9: 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
 
 /** Modalità: Tre Lune (al meglio di tre giri, la normale: l'unica che vale per la classifica) o Scintilla (un giro solo). */
 export type Mode = 'lune' | 'scintilla';
@@ -34,7 +34,7 @@ export interface MoveRec {
   pos: number;
   /** ≥ 1 = rotazione; −3 = Spezza dalla testa `pos` (di `to` scatti). Fino al protocollo 6: 0 = Sonno, −1 = Rabbia, −2 = Paura. */
   steps: number;
-  /** Spezza (steps −3): gli scatti. Paura (steps −2, protocollo 6): il posto dove va la testa. */
+  /** Volo (steps −4): il posto dove scende l'uccello. Spezza (steps −3): gli scatti. Paura (steps −2, protocollo 6): il posto dove va la testa. */
   to?: number;
 }
 
@@ -48,8 +48,12 @@ export interface MatchView {
   series: { wins: [number, number]; game: number; done: boolean };
   /** Chi ha vinto la partita (−1 se non ancora). */
   seriesWinner: -1 | 0 | 1;
-  /** Vero se la partita è finita perché uno ha abbandonato (assente troppo a lungo). */
+  /** Vero se la partita è finita perché uno ha abbandonato («Abbandona» o assente troppo a lungo), non per il tempo o il Makoka. */
   forfeit: boolean;
+  /** Come è finita l'ultima partita (null mentre si gioca o prima della prima). */
+  end: EndInfo | null;
+  /** Orologio della partita in corso (null fuori dalla partita). */
+  clock: ClockView | null;
   /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
   /** `target` = giri da vincere (2 = Tre Lune, 1 = Scintilla): il totem parte allineato, lo stato si ottiene rigiocando le mosse. */
   game: { id: number; starter: 0 | 1; blocks: number; target: number; moves: MoveRec[] } | null;
@@ -57,9 +61,46 @@ export interface MatchView {
   ready: [boolean, boolean];
 }
 
+/**
+ * Come finisce una partita: Makoka (anche quello che vale per chi ha addormentato o fatto arrabbiare), tempo scaduto, «Abbandona»,
+ * assenza troppo lunga. `quitter` = chi ha abbandonato (o finito il tempo); `void` = partita annullata, senza vincitore e senza bravura,
+ * perché chi se n'è andato aveva fatto meno di `VOID_MOVES` mosse.
+ */
+export interface EndInfo {
+  reason: 'makoka' | 'timeout' | 'resign' | 'forfeit';
+  quitter?: 0 | 1;
+  void?: boolean;
+}
+
+/**
+ * Orologio come agli scacchi, tenuto dal server: `bank` = tempo rimasto a testa (ms) al momento `since` (ora del server); scorre solo per
+ * chi è di turno (`turn`, −1 = fermo); `now` = ora del server quando è partito il messaggio (per allineare l'orologio del telefono).
+ * `since` può stare nel futuro: è la pausa concessa all'inizio della partita, tra una Luna e l'altra e dopo ogni mossa (animazioni).
+ */
+export interface ClockView {
+  bank: [number, number];
+  turn: -1 | 0 | 1;
+  since: number;
+  now: number;
+}
+
+/** Orologio delle partite online: a testa per tutta la partita, più un incremento a ogni mossa (decisione dell'autore, 07/12/2026). */
+export const CLOCK_INC_MS = 3000;
+const CLOCK_BASE_S: Record<number, number> = { 4: 180, 5: 240, 6: 300 };
+/** Tempo a testa: 3/4/5 minuti con 4/5/6 teste nella Tre Lune, la metà nella Scintilla. */
+export const clockBaseMs = (height: number, mode: Mode): number => (CLOCK_BASE_S[height] ?? 300) * (mode === 'scintilla' ? 500 : 1000);
+/** Pause in cui l'orologio non scorre: all'inizio della partita (presentazione e caduta del totem), tra le Lune e dopo ogni mossa. */
+export const START_GRACE_MS = 6000;
+export const LAP_GRACE_MS = 4000;
+export const MOVE_GRACE_MS = 800;
+/** Chi se ne va (o finisce il tempo) prima di aver fatto queste mosse non perde: la partita è annullata. */
+export const VOID_MOVES = 2;
+
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; profile: Profile; auth?: Auth }
   | { t: 'move'; seq: number; pos: number; steps: number; to?: number }
+  /** «Abbandona»: la partita finisce subito, persa (o annullata se non si erano fatte almeno `VOID_MOVES` mosse). */
+  | { t: 'resign' }
   | { t: 'ready' }
   /** Messaggio rapido: l'indice in QUICK_MESSAGES. */
   | { t: 'say'; i: number }
@@ -76,8 +117,9 @@ export type ServerMsg =
   | { t: 'pong' };
 
 /** Messaggi della coda per «Trova avversario». */
-export type QueueClientMsg = { t: 'join'; v: number; config: MatchConfig; profile: Profile } | { t: 'cancel' } | { t: 'ping' };
-export type QueueServerMsg = { t: 'waiting' } | { t: 'matched'; room: string } | { t: 'error'; message: string } | { t: 'pong' };
+export type QueueClientMsg = { t: 'join'; v: number; config: MatchConfig; profile: Profile; auth?: Auth } | { t: 'cancel' } | { t: 'ping' };
+/** `delayMs`: chi ha abbandonato molte partite di recente aspetta un po' prima di essere accoppiato. */
+export type QueueServerMsg = { t: 'waiting'; delayMs?: number } | { t: 'matched'; room: string } | { t: 'error'; message: string } | { t: 'pong' };
 
 /** I messaggi rapidi della partita (gli stessi per tutti: viaggia solo l'indice). */
 export const QUICK_MESSAGES = ['Ciao!', 'Bella mossa!', 'Ben fatto', 'Uff…', 'Ci penso', 'Grazie!', 'Rivincita?'] as const;

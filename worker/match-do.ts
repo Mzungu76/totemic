@@ -2,7 +2,7 @@
  * Una partita online di Makoka: un Durable Object per stanza.
  *  - Tiene lo stato in `MatchCore` (src/online/match.ts, testato a parte) e lo salva dopo ogni cambiamento.
  *  - Parla WebSocket con il protocollo di src/online/protocol.ts, con la «hibernation API»: la stanza può dormire.
- *  - Un allarme controlla gli abbandoni (chi manca troppo a lungo perde a tavolino).
+ *  - Un allarme controlla gli abbandoni (chi manca troppo a lungo perde a tavolino) e l'orologio (chi finisce il tempo perde).
  * Tutte le mosse sono controllate qui con il motore: un client non può barare.
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -48,17 +48,26 @@ export class MatchDO extends DurableObject<Env> {
   }
 
   /**
-   * Fine di una partita Tre Lune: il risultato va al server dei giocatori, che aggiorna la bravura (una volta sola per partita).
-   * Le credenziali dei posti restano nella stanza (mai nello stato che vedono i client).
+   * Fine di una partita: il risultato va al server dei giocatori (una volta sola per partita). Con la Tre Lune aggiorna la bravura (non se
+   * la partita è annullata); in ogni modalità conta chi ha abbandonato. Le credenziali dei posti restano nella stanza (mai nello stato
+   * che vedono i client).
    */
   private async rate(): Promise<void> {
     const v = this.core?.view();
-    if (!v || v.config.mode !== 'lune' || !v.series.done || v.seriesWinner < 0) return;
+    if (!v || !v.series.done || !v.end) return;
+    const ranked = v.config.mode === 'lune' && v.seriesWinner >= 0;
+    const quitter = v.end.reason === 'resign' || v.end.reason === 'forfeit' || (v.end.reason === 'timeout' && v.end.void) ? v.end.quitter : undefined;
+    if (!ranked && quitter === undefined) return;
     const key = `${v.room}-${v.series.game}`;
     if ((await this.ctx.storage.get<string>('rated')) === key) return;
     await this.ctx.storage.put('rated', key);
     const auth = (await this.ctx.storage.get<(Auth | null)[]>('auth')) ?? [null, null];
-    const result: MatchResult = { key, winner: v.seriesWinner as 0 | 1, seats: [0, 1].map((i) => ({ auth: auth[i] ?? null, rating: v.seats[i]?.profile.rating })) };
+    const result: MatchResult = {
+      key,
+      winner: ranked ? (v.seriesWinner as 0 | 1) : -1,
+      seats: [0, 1].map((i) => ({ auth: auth[i] ?? null, rating: v.seats[i]?.profile.rating })),
+      ...(quitter !== undefined ? { quitter } : {}),
+    };
     try {
       await this.env.PLAYERS.get(this.env.PLAYERS.idFromName('main')).fetch(new Request('https://players/result', { method: 'POST', body: JSON.stringify(result) }));
     } catch {
@@ -147,8 +156,14 @@ export class MatchDO extends DurableObject<Env> {
     }
 
     if (att.seat === undefined) return this.reply(ws, { t: 'error', code: 'not-joined', message: 'Non sei seduto a questo tavolo.' });
+    // prima di tutto l'orologio: un tempo scaduto chiude la partita anche se l'allarme non è ancora suonato
+    if (core.tick(Date.now())) {
+      this.broadcast();
+      await this.save();
+      await this.rate();
+    }
     if (msg.t === 'move') {
-      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps, msg.to);
+      const r = core.move(att.seat, msg.seq, msg.pos, msg.steps, msg.to, Date.now());
       if (!r.ok) {
         this.reply(ws, { t: 'error', code: r.code, message: r.message });
         // chi è rimasto indietro riceve lo stato corrente
@@ -161,6 +176,9 @@ export class MatchDO extends DurableObject<Env> {
       if (att.said && now - att.said < SAY_GAP_MS) return;
       ws.serializeAttachment({ ...att, said: now } satisfies Attachment);
       return this.send({ t: 'said', seat: att.seat, i });
+    } else if (msg.t === 'resign') {
+      const r = core.resign(att.seat);
+      if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
     } else if (msg.t === 'ready') {
       const r = core.ready(att.seat, randomUnit);
       if (!r.ok) return this.reply(ws, { t: 'error', code: r.code, message: r.message });
