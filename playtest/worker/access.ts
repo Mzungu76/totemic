@@ -6,7 +6,7 @@
 import { b64urlDecode } from './crypto';
 import type { PtEnv } from './env';
 
-export type AdminCheck = { ok: true; email: string } | { ok: false; reason: 'not_configured' | 'denied' };
+export type AdminCheck = { ok: true; email: string } | { ok: false; reason: 'not_configured' | 'no_token' | 'bad_token' | 'wrong_email' };
 
 interface Jwk extends JsonWebKey {
   kid?: string;
@@ -67,10 +67,10 @@ export async function checkAdmin(request: Request, env: PtEnv, now: number, fetc
   if (env.DEV_ADMIN === '1' && isLocal(url.hostname)) return { ok: true, email: 'locale@localhost' };
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return { ok: false, reason: 'not_configured' };
   const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!jwt) return { ok: false, reason: 'denied' };
+  if (!jwt) return { ok: false, reason: 'no_token' };
   const team = teamHost(env.ACCESS_TEAM_DOMAIN);
   const email = await verifyAccessJwt(jwt, { team, aud: env.ACCESS_AUD, nowSec: Math.floor(now / 1000), getKeys: (force) => fetchAccessKeys(team, fetchFn, now, force) });
-  if (!email) return { ok: false, reason: 'denied' };
-  if (env.ADMIN_EMAIL && env.ADMIN_EMAIL.trim().toLowerCase() !== email.toLowerCase()) return { ok: false, reason: 'denied' };
+  if (!email) return { ok: false, reason: 'bad_token' };
+  if (env.ADMIN_EMAIL && env.ADMIN_EMAIL.trim().toLowerCase() !== email.toLowerCase()) return { ok: false, reason: 'wrong_email' };
   return { ok: true, email };
 }

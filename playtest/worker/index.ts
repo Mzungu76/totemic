@@ -16,6 +16,12 @@ import { getSession } from './session';
 
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
 
+const DENIED_HINT = {
+  no_token: 'la richiesta non è passata da Cloudflare Access: controlla che l\'applicazione Access copra questo indirizzo e il percorso /admin',
+  bad_token: 'il gettone di Access non corrisponde: controlla ACCESS_AUD e ACCESS_TEAM_DOMAIN',
+  wrong_email: "l'email con cui hai fatto il login non è quella ammessa",
+} as const;
+
 export async function handle(request: Request, env: PtEnv, deps: Deps = defaultDeps): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -29,7 +35,7 @@ export async function handle(request: Request, env: PtEnv, deps: Deps = defaultD
     if (path.startsWith('/api/pt/admin/') || path === '/admin/' || path.startsWith('/admin/')) {
       const a = await checkAdmin(request, env, deps.now(), deps.fetch);
       if (!a.ok) {
-        const msg = a.reason === 'not_configured' ? "L'area admin non è ancora configurata: servono Cloudflare Access (ACCESS_TEAM_DOMAIN e ACCESS_AUD) sul Worker." : 'Accesso negato.';
+        const msg = a.reason === 'not_configured' ? "L'area admin non è ancora configurata: servono Cloudflare Access (ACCESS_TEAM_DOMAIN e ACCESS_AUD) sul Worker." : `Accesso negato (${DENIED_HINT[a.reason]}).`;
         return path.startsWith('/api/') ? fail(a.reason === 'not_configured' ? 503 : 403, 'admin_negato', msg) : page('Area riservata', msg, undefined, a.reason === 'not_configured' ? 503 : 403);
       }
       if (path.startsWith('/api/')) {
