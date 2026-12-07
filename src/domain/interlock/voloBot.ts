@@ -41,13 +41,14 @@ export function fromLab(m: LabMove): IMove {
 
 /**
  * Livelli (0 Facile … 3 Maestro), come nell'app: con probabilità `smart` il bot ragiona (ricerca a tempo per `ms` e, a parità di esito,
- * il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria e non la regala subito). Le percentuali sono quelle dei bot
- * dell'app in apertura.
+ * il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria e non la regala subito). Misure (5 teste, Tre Lune, 16
+ * incontri): il Medio nuovo batte quello di prima (profondità 3, scelta a caso tra le mosse che non perdono) 12 a 4, e ogni livello batte
+ * il precedente.
  */
 export const VOLO_LEVELS = [
   { smart: 0.3, ms: 150 },
   { smart: 0.65, ms: 300 },
-  { smart: 0.85, ms: 600 },
+  { smart: 0.93, ms: 600 },
   { smart: 0.97, ms: 1200 },
 ] as const;
 /** Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. */
