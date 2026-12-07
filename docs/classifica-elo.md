@@ -1,13 +1,17 @@
 # Classifica e bravura
 
-> Stato al 05/12/2026. Il progetto iniziale prevedeva l'accesso con Google/Apple e un database D1; si è scelta una strada più semplice:
+> Stato al 07/12/2026. Il progetto iniziale prevedeva l'accesso con Google/Apple e un database D1; si è scelta una strada più semplice:
 > **account anonimo nel browser** e dati nel Durable Object `PlayersDO` (`docs/architettura-online.md`). L'accesso con Google/Apple resta
 > possibile in futuro, per ritrovare l'account su un altro dispositivo.
 
 ## Cosa conta
 - **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune online** tra due giocatori, sia dalla coda «Contro una
   persona» sia nelle stanze con un amico. La calcola il server quando la stanza (`MatchDO`) gli manda il risultato: il browser non manda mai
-  punteggi. Abbandono = sconfitta.
+  punteggi.
+- **Tempo e abbandono** (dal 07/12/2026): un solo ritmo per la classifica, quindi una sola bravura (3/4/5 minuti a testa con 4/5/6 teste,
+  +3 secondi a mossa). Chi finisce il tempo, chi preme «Abbandona» e chi resta scollegato oltre 90 secondi **perde** la partita, con la
+  stessa variazione di bravura di una sconfitta. Se però non aveva ancora fatto **2 mosse**, la partita è **annullata**: la bravura non
+  cambia per nessuno. Gli abbandoni si contano: 2 nelle ultime 10 partite = 30 s di attesa in più in coda, 3 o più = 60 s.
 - **Non contano** per la bravura ufficiale: Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
   Contro gli spiriti si muove una bravura di allenamento separata, che non entra in classifica; il Makoka del giorno non tocca nessuna
   delle due (conta solo come giorno di costanza).
@@ -35,5 +39,5 @@ scritture con numeri e ripetizioni e rifiuta radici offensive da una lista itali
 
 ## Possibili sviluppi
 1. Accesso con Google/Apple (stessa identità su più dispositivi; l'email non sarebbe mai pubblica).
-2. Orologio nelle partite online (eventualmente con bravure separate per ritmo).
+2. Ritmi diversi (lampo, lento) con bravure separate, se ci saranno abbastanza giocatori.
 3. Meno spiriti del campo man mano che arrivano giocatori veri.

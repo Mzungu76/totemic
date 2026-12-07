@@ -27,8 +27,12 @@ allena. Le partite locali funzionano anche offline.
     l'avversario completa il totem mentre dorme, la Luna è di chi l'ha addormentato.
   - **Rabbia**: se la testa è allineata si stacca di uno scatto (altrimenti resta ferma); per la mossa dell'avversario non può allinearsi
     con nessuno. Non si usa se lo scatto la allineerebbe ad altro. Se l'avversario resta senza mosse, perde la Luna.
+- **Volo** (dal 07/12/2026, in ogni partita): dopo l'apertura, al posto di una mossa, l'Aquila o il Gufo, se non sono allineati, scendono
+  in un posto più basso (mai al posto dell'altro uccello); le teste in mezzo salgono di un posto. Si vola anche nel Sonno e nella Rabbia.
+- **Online**: orologio a testa (3/4/5 minuti con 4/5/6 teste, +3 s a mossa; chi lo finisce perde). «Abbandona» o 90 s di assenza = sconfitta;
+  prima di 2 mosse la partita è annullata. Chi abbandona spesso aspetta di più in coda.
 - **Makoka del giorno**: un enigma al giorno, uguale per tutti, «vinci in N mosse» contro Luna Grigia; martedì con il Sonno, giovedì e
-  venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni.
+  venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni. Dall'08/12/2026 si vola anche negli enigmi.
 
 Il regolamento per i giocatori è nell'app («Come si gioca», `src/features/incastro/HowTo.tsx`) e nelle sei scene di «Impara».
 
@@ -62,7 +66,7 @@ Stile «notte al campo»: pannelli di vetro scuro, oro = tu, azzurro = l'avversa
 | Schermata | Dove | Cosa c'è |
 |---|---|---|
 | Home | `features/home` | Solo il totem, che si muove da solo (giri delle teste, Sonno e Rabbia con i loro effetti). All'apertura il nome **MAKOKA** compare in verticale, una lettera per testa, poi svanisce. GIOCA apre il foglio: **Contro una persona** (coda, conta per la classifica), **Con un amico** (stanza con link), **Allenati** (contro gli spiriti), «Prima volta? Impara in un minuto». |
-| Partita | `features/incastro` | Totem sul canvas, cerchio degli spiriti, barre dei giocatori con le Magie, fine Luna e fine partita, «Rivedi» con l'analisi, orologio facoltativo (solo locale), «Come si gioca». |
+| Partita | `features/incastro` | Totem sul canvas, cerchio degli spiriti, barre dei giocatori con le Magie, fine Luna e fine partita, «Rivedi» con l'analisi, orologio (online sempre, contro gli spiriti facoltativo), «Abbandona» online, «Come si gioca». |
 | Online | `features/online` | Coda «Trova avversario», stanze private con codice o link, messaggi rapidi, rivincita. |
 | Del giorno | `features/puzzle` | Makoka del giorno, calendario del mese (album delle stelle), cartolina da condividere. |
 | Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Traguardi delle serie. |
