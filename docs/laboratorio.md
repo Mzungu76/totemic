@@ -355,3 +355,23 @@ laboratorio».
   alla base, 5,9) e perdona come le Magie (40% delle mosse tiene la vittoria, contro il 19% senza Magie).
 - Con 2 Magie si torna all'albero della Scintilla ufficiale: il risparmio vero c'è solo con una Magia.
 - Con il gioco perfetto vince chi inizia, con una sola prima mossa vincente su 20 (4 teste) o 25 (5 teste), come nell'ufficiale.
+
+## Si vola anche nel Sonno? (07/12/2026)
+
+Regola provata solo nel laboratorio (`shiftAsleep`): gli uccelli volano anche mentre una testa dorme; la testa che dorme non vola e, se un
+uccello la scavalca, scivola con le altre (`slide`) o non cambia altezza (`still`). Confronto con «Ufficiale + uccelli in giù» (3 Magie) e
+«Uccelli + 1 Magia».
+
+| | Posizioni (4 teste) | Mosse a turno (esatto, 4 t.) | Prime vincenti | Luna sola 4 t. | Luna sola 5 t. | Tre Lune 5 t. |
+|---|---|---|---|---|---|---|
+| Ufficiale + uccelli (oggi) | 2 323 958 | 9,2 | 3/20 | 10^25,8 ±1,7 | 10^35,0 ±1,7 | 10^88,9 ±4,4 |
+| … si vola nel Sonno | 2 323 958 | 9,7 | 3/20 | 10^25,6 ±1,8 | 10^34,4 ±1,6 | 10^87,0 ±4,4 |
+| … si vola nel Sonno, chi dorme sta fermo | 2 323 958 | 9,5 | 3/20 | — | 10^34,8 ±1,6 | — |
+| Uccelli + 1 Magia (oggi) | 565 497 | 9,3 | 1/20 | 10^19,4 ±1,4 | 10^25,9 ±1,6 | — |
+| … si vola nel Sonno | 565 497 | 9,7 | 1/20 | 10^19,8 ±1,4 | 10^25,8 ±1,4 | — |
+
+- **Le posizioni non cambiano**: la regola non crea posizioni nuove, solo nuove strade tra quelle che c'erano già.
+- **L'albero non cambia** (le differenze stanno dentro il margine): il Sonno agisce in circa l'8% dei turni (4% con una Magia); lì un volo è
+  possibile in un caso su tre e dà 2–4 mosse in più. In una Luna si vola nel Sonno 0,1–0,3 volte su 1,5–2,3 voli.
+- Chi inizia vince ancora col gioco perfetto, con le stesse prime mosse vincenti; la partita perfetta resta lunga uguale (109 mezze mosse con
+  3 Magie a 4 teste; 85 contro 83 con una Magia).
