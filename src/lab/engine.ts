@@ -480,7 +480,7 @@ const TIMEOUT = new Error('tempo scaduto');
  * tutte le mosse perdono alla profondità raggiunta, sceglie tra quelle che resistevano più a lungo; altrimenti una a caso tra quelle che
  * non perdono.
  */
-export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, rand: () => number): LabMove {
+export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, rand: () => number, tieBreak?: (m: LabMove) => number): LabMove {
   const ms = labMoves(rules, s);
   if (ms.length === 0) throw new Error('Nessuna mossa');
   if (ms.length === 1) return ms[0];
@@ -504,7 +504,11 @@ export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, ra
     best = ms.filter((_, i) => vals[i] === 0);
     if (performance.now() > lim.until) break;
   }
-  return pick(best, rand);
+  if (!tieBreak || best.length < 2) return pick(best, rand);
+  // a parità di esito (nessuna vittoria né sconfitta trovata) decide il giudizio del bot
+  const sc = best.map(tieBreak);
+  const hi = Math.max(...sc);
+  return pick(best.filter((_, i) => sc[i] === hi), rand);
 }
 
 /**

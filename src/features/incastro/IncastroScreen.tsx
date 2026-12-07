@@ -1042,6 +1042,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const shiftMovesOf = (g: IState, pos: number) => (isVolo ? voloMoves(g, pos) : fearMoves(g, pos));
   const fearAvailable = myTurn && (isVolo ? canVolo(game) : !!game.sleep?.fear && canFear(game));
   const fearOffered = fearAvailable && tapPos !== null && canShiftAnimal(game, tapPos);
+  /** Volo: adesso posso far scendere un uccello (il distintivo in alto si accende). */
+  const voloNow = isVolo && fearAvailable && voloMoves(game).length > 0;
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
@@ -1423,6 +1425,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             roundText
           )}
         </span>
+        {isVolo && (
+          <button
+            type="button"
+            className={`n-mrow__chip n-mrow__volo${voloNow ? ' on' : ''}`}
+            data-testid="volo-chip"
+            data-can={voloNow ? 'true' : 'false'}
+            aria-label={voloNow ? 'Volo: puoi far scendere un uccello. Tocca per scegliere' : 'Volo: adesso nessun uccello può volare (in apertura, se qualcuno dorme o se sono allineati)'}
+            onClick={() => (voloNow ? pickFear() : setNotice('Adesso nessun uccello può volare: si vola dopo l’apertura, quando nessuno dorme, con l’Aquila o il Gufo non allineati.'))}
+          >
+            <NIcon name="wing" size={15} stroke={2.4} /> Volo
+          </button>
+        )}
             {!intro && opening && !game.over && (
           <div className="mopening n-mrow__open" data-testid="opening-hud" data-left={openLeft} role="status" aria-label={`Apertura: ${openLeft === 1 ? 'manca una testa' : `mancano ${openLeft} teste`}`}>
             <b>Apertura</b>

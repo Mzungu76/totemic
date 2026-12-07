@@ -47,3 +47,47 @@ test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salg
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'opp');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo.png' });
 });
+
+test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dal distintivo in alto', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.secretSeed', '4');
+    localStorage.setItem('totem.secretStart', '0,0,0,5');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('play-training').click();
+  await page.getByTestId('mode-lune').click();
+  await page.getByTestId('opp-4').click();
+  await page.getByTestId('height-4').click();
+  await page.getByTestId('volo-on').click();
+  await page.getByTestId('incastro-start').click();
+  const board = page.getByTestId('incastro');
+  await expect(board).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
+  // Luna 1: la cima torna al Fuoco, totem completo
+  await page.getByTestId('hit-4').click();
+  await page.getByTestId('stone-1').dispatchEvent('click');
+  await page.getByTestId('lap-ok').click({ timeout: 6000 });
+  await expect(page.getByTestId('round-pill')).toHaveAttribute('aria-label', /Luna 2 di 3/);
+  // Luna 2: in apertura il distintivo c'è ma è spento
+  const chip = page.getByTestId('volo-chip');
+  await expect(chip).toHaveAttribute('data-can', 'false');
+  for (const [h, k] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
+    const turn = await board.getAttribute('data-turn');
+    await page.getByTestId(`hit-${h}`).click({ force: true });
+    await page.getByTestId(`stone-${k}`).dispatchEvent('click');
+    if (await page.getByTestId('confirm-move').count()) await page.getByTestId('confirm-move').click();
+    await expect(board).not.toHaveAttribute('data-turn', turn!);
+  }
+  await expect(board).toHaveAttribute('data-o', '1,2,3,4');
+  await expect(board).toHaveAttribute('data-perm', '0,1,2,3');
+  // dopo l'apertura si accende: lo tocchi, scegli l'aquila e la base, confermi
+  await expect(chip).toHaveAttribute('data-can', 'true');
+  await chip.click();
+  await expect(page.getByTestId('fear-status')).toContainText('Volo');
+  await page.getByTestId('hit-4').click({ force: true });
+  await page.getByTestId('hit-1').click({ force: true });
+  await page.getByTestId('stone-fear').click({ force: true });
+  await expect(board).toHaveAttribute('data-perm', '3,0,1,2');
+  await expect(board).toHaveAttribute('data-o', '4,1,2,3');
+});
