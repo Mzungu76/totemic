@@ -279,7 +279,46 @@ l'apertura, al posto di una mossa, l'aquila o il gufo, se non allineati e se nes
 dell'altro uccello); le teste in mezzo salgono di un posto. Con la Rabbia il volo non può far trovare la testa arrabbiata allineata con
 una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'era. Non dà punti né Elo.
 - Motore: `voloMoves`, mossa con `steps` −4 e `to` (`src/domain/interlock/sleep.ts`); `perm` dice chi sta dove.
-- Bot: in apertura quello dell'app; dopo, il motore del laboratorio (`src/domain/interlock/voloBot.ts`): Facile e Medio a profondità 2 e
-  3, Difficile 0,4 s e Maestro 1,2 s di ricerca a tempo. Le mosse sono le stesse del laboratorio (test su 160 partite a caso con più di
-  100 voli: stesse mosse e stesse posizioni a ogni passo).
+- Bot: in apertura quello dell'app; dopo, il motore del laboratorio (`src/domain/interlock/voloBot.ts`). Come i bot dell'app, ogni livello
+  «ragiona» con una certa probabilità (Facile 30%, Medio 65%, Difficile 93%, Maestro 97%) e altrimenti gioca d'istinto (prende la
+  vittoria, non la regala subito). Ragionare = ricerca a tempo (150, 300, 600, 1200 ms) e, quando non trova né vittorie né sconfitte,
+  un giudizio: lasciare all'avversario meno risposte sicure (come nel Nim) e tenere Magie e voli per quando servono. Prima il Medio
+  sceglieva a caso tra le mosse che non perdono a 3 mezze mosse, quindi sembrava giocare senza un'idea.
+  Misure (5 teste, Tre Lune, 16 incontri): Medio nuovo contro quello di prima 12–4; Medio–Facile 12–4, Difficile–Medio 13–3,
+  Maestro–Difficile 9–7; Difficile nuovo contro quello di prima 9–7. Le mosse sono le stesse del laboratorio (test su 160 partite a caso
+  con più di 100 voli: stesse mosse e stesse posizioni a ogni passo).
+- In partita, quando apri il cerchio degli spiriti sull'aquila o sul gufo e può scendere, sopra la sua testa compare la sua icona; toccandola scegli dove.
+- Il volo si vede: la testa esce dal totem e si posa nel posto scelto mentre le altre salgono (`src/rendering/scene/flight.ts`). L'aquila
+  sale a destra e scende in picchiata (luce calda, scia di vento, piume d'oro, onda d'urto e scossone `EAGLE_SHAKE`); il gufo fa una planata
+  a sinistra (notte, polvere di luna, piume chiare, due occhi nel cielo, nebbia). Con animazioni ridotte o istantanee resta solo un bagliore.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
+
+## Quanto pesano le Magie (07/12/2026)
+Nuova versione nel laboratorio, **«Uccelli in giù (senza Magie)»**: il gioco base più il volo dell'aquila e del gufo verso il basso,
+cioè il Volo dell'app senza le Magie. Confronto con la base e con le due versioni con le Magie. Posizioni dall'analisi esatta, albero
+dagli incontri a Tre Lune tra Sciamani (come per gli altri giochi; ± = due errori standard), il resto dalle partite tra i bot del
+laboratorio (Medio contro Medio, 40 partite; scala di bravura Casuale → Maestro, in Elo, con un gradino al massimo di 800).
+
+| 5 teste | Posizioni | Albero (Tre Lune) | Mosse a turno | Luna Medio–Medio | Ribaltoni | Bravura (Elo) |
+|---|---|---|---|---|---|---|
+| Base | 12 426 | 10^53 ±3 (90 incontri) | 9,1 | 15 mosse | 8,4 | 1579 |
+| Uccelli in giù (senza Magie) | 152 376 | 10^51 ±3 (90 incontri) | 10,0 | 17 mosse | 10,3 | 1581 |
+| Ufficiale (Magie) | 3 210 178 | ~10^75 ±7 (74 e 76 in due serie da 30) | 10,5 | — | — | — |
+| Ufficiale + uccelli in giù | più di 16,8 milioni | ~10^87 (90 incontri) | 11,3 | — | — | — |
+
+| 4 teste | Posizioni | Albero (Tre Lune) | Luna Medio–Medio | Ribaltoni | Bravura (Elo) | Mosse che tengono la vittoria |
+|---|---|---|---|---|---|---|
+| Base | 1 966 | 10^43 ±3 (90 incontri) | 12 | 5,9 | 1314 | 19% |
+| Uccelli in giù (senza Magie) | 14 916 | 10^40 ±2 (90 incontri) | 13 | 6,3 | 1207 | 19% |
+| Ufficiale (Magie) | 211 811 | 10^59 ±5 (30 incontri) | 21 | 9,8 | 1602 | 47% |
+| Ufficiale + uccelli in giù | 2 323 958 | 10^64 ±7 (30 incontri) | 25 | 11,6 | 1811 | 48% |
+
+- **Le Magie sono quasi tutto il peso.** A 5 teste moltiplicano le posizioni per circa 260 (da 12 mila a 3,2 milioni) e allungano
+  l'albero di circa 10^22; con gli uccelli, di più di 100 volte e di circa 10^36.
+- **Gli uccelli senza Magie restano snelli.** Le posizioni crescono di 12 volte (152 mila: un computer le risolve in 6 secondi), ma
+  l'albero resta quello della base (10^51 contro 10^53): ci sono più mosse a turno, ma le Lune finiscono un po' prima.
+- **Le Magie rendono la partita più lunga e più mossa**: la Luna dura quasi il doppio, il risultato si ribalta più spesso e la scala
+  di bravura è più larga. Senza Magie servono più precisione e meno pazienza: nelle posizioni vinte solo una mossa su cinque tiene la
+  vittoria (con le Magie quasi una su due).
+- Con il gioco perfetto vince sempre chi inizia la Luna, in tutte e quattro. Senza Magie le mosse d'apertura vincenti sono 2 su 25
+  (uccelli) e 5 su 25 (base).

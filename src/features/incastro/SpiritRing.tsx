@@ -45,7 +45,7 @@ interface Props {
   /** Variante Rabbia: la pietra «Grr» accanto a «Zz». */
   rage?: { chosen: boolean; name: string; onPick: () => void };
   /** Variante Paura: pietra «Paura». Scelta, si tocca il posto dove spostare l'animale; pronta quando il posto è scelto. */
-  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void; /** Volo: la stessa pietra, per far scendere un uccello. */ volo?: boolean };
+  fear?: { chosen: boolean; ready: boolean; name: string; label?: string; onPick: () => void; /** Volo: la stessa pietra, per far scendere un uccello. */ volo?: boolean; /** Icona dell'uccello scelto (Volo). */ icon?: string };
   /** Altezza dello stage e spazio riservato ai messaggi in alto: servono a scegliere dove mettere le pietre degli effetti (in basso a sinistra, o in alto se l'anello le coprirebbe). */
   stageHeight?: number;
   dockTop?: number;
@@ -200,7 +200,9 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-volo={fear.volo ? 'true' : undefined}
           onClick={() => (fear.ready ? onConfirm?.() : fear.chosen ? undefined : fear.onPick())}
         >
-          {fear.volo ? (
+          {fear.icon ? (
+            <img className="ring__eff" src={fear.icon} alt="" draggable={false} />
+          ) : fear.volo ? (
             <span className="ring__eff ring__wing" aria-hidden>
               <NIcon name="wing" size={26} stroke={2.2} />
             </span>

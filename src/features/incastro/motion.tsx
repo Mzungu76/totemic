@@ -1,5 +1,5 @@
 /** Piccole parti riusate dalla schermata di gioco: orientamenti che scorrono scatto dopo scatto e il contatore che sale per i bot. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /** Durata di riferimento di uno scatto (velocità «normale»): le altre velocità scalano le durate in proporzione. */
 const REF_STEP_MS = 528;
@@ -66,25 +66,36 @@ export function useTweenedAngles(order: number[], o: number[], stepMs: number): 
 }
 
 /** Posizioni «morbide» per animale (variante Paura): quando una testa si sposta in verticale scivola, le altre cadono o salgono di un posto. */
-export function useTweenedPositions(target: number[], stepMs: number): number[] {
+/**
+ * `timing` (Volo): durata e ritardo su misura; con `from` e una `key` nuova lo spostamento riparte da quelle posizioni
+ * (dopo l'anteprima della scelta le teste sono già al loro posto: alla conferma si rivede tutto il movimento).
+ */
+export function useTweenedPositions(target: number[], stepMs: number, timing?: { dur: number; delay: number; from?: number[]; key?: string | number } | null): number[] {
   const key = target.join(',');
   const tgt = useMemo(() => target, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pos, setPos] = useState<number[]>(tgt);
   const cur = useRef<number[]>(tgt);
   const raf = useRef(0);
+  // tempi su misura (Volo: le teste salgono mentre l'uccello è in aria): letti quando parte lo spostamento
+  const timingRef = useRef(timing);
+  useLayoutEffect(() => {
+    timingRef.current = timing;
+  });
+  const restart = timing?.key;
   useEffect(() => {
     cancelAnimationFrame(raf.current);
-    const from = cur.current;
+    const tm = timingRef.current;
+    const from = tm?.from ?? cur.current;
     const maxD = Math.max(...tgt.map((t, i) => Math.abs(t - (from[i] ?? t))));
     if (stepMs === 0 || maxD < 0.01) {
       cur.current = tgt;
       setPos(tgt);
       return;
     }
-    const dur = Math.min(2600, 500 + maxD * stepMs * 0.7);
-    const t0 = performance.now();
+    const dur = tm ? tm.dur : Math.min(2600, 500 + maxD * stepMs * 0.7);
+    const t0 = performance.now() + (tm ? tm.delay : 0);
     const tick = (now: number) => {
-      const k = Math.min(1, (now - t0) / dur);
+      const k = Math.min(1, Math.max(0, (now - t0) / dur));
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       cur.current = k >= 1 ? tgt : tgt.map((t, i) => (from[i] ?? t) + (t - (from[i] ?? t)) * e);
       setPos(cur.current);
@@ -92,7 +103,7 @@ export function useTweenedPositions(target: number[], stepMs: number): number[] 
     };
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
-  }, [tgt, stepMs]);
+  }, [tgt, stepMs, restart]);
   return pos;
 }
 

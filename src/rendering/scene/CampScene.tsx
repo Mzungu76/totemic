@@ -10,7 +10,8 @@ import type { RenderBlock } from '../components/TotemRenderer';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { BLOCK_SPRITES, SPRITE_UNITS, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
 import { ViewStones, type StoneSpec } from './ViewStones';
-import { drawCamp, type BlockDraw } from './campCanvas';
+import { drawCamp, type BlockDraw, type FxItem } from './campCanvas';
+import { flightPose, type Bird } from './flight';
 import { sceneImagesReady } from './campImages';
 import { CAM_H, CAMP_STEP_DEG, FIRE_Z, makeView } from './campWorld';
 
@@ -69,8 +70,11 @@ export interface SceneEffect {
   /** Posizione del blocco (0 = base). */
   pos: number;
   /** 'glue': due blocchi si incollano (pos = il blocco sotto il giunto); 'fire': la base si incolla al Fuoco; 'break': il giunto sotto il blocco `pos` si spezza e riceve il sigillo. */
-  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire' | 'break';
+  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire' | 'break' | 'fly';
   points?: number;
+  /** 'fly' (Volo): l'uccello che scende dal posto `from` al posto `pos`. */
+  bird?: Bird;
+  from?: number;
 }
 
 export interface SceneOverlayApi {
@@ -257,7 +261,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         return v === 0 ? b : { ...b, openFade: v, openFlash: target === 0 };
       });
       const glueAge = new Map<number, number>();
-      const fxList: { id: string; kind: 'glue' | 'fire'; pos: number; age: number }[] = [];
+      const fxList: FxItem[] = [];
       L.effects.forEach((e) => {
         const t0 = st.fx.get(e.id);
         if (t0 === undefined) return;
@@ -269,8 +273,14 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         } else if (e.kind === 'fire') {
           glueAge.set(0, age);
           fxList.push({ id: e.id, kind: 'fire', pos: 0, age });
+        } else if (e.kind === 'fly' && e.bird && e.from !== undefined) {
+          fxList.push({ id: e.id, kind: 'fly', pos: e.pos, age, bird: e.bird, from: e.from });
         }
       });
+      // Volo: la testa dell'uccello segue la sua traiettoria (sopra le altre)
+      const flying = reduced ? undefined : fxList.find((f) => f.kind === 'fly');
+      const pose = flying?.bird ? flightPose(flying.bird, flying.from!, flying.pos, blocks.length - 1, flying.age) : null;
+      const drawn = pose && flying ? blocks.map((b) => (b.animal === flying.bird ? { ...b, fly: pose } : b)) : blocks;
       const shake = drawCamp(ctx, {
         width: L.width,
         height: L.height,
@@ -282,7 +292,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
         bottom: L.bottom,
         sx: L.sx,
         yaw,
-        blocks,
+        blocks: drawn,
         bonds: L.bonds,
         selected: new Set(L.selected),
         glueAge,
@@ -446,6 +456,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               </div>
             );
           }
+          if (e.kind === 'fly') return <i key={e.id} data-testid="fx-fly" data-bird={e.bird} aria-hidden style={{ display: 'none' }} />;
           if (e.kind === 'glue' || e.kind === 'fire') {
             // l'effetto vero (fulmini, onde, fuoco) è disegnato sul canvas; qui resta solo il segno per i test
             return <i key={e.id} data-testid={e.kind === 'glue' ? 'fx-glue' : 'fx-fire'} aria-hidden style={{ display: 'none' }} />;

@@ -3,7 +3,7 @@
  * motore del laboratorio, dove la stessa versione («Ufficiale + uccelli in giù») è stata misurata e dove i bot sanno già volare: lo stato
  * dell'app si traduce in quello del laboratorio e la mossa scelta torna indietro. Le mosse sono le stesse nei due motori (verificato nei test).
  */
-import { labBotMove, labSearchMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { labApply, labBotMove, labMoves, labSearchMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
 
@@ -39,12 +39,54 @@ export function fromLab(m: LabMove): IMove {
   return { pos: m.from, steps: -4, to: m.to };
 }
 
-/** Tempo di riflessione per livello (0 Facile … 3 Maestro): i primi due cercano a profondità fissa, gli altri a tempo. */
-const THINK_MS = [0, 0, 400, 1200];
+/**
+ * Livelli (0 Facile … 3 Maestro), come nell'app: con probabilità `smart` il bot ragiona (ricerca a tempo per `ms` e, a parità di esito,
+ * il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria e non la regala subito). Misure (5 teste, Tre Lune, 16
+ * incontri): il Medio nuovo batte quello di prima (profondità 3, scelta a caso tra le mosse che non perdono) 12 a 4, e ogni livello batte
+ * il precedente.
+ */
+export const VOLO_LEVELS = [
+  { smart: 0.3, ms: 150 },
+  { smart: 0.65, ms: 300 },
+  { smart: 0.93, ms: 600 },
+  { smart: 0.97, ms: 1200 },
+] as const;
+/** Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. */
+const MAGIC_COST = 3;
+const FLY_COST = 1;
+
+/**
+ * Giudizio di una mossa quando la ricerca non trova né vittorie né sconfitte: meno risposte «sicure» lasciate all'avversario (quelle dopo
+ * cui non si vince subito) è meglio, come nel Nim. Magie e voli si tengono per quando servono.
+ */
+export function judge(s: LabState): (m: LabMove) => number {
+  const me = s.cur;
+  const winsNow = (t: LabState) => labMoves(VOLO_RULES, t).some((x) => labApply(VOLO_RULES, t, x).winner === me);
+  return (m) => {
+    const n = labApply(VOLO_RULES, s, m);
+    if (n.winner !== -1) return n.winner === me ? 1000 : -1000;
+    let safe = 0;
+    if (n.cur !== me)
+      for (const r of labMoves(VOLO_RULES, n)) {
+        const a = labApply(VOLO_RULES, n, r);
+        if (a.winner !== -1) continue;
+        if (a.cur !== me || !winsNow(a)) safe++;
+      }
+    return -safe - (m.k === 'sleep' || m.k === 'rage' ? MAGIC_COST : 0) - (m.k === 'shift' ? FLY_COST : 0);
+  };
+}
 
 export function voloBotMove(state: IState, level: number, rand: () => number): IMove {
   if (inOpening(state)) return botSleepMove(state, level, rand);
   const s = toLab(state);
-  const m = level >= 2 ? labSearchMove(VOLO_RULES, s, THINK_MS[Math.min(3, level)], rand) : labBotMove(VOLO_RULES, s, level + 1, rand);
+  const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
+  const m = rand() < lv.smart ? labSearchMove(VOLO_RULES, s, lv.ms, rand, judge(s)) : labBotMove(VOLO_RULES, s, 1, rand);
   return fromLab(m);
+}
+
+/** Il bot di prima (per i confronti): profondità 2 e 3 per Facile e Medio, poi ricerca a tempo senza giudizio. */
+export function voloBotMoveOld(state: IState, level: number, rand: () => number): IMove {
+  if (inOpening(state)) return botSleepMove(state, level, rand);
+  const s = toLab(state);
+  return fromLab(level >= 2 ? labSearchMove(VOLO_RULES, s, [0, 0, 400, 1200][Math.min(3, level)], rand) : labBotMove(VOLO_RULES, s, level + 1, rand));
 }
