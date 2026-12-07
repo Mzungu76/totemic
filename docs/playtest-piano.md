@@ -64,6 +64,48 @@ Worker «makoka-playtest» ─────┼── /admin       area dell'autor
 - Ogni tester ha anche un **account di gioco** separato (come quelli di `PlayersDO`, ma nel D1 del playtest): nome e volto scelti nel
   portale o al primo ingresso in `/gioca/`.
 
+## Riservatezza e diritti dell'autore
+
+Richiesta dell'autore: tutelarsi il più possibile sulla segretezza del gioco in prova e sul suo diritto d'autore. **Il testo definitivo va
+fatto rivedere a un legale**: qui c'è cosa costruire e una bozza di partenza.
+
+### Cosa costruire
+- **Accordo di riservatezza e condizioni del playtest** accettati all'iscrizione: una casella non preselezionata (separata da quella della
+  privacy) che apre il testo completo. Senza accettazione non ci si iscrive.
+- **Versioni del testo**: tabella `terms` (versione, testo, data). Per ogni tester si salvano versione accettata, data e ora, indirizzo IP e
+  user agent (tabella `acceptances`). Se il testo cambia, al primo accesso il tester deve riaccettare la nuova versione prima di giocare.
+  Dall'admin si vede e si esporta chi ha accettato cosa e quando.
+- **Promemoria nell'app dei tester**: al primo ingresso in `/gioca/` una schermata breve («Il gioco è riservato: non condividere
+  immagini, video o regole») da confermare; la fascia «Playtest» in alto riporta «Riservato».
+- **Filigrana**: nella versione playtest il codice del tester (per esempio `T-012`) compare in modo leggero e fisso sulla schermata di
+  gioco. Se una cattura dello schermo finisce in giro, si sa da chi viene. Va detto nell'accordo.
+- **Indicizzazione**: portale e `/gioca/` con `noindex, nofollow` (meta e intestazione `X-Robots-Tag`) e un `robots.txt` che esclude tutto.
+- **Avviso di copyright**: «© 2026 D. Mansetti. Tutti i diritti riservati.» in fondo al portale, nella versione playtest e (da chiedere
+  all'autore) anche nell'app pubblica, per esempio in «Come si gioca» accanto a «un gioco di D. Mansetti».
+- **Data certa** dei materiali: la storia di git è già una prova datata, ma più forte è una prova esterna. Da suggerire all'autore (non si
+  fa da codice): deposito dell'opera inedita (regolamento e materiali) alla SIAE, oppure una PEC a se stesso con il regolamento allegato, o
+  una marca temporale. Per il nome «Makoka» si può valutare la registrazione del marchio (UIBM o EUIPO).
+- **Limite da spiegare all'autore**: il diritto d'autore protegge l'espressione (testi del regolamento, grafica, nome, codice), non la
+  meccanica di gioco in sé; per questo contano l'accordo di riservatezza (vincola i tester) e il marchio (protegge il nome).
+
+### Bozza delle condizioni (da far rivedere a un legale)
+1. **Opera dell'autore.** Makoka (nome, regole, meccaniche, grafica, testi, software e ogni materiale del playtest) è un'opera di D.
+   Mansetti, che ne detiene tutti i diritti. La partecipazione non trasferisce al tester alcun diritto o licenza, salvo l'uso personale per
+   il playtest.
+2. **Riservatezza.** Il tester tiene riservato tutto ciò che vede del gioco: non lo divulga, non pubblica né condivide con terzi
+   immagini, video, registrazioni, regole o descrizioni, e non lo usa per altri scopi, durante il playtest e per 3 anni dopo la fine (o
+   finché l'autore non rende pubblico il gioco in quella forma).
+3. **Niente copie.** Il tester non copia, riproduce, modifica, decompila o sviluppa giochi derivati dalle regole o dai materiali del
+   playtest.
+4. **Suggerimenti.** Idee, proposte e commenti dati durante il playtest possono essere usati liberamente dall'autore, senza compenso e
+   senza obbligo di citazione; il tester rinuncia a rivendicarli.
+5. **Filigrana e dati di gioco.** Il tester sa che la schermata di gioco riporta il suo codice di tester e che partite, tempi e risposte
+   vengono registrati per lo studio del gioco (vedi informativa privacy).
+6. **Esclusione.** In caso di violazione l'autore può escludere il tester e chiedere il risarcimento del danno.
+7. **Gratuità e volontarietà.** La partecipazione è volontaria e gratuita, e si può lasciare in qualsiasi momento; gli obblighi di
+   riservatezza restano.
+8. **Legge e foro.** Legge italiana; foro competente da indicare con il legale (per i consumatori vale il foro del consumatore).
+
 ## Dati (D1)
 
 Schema iniziale (migrazioni in `playtest/migrations/`):
@@ -81,6 +123,7 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
   scegliere in base alle query della dashboard)
 - `answers` (id, tester, sessione, partita dopo cui è comparso, numero di partite giocate fino a lì, risposte in JSON, commento, creato)
 - `reports` (id, tester, partita, mossa, testo, creato): il pulsante «Segnala» durante la partita
+- `terms` (versione, testo, data) e `acceptances` (tester, versione, data, IP, user agent): vedi «Riservatezza e diritti dell'autore».
 - Privacy: nelle statistiche e negli export i tester compaiono con un codice anonimo (`T-012`); l'email solo nell'anagrafica. Dall'admin
   si può cancellare un tester (le partite restano con il codice anonimo).
 
@@ -88,11 +131,13 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 
 ### Fase 1: portale, iscrizioni, accesso, app dei tester
 - Worker `makoka-playtest` con D1, build del portale e build playtest dell'app serviti dallo stesso Worker.
-- Portale: pagina di presentazione (cos'è Makoka, cosa si chiede ai tester, privacy), modulo d'iscrizione (nome, email, consenso),
+- Portale: pagina di presentazione (cos'è Makoka, cosa si chiede ai tester, privacy), modulo d'iscrizione (nome, email, consenso privacy,
+  accettazione dell'accordo di riservatezza con versione salvata),
   stato della richiesta, accesso (link magico o link personale), area del tester.
 - Admin: elenco delle richieste, approva/rifiuta/blocca, link personale da copiare, invio email (quando c'è Resend con mittente
   verificato).
-- `/gioca/`: entra solo un tester approvato con cookie valido; altrimenti una pagina che rimanda al portale.
+- `/gioca/`: entra solo un tester approvato con cookie valido e con l'ultima versione dell'accordo accettata; altrimenti una pagina che
+  rimanda al portale. Promemoria di riservatezza al primo ingresso, filigrana con il codice del tester, `noindex`, avviso di copyright.
 - **Accettazione**: un tester si iscrive, l'admin lo approva, il tester entra con il link e vede l'app di playtest; un non approvato non
   entra; la build pubblica non contiene nulla del playtest (test automatico); e2e del flusso con il Worker locale (`vite preview` esegue
   Worker e D1 in locale).
@@ -129,7 +174,10 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 2. Creare il database D1 `makoka-playtest` (o lasciare che lo crei il primo deploy) e collegare il nuovo Worker a Workers Builds (come in
    `docs/deployment.md`, con il comando di build e la configurazione del Worker di playtest).
 3. Attivare Cloudflare Access per `/admin*` con la propria email.
-4. Scrivere il testo della privacy (si può partire da una bozza: dati raccolti, scopo, durata, cancellazione).
+4. Scrivere il testo della privacy (si può partire da una bozza: dati raccolti, scopo, durata, cancellazione) e far rivedere a un legale
+   privacy e condizioni del playtest (bozza in «Riservatezza e diritti dell'autore»).
+5. Facoltativo ma consigliato: dare data certa a regolamento e materiali (deposito SIAE dell'opera inedita, PEC o marca temporale) e
+   valutare la registrazione del marchio «Makoka».
 
 ## Regole di lavoro
 Le stesse di `docs/passaggio-di-consegne.md`: italiano, ramo di sessione e PR verso `main`, niente segreti nel repository, niente modifiche
