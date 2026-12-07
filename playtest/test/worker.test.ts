@@ -331,7 +331,10 @@ describe('admin', () => {
     expect(await check(sign(good, privateKey, { alg: 'none', kid: 'k1' }))).toBeNull();
     expect(await check(sign(good, privateKey, { alg: 'RS256', kid: 'sconosciuta' }))).toBeNull();
     expect(await check('a.b')).toBeNull();
-    expect(await check(sign(good).replace(/.$/, 'A'))).toBeNull(); // firma alterata
+    // firma alterata: cambia un carattere in mezzo (l'ultimo porta anche bit di riempimento e a volte non cambia la firma)
+    const jwt = sign(good);
+    const i = jwt.lastIndexOf('.') + 10;
+    expect(await check(jwt.slice(0, i) + (jwt[i] === 'A' ? 'B' : 'A') + jwt.slice(i + 1))).toBeNull();
   });
 
   it("cancellare un tester lo anonimizza e chiude le sue sessioni", async () => {
