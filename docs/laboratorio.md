@@ -287,5 +287,5 @@ una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'
   Misure (5 teste, Tre Lune, 16 incontri): Medio nuovo contro quello di prima 12–4; Medio–Facile 12–4, Difficile–Medio 13–3,
   Maestro–Difficile 9–7; Difficile nuovo contro quello di prima 9–7. Le mosse sono le stesse del laboratorio (test su 160 partite a caso
   con più di 100 voli: stesse mosse e stesse posizioni a ogni passo).
-- In partita, accanto alla Luna, il distintivo «Volo» si accende quando puoi far scendere un uccello; toccandolo scegli l'uccello.
+- In partita, quando apri il cerchio degli spiriti sull'aquila o sul gufo e può scendere, sopra la sua testa compare la sua icona; toccandola scegli dove.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).

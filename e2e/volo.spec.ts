@@ -26,11 +26,14 @@ test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salg
   const eagle = perm.indexOf(3);
   const aligned = (i: number) => (i === 0 ? o[0] === 0 : o[i] === o[i - 1]) || (i < o.length - 1 && o[i + 1] === o[i]);
   test.skip(eagle === 0 || aligned(eagle), 'l’aquila non può volare in questa posizione');
-  // toccando una testa qualsiasi si apre il cerchio degli spiriti: sopra l'aquila compare la sua icona (sul lupo e sul puma no)
+  // il cerchio degli spiriti su una testa di terra: nessuna icona del volo
   const ground = perm.findIndex((a) => a < 2);
   await page.getByTestId(`hit-${ground + 1}`).click({ force: true });
   await expect(page.getByTestId('ring')).toBeVisible();
-  await expect(page.getByTestId(`volo-${ground + 1}`)).toHaveCount(0);
+  await expect(page.locator('.volo-mark')).toHaveCount(0);
+  // il cerchio sull'aquila: sopra la sua testa compare la sua icona, e solo lì
+  await page.getByTestId(`hit-${eagle + 1}`).click({ force: true });
+  await expect(page.locator('.volo-mark')).toHaveCount(1);
   const mark = page.getByTestId(`volo-${eagle + 1}`);
   await expect(mark).toHaveAttribute('data-animal', 'eagle');
   // non copre tutta la testa: è piccola come i segni delle Magie
@@ -54,7 +57,7 @@ test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salg
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo.png' });
 });
 
-test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dal distintivo in alto', async ({ page }) => {
+test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dall’icona sopra l’aquila', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretSeed', '4');
     localStorage.setItem('totem.secretStart', '0,0,0,5');
@@ -75,9 +78,11 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dal distintivo i
   await page.getByTestId('stone-1').dispatchEvent('click');
   await page.getByTestId('lap-ok').click({ timeout: 6000 });
   await expect(page.getByTestId('round-pill')).toHaveAttribute('aria-label', /Luna 2 di 3/);
-  // Luna 2: in apertura il distintivo c'è ma è spento
-  const chip = page.getByTestId('volo-chip');
-  await expect(chip).toHaveAttribute('data-can', 'false');
+  // Luna 2: in apertura l'aquila non vola, il suo cerchio non ha l'icona
+  await page.getByTestId('hit-4').click({ force: true });
+  await expect(page.getByTestId('ring')).toBeVisible();
+  await expect(page.locator('.volo-mark')).toHaveCount(0);
+  await page.getByTestId('hit-4').click({ force: true });
   for (const [h, k] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
     const turn = await board.getAttribute('data-turn');
     await page.getByTestId(`hit-${h}`).click({ force: true });
@@ -87,11 +92,10 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dal distintivo i
   }
   await expect(board).toHaveAttribute('data-o', '1,2,3,4');
   await expect(board).toHaveAttribute('data-perm', '0,1,2,3');
-  // dopo l'apertura si accende: lo tocchi, scegli l'aquila e la base, confermi
-  await expect(chip).toHaveAttribute('data-can', 'true');
-  await chip.click();
-  await expect(page.getByTestId('fear-status')).toContainText('Volo');
+  // dopo l'apertura il cerchio dell'aquila ha l'icona: la tocchi, scegli la base, confermi
   await page.getByTestId('hit-4').click({ force: true });
+  await page.getByTestId('volo-4').click({ force: true });
+  await expect(page.getByTestId('fear-status')).toContainText('Volo');
   await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'dest');
   await page.getByTestId('hit-1').click({ force: true });
   await page.getByTestId('stone-fear').click({ force: true });

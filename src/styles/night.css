@@ -223,9 +223,6 @@
 .n-mrow__btn { width: 38px; height: 38px; }
 .n-mrow__chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(10, 26, 32, 0.72); border: 1.5px solid var(--n-line); font-weight: 800; font-size: 13px; color: var(--n-muted); }
 .n-mrow__chip b { font: 400 15px var(--font-display); color: #ffd257; }
-/* Volo: distintivo accanto alla Luna, acceso quando un uccello può scendere */
-.n-mrow__volo { align-items: center; gap: 4px; margin-left: 6px; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px; color: var(--n-muted); }
-.n-mrow__volo.on { color: var(--ink); background: linear-gradient(#ffd977, #f2b84b); border-color: var(--ink); box-shadow: 0 0 12px rgba(255, 210, 87, .55); }
 
 /* la fascia dei messaggi sotto la riga in alto */
 .n-match .minfo { top: calc(var(--safe-top) + 126px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px); max-width: 520px; margin: 0 auto; justify-items: center; }
