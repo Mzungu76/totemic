@@ -19,7 +19,11 @@
     "cf-typegen": "wrangler types",
     "build:preview": "vite build --config vite.preview.config.ts && node scripts/preview/inline.mjs",
     "sim:cards": "tsx scripts/cardSim.ts",
-    "sim:secret": "tsx scripts/secretSim.ts"
+    "sim:secret": "tsx scripts/secretSim.ts",
+    "build:playtest": "tsc -b && vite build --config playtest/vite.portal.config.ts && vite build --config playtest/vite.app.config.ts",
+    "dev:playtest": "npm run build:playtest && wrangler dev -c playtest/wrangler.jsonc --var DEV_ADMIN:1",
+    "deploy:playtest": "npm run build:playtest && wrangler deploy -c playtest/wrangler.jsonc",
+    "test:e2e:playtest": "playwright test -c playwright.playtest.config.ts"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.0",

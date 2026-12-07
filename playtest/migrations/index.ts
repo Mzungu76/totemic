@@ -1,0 +1,14 @@
+/**
+ * Migrazioni del D1 «makoka-playtest». Sono moduli TypeScript (non file .sql) così il Worker le applica da solo alla prima richiesta
+ * (`ensureSchema`, vedi worker/db.ts): il primo deploy non richiede il comando `wrangler d1 migrations apply`, e i test girano sullo stesso codice.
+ * Regola: una migrazione già pubblicata non si modifica; per cambiare lo schema se ne aggiunge una nuova in fondo.
+ */
+import { m0001 } from './0001_iscrizioni';
+
+export interface Migration {
+  id: string;
+  /** Un'istruzione SQL per voce (D1 le esegue in un unico `batch`). */
+  statements: string[];
+}
+
+export const MIGRATIONS: Migration[] = [m0001];

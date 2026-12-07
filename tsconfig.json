@@ -12,6 +12,12 @@
 		},
 		{
 			"path": "./tsconfig.tools.json"
+		},
+		{
+			"path": "./tsconfig.playtest.json"
+		},
+		{
+			"path": "./tsconfig.portal.json"
 		}
 	]
 }

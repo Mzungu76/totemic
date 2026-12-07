@@ -73,13 +73,22 @@ export function useDailyPending(): boolean {
   return useMemo(() => !officialSpent(loadDays(), dateKeyOf()), []);
 }
 
-type Tab = 'puzzle' | 'board' | 'friends' | 'profile';
-const TABS: { id: Tab; label: string; icon: NIco; route: Route; testid: string }[] = [
-  { id: 'puzzle', label: 'Del giorno', icon: 'calendar', route: 'puzzle', testid: 'home-puzzle' },
-  { id: 'board', label: 'Classifica', icon: 'trophy', route: 'board', testid: 'home-board' },
-  { id: 'friends', label: 'Amici', icon: 'friends', route: 'friends', testid: 'home-friends' },
-  { id: 'profile', label: 'Profilo', icon: 'profile', route: 'profile', testid: 'home-profile' },
-];
+type Tab = 'puzzle' | 'board' | 'friends' | 'profile' | 'learn' | 'album';
+type TabDef = { id: Tab; label: string; icon: NIco; route: Route; testid: string };
+const TABS: TabDef[] =
+  import.meta.env.VITE_PLAYTEST === '1'
+    ? [
+        { id: 'puzzle', label: 'Del giorno', icon: 'calendar', route: 'puzzle', testid: 'home-puzzle' },
+        { id: 'learn', label: 'Impara', icon: 'book', route: 'learn', testid: 'home-learn' },
+        { id: 'album', label: 'Album', icon: 'trophy', route: 'album', testid: 'home-album' },
+        { id: 'profile', label: 'Profilo', icon: 'profile', route: 'profile', testid: 'home-profile' },
+      ]
+    : [
+        { id: 'puzzle', label: 'Del giorno', icon: 'calendar', route: 'puzzle', testid: 'home-puzzle' },
+        { id: 'board', label: 'Classifica', icon: 'trophy', route: 'board', testid: 'home-board' },
+        { id: 'friends', label: 'Amici', icon: 'friends', route: 'friends', testid: 'home-friends' },
+        { id: 'profile', label: 'Profilo', icon: 'profile', route: 'profile', testid: 'home-profile' },
+      ];
 
 /** Barra in basso: due voci, GIOCA al centro (rialzato), due voci. */
 export function TabBar({ active, onPlay, profileDot = false }: { active?: Tab; onPlay: () => void; profileDot?: boolean }) {

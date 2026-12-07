@@ -23,6 +23,8 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_ID__: JSON.stringify(buildId()),
+    // la versione per i tester è un'altra build (playtest/vite.app.config.ts): qui il suo codice non entra mai
+    'import.meta.env.VITE_PLAYTEST': 'undefined',
   },
   worker: {
     format: 'es',

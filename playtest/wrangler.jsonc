@@ -1,0 +1,24 @@
+/**
+ * Worker «makoka-playtest» (playtest fra persone): portale, area admin, app dei tester e API, con il database D1 «makoka-playtest».
+ * Separato dal Worker di produzione (`wrangler.jsonc` nella radice): nessun dato di produzione viene toccato.
+ * Build:  npm run build:playtest        Deploy:  npx wrangler deploy -c playtest/wrangler.jsonc
+ * Segreti e variabili (dashboard del Worker, mai nel repository): RESEND_API_KEY, MAIL_FROM, ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAIL.
+ * Vedi docs/playtest-piano.md e docs/playtest-guida.md.
+ */
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "makoka-playtest",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-19",
+	"assets": {
+		"directory": "../dist-playtest",
+		"binding": "ASSETS",
+		// Il Worker passa per primo su API, app dei tester e admin (controlla l'accesso); il portale è servito direttamente.
+		"run_worker_first": ["/api/*", "/gioca", "/gioca/*", "/admin", "/admin/*", "/robots.txt"],
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none"
+	},
+	// Il database si crea al primo deploy (provisioning automatico); le tabelle le crea il Worker da solo (playtest/migrations).
+	"d1_databases": [{ "binding": "DB", "database_name": "makoka-playtest" }],
+	"observability": { "enabled": true }
+}

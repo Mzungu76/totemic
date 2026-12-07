@@ -6,5 +6,5 @@
     "moduleResolution": "bundler",
     "types": ["./worker-configuration.d.ts", "vite/client"],
   },
-  "include": ["worker", "src/online", "src/domain/secret"]
+  "include": ["worker", "src/online", "src/domain/secret", "playtest/worker", "playtest/migrations"]
 }

@@ -4,8 +4,12 @@ export type Route = 'home' | 'incastro' | 'online' | 'puzzle' | 'album' | 'board
 
 const ROUTES: Route[] = ['home', 'incastro', 'online', 'puzzle', 'album', 'board', 'settings', 'profile', 'camp', 'learn', 'friends', 'lab'];
 
+/** Versione per i tester (build a parte): niente gioco online pubblico, classifica, amici né laboratorio. */
+const TESTER_BUILD = import.meta.env.VITE_PLAYTEST === '1';
+const HIDDEN: Route[] = TESTER_BUILD ? ['online', 'board', 'friends', 'lab'] : [];
+
 /** Anteprima incorporata (senza server): il gioco online non c'è. */
-export const ONLINE_AVAILABLE = import.meta.env.VITE_MEMORY_ROUTER !== '1';
+export const ONLINE_AVAILABLE = import.meta.env.VITE_MEMORY_ROUTER !== '1' && !TESTER_BUILD;
 
 /**
  * Nella build di anteprima (pagina incorporata in un frame) la navigazione resta
@@ -15,7 +19,7 @@ const MEMORY = import.meta.env.VITE_MEMORY_ROUTER === '1';
 
 function parse(hash: string): Route {
   const r = hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
-  return ROUTES.includes(r) ? r : 'home';
+  return ROUTES.includes(r) && !HIDDEN.includes(r) ? r : 'home';
 }
 
 /** Router minimale su hash: funziona offline e con il pulsante Indietro. */
