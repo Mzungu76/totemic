@@ -26,17 +26,23 @@ test('Volo: si sceglie nelle regole, l’aquila scende alla base e le altre salg
   const eagle = perm.indexOf(3);
   const aligned = (i: number) => (i === 0 ? o[0] === 0 : o[i] === o[i - 1]) || (i < o.length - 1 && o[i + 1] === o[i]);
   test.skip(eagle === 0 || aligned(eagle), 'l’aquila non può volare in questa posizione');
-  // un lupo/puma non vola: la pietra non compare
+  // toccando una testa qualsiasi si apre il cerchio degli spiriti: sopra l'aquila compare la sua icona (sul lupo e sul puma no)
   const ground = perm.findIndex((a) => a < 2);
   await page.getByTestId(`hit-${ground + 1}`).click({ force: true });
-  await expect(page.getByTestId('stone-fear')).toHaveCount(0);
-  // l'aquila: compare «Vola», poi si sceglie la base e si conferma
-  await page.getByTestId(`hit-${eagle + 1}`).click({ force: true });
-  const stone = page.getByTestId('stone-fear');
-  await expect(stone).toHaveAttribute('data-volo', 'true');
-  await expect(stone).toContainText('Vola');
-  await stone.click({ force: true });
+  await expect(page.getByTestId('ring')).toBeVisible();
+  await expect(page.getByTestId(`volo-${ground + 1}`)).toHaveCount(0);
+  const mark = page.getByTestId(`volo-${eagle + 1}`);
+  await expect(mark).toHaveAttribute('data-animal', 'eagle');
+  // non copre tutta la testa: è piccola come i segni delle Magie
+  const mb = (await mark.boundingBox())!;
+  const hb = (await page.getByTestId(`block-${eagle + 1}`).boundingBox())!;
+  expect(mb.width).toBeLessThan(hb.width * 0.3);
+  expect(mb.x + mb.width / 2).toBeGreaterThan(hb.x);
+  expect(mb.x + mb.width / 2).toBeLessThan(hb.x + hb.width);
+  if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-mark.png' });
+  await mark.click({ force: true });
   await expect(page.getByTestId('fear-status')).toContainText('Volo');
+  await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'dest');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-dest.png' });
   await page.getByTestId('hit-1').click({ force: true });
   await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'ready');
@@ -86,6 +92,7 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dal distintivo i
   await chip.click();
   await expect(page.getByTestId('fear-status')).toContainText('Volo');
   await page.getByTestId('hit-4').click({ force: true });
+  await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'dest');
   await page.getByTestId('hit-1').click({ force: true });
   await page.getByTestId('stone-fear').click({ force: true });
   await expect(board).toHaveAttribute('data-perm', '3,0,1,2');

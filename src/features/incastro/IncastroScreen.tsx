@@ -2,6 +2,8 @@
  * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi allinea
  * tutto il totem fa Makoka e vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
+import voloEagle from '../../assets/effects/volo-eagle.webp';
+import voloOwl from '../../assets/effects/volo-owl.webp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { createRng } from '../../domain/model/rng';
@@ -134,6 +136,8 @@ type Fmt = 'bo3' | 'single';
 /** Modalità: Tre Lune (la normale, al meglio di tre Lune, l'unica che vale per la classifica) o Scintilla (una Luna sola, allenamento). */
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
+/** Icone del Volo (aquila e gufo in volo). */
+const VOLO_SRC = { eagle: voloEagle, owl: voloOwl } as const;
 /** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
 const VOLO_KEY = 'totem.incastro.volo.v1';
 export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
@@ -1360,7 +1364,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined, volo: isVolo }}
+                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined, volo: isVolo, ...(isVolo && ui.fearHead != null ? { icon: VOLO_SRC[order[animalAt(game, ui.fearHead)] as 'eagle' | 'owl'] } : {}) }}
               />
             );
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
@@ -1384,12 +1388,40 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                noDock={!ui.fearing && !fearOffered}
+                noDock={!ui.fearing && !(fearOffered && !isVolo)}
                 sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
                 rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
-                fear={fearOffered ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear, volo: isVolo } : undefined}
+                fear={fearOffered && !isVolo ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
               />
             );
+            // Volo: con il cerchio aperto, sopra l'aquila e il gufo che possono scendere compare la loro icona; toccandola si sceglie dove
+            if (voloNow && !ui.fearing) {
+              const birds = range(0, n - 1).filter((p) => canVoloAnimal(game, p));
+              body = (
+                <>
+                  {body}
+                  {birds.map((p) => {
+                    const r = api.blockRect(p);
+                    const d = Math.max(16, r.width * 0.2);
+                    const animal = order[animalAt(game, p)];
+                    return (
+                      <button
+                        key={`volo-${p}`}
+                        type="button"
+                        className="volo-mark"
+                        data-testid={`volo-${p + 1}`}
+                        data-animal={animal}
+                        aria-label={`Fai volare ${withArticle(ANIMAL_NAMES_IT[animal])}`}
+                        style={{ left: r.left + r.width / 2 - d / 2, top: r.top + r.height * 0.5, width: d, height: d }}
+                        onClick={() => patch({ steps: null, sleepPick: null, fearing: true, fearHead: p, fearTo: null })}
+                      >
+                        <img src={VOLO_SRC[animal as 'eagle' | 'owl']} alt="" draggable={false} />
+                      </button>
+                    );
+                  })}
+                </>
+              );
+            }
           }
           let spot = null;
           if (coachStep === 'tap') {
