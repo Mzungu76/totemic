@@ -1,8 +1,15 @@
-# Playtest fra persone: programma dei lavori (07/12/2026)
+# Playtest fra persone: programma dei lavori (07/12/2026, aggiornato la sera)
 
 Documento di partenza per la sessione che costruirà il sistema di playtest. Contiene le decisioni già prese con l'autore, l'architettura
 scelta, le fasi con i criteri di accettazione e i punti del codice esistente da cui partire. Prima di iniziare leggere anche
 `docs/passaggio-di-consegne.md` (regole di lavoro) e `docs/architettura-online.md` (server di gioco).
+
+> **Stato del gioco da cui si parte (07/12/2026)** — vedi `docs/versioni.md`, ultima sezione:
+> - il **Volo è una regola ufficiale** (`withRounds(g, target, tokens, volo = true)`); `volo = false` è il gioco di prima;
+> - online c'è l'**orologio del server** (3/4/5 min con 4/5/6 teste, metà nella Scintilla, +3 s a mossa; chi lo finisce perde) e
+>   l'**abbandono** («Abbandona» o 90 s di assenza = sconfitta; prima di 2 mosse partita annullata; attesa in coda per chi abbandona spesso);
+> - protocollo online **10**; la fine partita è in `MatchView.end` (`reason: 'makoka' | 'timeout' | 'resign' | 'forfeit'`, `quitter`, `void`);
+> - il repository è **privato** e i minuti di GitHub Actions sono finiti: la CI non gira, le prove si fanno in locale prima di ogni push.
 
 ## Obiettivo
 
@@ -80,11 +87,11 @@ fatto rivedere a un legale**: qui c'è cosa costruire e una bozza di partenza.
 - **Filigrana**: nella versione playtest il codice del tester (per esempio `T-012`) compare in modo leggero e fisso sulla schermata di
   gioco. Se una cattura dello schermo finisce in giro, si sa da chi viene. Va detto nell'accordo.
 - **Indicizzazione**: portale e `/gioca/` con `noindex, nofollow` (meta e intestazione `X-Robots-Tag`) e un `robots.txt` che esclude tutto.
-- **Avviso di copyright**: «© 2026 D. Mansetti. Tutti i diritti riservati.» in fondo al portale, nella versione playtest e (da chiedere
-  all'autore) anche nell'app pubblica, per esempio in «Come si gioca» accanto a «un gioco di D. Mansetti».
-- **Data certa** dei materiali: la storia di git è già una prova datata, ma più forte è una prova esterna. Da suggerire all'autore (non si
-  fa da codice): deposito dell'opera inedita (regolamento e materiali) alla SIAE, oppure una PEC a se stesso con il regolamento allegato, o
-  una marca temporale. Per il nome «Makoka» si può valutare la registrazione del marchio (UIBM o EUIPO).
+- **Avviso di copyright**: «© 2026 D. Mansetti. Tutti i diritti riservati.» in fondo al portale e nella versione playtest. Nell'app
+  pubblica c'è già (07/12/2026): «un gioco di D. Mansetti» in home, credito e copyright in «Come si gioca», meta `author` in `index.html`.
+- **Data certa** dei materiali: preparati il 07/12/2026 il regolamento v1.1 (PDF), l'archivio dei materiali e il testo della PEC a se
+  stesso con le impronte SHA-256 (fuori dal repository, consegnati all'autore). Restano possibili il deposito SIAE dell'opera inedita o una
+  marca temporale. Per il nome «Makoka» si può valutare la registrazione del marchio (UIBM o EUIPO).
 - **Limite da spiegare all'autore**: il diritto d'autore protegge l'espressione (testi del regolamento, grafica, nome, codice), non la
   meccanica di gioco in sé; per questo contano l'accordo di riservatezza (vincola i tester) e il marchio (protegge il nome).
 
@@ -114,11 +121,11 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
   ultimo accesso)
 - `access_tokens` (hash, tester, tipo `magic|personal`, scade, usato, revocato)
 - `sessions` (id, titolo, descrizione, inizio, fine, **regole** in JSON, `survey_every` = N partite, questionario, attiva)
-  - regole: altezza (4–6), modalità (Tre Lune / Scintilla), Magie (0–3), Volo sì/no, eventuali altre opzioni del motore. Servono per le
-    prove A/B (per esempio «Volo nel Sonno» contro regole ufficiali).
+  - regole: altezza (4–6), modalità (Tre Lune / Scintilla), Magie (0–3), Volo sì/no (sì = ufficiale), orologio (minuti a testa e secondi
+    a mossa, o le regole ufficiali), eventuali altre opzioni del motore. Servono per le prove A/B (per esempio con e senza Volo, o due ritmi).
 - `surveys` (id, titolo, domande in JSON: scala 1–5, scelta singola, testo libero)
 - `games` (id, sessione, stanza, tester 0, tester 1, regole, chi inizia, vincitore, Lune, motivo di fine `makoka|abbandono|tempo`, inizio,
-  fine)
+  fine). Il motivo di fine si prende da `MatchView.end`: `makoka`, `timeout`, `resign`, `forfeit`, più `void` (partita annullata)
 - `moves` (partita, numero, giocatore, mossa in JSON, millisecondi di riflessione) oppure le mosse in JSON dentro `games` (più semplice;
   scegliere in base alle query della dashboard)
 - `answers` (id, tester, sessione, partita dopo cui è comparso, numero di partite giocate fino a lì, risposte in JSON, commento, creato)
@@ -145,9 +152,12 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 ### Fase 2: sessioni, partite fra tester, archivio
 - Admin: crea e modifica le sessioni (regole, date, N del questionario), ne attiva una o più.
 - Online fra tester: coda della sessione attiva e stanze private, con le **regole della sessione**. Oggi il protocollo online
-  (`src/online/protocol.ts`, `MatchConfig`) ha solo altezza e modalità: aggiungere le opzioni (Magie, Volo, …) e alzare `PROTOCOL_VERSION`;
-  `MatchCore` (`src/online/match.ts`) e il motore (`src/domain/interlock/sleep.ts`, `withVolo`) le applicano. Il server di produzione deve
-  continuare a funzionare come oggi (regole di default).
+  (`src/online/protocol.ts`, `MatchConfig`, versione 10) ha solo altezza e modalità: aggiungere le opzioni (Magie, Volo, orologio, …) e
+  alzare `PROTOCOL_VERSION`; `MatchCore` (`src/online/match.ts`: `startState`, `clockBaseMs`, `restore` che chiude le stanze con regole
+  diverse da `rules: 'volo'`) e il motore (`withRounds` in `src/domain/interlock/sleep.ts`) le applicano. Il server di produzione deve
+  continuare a funzionare come oggi (regole di default = ufficiali).
+- Abbandoni fra tester: stesse regole dell'app (sconfitta, annullo prima di 2 mosse). L'attesa in coda per chi abbandona spesso usa i dati
+  del playtest (non `PlayersDO`): si può tenere o spegnere per sessione.
 - A fine partita la stanza scrive la partita nel D1 (una volta sola, chiave stanza-partita come per i risultati di `PlayersDO`), con mosse e
   tempi di riflessione.
 - **Accettazione**: due tester nella stessa sessione si trovano in coda e giocano con le regole della sessione; la partita compare
@@ -159,7 +169,7 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
   durata (1–5) e un commento libero; l'admin può cambiarle.
 - Pulsante «Segnala» sempre disponibile in partita (testo breve, legato alla mossa corrente).
 - Dashboard admin, per sessione e per variante:
-  - partite, tester attivi, durata media (mosse e minuti), Lune per partita, abbandoni;
+  - partite, tester attivi, durata media (mosse e minuti), Lune per partita, abbandoni, tempi scaduti e partite annullate;
   - quanto vince chi inizia, uso delle Magie e dei voli, tempi di riflessione;
   - medie e distribuzione dei voti, commenti e segnalazioni;
   - per tester: partite, vittorie, risposte date.
@@ -176,8 +186,9 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 3. Attivare Cloudflare Access per `/admin*` con la propria email.
 4. Scrivere il testo della privacy (si può partire da una bozza: dati raccolti, scopo, durata, cancellazione) e far rivedere a un legale
    privacy e condizioni del playtest (bozza in «Riservatezza e diritti dell'autore»).
-5. Facoltativo ma consigliato: dare data certa a regolamento e materiali (deposito SIAE dell'opera inedita, PEC o marca temporale) e
-   valutare la registrazione del marchio «Makoka».
+5. Mandare la PEC con regolamento v1.1 e materiali (già preparata) e valutare la registrazione del marchio «Makoka».
+6. Con il repository privato, controllare che l'app GitHub di Cloudflare (Workers Builds) abbia accesso al repository, sia per `totemic` sia
+   per il nuovo Worker di playtest.
 
 ## Regole di lavoro
 Le stesse di `docs/passaggio-di-consegne.md`: italiano, ramo di sessione e PR verso `main`, niente segreti nel repository, niente modifiche
