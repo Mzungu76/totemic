@@ -306,12 +306,12 @@ laboratorio (Medio contro Medio, 40 partite; scala di bravura Casuale → Maestr
 | Ufficiale (Magie) | 3 210 178 | ~10^75 ±7 (74 e 76 in due serie da 30) | 10,5 | — | — | — |
 | Ufficiale + uccelli in giù | più di 16,8 milioni | ~10^87 (90 incontri) | 11,3 | — | — | — |
 
-| 4 teste | Posizioni | Albero (30 incontri) | Luna Medio–Medio | Ribaltoni | Bravura (Elo) | Mosse che tengono la vittoria |
+| 4 teste | Posizioni | Albero (Tre Lune) | Luna Medio–Medio | Ribaltoni | Bravura (Elo) | Mosse che tengono la vittoria |
 |---|---|---|---|---|---|---|
-| Base | 1 966 | 10^43 ±3 | 12 | 5,9 | 1314 | 19% |
-| Uccelli in giù (senza Magie) | 14 916 | 10^40 ±2 | 13 | 6,3 | 1207 | 19% |
-| Ufficiale (Magie) | 211 811 | 10^59 ±5 | 21 | 9,8 | 1602 | 47% |
-| Ufficiale + uccelli in giù | 2 323 958 | 10^64 ±7 | 25 | 11,6 | 1811 | 48% |
+| Base | 1 966 | 10^43 ±3 (90 incontri) | 12 | 5,9 | 1314 | 19% |
+| Uccelli in giù (senza Magie) | 14 916 | 10^40 ±2 (90 incontri) | 13 | 6,3 | 1207 | 19% |
+| Ufficiale (Magie) | 211 811 | 10^59 ±5 (30 incontri) | 21 | 9,8 | 1602 | 47% |
+| Ufficiale + uccelli in giù | 2 323 958 | 10^64 ±7 (30 incontri) | 25 | 11,6 | 1811 | 48% |
 
 - **Le Magie sono quasi tutto il peso.** A 5 teste moltiplicano le posizioni per circa 260 (da 12 mila a 3,2 milioni) e allungano
   l'albero di circa 10^22; con gli uccelli, di più di 100 volte e di circa 10^36.
