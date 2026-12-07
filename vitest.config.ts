@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 // bisogno del plugin Cloudflare né della PWA.
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts', 'playtest/**/*.test.ts'],
     environment: 'node',
     testTimeout: 60_000,
   },

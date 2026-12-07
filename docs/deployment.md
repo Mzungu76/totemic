@@ -60,3 +60,9 @@ Wrangler stampa l'URL `https://totemic.<sottodominio>.workers.dev`. Per un domin
 - Nessun D1 o R2. I Durable Object (SQLite) tengono lo stato delle stanze e dei giocatori; le migrazioni `v1` (stanze e coda) e `v2`
   (giocatori) in `wrangler.jsonc` li creano al primo deploy. Dei segreti dei giocatori si salva solo l'hash.
 - Il Worker controlla ogni mossa con il motore: un client modificato non può barare né fare mosse fuori turno.
+
+## Il playtest (Worker separato)
+
+Il playtest fra persone è un secondo Worker, `makoka-playtest` (`playtest/wrangler.jsonc`), con un database D1 proprio: non tocca `totemic` né i suoi dati.
+Build `npm run build:playtest`, deploy `npx wrangler deploy -c playtest/wrangler.jsonc`. Messa in funzione (Cloudflare Access sull'admin, Resend,
+testi legali) in `docs/playtest-guida.md`.

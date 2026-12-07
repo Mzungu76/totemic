@@ -15,10 +15,22 @@ import { App } from './app/App';
 import { registerServiceWorker } from './app/pwa';
 import './app/install'; // ascolta subito l'evento di installazione, prima che React parta
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById('root')!);
+if (import.meta.env.VITE_PLAYTEST === '1') {
+  // build per i tester: l'app passa dal controllo dell'accesso (il codice sta in src/playtest/ e nella build pubblica non c'è)
+  void import('./playtest/shell').then(({ PlaytestRoot }) =>
+    root.render(
+      <StrictMode>
+        <PlaytestRoot />
+      </StrictMode>,
+    ),
+  );
+} else {
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
 
 registerServiceWorker();

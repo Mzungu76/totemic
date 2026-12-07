@@ -136,7 +136,18 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 
 ## Fasi
 
-### Fase 1: portale, iscrizioni, accesso, app dei tester
+### Fase 1: portale, iscrizioni, accesso, app dei tester — **fatta (07/12/2026)**
+> Messa in funzione e uso: `docs/playtest-guida.md`. Scelte fatte nell'implementazione:
+> - il Worker crea da solo le tabelle (migrazioni come moduli TypeScript in `playtest/migrations/`, applicate da `ensureSchema`): il primo deploy non ha passi manuali;
+> - portale e admin con percorsi a hash (`#/entra/GETTONE`): il gettone del link non va mai al server nell'indirizzo; il link magico si consuma con una POST (non con la GET, che gli antivirus delle email aprono);
+> - la sessione dopo l'iscrizione è «di richiesta» (vede solo lo stato); per giocare serve una sessione «piena» da un link (personale o magico); chi riscrive un'email già iscritta non ottiene nulla e non scopre chi è iscritto;
+> - il link personale in chiaro si vede una sola volta (si salva l'hash): l'admin lo copia all'approvazione o lo rigenera (il vecchio si revoca);
+> - cancellare un tester lo anonimizza (la riga resta per il codice `T-nnn`);
+> - nella build playtest: niente coda pubblica, classifica, amici, laboratorio né sincronizzazione dell'account pubblico (`ONLINE_AVAILABLE` è falso); barra: Del giorno, Impara, Album, Profilo; l'allenamento contro gli spiriti resta;
+> - la build pubblica non contiene tracce del playtest: lo prova `playtest/test/public-build.test.ts`.
+> - Prove: `npx vitest run playtest` e `npm run test:e2e:playtest`.
+> - Da fare dall'autore: i passi in «Cosa deve fare l'autore» (Access, testi legali, Resend se ci sarà un dominio).
+
 - Worker `makoka-playtest` con D1, build del portale e build playtest dell'app serviti dallo stesso Worker.
 - Portale: pagina di presentazione (cos'è Makoka, cosa si chiede ai tester, privacy), modulo d'iscrizione (nome, email, consenso privacy,
   accettazione dell'accordo di riservatezza con versione salvata),
