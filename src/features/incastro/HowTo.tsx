@@ -294,6 +294,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
 
         <p className="howto__credit" data-testid="howto-credit">
           Makoka, un gioco di <b>D. Mansetti</b>
+          <small>© 2026 D. Mansetti. Tutti i diritti riservati.</small>
         </p>
 
         <div className="howto__cta">
