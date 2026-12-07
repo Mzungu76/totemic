@@ -288,4 +288,7 @@ una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'
   Maestro–Difficile 9–7; Difficile nuovo contro quello di prima 9–7. Le mosse sono le stesse del laboratorio (test su 160 partite a caso
   con più di 100 voli: stesse mosse e stesse posizioni a ogni passo).
 - In partita, quando apri il cerchio degli spiriti sull'aquila o sul gufo e può scendere, sopra la sua testa compare la sua icona; toccandola scegli dove.
+- Il volo si vede: la testa esce dal totem e si posa nel posto scelto mentre le altre salgono (`src/rendering/scene/flight.ts`). L'aquila
+  sale a destra e scende in picchiata (luce calda, scia di vento, piume d'oro, onda d'urto e scossone `EAGLE_SHAKE`); il gufo fa una planata
+  a sinistra (notte, polvere di luna, piume chiare, due occhi nel cielo, nebbia). Con animazioni ridotte o istantanee resta solo un bagliore.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).

@@ -4,6 +4,8 @@
  * Tutto è calcolato dal tempo trascorso (nessuno stato), con numeri casuali riproducibili: gli stessi a ogni fotogramma,
  * così i fulmini cambiano forma a scatti (come un vero fulmine) e non tremolano a ogni disegno.
  */
+import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, type Bird } from './flight';
+
 export interface FxEnv {
   ctx: CanvasRenderingContext2D;
   /** Pixel CSS per unità del mondo. */
@@ -344,4 +346,240 @@ export function drawAmbientFx(env: FxEnv, time: number): void {
     if (lt > DUR) glow(env, 0, y1, tw * 0.9 * (1 - (lt - DUR) / 500), '255,235,160', Math.max(0, 0.6 - ((lt - DUR) / 500) * 0.6));
   }
   ctx.restore();
+}
+
+// ───────────────────────── Volo: aquila e gufo ─────────────────────────
+
+/** Scossone dell'aquila all'atterraggio (pixel, poi si spegne in ~0,3 s). 0 = niente scossone. */
+export const EAGLE_SHAKE = 4;
+
+/** Una piuma: foglia allungata con la sua costola. */
+function feather(env: FxEnv, x: number, y: number, rot: number, len: number, fill: string, stem: string) {
+  const { ctx } = env;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(0, -len / 2);
+  ctx.quadraticCurveTo(len * 0.32, -len * 0.1, 0, len / 2);
+  ctx.quadraticCurveTo(-len * 0.32, -len * 0.1, 0, -len / 2);
+  ctx.fill();
+  ctx.strokeStyle = stem;
+  ctx.lineWidth = Math.max(0.6, len * 0.05);
+  ctx.beginPath();
+  ctx.moveTo(0, -len * 0.42);
+  ctx.lineTo(0, len * 0.62);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Lampo a stella (quattro punte) per il riflesso del sole. */
+function glint(env: FxEnv, x: number, y: number, r: number, a: number) {
+  if (!(a > 0.01) || !(r > 0)) return;
+  const { ctx } = env;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  glow(env, x, y, r * 0.9, '255,220,140', 0.55 * a);
+  ctx.fillStyle = `rgba(255,250,225,${a})`;
+  for (const rot of [0, Math.PI / 2]) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.07, rot, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Volo: gli effetti attorno all'uccello che scende (la testa la disegna la scena, con la stessa traiettoria).
+ * Aquila: luce calda, scia di vento e piume dorate, riflesso del sole in cima, onda d'urto e scossone all'atterraggio.
+ * Gufo: la scena va nel blu notte (luce solo attorno a lui), polvere di luna e piume chiare, due occhi nel cielo, nebbia all'atterraggio.
+ * Restituisce lo scuotimento in pixel.
+ */
+export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to: number, ageMs: number): number {
+  const T = FLIGHT_FX_MS[bird];
+  if (!bird || ageMs > T) return 0;
+  const { ctx, tw, S } = env;
+  const D = FLIGHT_MS[bird];
+  const landMs = LANDING[bird] * D;
+  const top = env.blocks - 1;
+  const at = (ms: number) => {
+    const p = env.reduced ? null : flightPose(bird, from, to, top, Math.min(D - 1, Math.max(0, ms)));
+    return p ? { x: p.x * tw, y: env.headY(p.idx), air: p.air } : { x: 0, y: env.headY(to), air: 0 };
+  };
+  // velo: entra in 0,25 s ed esce negli ultimi 0,6 s
+  const veil = clamp01(ageMs / 250) * clamp01((T - ageMs) / 600);
+  const b = at(ageMs);
+  const q = (ageMs - landMs) / 1000; // tempo dall'atterraggio (s), negativo in volo
+  const landY = env.headY(to);
+  if (env.reduced) {
+    // senza animazioni: solo un bagliore del suo colore dove si posa
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(env, 0, landY, tw * 0.9, bird === 'eagle' ? '255,200,90' : '170,190,255', 0.45 * clamp01(1 - ageMs / 900));
+    ctx.restore();
+    return 0;
+  }
+  const r = rng(hash(`${id}-${bird}`));
+  if (bird === 'eagle') {
+    // luce calda su tutta la scena, più forte attorno all'aquila
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(255,150,40,${0.1 * veil})`;
+    ctx.fillRect(0, 0, env.cw, env.ch);
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(env, b.x, b.y, tw * 1.15, '255,190,80', 0.32 * veil * (0.35 + 0.65 * b.air));
+    // scia di vento: tre linee parallele dietro all'aquila, solo mentre corre
+    if (ageMs < landMs + 40) {
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 10; k++) {
+        const t1 = ageMs - k * 26;
+        const t2 = t1 - 26;
+        if (t2 < 0) break;
+        const p1 = at(t1);
+        const p2 = at(t2);
+        const dx = p1.x - p2.x;
+        const dy = p1.y - p2.y;
+        const l = Math.hypot(dx, dy);
+        if (l < tw * 0.04) continue;
+        const nx = -dy / l;
+        const ny = dx / l;
+        const a = (1 - k / 10) * 0.75 * Math.min(1, l / (tw * 0.12));
+        for (const o of [-0.3, 0, 0.3]) {
+          const ox = nx * o * tw * 0.6;
+          const oy = ny * o * tw * 0.6;
+          ctx.strokeStyle = `rgba(255,236,190,${a * (o === 0 ? 0.55 : 0.9)})`;
+          ctx.lineWidth = (o === 0 ? 5 : 2.4) / env.sx;
+          ctx.beginPath();
+          ctx.moveTo(p1.x + ox, p1.y + oy);
+          ctx.lineTo(p2.x + ox, p2.y + oy);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    // riflesso del sole quando si ferma in cima
+    const tA = 0.36 * D;
+    const ag = 1 - Math.abs(ageMs - tA) / 200;
+    if (ag > 0) glint(env, b.x + tw * 0.22, b.y - S * 0.32, tw * 0.7 * ag, ag);
+    // piume dorate che si staccano in volo e cadono girando
+    for (let k = 0; k < 14; k++) {
+      const ts = r() * landMs * 0.95;
+      const life = 900 + r() * 600;
+      const drift = (r() - 0.5) * tw * 1.1;
+      const ph = r() * TAU;
+      const len = tw * (0.16 + r() * 0.08);
+      const u = (ageMs - ts) / life;
+      if (u < 0 || u >= 1) continue;
+      const p0 = at(ts);
+      const t = (ageMs - ts) / 1000;
+      const a = (1 - u) * veil;
+      feather(env, p0.x + drift * t + Math.sin(t * 5 + ph) * tw * 0.08, p0.y + S * (0.25 * t + 0.45 * t * t), ph + t * 3.2, len, `rgba(255,198,82,${a})`, `rgba(150,88,20,${a})`);
+    }
+    // atterraggio: onda d'urto sul posto, scintille e un lampo caldo
+    if (q >= 0) {
+      const iy = landY + S * 0.3;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      glow(env, 0, landY, tw * 1.2 * clamp01(q * 5), '255,200,100', Math.max(0, 0.5 - q * 0.6));
+      ring(env, 0, iy, clamp01(q / 0.55), tw * 1.7, tw * 0.45, '255,214,120', 8);
+      ring(env, 0, iy, clamp01((q - 0.09) / 0.6), tw * 1.3, tw * 0.34, '255,246,200', 4.5);
+      ctx.restore();
+      sparks(env, `${id}-s`, 30, 0, landY, tw * 2.3, q, '255,196,90');
+      if (q < 0.2) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = `rgba(255,232,170,${0.38 * (1 - q / 0.2)})`;
+        ctx.fillRect(0, 0, env.cw, env.ch);
+        ctx.restore();
+      }
+      return Math.max(0, EAGLE_SHAKE * (1 - q / 0.32));
+    }
+    return 0;
+  }
+  // ── gufo ──
+  // notte: tutto si scurisce di blu, resta in luce solo il cerchio attorno al gufo
+  ctx.save();
+  const g = ctx.createRadialGradient(b.x, b.y, tw * 0.45, b.x, b.y, tw * 1.7);
+  g.addColorStop(0, 'rgba(8,12,44,0)');
+  g.addColorStop(1, `rgba(8,12,44,${0.58 * veil})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-env.halfW - tw, env.top - S, env.halfW * 2 + tw * 2, env.bottom - env.top + S * 2);
+  ctx.globalCompositeOperation = 'lighter';
+  glow(env, b.x, b.y, tw * 0.95, '150,170,255', 0.22 * veil * (0.4 + 0.6 * b.air));
+  // polvere di luna lungo la scia: puntini che brillano e scendono piano
+  for (let k = 0; k < 44; k++) {
+    const ts = r() * landMs;
+    const life = 700 + r() * 500;
+    const jx = (r() - 0.5) * tw * 0.5;
+    const jy = (r() - 0.5) * S * 0.5;
+    const ph = r() * TAU;
+    const rad = tw * (0.02 + r() * 0.025);
+    const u = (ageMs - ts) / life;
+    if (u < 0 || u >= 1) continue;
+    const p0 = at(ts);
+    const tw2 = 0.55 + 0.45 * Math.sin(ageMs / 70 + ph);
+    const a = (1 - u) * tw2 * veil;
+    const px = p0.x + jx;
+    const py = p0.y + jy + S * 0.3 * (ageMs - ts) / 1000;
+    glow(env, px, py, rad * 4, '180,200,255', 0.5 * a);
+    ctx.fillStyle = `rgba(240,246,255,${a})`;
+    ctx.beginPath();
+    ctx.arc(px, py, rad, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  // piume chiare che scendono lente, ondeggiando
+  for (let k = 0; k < 8; k++) {
+    const ts = r() * landMs * 0.9;
+    const life = 1500 + r() * 700;
+    const ph = r() * TAU;
+    const len = tw * (0.15 + r() * 0.07);
+    const u = (ageMs - ts) / life;
+    if (u < 0 || u >= 1) continue;
+    const p0 = at(ts);
+    const t = (ageMs - ts) / 1000;
+    const sw = Math.sin(t * 2.3 + ph);
+    const a = Math.min(1, (1 - u) * 1.4) * veil;
+    feather(env, p0.x + sw * tw * 0.2, p0.y + S * 0.32 * t, sw * 0.8, len, `rgba(236,234,255,${a})`, `rgba(130,130,180,${a})`);
+  }
+  // due occhi gialli si accendono nel cielo, sbattono le palpebre una volta e svaniscono
+  const te = ageMs - (landMs - 250);
+  if (te > 0) {
+    const ea = clamp01(te / 300) * veil;
+    const blink = te > 650 && te < 790 ? Math.abs(Math.cos(((te - 650) / 140) * Math.PI)) : 1;
+    const ex = -tw * 0.92;
+    const ey = env.headY(Math.max(0, top - 0.6));
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(env, ex, ey, tw * 0.75, '255,200,60', 0.22 * ea);
+    ctx.restore();
+    for (const s of [-1, 1]) {
+      const cx = ex + s * tw * 0.2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      glow(env, cx, ey, tw * 0.22, '255,214,80', 0.55 * ea);
+      ctx.restore();
+      ctx.fillStyle = `rgba(255,212,70,${ea})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, ey, tw * 0.1, tw * 0.1 * blink, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = `rgba(20,14,10,${ea})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, ey, tw * 0.04, tw * 0.075 * blink, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // atterraggio morbido: uno sbuffo di nebbia ai lati
+  if (q >= 0) {
+    const fq = clamp01(q / 1.1);
+    for (let k = 0; k < 8; k++) {
+      const s = k % 2 ? 1 : -1;
+      const off = (0.25 + (k >> 1) * 0.18) * tw;
+      glow(env, s * (off + fq * tw * 0.6), landY + S * 0.3 - fq * S * 0.12 * (k >> 1), tw * (0.22 + 0.45 * fq), '205,215,255', 0.26 * (1 - fq) * veil);
+    }
+  }
+  return 0;
 }

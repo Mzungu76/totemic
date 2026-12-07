@@ -15,6 +15,7 @@ import { MagicFx, type MagicShot } from '../../components/MagicFx';
 import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
+import { FLIGHT_FX_MS, FLIGHT_MS, SLIDE, type Bird } from '../../rendering/scene/flight';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { sfx } from '../../services/audio';
@@ -590,7 +591,17 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const permNow = view.sleep?.perm ?? base0;
   const angles = useTweenedAngles(permNow, shown, reduced ? 0 : stepMs);
   const posTarget = useMemo(() => base0.map((a) => permNow.indexOf(a)), [base0, permNow]);
-  const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs);
+  // Volo: le teste in mezzo salgono mentre l'uccello è in aria
+  // (non durante l'anteprima della scelta: alla conferma il movimento riparte dalle posizioni di prima del volo)
+  const voloLast = view === game ? game.log.at(-1)?.volo : undefined;
+  const voloBird = voloLast ? (order[voloLast.animal] as Bird) : null;
+  const slide = useMemo(() => {
+    if (!voloLast || (voloBird !== 'eagle' && voloBird !== 'owl')) return null;
+    const { from: vf, to: vt, animal } = voloLast;
+    const before = posTarget.map((p, i) => (base0[i] === animal ? vf : p > vt && p <= vf ? p - 1 : p));
+    return { delay: SLIDE[voloBird].delay * FLIGHT_MS[voloBird], dur: SLIDE[voloBird].dur * FLIGHT_MS[voloBird], from: before, key: game.turn };
+  }, [voloLast, voloBird, posTarget, base0, game.turn]);
+  const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs, slide);
   /** Suggerimento «trascina per girare»: solo finché non si è mai girato il totem. */
   const [dragHint, setDragHint] = useState(() => {
     try {
@@ -712,9 +723,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
         setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: scende ${dest} e le teste in mezzo salgono di un posto.${skip}`, key: next.turn });
         setOppGlow(null);
-        setFx([{ id: `${next.turn}-volo`, pos: f.to, kind: 'touch' }]);
+        // la testa vola davvero (picchiata dell'aquila, planata del gufo); senza animazioni resta il tocco sul posto
+        const bird = order[f.animal] as Bird;
+        const flies = stepMs > 0 && (bird === 'eagle' || bird === 'owl');
+        setFx([flies ? { id: `${next.turn}-volo`, pos: f.to, kind: 'fly', bird, from: f.from } : { id: `${next.turn}-volo`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
-        fxTimer.current = setTimeout(() => setFx([]), 1600);
+        fxTimer.current = setTimeout(() => setFx([]), flies ? FLIGHT_FX_MS[bird] + 150 : 1600);
       } else if (state && next.over && next.log.at(-1)?.wakeWin) {
         // Sonno: tutto si allinea mentre un animale dorme, quindi il totem è completo solo al suo risveglio, all'inizio del turno di chi l'ha addormentato: vince lui
         const ev = next.log.at(-1)!;

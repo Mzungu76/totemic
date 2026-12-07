@@ -10,7 +10,8 @@ import { ATLAS_COLS, ATLAS_ROWS, BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, BLOCK_
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { earsImage, getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
-import { drawAmbientFx, drawFireFx, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import { drawAmbientFx, drawFireFx, drawFlight, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import type { Bird, FlightPose } from './flight';
 import { blinkFrame, drawIdle, poseFrame } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 
@@ -18,6 +19,16 @@ import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 const SCARE_TINT = 0.8;
 /** Con la faccia impaurita (atlante `-fear-atlas`) la tinta pallida è più lieve. */
 const SCARE_TINT_FACE = 0.35;
+
+/** Effetto in corso sul canvas, con la sua età (ms). 'fly' = Volo: l'uccello `bird` scende da `from` a `pos`. */
+export interface FxItem {
+  id: string;
+  kind: 'glue' | 'fire' | 'fly';
+  pos: number;
+  age: number;
+  bird?: Bird;
+  from?: number;
+}
 
 export interface BlockDraw {
   animal: keyof typeof BLOCK_SPRITES;
@@ -42,6 +53,8 @@ export interface BlockDraw {
   openFade?: number;
   /** La testa sta riprendendo colore: un lampo caldo accompagna la dissolvenza. */
   openFlash?: boolean;
+  /** Volo: la testa è in aria (posizione, scostamento, inclinazione): si disegna sopra a tutte le altre. */
+  fly?: FlightPose;
 }
 
 export interface DrawParams {
@@ -69,7 +82,7 @@ export interface DrawParams {
   intro: { k: number; age: number } | null;
   fireLit: boolean;
   /** Effetti in corso (colla tra teste, base incollata al Fuoco) con i millisecondi trascorsi. */
-  effects: readonly { id: string; kind: 'glue' | 'fire'; pos: number; age: number }[];
+  effects: readonly FxItem[];
   /** Pagina iniziale: braci e scintilla che sale lungo il totem. */
   ambient: boolean;
   /** Tempo per le animazioni continue (fuoco, scintille). */
@@ -554,9 +567,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
       // orecchie davanti: dopo tutte le teste, di ogni testa (tranne quella in cima) si ridisegnano solo orecchie, corna e piume
       const earPass: (() => void)[] = [];
       const topIndex = Math.max(...p.blocks.map((x) => x.stackIndex));
-      [...p.blocks]
-        .sort((a, b) => a.stackIndex - b.stackIndex)
-        .forEach((b) => {
+      const drawBlock = (b: BlockDraw) => {
           const atlas = BLOCK_SPRITES[b.animal];
           const im0 = getImage(atlas?.href ?? '');
           if (!atlas || !isDrawable(im0)) return;
@@ -576,9 +587,19 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia
           const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
           const moving = Math.abs(vel) > 0.6;
-          const y0 = blockBaseYOf(SLIM_DIMS, i);
+          const fl = b.fly;
+          const y0 = blockBaseYOf(SLIM_DIMS, fl ? fl.idx : i);
           let dy = CAM_H - y0 - SPRITE_UNITS;
           let alpha = 1;
+          if (fl) {
+            // in volo: spostata di lato, inclinata e un po' più grande, attorno al suo centro
+            const cy = dy + SPRITE_UNITS / 2;
+            ctx.save();
+            ctx.translate(fl.x * tw, cy);
+            ctx.rotate(fl.tilt);
+            ctx.scale(fl.scale, fl.scale);
+            ctx.translate(0, -cy);
+          }
           // preparazione: il blocco cade dall'alto con un piccolo rimbalzo
           if (p.intro) {
             const dur = 600 * p.intro.k;
@@ -591,7 +612,10 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             dy += off;
             alpha = q <= 0 ? 0 : Math.min(1, q / 0.06);
           }
-          if (alpha <= 0) return;
+          if (alpha <= 0) {
+            if (fl) ctx.restore();
+            return;
+          }
           const n = atlas.tiles.length;
           const pos = ((b.angle - yaw / 60) * n) / 6;
           const f = Math.floor(pos);
@@ -612,7 +636,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const trail = Math.min(0.32, Math.max(0, (Math.abs(vel) - 3) / 14));
           // animali vivi: a riposo, con la testa girata verso di noi
           const front = a === 0 ? 1 - blend : c === 0 ? blend : 0;
-          const alive = !reduced && plain && !b.lapPending && !moving && !p.intro && front > 0;
+          const alive = !reduced && plain && !b.lapPending && !moving && !p.intro && !fl && front > 0;
           // pose (ali, ciuffi, orecchie) e battito di ciglia: la tessera frontale si prende dai fotogrammi disegnati;
           // durante una posa niente battito (le due cose non si mescolano)
           const pf = alive && front > 0.5 ? poseFrame(b.animal, i, time) : -1;
@@ -676,7 +700,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
           };
           paint();
-          if (i !== topIndex)
+          if (i !== topIndex && !fl)
             earPass.push(() => {
               earMode = true;
               paint();
@@ -684,10 +708,17 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             });
           if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
           if (alive) drawIdle(ctx, b.animal, i, dy, time, front * alpha, bf >= 0);
-        });
+          if (fl) ctx.restore();
+      };
+      const sorted = [...p.blocks].sort((a, b) => a.stackIndex - b.stackIndex);
+      sorted.filter((b) => !b.fly).forEach(drawBlock);
       ctx.shadowBlur = 0;
       ctx.shadowColor = 'transparent';
       earPass.forEach((f) => f());
+      // Volo: l'uccello in aria passa sopra a tutto il totem
+      sorted.filter((b) => b.fly).forEach(drawBlock);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
       // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
       const bonds = p.bonds ?? [];
       const groups = jointGroups(bonds);
@@ -731,7 +762,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
     reduced,
   };
   let shake = 0;
-  for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : drawFireFx(env, e.id, e.age));
+  for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : e.kind === 'fly' ? drawFlight(env, e.id, e.bird as Bird, e.from ?? e.pos, e.pos, e.age) : drawFireFx(env, e.id, e.age));
   if (p.victoryAge !== null) shake = Math.max(shake, drawVictoryFx(env, p.victoryAge, time));
   if (p.ambient) drawAmbientFx(env, time);
   return shake;
