@@ -11,7 +11,8 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-card h2 { font-size: 1.3rem; }
 .pt-card p { margin: 0; color: rgba(251, 241, 220, 0.86); font-weight: 600; }
 .pt-card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-weight: 600; color: rgba(251, 241, 220, 0.86); }
-.pt-card a, .pt-foot a { color: var(--n-me); }
+.pt-card a:not(.n-cta):not(.n-btn), .pt-foot a { color: var(--n-me); }
+.pt-card a.n-btn { color: var(--n-text); }
 .pt-field { display: flex; flex-direction: column; gap: 6px; }
 .pt-field > span { font: 900 11px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--n-muted); }
 .pt input[type='text'], .pt input[type='email'], .pt textarea, .pt select {
