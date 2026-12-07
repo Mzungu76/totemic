@@ -1,7 +1,7 @@
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { handle } from '../worker';
-import { verifyAccessJwt } from '../worker/access';
+import { fetchAccessKeys, verifyAccessJwt } from '../worker/access';
 import { defaultDeps, type Deps, type PtEnv } from '../worker/env';
 import { MAGIC_MINUTES, SIGNUP_PER_IP_HOUR } from '../worker/api';
 import { memoryD1 } from './d1-shim';
@@ -335,6 +335,19 @@ describe('admin', () => {
     const jwt = sign(good);
     const i = jwt.lastIndexOf('.') + 10;
     expect(await check(jwt.slice(0, i) + (jwt[i] === 'A' ? 'B' : 'A') + jwt.slice(i + 1))).toBeNull();
+  });
+
+  it('scarica le chiavi di Access dal dominio del team o, se risponde male, dall\'indirizzo protetto', async () => {
+    const calls: string[] = [];
+    const fetchFn = (async (u: string) => {
+      calls.push(u);
+      return u.startsWith('https://squadra-a.') ? new Response('no', { status: 404 }) : Response.json({ keys: [{ kid: 'k1' }] });
+    }) as unknown as typeof fetch;
+    const keys = await fetchAccessKeys('squadra-a.cloudflareaccess.com', fetchFn, 1, true, 'https://pt.example.dev');
+    expect(keys.map((k) => k.kid)).toEqual(['k1']);
+    expect(calls).toEqual(['https://squadra-a.cloudflareaccess.com/cdn-cgi/access/certs', 'https://pt.example.dev/cdn-cgi/access/certs']);
+    const never = (async () => new Response('no', { status: 404 })) as unknown as typeof fetch;
+    await expect(fetchAccessKeys('squadra-b.cloudflareaccess.com', never, 1, true, 'https://pt.example.dev')).rejects.toThrow('certs 404/404');
   });
 
   it("cancellare un tester lo anonimizza e chiude le sue sessioni", async () => {
