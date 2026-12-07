@@ -279,7 +279,13 @@ l'apertura, al posto di una mossa, l'aquila o il gufo, se non allineati e se nes
 dell'altro uccello); le teste in mezzo salgono di un posto. Con la Rabbia il volo non può far trovare la testa arrabbiata allineata con
 una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'era. Non dà punti né Elo.
 - Motore: `voloMoves`, mossa con `steps` −4 e `to` (`src/domain/interlock/sleep.ts`); `perm` dice chi sta dove.
-- Bot: in apertura quello dell'app; dopo, il motore del laboratorio (`src/domain/interlock/voloBot.ts`): Facile e Medio a profondità 2 e
-  3, Difficile 0,4 s e Maestro 1,2 s di ricerca a tempo. Le mosse sono le stesse del laboratorio (test su 160 partite a caso con più di
-  100 voli: stesse mosse e stesse posizioni a ogni passo).
+- Bot: in apertura quello dell'app; dopo, il motore del laboratorio (`src/domain/interlock/voloBot.ts`). Come i bot dell'app, ogni livello
+  «ragiona» con una certa probabilità (Facile 30%, Medio 65%, Difficile 93%, Maestro 97%) e altrimenti gioca d'istinto (prende la
+  vittoria, non la regala subito). Ragionare = ricerca a tempo (150, 300, 600, 1200 ms) e, quando non trova né vittorie né sconfitte,
+  un giudizio: lasciare all'avversario meno risposte sicure (come nel Nim) e tenere Magie e voli per quando servono. Prima il Medio
+  sceglieva a caso tra le mosse che non perdono a 3 mezze mosse, quindi sembrava giocare senza un'idea.
+  Misure (5 teste, Tre Lune, 16 incontri): Medio nuovo contro quello di prima 12–4; Medio–Facile 12–4, Difficile–Medio 13–3,
+  Maestro–Difficile 9–7; Difficile nuovo contro quello di prima 9–7. Le mosse sono le stesse del laboratorio (test su 160 partite a caso
+  con più di 100 voli: stesse mosse e stesse posizioni a ogni passo).
+- In partita, accanto alla Luna, il distintivo «Volo» si accende quando puoi far scendere un uccello; toccandolo scegli l'uccello.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
