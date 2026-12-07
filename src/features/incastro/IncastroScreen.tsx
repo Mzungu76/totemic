@@ -996,6 +996,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
   }, [game, puzzle]);
 
+  // dopo un volo il bot aspetta che l'effetto finisca (il gufo si posa, gira la faccia e accende gli occhi)
+  const lastVolo = game.log.at(-1)?.volo;
+  const flyBird = lastVolo ? (order[lastVolo.animal] as Bird) : null;
+  const flyWait = stepMs > 0 && (flyBird === 'eagle' || flyBird === 'owl') ? FLIGHT_FX_MS[flyBird] + 200 : 0;
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
     if (!botTurn || intro || lapPop) return;
@@ -1017,12 +1021,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       }
       setUi({ turn: game.turn, sel: null, steps: null, intent: m, tap: null, sleepPick: null });
       timers.current.push(setTimeout(() => commit(game, m), base * 2.2));
-    }, base * 2.4);
+    }, Math.max(base * 2.4, flyWait));
     return () => {
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, lapPop, game, opp, seed, commit, base]);
+  }, [botTurn, intro, lapPop, game, opp, seed, commit, base, flyWait]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;

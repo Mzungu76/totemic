@@ -585,7 +585,13 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const i = b.stackIndex;
           const opening = b.openFade ?? 0;
           // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia
-          const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
+          // Volo del gufo: posato, gira la faccia verso chi guarda (per la via più corta) e poi torna com'era
+          let angle = b.angle;
+          if (b.fly && b.fly.face > 0) {
+            const d = ((((yaw / 60 - b.angle) % 6) + 9) % 6) - 3;
+            angle = b.angle + d * b.fly.face;
+          }
+          const vel = reduced ? 0 : speedOf(ctx, b.animal, angle, time);
           const moving = Math.abs(vel) > 0.6;
           const fl = b.fly;
           const y0 = blockBaseYOf(SLIM_DIMS, fl ? fl.idx : i);
@@ -617,7 +623,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             return;
           }
           const n = atlas.tiles.length;
-          const pos = ((b.angle - yaw / 60) * n) / 6;
+          const pos = ((angle - yaw / 60) * n) / 6;
           const f = Math.floor(pos);
           const t = pos - f;
           const slot = (m: number) => atlas.tiles[(((-m) % n) + n) % n];

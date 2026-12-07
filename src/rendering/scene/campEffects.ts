@@ -4,7 +4,7 @@
  * Tutto è calcolato dal tempo trascorso (nessuno stato), con numeri casuali riproducibili: gli stessi a ogni fotogramma,
  * così i fulmini cambiano forma a scatti (come un vero fulmine) e non tremolano a ogni disegno.
  */
-import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, type Bird } from './flight';
+import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, owlEyes, owlNight, type Bird } from './flight';
 
 export interface FxEnv {
   ctx: CanvasRenderingContext2D;
@@ -393,7 +393,8 @@ function glint(env: FxEnv, x: number, y: number, r: number, a: number) {
 /**
  * Volo: gli effetti attorno all'uccello che scende (la testa la disegna la scena, con la stessa traiettoria).
  * Aquila: luce calda, scia di vento e piume dorate, riflesso del sole in cima, onda d'urto e scossone all'atterraggio.
- * Gufo: la scena va nel blu notte (luce solo attorno a lui), polvere di luna e piume chiare, due occhi nel cielo, nebbia all'atterraggio.
+ * Gufo: la scena va nel blu notte (luce solo attorno a lui), polvere di luna e piume chiare, nebbia all'atterraggio; poi buio fondo,
+ * il gufo gira la faccia verso chi guarda e gli si accendono gli occhi (la rotazione la fa la scena con la stessa traiettoria).
  * Restituisce lo scuotimento in pixel.
  */
 export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to: number, ageMs: number): number {
@@ -545,33 +546,6 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
     const a = Math.min(1, (1 - u) * 1.4) * veil;
     feather(env, p0.x + sw * tw * 0.2, p0.y + S * 0.32 * t, sw * 0.8, len, `rgba(236,234,255,${a})`, `rgba(130,130,180,${a})`);
   }
-  // due occhi gialli si accendono nel cielo, sbattono le palpebre una volta e svaniscono
-  const te = ageMs - (landMs - 250);
-  if (te > 0) {
-    const ea = clamp01(te / 300) * veil;
-    const blink = te > 650 && te < 790 ? Math.abs(Math.cos(((te - 650) / 140) * Math.PI)) : 1;
-    const ex = -tw * 0.92;
-    const ey = env.headY(Math.max(0, top - 0.6));
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    glow(env, ex, ey, tw * 0.75, '255,200,60', 0.22 * ea);
-    ctx.restore();
-    for (const s of [-1, 1]) {
-      const cx = ex + s * tw * 0.2;
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      glow(env, cx, ey, tw * 0.22, '255,214,80', 0.55 * ea);
-      ctx.restore();
-      ctx.fillStyle = `rgba(255,212,70,${ea})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, ey, tw * 0.1, tw * 0.1 * blink, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = `rgba(20,14,10,${ea})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, ey, tw * 0.04, tw * 0.075 * blink, 0, 0, TAU);
-      ctx.fill();
-    }
-  }
   // atterraggio morbido: uno sbuffo di nebbia ai lati
   if (q >= 0) {
     const fq = clamp01(q / 1.1);
@@ -581,5 +555,45 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
       glow(env, s * (off + fq * tw * 0.6), landY + S * 0.3 - fq * S * 0.12 * (k >> 1), tw * (0.22 + 0.45 * fq), '205,215,255', 0.26 * (1 - fq) * veil);
     }
   }
+  // posato: scende il buio (anche sul gufo), lui gira la faccia verso chi guarda e gli si accendono gli occhi
+  const night = owlNight(ageMs, landMs);
+  if (night > 0.01) {
+    ctx.fillStyle = `rgba(3,5,22,${0.86 * night})`;
+    ctx.fillRect(-env.halfW - tw, env.top - S, env.halfW * 2 + tw * 2, env.bottom - env.top + S * 2);
+  }
+  const eyes = owlEyes(ageMs);
+  if (eyes.glow > 0.01) {
+    const e = eyes.glow;
+    for (const [fx, fy] of OWL_EYE_AT) {
+      const cx = b.x + (fx - 0.5) * tw;
+      const cy = b.y + (fy - 0.5) * S;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      glow(env, cx, cy, tw * 0.26, '255,180,50', 0.55 * e);
+      glow(env, cx, cy, tw * 0.08, '255,235,150', 0.6 * e * eyes.open);
+      ctx.restore();
+      const r = tw * 0.047;
+      ctx.fillStyle = `rgba(255,206,64,${e})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * eyes.open, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = `rgba(16,10,4,${e})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 0.42, r * 0.5 * eyes.open, 0, 0, TAU);
+      ctx.fill();
+      if (eyes.open > 0.5) {
+        ctx.fillStyle = `rgba(255,255,255,${0.9 * e})`;
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.17, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
   return 0;
 }
+
+/** Centri degli occhi del gufo nella vista di fronte (frazioni della tessera: x da sinistra, y dall'alto). */
+const OWL_EYE_AT: readonly [number, number][] = [
+  [0.403, 0.417],
+  [0.599, 0.417],
+];

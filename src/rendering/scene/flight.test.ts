@@ -9,7 +9,7 @@ describe('Volo: traiettoria dell’uccello', () => {
       expect(start.idx).toBeCloseTo(4, 5);
       expect(start.x).toBeCloseTo(0, 5);
       // a metà volo è fuori dalla pila, dal suo lato (aquila a destra, gufo a sinistra)
-      const mid = flightPose(bird, 4, 0, 4, D * 0.35)!;
+      const mid = flightPose(bird, 4, 0, 4, D * LANDING[bird] * 0.45)!;
       expect(Math.abs(mid.x)).toBeGreaterThan(0.6);
       expect(Math.sign(mid.x)).toBe(bird === 'eagle' ? 1 : -1);
       // all'atterraggio è al suo posto, e lì resta
