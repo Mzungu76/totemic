@@ -91,6 +91,8 @@ export interface LabRules {
   shiftWho?: 'all' | 'birds';
   /** La testa appena spostata non cambia altezza (né direttamente né facendola scivolare): nessun freno (assente), nella mossa dell'avversario subito dopo, nel turno dopo di chi l'ha spostata, per un giro intero. */
   shiftRest?: ShiftRest;
+  /** Si vola anche mentre una testa dorme (Sonno): la testa che dorme non vola; 'slide' scivola con le altre, 'still' non cambia altezza (come una testa ferma). Assente = niente voli mentre qualcuno dorme. */
+  shiftAsleep?: 'slide' | 'still';
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -289,7 +291,7 @@ export function restingOf(rules: Pick<LabRules, 'shift' | 'shiftRest'>, s: Pick<
 }
 
 export function canShiftNow(rules: LabRules, s: LabState): boolean {
-  return rules.shift !== 'none' && !s.opening && !isOver(s) && wallsOf(s) === 0 && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
+  return rules.shift !== 'none' && !s.opening && !isOver(s) && (!!rules.shiftAsleep || wallsOf(s) === 0) && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
 }
 
 /** Mosse permesse. */
@@ -330,8 +332,11 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   }
   if (canShiftNow(rules, s)) {
     const resting = restingOf(rules, s);
+    // si vola mentre qualcuno dorme: chi dorme non vola e, con 'still', non scivola
+    if (rules.shiftAsleep === 'still') for (let i = 0; i < n; i++) if (isWall(walls, i)) resting.push(i);
     for (let i = 0; i < n; i++) {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
+      if (isWall(walls, i)) continue;
       if (birds && !isBird(s.perm, i)) continue;
       for (let j = 0; j < n; j++) {
         // un uccello non finisce al posto dell'altro
