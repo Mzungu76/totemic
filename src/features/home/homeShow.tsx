@@ -151,7 +151,8 @@ export function TotemTitle({ lit, glow, full, gone, rect }: { lit: boolean[]; gl
   // una colonna sola a sinistra del totem, fuori dalle ali dell'Aquila
   const x = Math.max(size * 0.5 + 4, r0.left - r0.width * 0.08 - size * 0.42);
   return (
-    <div key={full} className={`n-title${full ? ' is-full' : ''}${gone ? ' is-gone' : ''}`} aria-hidden data-testid="home-title">
+    // niente `key={full}`: rimontare il nome rifaceva partire insieme anelli, raggi e scintille di tutte le lettere (l'ultima lettera scattava)
+    <div className={`n-title${full ? ' is-full' : ''}${gone ? ' is-gone' : ''}`} aria-hidden data-testid="home-title">
       {WORD.split('').map((ch, i) => {
         const r = rect(i);
         // centro della testa: la parte bassa dello sprite (sopra c'è lo spazio per orecchie e corna)
@@ -171,7 +172,9 @@ export function TotemTitle({ lit, glow, full, gone, rect }: { lit: boolean[]; gl
                 </span>
               </>
             )}
-            <span className="n-title__l">{ch}</span>
+            <span className="n-title__l" data-ch={ch}>
+              {ch}
+            </span>
           </span>
         );
       })}
