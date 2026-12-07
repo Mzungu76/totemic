@@ -292,6 +292,10 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </Rule>
         </div>
 
+        <p className="howto__credit" data-testid="howto-credit">
+          Makoka, un gioco di <b>D. Mansetti</b>
+        </p>
+
         <div className="howto__cta">
           {onTutorial && (
             <button type="button" className="n-cta n-cta--gold" onClick={onTutorial} data-testid="howto-tutorial">

@@ -79,6 +79,10 @@ export function HomeScreen() {
         />
       </div>
       <div className="n-floor" aria-hidden />
+      {/* l'autore del gioco: discreto, in basso a sinistra, compare quando il nome si è scritto */}
+      <p className={`n-credit${reduced ? ' is-still' : ''}`} data-testid="home-credit">
+        un gioco di <b>D. Mansetti</b>
+      </p>
       {!hasProfile && (
         <button type="button" className="n-coach" onClick={() => setEditing(true)} data-testid="profile-coach">
           <b>Benvenuto!</b>
