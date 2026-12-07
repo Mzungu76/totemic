@@ -2,7 +2,7 @@
  * Worker «makoka-playtest» (playtest fra persone): portale, area admin, app dei tester e API, con il database D1 «makoka-playtest».
  * Separato dal Worker di produzione (`wrangler.jsonc` nella radice): nessun dato di produzione viene toccato.
  * Build:  npm run build:playtest        Deploy:  npx wrangler deploy -c playtest/wrangler.jsonc
- * Segreti e variabili (dashboard del Worker, mai nel repository): RESEND_API_KEY, MAIL_FROM, ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAIL.
+ * Segreti (dashboard del Worker, mai nel repository): RESEND_API_KEY (con MAIL_FROM, quando ci sarà un dominio). Le variabili di Access sono in `vars` qui sotto.
  * Vedi docs/playtest-piano.md e docs/playtest-guida.md.
  */
 {
@@ -20,5 +20,12 @@
 	},
 	// Il database si crea al primo deploy (provisioning automatico); le tabelle le crea il Worker da solo (playtest/migrations).
 	"d1_databases": [{ "binding": "DB", "database_name": "makoka-playtest" }],
+	// Cloudflare Access sull'admin (/admin e /api/pt/admin): dominio del team e tag dell'applicazione. Non sono segreti: servono al Worker per
+	// riconoscere il gettone firmato da Access (la policy con la tua email resta in Zero Trust). Scritti qui perché un deploy automatico
+	// cancella le variabili inserite a mano nella dashboard.
+	"vars": {
+		"ACCESS_TEAM_DOMAIN": "muddy-violet-9383.cloudflareaccess.com",
+		"ACCESS_AUD": "ccff29b1b9c6c53b7c9bd33af9236d2da20f90b8418531c3ab5d600f94c57389"
+	},
 	"observability": { "enabled": true }
 }

@@ -21,8 +21,9 @@ dell'app. Le partite fra tester, i questionari e le statistiche arrivano nelle F
      percorsi `/admin` e `/api/pt/admin` (due righe nella stessa applicazione).
    - Policy «Allow»: solo la tua email, accesso con codice via email (One-time PIN). È gratuito fino a 50 utenti.
    - Dall'applicazione copia **Application Audience (AUD) Tag**; il **dominio del team** è `nome.cloudflareaccess.com` (Zero Trust → Settings).
-   - Nel Worker `makoka-playtest` → Settings → Variables: `ACCESS_TEAM_DOMAIN` = dominio del team, `ACCESS_AUD` = il tag; facoltativa `ADMIN_EMAIL` = la tua
-     email (il Worker accetta solo quella, anche se la policy cambiasse). Il Worker controlla comunque firma, scadenza, audience ed emittente del gettone.
+   - `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` stanno in `vars` di `playtest/wrangler.jsonc` (non sono segreti; le variabili inserite a mano nella dashboard
+     vengono cancellate da un deploy automatico, i Secret no). Facoltativa `ADMIN_EMAIL` come Secret: il Worker accetta solo quell'email, anche se la
+     policy cambiasse. Il Worker controlla comunque firma, scadenza, audience ed emittente del gettone.
 3. **Email (facoltativa).** Il link magico per email parte solo con `RESEND_API_KEY` (secret) e `MAIL_FROM` (mittente verificato su Resend).
    **Senza un dominio verificato Resend scrive solo all'indirizzo del titolare dell'account**, quindi per i tester non serve: finché non c'è un dominio
    (circa 10 € l'anno, anche su Cloudflare Registrar) si usa il link personale qui sotto. Il portale si accorge da solo se l'invio è attivo.
