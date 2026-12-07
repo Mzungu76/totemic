@@ -30,11 +30,38 @@ describe('modalità Volo', () => {
     expect(voloMoves(t, 0)).toEqual([]);
   });
 
-  it('mentre una testa dorme non si vola', () => {
+  it('si vola anche nel Sonno: l’uccello che dorme no, la testa che dorme scavalcata scivola e poi si sveglia', () => {
     const s = after([1, 2, 3, 4, 5]);
-    expect(voloMoves(s).length).toBeGreaterThan(0);
-    const z = applySleepMove(s, { pos: 0, steps: 0 });
-    expect(voloMoves(z)).toEqual([]);
+    // addormentato il Lupo (1): l'aquila scende alla base e lo scavalca
+    const z = applySleepMove(s, { pos: 1, steps: 0 });
+    expect(z.sleep!.sleeper).toBe(1);
+    expect(key(voloMoves(z, 4))).toBe(key([0, 1, 2].map((to) => ({ pos: 4, steps: -4, to }))));
+    const t = applySleepMove(z, { pos: 4, steps: -4, to: 0 });
+    expect(t.o).toEqual([5, 1, 2, 3, 4]);
+    expect(t.sleep!.perm).toEqual([4, 0, 1, 2, 3]);
+    expect(t.sleep!.sleeper).toBe(-1);
+    expect(t.sleep!.slept).toEqual([2]);
+    // addormentata l'aquila: non vola (il gufo sì)
+    const e = applySleepMove(s, { pos: 4, steps: 0 });
+    expect(voloMoves(e, 4)).toEqual([]);
+    expect(voloMoves(e, 3).length).toBeGreaterThan(0);
+  });
+
+  it('si vola anche nella Rabbia, ma senza allineare la testa arrabbiata', () => {
+    const s = after([1, 2, 3, 4, 1]);
+    // l'Orso (0) è arrabbiato nella mossa di chi deve muovere
+    const r: IState = { ...s, sleep: { ...s.sleep!, rage: true, angry: 0, slept: [0], fx: ['r'] } };
+    const ms = voloMoves(r);
+    // l'aquila (1) sopra l'Orso (1) lo allineerebbe: quel volo no, gli altri sì
+    expect(key(voloMoves(s)).includes('4:-4:1')).toBe(true);
+    expect(key(ms).includes('4:-4:1')).toBe(false);
+    expect(ms.length).toBeGreaterThan(0);
+    for (const m of ms) {
+      const t = applySleepMove(r, m);
+      const at = t.sleep!.perm!.indexOf(0);
+      expect(at === 0 ? t.o[0] === 0 : t.o[at] === t.o[at - 1]).toBe(false);
+      expect(at < t.o.length - 1 && t.o[at] === t.o[at + 1]).toBe(false);
+    }
   });
 
   it('a ogni Luna il totem torna com’era', () => {
@@ -45,7 +72,7 @@ describe('modalità Volo', () => {
     expect(won.sleep!.perm).toEqual([0, 1, 2, 3]);
   });
 
-  it('stesse mosse e stesse posizioni del laboratorio («Ufficiale + uccelli in giù»), partite a caso a 4 e 5 teste', () => {
+  it('stesse mosse e stesse posizioni del laboratorio («Ufficiale + uccelli in giù · si vola nel Sonno»), partite a caso a 4 e 5 teste', () => {
     let flights = 0;
     for (const n of [4, 5]) {
       for (let g = 0; g < 80; g++) {

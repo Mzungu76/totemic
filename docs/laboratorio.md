@@ -375,3 +375,7 @@ uccello la scavalca, scivola con le altre (`slide`) o non cambia altezza (`still
   possibile in un caso su tre e dà 2–4 mosse in più. In una Luna si vola nel Sonno 0,1–0,3 volte su 1,5–2,3 voli.
 - Chi inizia vince ancora col gioco perfetto, con le stesse prime mosse vincenti; la partita perfetta resta lunga uguale (109 mezze mosse con
   3 Magie a 4 teste; 85 contro 83 con una Magia).
+
+Adottata nell'app (07/12/2026): nel Volo gli uccelli volano anche nel Sonno (versione `slide`: l'uccello che dorme non vola, la testa che
+dorme scavalcata sale con le altre e il volo la sveglia) e nella Rabbia (come già prima: il volo non può allineare la testa arrabbiata). Il bot
+del Volo usa `magie-uccelli-sonno`.

@@ -389,7 +389,7 @@ export function IncastroScreen() {
             </p>
             {volo && (
               <p className="n-set__hint n-train__rule" data-testid="volo-hint">
-                <b>Volo</b> (in prova): dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono; le teste in mezzo salgono di un posto. Mai al posto dell’altro uccello, ma lo possono scavalcare. Non si vola mentre una testa dorme. Gli uccelli possono solo scendere, quindi i voli finiscono da soli e non ci sono patte. Non dà punti.
+                <b>Volo</b> (in prova): dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono; le teste in mezzo salgono di un posto. Mai al posto dell’altro uccello, ma lo possono scavalcare. Si vola anche nel Sonno e nella Rabbia, ma l’uccello che dorme non vola. Gli uccelli possono solo scendere, quindi i voli finiscono da soli e non ci sono patte. Non dà punti.
               </p>
             )}
           </div>
@@ -722,7 +722,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const f = ev.volo!;
         const dest = f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: scende ${dest} e le teste in mezzo salgono di un posto.${skip}`, key: next.turn });
+        // si vola anche nel Sonno e nella Rabbia: finiscono con il volo, come con una rotazione
+        const sl0 = state.sleep;
+        const calm = sl0 && sl0.sleeper >= 0 ? ` ${withArticle(nameAt(state, sl0.sleeper)).replace(/^./, (c) => c.toUpperCase())} si risveglia.` : sl0 && (sl0.angry ?? -1) >= 0 ? ` ${withArticle(nameAt(state, sl0.angry!)).replace(/^./, (c) => c.toUpperCase())} si calma.` : '';
+        setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: scende ${dest} e le teste in mezzo salgono di un posto.${calm}${skip}`, key: next.turn });
         setOppGlow(null);
         // la testa vola davvero (picchiata dell'aquila, planata del gufo); senza animazioni resta il tocco sul posto
         const bird = order[f.animal] as Bird;

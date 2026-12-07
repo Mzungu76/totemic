@@ -275,7 +275,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           <Rule icon={<NIcon name="wing" size={24} stroke={2.4} />} tone="var(--n-gold, #f2b84b)" title="Volo (in prova)" line="Aquila e Gufo scendono" testid="incastro-volo-rules">
             <li>Si sceglie in Allenamento, nelle Regole. Tutto il resto è uguale, Magie comprese, e non dà punti.</li>
             <li>Dopo l’apertura, al posto di girare, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono: tocca l’uccello, poi «Vola», poi il posto. Le teste in mezzo salgono di un posto.</li>
-            <li>Mai al posto dell’altro uccello (ma lo possono scavalcare), e non si vola mentre una testa dorme.</li>
+            <li>Mai al posto dell’altro uccello (ma lo possono scavalcare). Si vola anche nel Sonno e nella Rabbia: l’uccello che dorme non vola (la testa che dorme, se scavalcata, sale con le altre) e il volo non può allineare la testa arrabbiata.</li>
             <li>Gli uccelli possono solo scendere, quindi i voli finiscono da soli: nessuna patta. A ogni Luna il totem torna com’era.</li>
           </Rule>
           <Rule icon={<NIcon name="spin" size={24} stroke={2.6} />} tone="var(--n-opp)" title="Altre regole" line="Vista, classifica, orologio, da tavolo" testid="incastro-setup-rules">
