@@ -24,7 +24,7 @@
 	// riconoscere il gettone firmato da Access (la policy con la tua email resta in Zero Trust). Scritti qui perché un deploy automatico
 	// cancella le variabili inserite a mano nella dashboard.
 	"vars": {
-		"ACCESS_TEAM_DOMAIN": "muddy-violet-9383.cloudflareaccess.com",
+		"ACCESS_TEAM_DOMAIN": "makoka.cloudflareaccess.com",
 		"ACCESS_AUD": "ccff29b1b9c6c53b7c9bd33af9236d2da20f90b8418531c3ab5d600f94c57389"
 	},
 	"observability": { "enabled": true }
