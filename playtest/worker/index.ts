@@ -35,7 +35,7 @@ export async function handle(request: Request, env: PtEnv, deps: Deps = defaultD
     if (path.startsWith('/api/pt/admin/') || path === '/admin/' || path.startsWith('/admin/')) {
       const a = await checkAdmin(request, env, deps.now(), deps.fetch);
       if (!a.ok) {
-        const msg = a.reason === 'not_configured' ? "L'area admin non è ancora configurata: servono Cloudflare Access (ACCESS_TEAM_DOMAIN e ACCESS_AUD) sul Worker." : `Accesso negato (${DENIED_HINT[a.reason]}).`;
+        const msg = a.reason === 'not_configured' ? "L'area admin non è ancora configurata: servono Cloudflare Access (ACCESS_TEAM_DOMAIN e ACCESS_AUD) sul Worker." : `Accesso negato (${DENIED_HINT[a.reason]}${a.detail ? `; passo che non torna: ${a.detail}` : ''}).`;
         return path.startsWith('/api/') ? fail(a.reason === 'not_configured' ? 503 : 403, 'admin_negato', msg) : page('Area riservata', msg, undefined, a.reason === 'not_configured' ? 503 : 403);
       }
       if (path.startsWith('/api/')) {
