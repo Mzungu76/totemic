@@ -1,6 +1,6 @@
 # MAKOKA
 
-*Un gioco di D. Mansetti.*
+*Un gioco di D. Mansetti. © 2026 D. Mansetti. Tutti i diritti riservati.*
 
 Gioco da tavolo digitale mobile-first (PWA): un totem di teste di animali sopra il Fuoco, da allineare a turno. Chi allinea tutto il
 totem «fa **Makoka**» e vince la Luna. Si gioca **online contro persone vere** (coda o amici); contro gli spiriti del campo (i bot) ci si
