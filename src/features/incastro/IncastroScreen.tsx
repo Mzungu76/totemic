@@ -557,8 +557,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   /** Paura: durante la scelta si vede subito l'anteprima del totem con la testa nel posto scelto (le altre scivolano); a conferma lo stato è già questo. */
+  // (nel Volo niente anteprima: la testa non scivola in verticale, si illuminano l'uccello e il posto; alla conferma vola)
   const view: IState = useMemo(() => {
-    if (!ui.fearing || ui.fearHead == null || ui.fearTo == null) return game;
+    if (!ui.fearing || ui.fearHead == null || ui.fearTo == null || game.sleep?.volo) return game;
     try {
       return applySleepMove(game, { pos: ui.fearHead, steps: game.sleep?.volo ? -4 : -2, to: ui.fearTo });
     } catch {
@@ -1044,12 +1045,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
-  const fearLit = ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null;
+  // (nel Volo si illuminano l'uccello e il posto dove scenderà)
+  const voloRules = !!game.sleep?.volo;
+  const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules]);
   const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
-  const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, ui.fearing ? (ui.fearHead == null ? [] : [ui.fearTo ?? ui.fearHead]) : null), [angles, posF, order, view, linger, ui.fearing, ui.fearHead, ui.fearTo]);
+  const blocks: RenderBlock[] = useMemo(() => totemBlocks(view, order, angles, posF, linger?.pos ?? -1, fearLit), [angles, posF, order, view, linger, fearLit]);
   /** Variante Sonno: l'opzione compare nel cerchio degli spiriti, se tocca a me e il sonno è ancora disponibile. */
   const sleepAvailable = !!game.sleep && myTurn && canSleep(game);
   /** La pietra «Zz» compare solo se quell'animale non è già stato addormentato in questa partita. */
@@ -1075,6 +1078,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (canShiftAnimal(game, pos)) patch({ fearHead: pos, fearTo: null });
         else if (isVolo) setNotice(`${nameAt(game, pos)} non può volare: volano solo l’Aquila e il Gufo, e solo se non sono allineati.`);
         else setNotice(`${nameAt(game, pos)} non si può spostare: ha già ricevuto una Magia o non cambierebbe nulla.`);
+        return;
+      }
+      if (isVolo) {
+        // Volo: l'uccello resta al suo posto fino alla conferma; toccandolo si torna indietro di un passo
+        if (pos === ui.fearHead) patch(ui.fearTo == null ? { fearHead: null } : { fearTo: null });
+        else if (pos === ui.fearTo) return;
+        else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
+        else setNotice('Gli uccelli scendono soltanto, e mai al posto dell’altro uccello: scegli un posto più in basso.');
         return;
       }
       const shownHead = ui.fearTo ?? ui.fearHead;
@@ -1615,7 +1626,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 ? isVolo
                   ? `Tocca il posto, più in basso, dove far scendere ${withArticle(nameAt(game, ui.fearHead))}: le teste in mezzo salgono di un posto.`
                   : `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
-                : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
+                : isVolo
+                  ? `${withArticle(nameAt(game, ui.fearHead)).replace(/^./, (c) => c.toUpperCase())} scenderà al posto illuminato e le teste in mezzo saliranno. Tocca «Conferma», oppure un altro posto per cambiare.`
+                  : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
           </div>
         )}
         {statusKind === 'rage' && (

@@ -290,9 +290,10 @@ una testa (o il Fuoco) con cui prima non lo era. A ogni Luna il totem torna com'
 - In partita, quando apri il cerchio degli spiriti sull'aquila o sul gufo e può scendere, sopra la sua testa compare la sua icona; toccandola scegli dove.
 - Il volo si vede: la testa esce dal totem e si posa nel posto scelto mentre le altre salgono (`src/rendering/scene/flight.ts`). L'aquila
   sale a destra e scende in picchiata (luce calda, scia di vento, piume d'oro, onda d'urto e scossone `EAGLE_SHAKE`); il gufo fa una planata
-  a sinistra (notte, polvere di luna, piume chiare, nebbia); posato, scende il buio, gira la faccia verso chi guarda (se mostrava la
-  schiena o un fianco), gli si accendono gli occhi e torna com'era. In volo tutti e due si piegano verso dove vanno; il bot aspetta la
-  fine dell'effetto prima di muovere. Con animazioni ridotte o istantanee resta solo un bagliore.
+  a sinistra: al decollo scende il buio, gira la faccia verso chi guarda (se mostrava la schiena o un fianco) e nel buio si vedono
+  quasi solo i suoi occhi accesi, le piume e la polvere di luna; posato, gli occhi si spengono, torna girato com'era e la luce
+  ritorna piano. In volo tutti e due si piegano e girano un po' la testa su sé stessa verso dove vanno (vista di tre quarti).
+  Mentre scegli il posto la testa non si muove: si illuminano l'uccello e il posto. Il bot aspetta la fine dell'effetto prima di muovere. Con animazioni ridotte o istantanee resta solo un bagliore.
 - Prossimo passo: giocarla tra persone e misurare gli incontri veri (Lune, vantaggio di chi inizia, quanto si vola).
 
 ## Quanto pesano le Magie (07/12/2026)

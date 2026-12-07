@@ -4,7 +4,7 @@
  * Tutto è calcolato dal tempo trascorso (nessuno stato), con numeri casuali riproducibili: gli stessi a ogni fotogramma,
  * così i fulmini cambiano forma a scatti (come un vero fulmine) e non tremolano a ogni disegno.
  */
-import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, owlEyes, owlNight, type Bird } from './flight';
+import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, owlEyes, owlNight, type Bird, type EyeSpot } from './flight';
 
 export interface FxEnv {
   ctx: CanvasRenderingContext2D;
@@ -26,6 +26,8 @@ export interface FxEnv {
   blocks: number;
   fire: { x: number; y: number; s: number };
   reduced: boolean;
+  /** Gufo in volo: dove sono i suoi occhi adesso (li calcola il disegno della testa). */
+  eyes?: readonly EyeSpot[];
 }
 
 const TAU = Math.PI * 2;
@@ -393,8 +395,8 @@ function glint(env: FxEnv, x: number, y: number, r: number, a: number) {
 /**
  * Volo: gli effetti attorno all'uccello che scende (la testa la disegna la scena, con la stessa traiettoria).
  * Aquila: luce calda, scia di vento e piume dorate, riflesso del sole in cima, onda d'urto e scossone all'atterraggio.
- * Gufo: la scena va nel blu notte (luce solo attorno a lui), polvere di luna e piume chiare, nebbia all'atterraggio; poi buio fondo,
- * il gufo gira la faccia verso chi guarda e gli si accendono gli occhi (la rotazione la fa la scena con la stessa traiettoria).
+ * Gufo: al decollo buio fondo su tutto, il gufo gira la faccia verso chi guarda e gli si accendono gli occhi; nel buio si vedono
+ * le piume chiare e la polvere di luna, nebbia all'atterraggio; poi gli occhi si spengono e la luce torna piano.
  * Restituisce lo scuotimento in pixel.
  */
 export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to: number, ageMs: number): number {
@@ -501,15 +503,16 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
     return 0;
   }
   // ── gufo ──
-  // notte: tutto si scurisce di blu, resta in luce solo il cerchio attorno al gufo
+  // al decollo scende il buio su tutta la scena, gufo compreso: restano solo un alone appena accennato, gli occhi, le piume e la
+  // polvere di luna; la luce torna piano quando è di nuovo al suo posto
+  const night = owlNight(ageMs);
+  if (night > 0.01) {
+    ctx.fillStyle = `rgba(3,5,22,${0.88 * night})`;
+    ctx.fillRect(-env.halfW - tw, env.top - S, env.halfW * 2 + tw * 2, env.bottom - env.top + S * 2);
+  }
   ctx.save();
-  const g = ctx.createRadialGradient(b.x, b.y, tw * 0.45, b.x, b.y, tw * 1.7);
-  g.addColorStop(0, 'rgba(8,12,44,0)');
-  g.addColorStop(1, `rgba(8,12,44,${0.58 * veil})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(-env.halfW - tw, env.top - S, env.halfW * 2 + tw * 2, env.bottom - env.top + S * 2);
   ctx.globalCompositeOperation = 'lighter';
-  glow(env, b.x, b.y, tw * 0.95, '150,170,255', 0.22 * veil * (0.4 + 0.6 * b.air));
+  glow(env, b.x, b.y, tw * 0.8, '120,140,255', 0.13 * night * (0.4 + 0.6 * b.air));
   // polvere di luna lungo la scia: puntini che brillano e scendono piano
   for (let k = 0; k < 44; k++) {
     const ts = r() * landMs;
@@ -517,23 +520,23 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
     const jx = (r() - 0.5) * tw * 0.5;
     const jy = (r() - 0.5) * S * 0.5;
     const ph = r() * TAU;
-    const rad = tw * (0.02 + r() * 0.025);
+    const rad = tw * (0.018 + r() * 0.022);
     const u = (ageMs - ts) / life;
     if (u < 0 || u >= 1) continue;
     const p0 = at(ts);
     const tw2 = 0.55 + 0.45 * Math.sin(ageMs / 70 + ph);
-    const a = (1 - u) * tw2 * veil;
+    const a = (1 - u) * tw2 * veil * 0.75;
     const px = p0.x + jx;
-    const py = p0.y + jy + S * 0.3 * (ageMs - ts) / 1000;
-    glow(env, px, py, rad * 4, '180,200,255', 0.5 * a);
+    const py = p0.y + jy + (S * 0.3 * (ageMs - ts)) / 1000;
+    glow(env, px, py, rad * 4, '180,200,255', 0.45 * a);
     ctx.fillStyle = `rgba(240,246,255,${a})`;
     ctx.beginPath();
     ctx.arc(px, py, rad, 0, TAU);
     ctx.fill();
   }
   ctx.restore();
-  // piume chiare che scendono lente, ondeggiando
-  for (let k = 0; k < 8; k++) {
+  // piume chiare che scendono lente, ondeggiando (si vedono nel buio)
+  for (let k = 0; k < 12; k++) {
     const ts = r() * landMs * 0.9;
     const life = 1500 + r() * 700;
     const ph = r() * TAU;
@@ -544,7 +547,13 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
     const t = (ageMs - ts) / 1000;
     const sw = Math.sin(t * 2.3 + ph);
     const a = Math.min(1, (1 - u) * 1.4) * veil;
-    feather(env, p0.x + sw * tw * 0.2, p0.y + S * 0.32 * t, sw * 0.8, len, `rgba(236,234,255,${a})`, `rgba(130,130,180,${a})`);
+    const fx = p0.x + sw * tw * 0.2;
+    const fy = p0.y + S * 0.32 * t;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(env, fx, fy, len * 0.9, '170,185,255', 0.22 * a * night);
+    ctx.restore();
+    feather(env, fx, fy, sw * 0.8, len, `rgba(236,234,255,${a})`, `rgba(130,130,180,${a})`);
   }
   // atterraggio morbido: uno sbuffo di nebbia ai lati
   if (q >= 0) {
@@ -555,36 +564,29 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
       glow(env, s * (off + fq * tw * 0.6), landY + S * 0.3 - fq * S * 0.12 * (k >> 1), tw * (0.22 + 0.45 * fq), '205,215,255', 0.26 * (1 - fq) * veil);
     }
   }
-  // posato: scende il buio (anche sul gufo), lui gira la faccia verso chi guarda e gli si accendono gli occhi
-  const night = owlNight(ageMs, landMs);
-  if (night > 0.01) {
-    ctx.fillStyle = `rgba(3,5,22,${0.86 * night})`;
-    ctx.fillRect(-env.halfW - tw, env.top - S, env.halfW * 2 + tw * 2, env.bottom - env.top + S * 2);
-  }
+  // gli occhi accesi, dove sono adesso nel disegno del gufo (seguono la testa che gira e si piega)
   const eyes = owlEyes(ageMs);
   if (eyes.glow > 0.01) {
-    const e = eyes.glow;
-    for (const [fx, fy] of OWL_EYE_AT) {
-      const cx = b.x + (fx - 0.5) * tw;
-      const cy = b.y + (fy - 0.5) * S;
+    for (const sp of env.eyes ?? []) {
+      const e = eyes.glow * sp.w;
+      if (e < 0.01) continue;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      glow(env, cx, cy, tw * 0.26, '255,180,50', 0.55 * e);
-      glow(env, cx, cy, tw * 0.08, '255,235,150', 0.6 * e * eyes.open);
+      glow(env, sp.x, sp.y, sp.rx * 5.5, '255,180,50', 0.55 * e);
+      glow(env, sp.x, sp.y, sp.rx * 1.8, '255,235,150', 0.6 * e * eyes.open);
       ctx.restore();
-      const r = tw * 0.047;
       ctx.fillStyle = `rgba(255,206,64,${e})`;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, r, r * eyes.open, 0, 0, TAU);
+      ctx.ellipse(sp.x, sp.y, sp.rx, sp.ry * eyes.open, sp.rot, 0, TAU);
       ctx.fill();
       ctx.fillStyle = `rgba(16,10,4,${e})`;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, r * 0.42, r * 0.5 * eyes.open, 0, 0, TAU);
+      ctx.ellipse(sp.x, sp.y, sp.rx * 0.42, sp.ry * 0.5 * eyes.open, sp.rot, 0, TAU);
       ctx.fill();
       if (eyes.open > 0.5) {
         ctx.fillStyle = `rgba(255,255,255,${0.9 * e})`;
         ctx.beginPath();
-        ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.17, 0, TAU);
+        ctx.arc(sp.x - sp.rx * 0.3, sp.y - sp.ry * 0.3, sp.rx * 0.17, 0, TAU);
         ctx.fill();
       }
     }
@@ -592,8 +594,3 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
   return 0;
 }
 
-/** Centri degli occhi del gufo nella vista di fronte (frazioni della tessera: x da sinistra, y dall'alto). */
-const OWL_EYE_AT: readonly [number, number][] = [
-  [0.403, 0.417],
-  [0.599, 0.417],
-];

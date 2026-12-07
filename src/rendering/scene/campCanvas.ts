@@ -11,7 +11,7 @@ import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { earsImage, getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
 import { drawAmbientFx, drawFireFx, drawFlight, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
-import type { Bird, FlightPose } from './flight';
+import { OWL_EYE_TILES, type Bird, type EyeSpot, type FlightPose } from './flight';
 import { blinkFrame, drawIdle, poseFrame } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
 
@@ -557,6 +557,8 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
     });
   }
 
+  // gufo in volo: i suoi occhi (li accendono gli effetti, sopra al buio)
+  const eyeSpots: EyeSpot[] = [];
   // totem: basamento e teste
   objs.push({
     depth: CAM_D,
@@ -584,14 +586,15 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const im: CanvasImageSource = b.dim ? greyImage(im0) : b.asleep ? (isDrawable(imSleep) ? sleepyImage(imSleep, 0.45) : sleepyImage(im0)) : isDrawable(imRage) ? (b.feud ? tintedImage(imRage, b.feud, FEUD_TINT) : ragedImage(imRage, RAGE_TINT)) : b.feud ? tintedImage(im0, b.feud, FEUD_TINT) : isDrawable(imFear) ? scaredImage(imFear, SCARE_TINT_FACE) : b.frightened ? scaredImage(im0, SCARE_TINT) : b.lapPending ? lapImage(im0) : im0;
           const i = b.stackIndex;
           const opening = b.openFade ?? 0;
-          // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia
-          // Volo del gufo: posato, gira la faccia verso chi guarda (per la via più corta) e poi torna com'era
+          // Volo: il gufo gira la faccia verso chi guarda (per la via più corta) e poi torna com'era; in volo la testa gira un po'
+          // su sé stessa per guardare dove va (di tre quarti)
           let angle = b.angle;
-          if (b.fly && b.fly.face > 0) {
-            const d = ((((yaw / 60 - b.angle) % 6) + 9) % 6) - 3;
-            angle = b.angle + d * b.fly.face;
+          if (b.fly) {
+            if (b.fly.face > 0) angle += (((((yaw / 60 - b.angle) % 6) + 9) % 6) - 3) * b.fly.face;
+            if (b.fly.look !== 0) angle -= b.fly.look * 0.5 * (Math.cos(((angle - yaw / 60) * Math.PI) / 3) >= 0 ? 1 : -1);
           }
-          const vel = reduced ? 0 : speedOf(ctx, b.animal, angle, time);
+          // velocità della rotazione: sopra un certo passo le viste si fondono di continuo e compare la scia (non per chi vola)
+          const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
           const moving = Math.abs(vel) > 0.6;
           const fl = b.fly;
           const y0 = blockBaseYOf(SLIM_DIMS, fl ? fl.idx : i);
@@ -635,6 +638,22 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           if (moving) blend = t;
           if (t > 0.996) a = c;
           if (a === c) blend = 0;
+          // gufo in volo: dove sono i suoi occhi (per accenderli nel buio), dalle viste che si vedono adesso
+          if (fl && b.animal === 'owl') {
+            const cy = dy + SPRITE_UNITS / 2;
+            const cs = Math.cos(fl.tilt);
+            const sn = Math.sin(fl.tilt);
+            const put = (tileIdx: number, w: number) => {
+              if (w <= 0.01) return;
+              for (const [fx, fy, ex, ey] of OWL_EYE_TILES[tileIdx] ?? []) {
+                const lx = (fx - 0.5) * tw;
+                const ly = dy + fy * SPRITE_UNITS - cy;
+                eyeSpots.push({ x: fl.x * tw + fl.scale * (lx * cs - ly * sn), y: cy + fl.scale * (lx * sn + ly * cs), rx: tw * 0.047 * ex * fl.scale, ry: tw * 0.047 * ey * fl.scale, rot: fl.tilt, w });
+              }
+            };
+            put(a, 1 - blend);
+            put(c, blend);
+          }
           const plain = !b.asleep && !b.angry && !b.frightened && !b.dim && !b.feud;
           // apertura: sotto la testa a colori, la stessa testa spenta; la dissolvenza scopre il colore pieno
           const desat = opening > 0 && plain && im0 instanceof HTMLImageElement ? lapImage(im0) : null;
@@ -766,6 +785,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
     blocks: Math.max(1, p.blocks.length),
     fire,
     reduced,
+    eyes: eyeSpots,
   };
   let shake = 0;
   for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : e.kind === 'fly' ? drawFlight(env, e.id, e.bird as Bird, e.from ?? e.pos, e.pos, e.age) : drawFireFx(env, e.id, e.age));
