@@ -17,6 +17,10 @@ Sintesi per chi riprende il lavoro in una nuova sessione. La storia completa del
   `sleep.spec.ts` «partita completa contro il bot». Cancellare ogni file temporaneo in `e2e/`.
 - Non lanciare prettier sui file esistenti (righe lunghe volute).
 
+## Lavori aperti
+- **Playtest fra persone** (portale separato, iscrizioni, partite fra tester, questionari, statistiche): programma completo in
+  `docs/playtest-piano.md`.
+
 ## Il gioco oggi
 Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca» (`src/features/incastro/HowTo.tsx`).
 - **Tre Lune** (al meglio di tre, l'unica che dà bravura ufficiale) e **Scintilla** (una Luna). Totem di 4, 5 o 6 teste, aquila in cima.
