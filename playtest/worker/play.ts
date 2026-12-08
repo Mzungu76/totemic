@@ -87,7 +87,7 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
 
   if (path === '/api/pt/play' && request.method === 'GET') {
     const sessions = (await openSessions(env.DB, now)).map((s) => ({ id: s.id, name: s.name, note: s.note, rules: sessionRules(s), endsAt: s.ends_at }));
-    return json({ code: testerCode(p.id), sessions });
+    return json({ code: testerCode(p.num), sessions });
   }
 
   if (path === '/api/rooms' && request.method === 'POST') {

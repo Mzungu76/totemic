@@ -38,7 +38,8 @@ export function setup(extra: Partial<PtEnv> = {}, deps: Partial<Deps> = {}) {
     ...extra,
   };
   const clock = { t: 1_800_000_000_000 };
-  const d: Deps = { ...defaultDeps, now: () => clock.t, ...deps };
+  // numeri dei tester in ordine (T-001, T-002, …) salvo `rand` diverso nel test
+  const d: Deps = { ...defaultDeps, now: () => clock.t, rand: () => 0, ...deps };
   /** Una sessione di browser: tiene il cookie. */
   const browser = (base = HOST) => {
     let cookie = '';

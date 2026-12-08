@@ -1,6 +1,6 @@
 /** API pubbliche del portale e dell'app dei tester: /api/pt/* (esclusa l'area admin, vedi admin.ts). */
 import { randomToken, sha256Hex } from './crypto';
-import { acceptedVersion, latestTerms, one, run, testerCode, type TesterRow } from './db';
+import { acceptedVersion, latestTerms, one, pickNumber, run, testerCode, type TesterRow } from './db';
 import type { Deps, PtEnv } from './env';
 import { fail, json } from './http';
 import { mailEnabled, sendMail } from './mail';
@@ -19,7 +19,7 @@ export async function meView(env: PtEnv, s: Session) {
   const terms = await latestTerms(env.DB);
   const accepted = await acceptedVersion(env.DB, t.id);
   return {
-    code: testerCode(t.id),
+    code: testerCode(t.num),
     name: t.name,
     nick: t.nick,
     face: t.face,
@@ -65,7 +65,9 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
     const exists = await one<{ id: number }>(env.DB, 'SELECT id FROM testers WHERE email = ?', email);
     if (exists) return json({ ok: true });
     const terms = await latestTerms(env.DB);
-    const id = (await env.DB.prepare('INSERT INTO testers (email, name, status, privacy_at, created_at) VALUES (?, ?, ?, ?, ?)').bind(email, name, 'pending', now, now).run()).meta.last_row_id;
+    const num = await pickNumber(env.DB, deps.rand);
+    if (num === null) return fail(503, 'numeri_esauriti', 'Le iscrizioni al playtest sono chiuse: i posti sono finiti.');
+    const id = (await env.DB.prepare('INSERT INTO testers (email, name, status, privacy_at, created_at, num) VALUES (?, ?, ?, ?, ?, ?)').bind(email, name, 'pending', now, now, num).run()).meta.last_row_id;
     await run(env.DB, 'INSERT INTO acceptances (tester_id, version, accepted_at, ip, user_agent) VALUES (?, ?, ?, ?, ?)', id, terms.version, now, ip || null, (request.headers.get('User-Agent') ?? '').slice(0, 300) || null);
     const token = await createSession(env.DB, id, 'request', now);
     return json({ ok: true }, 200, { 'Set-Cookie': cookieHeader(token, isHttps(request)) });
