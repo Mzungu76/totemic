@@ -601,5 +601,7 @@ il gioco perfetto `scripts/lab/botVsPerfect.ts`):
 | Falco Notturno | 11,5 → 1,5 | 6 su 13 | 2 su 20 | 96,5% (difficili 93,5%) |
 | Luna Grigia | 9,5 → 0,6–1,0 | 0 | 20 su 20 (prima 0) | 100% (prima 83%) |
 
-Luna Grigia batte Falco 14 incontri su 20. A 4 teste Luna Grigia gioca in pratica perfetto: chi inizia una Luna con almeno le sue Magie
+Luna Grigia batte Falco 14 incontri su 20. A 5 teste (`scripts/lab/voloLadder.ts`, tempi dell'app): Luna Grigia batte Falco 14 su 20,
+Falco batte Fiume 14 su 16. Le Magie ora si spendono soprattutto nella prima Luna (circa 2,5 a testa a 5 teste) quando il calcolo esatto,
+che conosce la Tre Lune, dice che conviene. A 4 teste Luna Grigia gioca in pratica perfetto: chi inizia una Luna con almeno le sue Magie
 può batterla solo senza sbagliare mai.
