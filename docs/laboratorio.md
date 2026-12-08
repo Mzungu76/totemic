@@ -501,5 +501,18 @@ resta. Scala rimisurata (`scripts/lab/voloLadder.ts`, 5 teste, Tre Lune, posti a
 | **Falco (88%, 2,5 s) contro Fiume (65%, 0,6 s)** | **16 su 20 (80%)** |
 | **Luna Grigia (99%, 6 s) contro Falco (88%, 2,5 s)** | **15 su 20 (75%)** |
 
+Segnalazione successiva (08/12): «Falco Notturno sembra più facile». Contro un avversario fisso (ricerca pura di 1,5 s, sempre ragionata,
+16 incontri a Tre Lune, `scripts/lab/falcoCheck.ts`):
+
+| Falco | Incontri vinti | Lune vinte |
+|---|---|---|
+| Fino al 07/12 (93%, 0,6 s, Magia costo 3) | 1 su 16 | 4 su 35 |
+| 08/12 (88%, 2,5 s, costo 8) | 4 su 16 | 11 su 36 |
+| **Adottato** (96%, 2,5 s, costo 8, d'istinto tre mezze mosse) | 5 su 16 | 12 su 34 |
+
+Il Falco dell'08/12 non era più debole di prima; probabilmente pesano il telefono (stessi secondi, ricerca meno profonda), le Magie tenute
+(meno aggressivo nella prima Luna) e i progressi del giocatore. Scala con il Falco adottato: Falco batte Fiume 14 su 16, Luna Grigia batte
+Falco 13 su 20.
+
 Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
 nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.
