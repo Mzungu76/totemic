@@ -13,15 +13,17 @@ export interface SleepBotRequest {
   state: IState;
   level: number;
   seed: number;
+  /** Tempo che resta al bot sull'orologio (ms; 0 = senza orologio). */
+  clockMs?: number;
 }
 export type SleepBotResponse = { id: number; move: IMove } | { id: number; error: string };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
-  const { id, state, level, seed } = ev.data;
+  const { id, state, level, seed, clockMs = 0 } = ev.data;
   try {
     const rng = createRng(seed >>> 0);
-    ctx.postMessage({ id, move: (state.sleep?.volo && state.sleep.rounds ? voloBotMove : botSleepMove)(state, level, () => rng.next()) } satisfies SleepBotResponse);
+    ctx.postMessage({ id, move: state.sleep?.volo && state.sleep.rounds ? voloBotMove(state, level, () => rng.next(), clockMs) : botSleepMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
   } catch (e) {
     ctx.postMessage({ id, error: e instanceof Error ? e.message : String(e) } satisfies SleepBotResponse);
   }

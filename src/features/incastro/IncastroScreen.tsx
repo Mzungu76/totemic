@@ -1032,7 +1032,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!botTurn || intro || lapPop) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
-    const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed) : null;
+    const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed, limitMs > 0 ? bankRef.current[game.current] : 0) : null;
     const t1 = setTimeout(async () => {
       let m: IMove;
       if (searching) m = await searching;
@@ -1053,7 +1053,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, lapPop, game, opp, seed, commit, base, flyWait]);
+  }, [botTurn, intro, lapPop, game, opp, seed, commit, base, flyWait, limitMs]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;

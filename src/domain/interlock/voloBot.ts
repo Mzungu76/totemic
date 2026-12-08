@@ -81,11 +81,23 @@ export function judge(s: LabState): (m: LabMove) => number {
   };
 }
 
-export function voloBotMove(state: IState, level: number, rand: () => number): IMove {
+/** Mosse del bot che restano da giocare, per dividere l'orologio: una partita intera a Tre Lune ne conta circa 30 a testa (5 teste). */
+const CLOCK_MOVES = 15;
+
+/**
+ * Tempo di ragionamento di una mossa: quello del livello; con l'orologio (`clockMs` = tempo che resta al bot, 0 = senza orologio) al più
+ * una parte del tempo rimasto, così il bot pensa meno quando ne ha poco.
+ */
+export function thinkMs(level: number, clockMs = 0): number {
+  const base = VOLO_LEVELS[Math.max(0, Math.min(3, level))].ms;
+  return clockMs > 0 ? Math.max(100, Math.min(base, Math.floor(clockMs / CLOCK_MOVES))) : base;
+}
+
+export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0): IMove {
   if (inOpening(state)) return botSleepMove(state, level, rand);
   const s = toLab(state);
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
-  if (rand() < lv.smart) return fromLab(labSearchMove(VOLO_RULES, s, lv.ms, rand, judge(s)));
+  if (rand() < lv.smart) return fromLab(labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, judge(s)));
   return fromLab(instinctMove(s, rand));
 }
 
