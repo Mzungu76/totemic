@@ -46,7 +46,7 @@ test('«Come si gioca»: dall\'indice alle schede e al regolamento completo', as
   await page.getByTestId('profile-help').click();
   await tut.locator('[data-go="__rules"]').click();
   await expect(page.getByTestId('rulebook')).toBeVisible();
-  await expect(page.frameLocator('.rulebook__frame').locator('h1')).toContainText('Makoka');
+  await expect(page.frameLocator('.rulebook__frame').locator('h1')).toContainText('MAKOKA');
   await page.getByTestId('rulebook-close').click();
   await expect(page.getByTestId('rulebook')).toHaveCount(0);
   await page.getByTestId('tutorial-close').click();
