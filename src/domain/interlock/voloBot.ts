@@ -96,10 +96,14 @@ export function thinkMs(level: number, clockMs = 0): number {
 
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0): IMove {
   if (inOpening(state)) return botSleepMove(state, level, rand);
-  const s = toLab(state);
+  return fromLab(voloLabMove(toLab(state), level, rand, clockMs));
+}
+
+/** La scelta del bot (dopo l'apertura) sullo stato del laboratorio: la usano l'app e le misure. */
+export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0): LabMove {
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
-  if (rand() < lv.smart) return fromLab(labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, judge(s)));
-  return fromLab(instinctMove(s, rand, lv.instinct));
+  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, judge(s));
+  return instinctMove(s, rand, lv.instinct);
 }
 
 /**
