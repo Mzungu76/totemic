@@ -1,6 +1,6 @@
 # Playtest, Fase 3: tutte le partite, questionari obbligatori, statistiche — progetto
 
-Data: 08/12/2026. Stato: **da approvare**. Riferimenti: `docs/playtest-piano.md`, `docs/playtest-guida.md`, skill «playtest-questionnaire»
+Data: 08/12/2026. Stato: **approvato** (08/12/2026). Riferimenti: `docs/playtest-piano.md`, `docs/playtest-guida.md`, skill «playtest-questionnaire»
 (metodo e testi dei questionari).
 
 ## Perché

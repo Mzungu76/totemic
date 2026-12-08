@@ -46,7 +46,7 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
 ### Sessioni e partite fra tester
 1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,
    Volo sì o no, orologio ufficiale, senza orologio o personalizzato con minuti e secondi in più a mossa), date di inizio e fine
-   (facoltative), N del questionario (servirà nella Fase 3) e se chi abbandona spesso aspetta in coda. Spunta **Attiva** e salva.
+   (facoltative) e se chi abbandona spesso aspetta in coda. Spunta **Attiva** e salva.
    Le regole valgono per le partite che iniziano dopo: chi sta già giocando finisce con le regole con cui ha cominciato.
 2. I tester, dall'app: **Gioca → Contro un tester**. Scelgono **Regole ufficiali** (teste e modalità a scelta, coda divisa per teste e
    modalità) o una delle sessioni aperte (regole della sessione; se ce n'è una aperta è già scelta), poi **Cerca un tester** oppure
@@ -56,6 +56,30 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
 4. «Partite» (o il pulsante «Partite» di una sessione; il filtro «Regole ufficiali» mostra le partite senza sessione): l'archivio, con data, tester (codici anonimi), mosse, durata ed esito. **Mosse** apre la
    partita: chi ha fatto ogni mossa, la mossa e il tempo di riflessione (dalla mossa prima, o dall'inizio della partita).
 5. Una sessione si spegne con **Spegni** (o finisce da sola alla data di fine): i tester non la vedono più, l'archivio resta.
+
+### Partite registrate, questionari, Segnala, statistiche (Fase 3)
+1. **Tutte le partite** dei tester finiscono nell'archivio: contro un tester (le scrive la stanza), contro gli spiriti e in due sullo
+   stesso telefono (le manda l'app a fine partita o quando la si lascia; senza rete le tiene e le manda appena può). Il server rigioca le
+   mosse con il motore e scarta quelle che non tornano. In «Allenati», se ci sono sessioni aperte, si può scegliere di allenarsi con le
+   regole di una sessione.
+2. **Questionari obbligatori**, con un calendario fisso: dopo 1, 3 e 10 partite completate per contesto (regole + avversario: contro un
+   tester; contro ciascuno spirito). Le partite in due sullo stesso telefono, annullate o lasciate a metà non contano. Il questionario compare
+   a fine partita; si può chiudere e riprendere (le risposte si salvano mentre si compila), ma finché non è inviato non si gioca: né
+   allenamento, né coda, né stanza, né rivincita. Le domande sono fisse e versionate nel codice (`src/playtest/surveys.ts`, testi dalla
+   skill «playtest-questionnaire»); l'esperienza con i giochi strategici si chiede una volta sola. Se più questionari sono rimasti indietro
+   si propone il più recente e gli altri risultano «saltati».
+3. **Segnala**: nel menu della partita (allenamento e online). Tipo (regola non chiara, non trovo come fare la mossa, non si capisce cosa è
+   successo, errore dell'app, connessione, altro) e una frase; si salva con la partita, il numero della mossa e il contesto.
+4. `/admin/` → **Statistiche**: scegli le regole (le ufficiali o una sessione); dentro, un riquadro per tipo di avversario (contro un
+   tester, contro ciascuno spirito, in due sullo stesso telefono). Per le partite: numero, tester, mosse e minuti (mediana, minimo e
+   massimo), Lune, «vince chi inizia» come conteggio («3 su 6»), Magie e voli, tempi di riflessione, lasciate a metà, tempi scaduti,
+   abbandoni, annullate; divise per teste e modalità quando ce n'è più di una. Durata, mosse, Lune e «vince chi inizia» contano solo le
+   partite finite sul totem. Per i questionari: risposte valide, distribuzione 1–5, N.V., mancanti e mediana (se i due valori centrali
+   differiscono si scrive l'intervallo, es. «2–4»: niente medie su una scala); le risposte aperte con codice, contesto e partite giocate;
+   le segnalazioni per tipo. Sotto le regole ufficiali, le misure del laboratorio (bot contro bot) copiate dai documenti.
+   I numeri descrivono, non dimostrano: con pochi tester valgono i conteggi.
+5. **CSV** (dalla scheda Statistiche): partite, mosse (una riga per mossa, con il tempo di riflessione), risposte (una riga per domanda),
+   segnalazioni. Separatore `;`, codifica UTF-8 con BOM: si aprono in un foglio di calcolo.
 
 ## Prove in locale
 - `npm run dev:playtest`: costruisce tutto e avvia il Worker con D1 locale su `http://localhost:8787` (l'admin si apre senza Access solo su localhost,
