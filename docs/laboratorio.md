@@ -576,7 +576,8 @@ vince una Luna contro il gioco perfetto.
 
 **1. Apertura esatta** (`src/domain/interlock/voloOpening.ts`). Con il motore della valutazione (`scripts/solver/closingTable.cpp`,
 `closingMatch.cpp`) si calcola l'esito esatto di ogni totem che chiude l'apertura (ogni testa su 1..5), per ogni coppia di Magie: per la
-Luna a 4, 5 e 6 teste e per la Tre Lune (prima e seconda Luna) a 4 e 5 teste. Le tabelle sono nell'app (`voloOpeningTables.ts`, 73 KB);
+Luna a 4, 5 e 6 teste e per la Tre Lune (prima e seconda Luna). Le tabelle sono nell'app (`voloOpeningTables.ts`, 170 KB; a 6 teste il calcolo richiede
+circa un'ora e mezza e 6 GB);
 il valore di ogni posizione dell'apertura si calcola a ritroso in pochi millisecondi. Verifiche: i 625 totem a 4 teste coincidono con il
 solutore esatto dell'app; la tabella delle Lune (chi inizia vince se ha almeno le Magie dell'altro) e l'unica prima mossa vincente della
 Tre Lune a 4 teste (1+4) sono quelle del rapporto.
