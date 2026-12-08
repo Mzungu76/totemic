@@ -3,7 +3,7 @@ import { labApply, labMoves, labStart, type LabMove } from '../../lab/engine';
 import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
-import { fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
+import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
 const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
@@ -114,6 +114,15 @@ describe('modalità Volo', () => {
       expect(s.over).toBe(true);
     }
     expect(flights).toBeGreaterThan(0);
+  });
+
+  it('il bot giudica le posizioni con il gioco base risolto: chi può chiudere vince, e la mossa che chiude è la preferita', () => {
+    const s = { ...labStart(VOLO_RULES, 4, 0), opening: false, o: [0, 0, 0, 1] };
+    expect(baseValue(s)).toBe(1);
+    const j = baseJudge(s);
+    const ms = labMoves(VOLO_RULES, s);
+    const best = ms.reduce((a, m) => (j(m) > j(a) ? m : a));
+    expect(labApply(VOLO_RULES, s, best).winner).toBe(0);
   });
 });
 
