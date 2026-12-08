@@ -59,7 +59,7 @@ const TIMEOUT = new Error('tempo scaduto');
 const WIN = 1000;
 
 /** Ricerca alfa-beta a tempo con il giudizio alle foglie; tra mosse di pari valore sceglie a caso. */
-export function evalSearchMove(r: LabRules, s: LabState, budgetMs: number, rand: () => number, model: EvalModel): LabMove {
+export function evalSearchMove(r: LabRules, s: LabState, budgetMs: number, rand: () => number, model: EvalModel | ((t: LabState) => number)): LabMove {
   const ms = labMoves(r, s);
   if (ms.length <= 1) return ms[0];
   const lay = layoutOf(r, s.o.length);
@@ -69,7 +69,7 @@ export function evalSearchMove(r: LabRules, s: LabState, budgetMs: number, rand:
     const c = codeOf(t, lay);
     let v = leafMemo.get(c);
     if (v === undefined) {
-      v = 2 * evalProb(model, evalFeatures(r, t)) - 1;
+      v = typeof model === 'function' ? model(t) : 2 * evalProb(model, evalFeatures(r, t)) - 1;
       leafMemo.set(c, v);
     }
     return v;

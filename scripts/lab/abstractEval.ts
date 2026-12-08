@@ -6,6 +6,7 @@
  */
 import { isOver, labApply, labMoves, labSearchMove, labStart, type LabMove, type LabRules, type LabState } from '../../src/lab/engine';
 import { codeOf, indexOf, moveValue, solve, type Solution } from '../../src/lab/solver';
+import { evalSearchMove } from '../../src/lab/evalBot';
 import { mulberry } from '../../src/lab/stats';
 import { judge, VOLO_RULES, voloLabMove } from '../../src/domain/interlock/voloBot';
 
@@ -35,6 +36,12 @@ const tie = (so: Solution, s: LabState) => {
     const v = abstract(so, t);
     return (t.cur === s.cur ? v : -v) * 100 + j(m);
   };
+};
+/** Foglia della ricerca alfa-beta: valore senza Magie (±0,6) più un poco per le Magie in mano a chi muove rispetto all'avversario. */
+const leaf = (so: Solution) => (t: LabState): number => {
+  const v = abstract(so, t);
+  const tm = t.tok?.[t.cur] ?? 0, to = t.tok?.[t.cur === 0 ? 1 : 0] ?? 0;
+  return 0.6 * v + 0.1 * (tm - to);
 };
 const pick = (s: LabState, score: (m: LabMove) => number, rand: () => number) => {
   const mv = labMoves(r, s);
@@ -66,6 +73,8 @@ for (let g = 0; tested < positions && g < 10_000; g++) {
         add('ricerca_giudizioDiOggi', ok(labSearchMove(r, s, ms, rand, judge(s))));
         add('ricerca_senzaMagie', ok(labSearchMove(r, s, ms, rand, tie(solNM, s))));
         add('ricerca_base', ok(labSearchMove(r, s, ms, rand, tie(solB, s))));
+        add('alfabeta_senzaMagie', ok(evalSearchMove(r, s, ms, rand, leaf(solNM))));
+        add('alfabeta_base', ok(evalSearchMove(r, s, ms, rand, leaf(solB))));
       }
     }
     s = labApply(r, s, voloLabMove(s, 1, rand));
