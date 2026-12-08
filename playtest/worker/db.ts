@@ -19,6 +19,9 @@ export interface TesterRow {
   last_login_at: number | null;
   /** Numero del tester (1–999), casuale e unico: il codice è `T-` + numero. */
   num: number;
+  credit_mode: 'no' | 'name' | 'nick';
+  credit_text: string | null;
+  credit_at: number | null;
 }
 
 /** Codice anonimo che compare nelle statistiche, negli export e nella filigrana: `T-` + il numero del tester (T-427). */

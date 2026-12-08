@@ -1,5 +1,6 @@
 /** API pubbliche del portale e dell'app dei tester: /api/pt/* (esclusa l'area admin, vedi admin.ts). */
 import { randomToken, sha256Hex } from './crypto';
+import { cleanCredit, completedGames, CREDIT_MIN_GAMES } from './credit';
 import { acceptedVersion, latestTerms, one, pickNumber, run, testerCode, type TesterRow } from './db';
 import type { Deps, PtEnv } from './env';
 import { fail, json } from './http';
@@ -29,6 +30,7 @@ export async function meView(env: PtEnv, s: Session) {
     acceptedVersion: accepted,
     needsTerms: accepted < terms.version,
     noticeAck: t.notice_ack_at !== null,
+    credit: { mode: t.credit_mode, text: t.credit_text ?? '', games: await completedGames(env.DB, t.id), min: CREDIT_MIN_GAMES },
   };
 }
 
@@ -42,7 +44,7 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request)) return fail(403, 'origine_non_valida', 'Richiesta da un altro sito.');
 
   if (path === '/config' && method === 'GET') {
-    return json({ mailEnabled: mailEnabled(env), termsVersion: (await latestTerms(env.DB)).version });
+    return json({ mailEnabled: mailEnabled(env), termsVersion: (await latestTerms(env.DB)).version, creditMin: CREDIT_MIN_GAMES });
   }
   if (path === '/terms' && method === 'GET') {
     const t = await latestTerms(env.DB);
@@ -56,6 +58,9 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
     if (!b || !email || !name) return fail(400, 'dati_non_validi', 'Controlla nome ed email.');
     if (b.privacy !== true) return fail(400, 'privacy', 'Serve il consenso al trattamento dei dati.');
     if (b.nda !== true) return fail(400, 'accordo', "Serve l'accettazione dell'accordo di riservatezza.");
+    // citazione facoltativa: se c'è, deve essere valida (altrimenti si perderebbe in silenzio una scelta dell'utente)
+    const credit = b.credit === undefined || b.credit === null ? ({ mode: 'no', text: '' } as const) : cleanCredit(b.credit);
+    if (!credit) return fail(400, 'citazione', 'Scrivi come vuoi essere citato (da 2 a 40 caratteri, senza email né indirizzi web).');
     const ip = request.headers.get('CF-Connecting-IP') ?? '';
     if (ip) {
       const recent = await one<{ n: number }>(env.DB, 'SELECT COUNT(*) AS n FROM acceptances WHERE ip = ? AND accepted_at > ?', ip, now - 3_600_000);
@@ -67,7 +72,7 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
     const terms = await latestTerms(env.DB);
     const num = await pickNumber(env.DB, deps.rand);
     if (num === null) return fail(503, 'numeri_esauriti', 'Le iscrizioni al playtest sono chiuse: i posti sono finiti.');
-    const id = (await env.DB.prepare('INSERT INTO testers (email, name, status, privacy_at, created_at, num) VALUES (?, ?, ?, ?, ?, ?)').bind(email, name, 'pending', now, now, num).run()).meta.last_row_id;
+    const id = (await env.DB.prepare('INSERT INTO testers (email, name, status, privacy_at, created_at, num, credit_mode, credit_text, credit_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(email, name, 'pending', now, now, num, credit.mode, credit.mode === 'no' ? null : credit.text, credit.mode === 'no' ? null : now).run()).meta.last_row_id;
     await run(env.DB, 'INSERT INTO acceptances (tester_id, version, accepted_at, ip, user_agent) VALUES (?, ?, ?, ?, ?)', id, terms.version, now, ip || null, (request.headers.get('User-Agent') ?? '').slice(0, 300) || null);
     const token = await createSession(env.DB, id, 'request', now);
     return json({ ok: true }, 200, { 'Set-Cookie': cookieHeader(token, isHttps(request)) });
@@ -143,6 +148,14 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
   if (path === '/notice' && method === 'POST') {
     if (!session || session.kind !== 'full') return fail(401, 'nessuna_sessione');
     await run(env.DB, 'UPDATE testers SET notice_ack_at = COALESCE(notice_ack_at, ?) WHERE id = ?', now, session.tester.id);
+    return json({ ok: true });
+  }
+
+  if (path === '/credit' && method === 'POST') {
+    if (!session || session.kind !== 'full' || session.tester.status !== 'approved') return fail(401, 'nessuna_sessione');
+    const credit = cleanCredit(await readJson(request));
+    if (!credit) return fail(400, 'citazione', 'Scrivi come vuoi essere citato (da 2 a 40 caratteri, senza email né indirizzi web).');
+    await run(env.DB, 'UPDATE testers SET credit_mode = ?, credit_text = ?, credit_at = ? WHERE id = ?', credit.mode, credit.mode === 'no' ? null : credit.text, now, session.tester.id);
     return json({ ok: true });
   }
 

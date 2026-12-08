@@ -256,7 +256,7 @@ export function StatsPanel() {
           </select>
         </label>
         <div className="pt-actions">
-          {(['partite', 'mosse', 'risposte', 'segnalazioni'] as const).map((n) => (
+          {(['partite', 'mosse', 'risposte', 'segnalazioni', 'citazioni'] as const).map((n) => (
             <a key={n} className="n-btn pt-btn-link" href={`/api/pt/admin/export/${n}.csv`} download data-testid={`csv-${n}`}>
               CSV {n}
             </a>

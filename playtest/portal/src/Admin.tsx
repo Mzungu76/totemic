@@ -19,6 +19,10 @@ interface Tester {
   acceptedVersion: number;
   acceptedAt: number | null;
   hasPersonalLink: boolean;
+  creditMode: 'no' | 'name' | 'nick';
+  creditText: string;
+  games: number;
+  creditMin: number;
 }
 interface TermsRow {
   version: number;
@@ -208,6 +212,10 @@ function Testers({ status, mailEnabled, onLink, onFlash }: { status: Status | nu
             <span>Richiesta: <b>{fmtDate(t.createdAt)}</b></span>
             <span>Ultimo accesso: <b>{fmtDate(t.lastLoginAt)}</b></span>
             <span>Accordo: <b>v{t.acceptedVersion} · {fmtDate(t.acceptedAt)}</b></span>
+            <span data-testid="tester-credit">
+              Citazione: <b>{t.creditMode === 'no' ? 'no' : `${t.creditMode === 'name' ? 'nome' : 'nickname'} «${t.creditText}»`}</b>
+              {t.creditMode !== 'no' && <> · {t.games}/{t.creditMin} partite{t.games >= t.creditMin ? ' · idoneo' : ''}</>}
+            </span>
             <span>Soprannome: <b>{t.nick ?? '—'}</b></span>
           </div>
           <label className="pt-field">
