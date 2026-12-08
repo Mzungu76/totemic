@@ -6,6 +6,7 @@
 import { m0001 } from './0001_iscrizioni';
 import { m0002 } from './0002_sessioni';
 import { m0003 } from './0003_numero';
+import { m0004 } from './0004_fase3';
 
 export interface Migration {
   id: string;
@@ -13,4 +14,4 @@ export interface Migration {
   statements: string[];
 }
 
-export const MIGRATIONS: Migration[] = [m0001, m0002, m0003];
+export const MIGRATIONS: Migration[] = [m0001, m0002, m0003, m0004];

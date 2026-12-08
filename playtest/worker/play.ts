@@ -5,6 +5,7 @@
  *   GET  /api/rooms/:code/ws   WebSocket verso la stanza
  *   GET  /api/queue/ws[?session] coda della sessione, o senza sessione la coda con le regole ufficiali (per teste e modalità)
  *   GET  /api/stats            quanti tester sono collegati
+ *   POST /api/pt/games         partita giocata nell'app (spiriti o stesso telefono): games.ts
  * Le stanze e la coda sono i Durable Object dell'app (worker/match-do.ts, worker/lobby-do.ts) con i ganci del playtest (rooms.ts):
  * il Worker dice chi si collega (intestazioni `x-pt-*`, che il client non può impostare: il Worker le riscrive sempre).
  * Qui solo codice che gira anche nei test (niente `cloudflare:workers`).
@@ -17,7 +18,8 @@ import { acceptedVersion, latestTerms, many, one, run, testerCode, type TesterRo
 import type { PtEnv } from './env';
 import { fail, json } from './http';
 import { getSession } from './session';
-import { readJson } from './validate';
+import { readJson, sameOrigin } from './validate';
+import { MAX_GAME_BODY, saveLocalGame } from './games';
 
 export interface SessionRow {
   id: number;
@@ -84,7 +86,7 @@ function forward(request: Request, url: string, extra: Record<string, string>): 
   return new Request(url, { method: request.method, headers: h });
 }
 
-export const PLAY_PATHS = /^\/api\/(rooms(\/[A-Za-z0-9]{5}\/ws)?|queue\/ws|stats|pt\/play)$/;
+export const PLAY_PATHS = /^\/api\/(rooms(\/[A-Za-z0-9]{5}\/ws)?|queue\/ws|stats|pt\/play|pt\/games)$/;
 
 export async function playApi(request: Request, env: PtEnv, now: number, path: string): Promise<Response> {
   const p = await player(env, request, now);
@@ -94,6 +96,11 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
   if (path === '/api/pt/play' && request.method === 'GET') {
     const sessions = (await openSessions(env.DB, now)).map((s) => ({ id: s.id, name: s.name, note: s.note, rules: sessionRules(s), endsAt: s.ends_at }));
     return json({ code: testerCode(p.num), sessions });
+  }
+
+  if (path === '/api/pt/games' && request.method === 'POST') {
+    if (!sameOrigin(request)) return fail(403, 'origine', 'Richiesta da un altro sito.');
+    return saveLocalGame(env.DB, p.id, await readJson(request, MAX_GAME_BODY), now);
   }
 
   if (path === '/api/rooms' && request.method === 'POST') {
