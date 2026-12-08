@@ -32,7 +32,11 @@ function payoff(ctx: Ctx, moverWinsLuna: boolean, kM: number, kO: number, lead: 
   return moverWinsLuna ? !V2(kO, kM) : V2(kM, kO);
 }
 
-/** Memoria a indirizzamento aperto di dimensione fissa (2^22 posizioni, 36 MB): piena al 70%, si svuota. */
+/**
+ * Memoria di dimensione fissa (2^22 posti, 36 MB) a due posti per chiave: una posizione nuova va nel primo posto e quella che c'era scende
+ * nel secondo (chi era nel secondo si perde). Non si svuota mai tutta: restano sempre le posizioni viste per ultime, cioè quelle della Luna
+ * in corso. I valori sono esatti, quindi perderne qualcuno costa solo tempo.
+ */
 const BITS = 22;
 const SIZE = 1 << BITS;
 let keys: Float64Array | null = null;
@@ -40,31 +44,29 @@ let vals: Uint8Array | null = null;
 let used = 0;
 function hashOf(k: number): number {
   const lo = k >>> 0, hi = (k / 4294967296) >>> 0;
-  return Math.imul(lo ^ Math.imul(hi, 0x9e3779b1), 0x85ebca6b) >>> (32 - BITS);
+  return (Math.imul(lo ^ Math.imul(hi, 0x9e3779b1), 0x85ebca6b) >>> (32 - BITS)) & ~1;
 }
 function get(k: number): number {
   if (!keys) return 0;
-  for (let i = hashOf(k); ; i = (i + 1) & (SIZE - 1)) {
-    const x = keys[i];
-    if (x === k + 1) return vals![i];
-    if (x === 0) return 0;
-  }
+  const i = hashOf(k);
+  if (keys[i] === k + 1) return vals![i];
+  if (keys[i + 1] === k + 1) return vals![i + 1];
+  return 0;
 }
 function put(k: number, v: number): void {
   if (!keys) {
     keys = new Float64Array(SIZE);
     vals = new Uint8Array(SIZE);
   }
-  if (used * 10 > SIZE * 7) clearExact();
-  for (let i = hashOf(k); ; i = (i + 1) & (SIZE - 1)) {
-    if (keys[i] === 0) {
-      keys[i] = k + 1;
-      vals![i] = v;
-      used++;
-      return;
-    }
-    if (keys[i] === k + 1) return;
+  const i = hashOf(k);
+  if (keys[i] === k + 1) return;
+  if (keys[i] === 0 || keys[i + 1] === 0) used++;
+  if (keys[i] !== 0) {
+    keys[i + 1] = keys[i];
+    vals![i + 1] = vals![i];
   }
+  keys[i] = k + 1;
+  vals![i] = v;
 }
 
 const TIMEOUT = new Error('tempo');
@@ -124,7 +126,7 @@ export function exactMove(s: LabState, ctx: Ctx, lead: boolean, ms: number, rand
   }
 }
 
-/** Svuota la memoria (per le misure, o quando è piena). */
+/** Svuota la memoria (per le misure). */
 export function clearExact(): void {
   keys?.fill(0);
   used = 0;
