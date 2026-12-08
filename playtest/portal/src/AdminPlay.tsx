@@ -1,4 +1,4 @@
-/** Area admin, fase 2: sessioni di gioco (regole, date, questionario, attesa per chi abbandona) e archivio delle partite fra tester. */
+/** Area admin, fase 2: sessioni di gioco (regole, date, attesa per chi abbandona; i questionari hanno un calendario fisso, fase 3) e archivio delle partite fra tester. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, fmtDate } from './api';
 
@@ -255,10 +255,6 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
               <span>Fine (facoltativa)</span>
               <input type="datetime-local" value={draft.ends} onChange={(e) => set('ends', e.target.value)} data-testid="s-ends" />
             </label>
-            <label className="pt-field">
-              <span>Questionario ogni N partite (0 = mai)</span>
-              <input type="text" inputMode="numeric" value={draft.surveyEvery} onChange={(e) => set('surveyEvery', Math.min(100, Number(e.target.value.replace(/\D/g, '')) || 0))} data-testid="s-survey" />
-            </label>
           </div>
           <label className="pt-check">
             <input type="checkbox" checked={draft.quitPenalty} onChange={(e) => set('quitPenalty', e.target.checked)} data-testid="s-penalty" />
@@ -302,9 +298,6 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
             <div className="pt-meta">
               <span>
                 Dal <b>{fmtDate(s.startsAt)}</b> al <b>{fmtDate(s.endsAt)}</b>
-              </span>
-              <span>
-                Questionario: <b>{s.surveyEvery ? `ogni ${s.surveyEvery} partite` : 'solo a richiesta'}</b>
               </span>
               <span>
                 Attesa per chi abbandona: <b>{s.quitPenalty ? 'sì' : 'no'}</b>

@@ -448,5 +448,16 @@ test('allenamento contro gli spiriti: la partita finita va nell\'archivio, con l
   await row.getByTestId('game-open').click();
   await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
   await expect(admin.page.getByTestId('game-detail')).toContainText('App:');
+  // statistiche: un riquadro per lo spirito, il questionario con le risposte aperte, i CSV
+  await admin.page.getByTestId('tab-stats').click();
+  await expect(admin.page.getByTestId('stats-note')).toContainText('I numeri descrivono, non dimostrano');
+  const spirit = admin.page.getByTestId('stats-spirito:0');
+  await expect(spirit).toContainText('Contro Lepre Veloce');
+  await expect(spirit.getByTestId('stats-survey-bot-rapido')).toBeVisible();
+  await expect(spirit.getByTestId('stats-open')).toContainText('Non ho capito una mossa della lepre');
+  await expect(admin.page.getByTestId('stats-lab')).toContainText('laboratorio');
+  const csv = await admin.page.request.get('/api/pt/admin/export/mosse.csv');
+  expect(csv.status()).toBe(200);
+  expect((await csv.text()).replace(/^\uFEFF/, '').split('\r\n')[0]).toBe('partita;n;posto;tester;pos;steps;to;tipo;ora;riflessione_ms');
   for (const c of [admin, t]) await c.ctx.close();
 });

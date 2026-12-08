@@ -56,3 +56,9 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-table th { font: 900 11px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--n-muted); }
 .pt-scroll { overflow-x: auto; }
 .pt-nowrap { white-space: nowrap; }
+/* Fase 3: statistiche */
+.pt-muted { color: var(--n-muted); font-weight: 700; }
+.pt-open { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pt-open li { padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--n-line); }
+.pt-open p { margin: 4px 0 0; white-space: pre-wrap; }
+.pt-open small { color: var(--n-muted); font-weight: 800; }
