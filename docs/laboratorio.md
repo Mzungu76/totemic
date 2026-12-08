@@ -566,3 +566,39 @@ Contro il gioco perfetto (4 teste, 3 Magie; posizioni di prova generate da Fiume
 le stesse della misura di prima): Falco tiene la vittoria nell'85% delle posizioni vinte, Luna Grigia nell'83%; iniziando, nessuno dei due
 vince una Luna su 20 contro il perfetto. Il guadagno si vede nei duelli tra bot e nel confronto sulle stesse posizioni, non ancora nel
 gioco quasi perfetto.
+
+## I bot con i dati della valutazione indipendente (08/12/2026)
+
+Dati e strumenti: `game-analysis/valutazione-2026-12-08/` (rapporto «Valutazione indipendente del gioco – rapporto scientifico e
+comparativo (MAKOKA)», motore C++ indipendente, oracolo esatto a 4 teste). Il rapporto diceva: Luna Grigia sbaglia 9,5 mosse decisive ogni
+100 e il **75% dei suoi errori è in apertura**; chi chiude l'apertura lascia all'avversario un totem vinto nell'87% dei casi; nessun bot
+vince una Luna contro il gioco perfetto.
+
+**1. Apertura esatta** (`src/domain/interlock/voloOpening.ts`). Con il motore della valutazione (`scripts/solver/closingTable.cpp`,
+`closingMatch.cpp`) si calcola l'esito esatto di ogni totem che chiude l'apertura (ogni testa su 1..5), per ogni coppia di Magie: per la
+Luna a 4, 5 e 6 teste e per la Tre Lune (prima e seconda Luna) a 4 e 5 teste. Le tabelle sono nell'app (`voloOpeningTables.ts`, 73 KB);
+il valore di ogni posizione dell'apertura si calcola a ritroso in pochi millisecondi. Verifiche: i 625 totem a 4 teste coincidono con il
+solutore esatto dell'app; la tabella delle Lune (chi inizia vince se ha almeno le Magie dell'altro) e l'unica prima mossa vincente della
+Tre Lune a 4 teste (1+4) sono quelle del rapporto.
+Nella Tre Lune le Magie spese in una Luna pesano sulle altre: a 4 teste nella prima Luna 78 totem su 625 cambiano esito. Il bot guarda
+prima l'incontro e poi la Luna: Maestro contro Maestro, chi guarda prima l'incontro vince 28 incontri su 40 a 4 teste e 20 su 30 a 5
+(`scripts/lab/openingDuel.ts`).
+
+**2. Gioco esatto dopo l'apertura** (`voloExact.ts`). Ricerca completa con memoria che si ferma alla prima mossa vincente (come il
+solutore della valutazione, modo rapido), con le tabelle V2 e V3 della Tre Lune, su un motore compatto (`voloFast.ts`, stesse mosse e
+stessi esiti di `labMoves` / `labApply`, verificato in `src/domain/test/voloFast.test.ts`). Ha il tempo della mossa: se non finisce il bot
+ragiona come prima; la memoria (36 MB) resta tra le mosse, quindi più la Luna va avanti più il bot gioca esatto. A 4 teste un totem appena
+chiuso si risolve in circa 2 s; a 5 e 6 teste il calcolo finisce più avanti nella Luna.
+
+Livelli: apertura esatta con probabilità 0 / 25% / 90% / 100% (Lepre, Fiume, Falco, Luna Grigia); gioco esatto 0 / 0 / 85% / 100%.
+
+Misure a 4 teste (Tre Lune, mosse giudicate dall'oracolo della valutazione, `technical/validation/repobots.ts` + `engine/judge.cpp`; contro
+il gioco perfetto `scripts/lab/botVsPerfect.ts`):
+
+| | Errori decisivi ogni 100 mosse (rapporto → ora) | di cui in apertura | Lune vinte iniziando contro il perfetto | Tiene la vittoria |
+|---|---|---|---|---|
+| Falco Notturno | 11,5 → 1,5 | 6 su 13 | 2 su 20 | 96,5% (difficili 93,5%) |
+| Luna Grigia | 9,5 → 0,6–1,0 | 0 | 20 su 20 (prima 0) | 100% (prima 83%) |
+
+Luna Grigia batte Falco 14 incontri su 20. A 4 teste Luna Grigia gioca in pratica perfetto: chi inizia una Luna con almeno le sue Magie
+può batterla solo senza sbagliare mai.
