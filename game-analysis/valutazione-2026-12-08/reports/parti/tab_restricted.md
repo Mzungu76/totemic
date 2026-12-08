@@ -14,3 +14,10 @@
 | 5 | AB6 solo rotazioni | 400 | 5,8 | 3,9–8,5 | < 0,001 | 58 |
 | 5 | AB6 rotazioni di 1 scatto | 400 | 0,0 | 0,0–1,0 | < 0,001 | 66 |
 | 5 | AB6 rotazioni ≤ 2 scatti | 400 | 0,0 | 0,0–1,0 | < 0,001 | 69 |
+| 6 | AB6 senza Volo | 200 | 51,0 | 44,1–57,8 | 0,832 | 89 |
+| 6 | AB6 senza Magie | 200 | 3,5 | 1,7–7,0 | < 0,001 | 62 |
+| 6 | AB6 senza Sonno | 200 | 46,0 | 39,2–52,9 | 0,289 | 96 |
+| 6 | AB6 senza Rabbia | 200 | 49,5 | 42,6–56,4 | 0,944 | 87 |
+| 6 | AB6 solo rotazioni | 200 | 5,5 | 3,1–9,6 | < 0,001 | 64 |
+| 6 | AB6 rotazioni di 1 scatto | 200 | 0,0 | 0,0–1,9 | < 0,001 | 75 |
+| 6 | AB6 rotazioni ≤ 2 scatti | 200 | 0,0 | 0,0–1,9 | < 0,001 | 75 |

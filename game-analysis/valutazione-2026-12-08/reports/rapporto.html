@@ -270,10 +270,14 @@ un percorso lungo (101–159 mezzi turni) in cui spesso esiste una sola
 mossa giusta.</li>
 <li><strong>In pratica il vantaggio teorico non si vede</strong>: tra
 giocatori artificiali di pari forza (dal casuale alla ricerca a 8 mezzi
-turni) chi inizia vince la partita e la singola Luna circa la metà delle
-volte (nessuna differenza significativa, classe C, §8). Trovare la linea
+turni) chi inizia vince la partita e la prima Luna circa la metà delle
+volte (nessuna differenza sistematica, classe C, §8). Trovare la linea
 vincente richiede un gioco quasi perfetto: bastano pochi errori per
-perderla.</li>
+perderla. Le <strong>rimonte</strong> però sono rare: chi perde una Luna
+e inizia la successiva la vince solo nel 37–46% dei casi tra gli agenti
+di ricerca a 4–5 teste e nel 21–32% a 6 teste, dove chi vince la prima
+Luna vince la partita nell’84–91% dei casi (C). È coerente con la
+teoria: per rimontare servono più Magie (§7.2).</li>
 <li><strong>Ogni componente conta</strong>: togliere al giocatore
 perfetto il Volo, le Magie, il Sonno, la Rabbia o i passi lunghi gli fa
 perdere la Luna che vinceva (classe A, restricted play esatto a 4
@@ -285,16 +289,18 @@ tante Magie</strong> quante l’avversario; la seconda Luna la vince chi
 la inizia solo con <strong>più</strong> Magie (classe A a 4 teste, B a 5
 e 6: tabelle identiche).</li>
 <li><strong>La scala di abilità è ampia</strong>: tra agenti di forza
-crescente i risultati vanno da 1–10% a 90–99% (classe C). La profondità
-di calcolo rende fino a 6 mezzi turni e poi si appiattisce con la
-funzione di valutazione usata (§9).</li>
+crescente i risultati vanno da 1–10% a 90–99% (classe C). Ogni mezzo
+turno di calcolo in più rende fino alla profondità massima provata (9
+mezzi turni: 65–90% di vittorie contro il livello sotto, §9). I bot
+dell’app rispettano la gerarchia dei livelli (§7.11).</li>
 <li><strong>Difetti trovati</strong>: una contraddizione tra regolamento
 e codice (uccello che «vede» una testa addormentata, §3.4),
 documentazione interna non aggiornata in testa a
 <code>docs/versioni.md</code>, nessun dato di gioco umano.</li>
 </ol>
 <p><strong>Verdetto (§20): PROMETTENTE.</strong> Il nucleo matematico è
-solido e verificato; l’equilibrio pratico è buono; la varietà della
+solido e verificato; l’equilibrio tra chi inizia e chi risponde è buono,
+ma a 6 teste le rimonte nella Tre Lune sono rare; la varietà della
 partenza è bassa e il regolamento ha molte eccezioni; mancano del tutto
 prove con persone.</p>
 <h1 id="descrizione-del-gioco">2. Descrizione del gioco</h1>
@@ -543,9 +549,9 @@ gioco</strong>, non bug.</li>
 <p>Uno stato
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>∈</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">s \in S</annotation></semantics></math>
 è la tupla
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>𝐨</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>π</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>ϕ</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>z</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>r</mi><mo>,</mo><mspace width="0.278em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>t</mi><mn>2</mn></msub><mo>,</mo><mspace width="0.278em"></mspace><mi>p</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>σ</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>m</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s = (n,\; \mathbf{o},\; \pi,\; \phi,\; z,\; r,\; t_1, t_2,\; p,\; \sigma,\; m)</annotation></semantics></math>
--
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>4</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>6</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">n \in \{4,5,6\}</annotation></semantics></math>
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>𝐨</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>π</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>ϕ</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>z</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>r</mi><mo>,</mo><mspace width="0.278em"></mspace><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>t</mi><mn>2</mn></msub><mo>,</mo><mspace width="0.278em"></mspace><mi>p</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>σ</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>m</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s = (n,\; \mathbf{o},\; \pi,\; \phi,\; z,\; r,\; t_1, t_2,\; p,\; \sigma,\; m)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>4</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>6</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">n \in \{4,5,6\}</annotation></semantics></math>
 teste;
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐨</mi><mo>∈</mo><msubsup><mi>ℤ</mi><mn>6</mn><mi>n</mi></msubsup></mrow><annotation encoding="application/x-tex">\mathbf{o} \in \mathbb{Z}_6^n</annotation></semantics></math>
 orientamenti (posizione 1 = base). In apertura
@@ -557,23 +563,23 @@ coincide con gli scatti già fatti dalla testa
 per ogni
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>:
 lo stato dell’apertura è già contenuto in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐨</mi><annotation encoding="application/x-tex">\mathbf{o}</annotation></semantics></math>.
--
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐨</mi><annotation encoding="application/x-tex">\mathbf{o}</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>:
 le due posizioni occupate dagli uccelli (le altre teste mantengono il
-loro ordine). -
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>⊆</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mi>.</mi><mi>.</mi><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\phi \subseteq \{1..n\}</annotation></semantics></math>:
-animali che hanno già ricevuto una Magia in questa Luna. -
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>,</mo><mi>r</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>⌀</mi><mo>,</mo><mn>1</mn><mi>.</mi><mi>.</mi><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">z, r \in \{\varnothing, 1..n\}</annotation></semantics></math>:
-testa addormentata, testa arrabbiata (al più una delle due attiva). -
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>t</mi><mn>2</mn></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mi>.</mi><mn>.3</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">t_1, t_2 \in \{0..3\}</annotation></semantics></math>:
+loro ordine).</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>⊆</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mi>.</mi><mi>.</mi><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\phi \subseteq \{1..n\}</annotation></semantics></math>:
+animali che hanno già ricevuto una Magia in questa Luna.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>,</mo><mi>r</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>⌀</mi><mo>,</mo><mn>1</mn><mi>.</mi><mi>.</mi><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">z, r \in \{\varnothing, 1..n\}</annotation></semantics></math>:
+testa addormentata, testa arrabbiata (al più una delle due attiva).</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>t</mi><mn>2</mn></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mi>.</mi><mn>.3</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">t_1, t_2 \in \{0..3\}</annotation></semantics></math>:
 Magie rimaste;
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>:
 punteggio in Lune;
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>:
 chi ha iniziato la Luna;
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>:
-giocatore di turno.</p>
+giocatore di turno.</li>
+</ul>
 <h2 id="azioni-transizioni-esiti">4.2 Azioni, transizioni, esiti</h2>
 <ul>
 <li><strong>Apertura</strong>:
@@ -1137,15 +1143,19 @@ contro
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">b \le 1</annotation></semantics></math>.
 A parità di Magie vince chi ha vinto la prima Luna. Identica a 4, 5 e 6
 teste (A per 4 teste, B per 5 e 6).</p>
-<p>Conseguenze (classe A per 4 teste): - <strong>Risparmiare
-conta</strong>: chi vince la prima Luna spendendo meno Magie
-dell’avversario ha la partita vinta. - <strong>La regola «inizia chi ha
-perso» non basta a rimontare</strong> con gioco perfetto a parità di
-Magie; serve averne di più. - Lune brevi o lunghe: con
+<p>Conseguenze (classe A per 4 teste):</p>
+<ul>
+<li><strong>Risparmiare conta</strong>: chi vince la prima Luna
+spendendo meno Magie dell’avversario ha la partita vinta.</li>
+<li><strong>La regola «inizia chi ha perso» non basta a
+rimontare</strong> con gioco perfetto a parità di Magie; serve averne di
+più.</li>
+<li>Lune brevi o lunghe: con
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mi>b</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">a = b = 0</annotation></semantics></math>
 la vittoria di chi inizia arriva in 73 mezzi turni; con
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mi>b</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">a = b = 3</annotation></semantics></math>
-in 109. Le perdite con meno Magie sono rapide (14–44 mezzi turni).</p>
+in 109. Le perdite con meno Magie sono rapide (14–44 mezzi turni).</li>
+</ul>
 <p><strong>Senza Volo</strong> la tabella cambia a 5 teste: con
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mi>b</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">a = b = 2</annotation></semantics></math>
 e
@@ -1276,9 +1286,9 @@ Classe C (20.000 Lune casuali per altezza,
 <p>Tutte le partite sono state giocate dal motore indipendente con semi
 fissi (<code>technical/engine/run_sims.sh</code>,
 <code>run_oracle.sh</code>); ogni partita è archiviata mossa per mossa
-in <code>simulations/games/</code>. Totale: 32.800 partite simulate
-(prima della rimozione delle partite gemelle del self-play), più le
-partite dei bot del repository (§7.9). I tempi sono misurati con 3–4
+in <code>simulations/games/</code>. Totale: 46.400 partite simulate
+(prima della rimozione delle partite gemelle del self-play), più le 150
+partite dei bot del repository (§7.11). I tempi sono misurati con 3–4
 processi in parallelo sulla stessa macchina (4 core) e vanno letti come
 ordini di grandezza.</p>
 <p><strong>Costo degli agenti</strong> (tempo e nodi per mossa, da tutte
@@ -1398,14 +1408,62 @@ le partite):</p>
 <tr class="even">
 <td>5</td>
 <td>AB6</td>
-<td>5,966</td>
-<td>19.046</td>
+<td>5,524</td>
+<td>21.263</td>
 </tr>
 <tr class="odd">
 <td>5</td>
 <td>AB8</td>
 <td>35,955</td>
 <td>121.007</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>0,000</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>0,031</td>
+<td>14</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>0,141</td>
+<td>652</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>5,048</td>
+<td>11.178</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>17,066</td>
+<td>50.346</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>0,581</td>
+<td>3.095</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>8,868</td>
+<td>36.360</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>78,414</td>
+<td>252.019</td>
 </tr>
 </tbody>
 </table>
@@ -1767,13 +1825,144 @@ Punteggio = vittorie / partite (non ci sono patte).</p>
 <td>32,0–45,4</td>
 <td>0,001</td>
 </tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>Greedy</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Casuale</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>0,5</td>
+<td>0,1–2,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Greedy</td>
+<td>Tattico (AB3)</td>
+<td>200</td>
+<td>1,0</td>
+<td>0,3–3,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>40,5</td>
+<td>33,9–47,4</td>
+<td>0,009</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>81,5</td>
+<td>75,5–86,3</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>AB4</td>
+<td>200</td>
+<td>1,5</td>
+<td>0,5–4,3</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>AB6</td>
+<td>200</td>
+<td>0,5</td>
+<td>0,1–2,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>MCTS 5000</td>
+<td>200</td>
+<td>20,0</td>
+<td>15,0–26,1</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>AB4</td>
+<td>200</td>
+<td>7,0</td>
+<td>4,2–11,4</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>AB4</td>
+<td>200</td>
+<td>26,5</td>
+<td>20,9–33,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>AB6</td>
+<td>200</td>
+<td>2,0</td>
+<td>0,8–5,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>AB6</td>
+<td>200</td>
+<td>7,5</td>
+<td>4,6–12,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB4</td>
+<td>AB8</td>
+<td>200</td>
+<td>11,5</td>
+<td>7,8–16,7</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6</td>
+<td>AB8</td>
+<td>200</td>
+<td>41,0</td>
+<td>34,4–47,9</td>
+<td>0,013</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Rating di Bradley–Terry</strong> (scala Elo, Casuale = 0;
 intervalli bootstrap al 95%, 200 repliche). Con risultati del 100% o
 dello 0% il modello non ha un massimo finito: una leggera penalità sui
 parametri lo stabilizza, quindi le distanze dagli estremi (Casuale,
-Perfetto) sono <strong>limiti inferiori</strong> più che stime.</p>
+Perfetto) sono <strong>limiti inferiori</strong> più che stime. A 6
+teste gli intervalli sono molto larghi e asimmetrici perché il Casuale,
+che fa da zero della scala, vince 1 sola partita su 400 contro Greedy e
+MCTS 1000: l’incertezza sul punto zero si trascina su tutti. Le
+<strong>distanze</strong> tra agenti vicini (per esempio AB6–AB8) sono
+molto più precise dei valori assoluti.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1898,10 +2087,58 @@ Perfetto) sono <strong>limiti inferiori</strong> più che stime.</p>
 <td>2.976</td>
 <td>2.896–3.068</td>
 </tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>0</td>
+<td>0–0</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>983</td>
+<td>787–1.691</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>1.357</td>
+<td>1.153–2.081</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>1.119</td>
+<td>916–1.840</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>1.454</td>
+<td>1.240–2.203</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>1.709</td>
+<td>1.494–2.459</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>2.096</td>
+<td>1.878–2.862</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>2.134</td>
+<td>1.921–2.907</td>
+</tr>
 </tbody>
 </table>
 <p>Vantaggio di chi inizia stimato nel modello: 4 teste 5 Elo (IC
--6…16); 5 teste -1 Elo (IC -14…13).</p>
+-6…16); 5 teste -1 Elo (IC -14…13); 6 teste 1 Elo (IC -11…13).</p>
 <blockquote>
 <p><strong>In parole semplici.</strong> Tra il giocatore casuale e
 quello perfetto c’è una scala lunga e regolare di livelli intermedi, e
@@ -2070,6 +2307,87 @@ e
 <td>67,0–79,1</td>
 <td>29,67</td>
 <td>121.130</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB9 contro AB8</td>
+<td>200</td>
+<td>78,0</td>
+<td>71,8–83,2</td>
+<td>123,44</td>
+<td>246.610</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB2 contro AB1</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>0,07</td>
+<td>352</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB3 contro AB2</td>
+<td>200</td>
+<td>98,5</td>
+<td>95,7–99,5</td>
+<td>0,16</td>
+<td>682</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4 contro AB3</td>
+<td>200</td>
+<td>96,5</td>
+<td>93,0–98,3</td>
+<td>0,68</td>
+<td>3.521</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB5 contro AB4</td>
+<td>200</td>
+<td>97,0</td>
+<td>93,6–98,6</td>
+<td>2,21</td>
+<td>9.362</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 contro AB5</td>
+<td>200</td>
+<td>79,0</td>
+<td>72,8–84,1</td>
+<td>6,96</td>
+<td>33.030</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB7 contro AB6</td>
+<td>200</td>
+<td>72,5</td>
+<td>65,9–78,2</td>
+<td>25,57</td>
+<td>78.946</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8 contro AB7</td>
+<td>200</td>
+<td>74,0</td>
+<td>67,5–79,6</td>
+<td>75,75</td>
+<td>252.524</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB9 contro AB8</td>
+<td>200</td>
+<td>90,0</td>
+<td>85,1–93,4</td>
+<td>245,89</td>
+<td>579.629</td>
 </tr>
 </tbody>
 </table>
@@ -2441,16 +2759,84 @@ per bit.</p>
 <td>Lepre Veloce (0)</td>
 <td>Fiume Calmo (1)</td>
 <td>40</td>
-<td>0,0</td>
-<td>0,0–8,8</td>
+<td>17,5</td>
+<td>8,7–32,0</td>
 <td>47,5</td>
 <td>22,3</td>
 <td>20,2</td>
 <td>26</td>
 <td>195</td>
 </tr>
+<tr class="even">
+<td>Fiume Calmo (1)</td>
+<td>Falco Notturno (2)</td>
+<td>40</td>
+<td>20,0</td>
+<td>10,5–34,8</td>
+<td>40,0</td>
+<td>13,6</td>
+<td>12,1</td>
+<td>184</td>
+<td>817</td>
+</tr>
+<tr class="odd">
+<td>Falco Notturno (2)</td>
+<td>Falco Notturno (2)</td>
+<td>20</td>
+<td>45,0</td>
+<td>25,8–65,8</td>
+<td>45,0</td>
+<td>11,4</td>
+<td>11,2</td>
+<td>770</td>
+<td>809</td>
+</tr>
+<tr class="even">
+<td>Falco Notturno (2)</td>
+<td>Luna Grigia (3)</td>
+<td>30</td>
+<td>16,7</td>
+<td>7,3–33,6</td>
+<td>53,3</td>
+<td>11,1</td>
+<td>9,5</td>
+<td>882</td>
+<td>2.077</td>
+</tr>
+<tr class="odd">
+<td>Luna Grigia (3)</td>
+<td>Luna Grigia (3)</td>
+<td>20</td>
+<td>50,0</td>
+<td>29,9–70,1</td>
+<td>60,0</td>
+<td>9,4</td>
+<td>9,4</td>
+<td>1.902</td>
+<td>1.927</td>
+</tr>
 </tbody>
 </table>
+<p><strong>Lettura</strong> (C, con l’avvertenza sui tempi).</p>
+<ul>
+<li>La <strong>gerarchia dei livelli regge</strong>: ogni livello batte
+quello sotto, con punteggi dell’80–83% (Fiume Calmo contro Lepre Veloce
+82,5%, Falco Notturno contro Fiume Calmo 80%, Luna Grigia contro Falco
+Notturno 83,3%). Con 30–40 partite gli intervalli sono larghi (circa ±12
+punti).</li>
+<li>Gli <strong>errori decisivi</strong> scendono con il livello: 22
+ogni 100 mosse per Lepre Veloce, 17 per Fiume Calmo, 12 per Falco
+Notturno, 9 per Luna Grigia (file
+<code>simulations/bot_repository_errori_n4.csv</code>). Luna Grigia
+sbaglia un po’ meno di AB8 del motore indipendente (11,8, §7.9), ma
+pensa circa 2 secondi per mossa contro 12 millesimi: è un avversario
+forte ma non perfetto, e il 75% dei suoi errori è in apertura.</li>
+<li>Tra bot uguali chi inizia vince il 45–60% (20 partite: nessuna
+differenza misurabile).</li>
+<li>Margine di miglioramento: un bot che usi le tabelle esatte a 4 teste
+non commetterebbe errori decisivi (il Perfetto vince 200 partite su 200
+contro AB8, §7.7).</li>
+</ul>
 <h1 id="analisi-del-bilanciamento">8. Analisi del bilanciamento</h1>
 <h2 id="vantaggio-della-prima-mossa">8.1 Vantaggio della prima
 mossa</h2>
@@ -2460,18 +2846,19 @@ ogni altezza e in entrambe le modalità (§7.1).</p>
 Tre Lune; «chi inizia» = chi inizia la prima Luna (sorteggio nel gioco
 vero). Le partite gemelle del disegno appaiato sono contate una volta
 sola.</p>
-<table style="width:100%;">
+<table>
 <colgroup>
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
-<col style="width: 10%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -2481,7 +2868,9 @@ sola.</p>
 <th>Vince chi inizia %</th>
 <th>IC 95%</th>
 <th>p (test binomiale)</th>
-<th>Lune vinte da chi le inizia %</th>
+<th>1ª Luna vinta da chi la inizia %</th>
+<th>Lune 2–3 vinte da chi le inizia (perdente della precedente) %, IC
+95%</th>
 <th>Partite alla 3ª Luna %</th>
 <th>Rimonte (perde la 1ª Luna, vince) %</th>
 <th>Mezzi turni</th>
@@ -2495,7 +2884,8 @@ sola.</p>
 <td>48,5</td>
 <td>43,6–53,4</td>
 <td>0,582</td>
-<td>50,9</td>
+<td>50,2</td>
+<td>51,3 (47,3–55,3)</td>
 <td>52</td>
 <td>27</td>
 <td>49</td>
@@ -2507,7 +2897,8 @@ sola.</p>
 <td>52,8</td>
 <td>47,9–57,6</td>
 <td>0,294</td>
-<td>44,3</td>
+<td>50,5</td>
+<td>40,2 (36,3–44,2)</td>
 <td>48</td>
 <td>36</td>
 <td>73</td>
@@ -2519,7 +2910,8 @@ sola.</p>
 <td>47,5</td>
 <td>42,7–52,4</td>
 <td>0,342</td>
-<td>46,9</td>
+<td>48,2</td>
+<td>46,0 (42,1–50,1)</td>
 <td>48</td>
 <td>28</td>
 <td>51</td>
@@ -2531,7 +2923,8 @@ sola.</p>
 <td>49,5</td>
 <td>42,6–56,4</td>
 <td>0,944</td>
-<td>46,2</td>
+<td>47,0</td>
+<td>45,6 (40,0–51,4)</td>
 <td>44</td>
 <td>21</td>
 <td>52</td>
@@ -2543,7 +2936,8 @@ sola.</p>
 <td>43,0</td>
 <td>33,7–52,8</td>
 <td>0,193</td>
-<td>48,8</td>
+<td>54,0</td>
+<td>45,1 (37,2–53,3)</td>
 <td>44</td>
 <td>23</td>
 <td>58</td>
@@ -2555,7 +2949,8 @@ sola.</p>
 <td>50,2</td>
 <td>45,4–55,1</td>
 <td>0,960</td>
-<td>45,6</td>
+<td>50,5</td>
+<td>42,3 (38,4–46,4)</td>
 <td>47</td>
 <td>32</td>
 <td>82</td>
@@ -2567,7 +2962,8 @@ sola.</p>
 <td>47,5</td>
 <td>40,7–54,4</td>
 <td>0,525</td>
-<td>45,6</td>
+<td>47,0</td>
+<td>44,7 (39,2–50,3)</td>
 <td>51</td>
 <td>34</td>
 <td>80</td>
@@ -2579,7 +2975,8 @@ sola.</p>
 <td>51,0</td>
 <td>41,3–60,6</td>
 <td>0,920</td>
-<td>49,4</td>
+<td>55,0</td>
+<td>45,8 (38,1–53,7)</td>
 <td>53</td>
 <td>36</td>
 <td>78</td>
@@ -2591,7 +2988,8 @@ sola.</p>
 <td>52,0</td>
 <td>45,1–58,8</td>
 <td>0,621</td>
-<td>48,8</td>
+<td>51,0</td>
+<td>47,3 (41,6–53,0)</td>
 <td>46</td>
 <td>23</td>
 <td>75</td>
@@ -2603,7 +3001,8 @@ sola.</p>
 <td>56,5</td>
 <td>49,6–63,2</td>
 <td>0,077</td>
-<td>46,6</td>
+<td>52,0</td>
+<td>42,9 (37,3–48,6)</td>
 <td>44</td>
 <td>26</td>
 <td>116</td>
@@ -2615,7 +3014,8 @@ sola.</p>
 <td>100,0</td>
 <td>98,1–100,0</td>
 <td>&lt; 0,001</td>
-<td>69,0</td>
+<td>100,0</td>
+<td>45,0 (39,0–51,1)</td>
 <td>29</td>
 <td>0</td>
 <td>181</td>
@@ -2627,7 +3027,8 @@ sola.</p>
 <td>46,8</td>
 <td>41,9–51,6</td>
 <td>0,211</td>
-<td>49,9</td>
+<td>48,8</td>
+<td>50,8 (46,7–54,8)</td>
 <td>49</td>
 <td>22</td>
 <td>56</td>
@@ -2639,7 +3040,8 @@ sola.</p>
 <td>51,7</td>
 <td>46,9–56,6</td>
 <td>0,516</td>
-<td>44,4</td>
+<td>50,7</td>
+<td>39,8 (35,8–43,9)</td>
 <td>38</td>
 <td>21</td>
 <td>79</td>
@@ -2651,7 +3053,8 @@ sola.</p>
 <td>50,0</td>
 <td>45,1–54,9</td>
 <td>1,000</td>
-<td>46,6</td>
+<td>52,8</td>
+<td>42,2 (38,2–46,3)</td>
 <td>42</td>
 <td>23</td>
 <td>56</td>
@@ -2663,7 +3066,8 @@ sola.</p>
 <td>48,0</td>
 <td>41,2–54,9</td>
 <td>0,621</td>
-<td>45,2</td>
+<td>51,5</td>
+<td>40,8 (35,2–46,6)</td>
 <td>41</td>
 <td>24</td>
 <td>59</td>
@@ -2675,7 +3079,8 @@ sola.</p>
 <td>57,0</td>
 <td>47,2–66,3</td>
 <td>0,193</td>
-<td>52,0</td>
+<td>53,0</td>
+<td>51,3 (43,4–59,1)</td>
 <td>52</td>
 <td>26</td>
 <td>65</td>
@@ -2687,7 +3092,8 @@ sola.</p>
 <td>45,2</td>
 <td>40,4–50,1</td>
 <td>0,064</td>
-<td>40,9</td>
+<td>44,0</td>
+<td>38,7 (34,7–42,9)</td>
 <td>38</td>
 <td>22</td>
 <td>88</td>
@@ -2699,7 +3105,8 @@ sola.</p>
 <td>54,0</td>
 <td>47,1–60,8</td>
 <td>0,289</td>
-<td>43,2</td>
+<td>50,5</td>
+<td>37,9 (32,4–43,7)</td>
 <td>38</td>
 <td>24</td>
 <td>84</td>
@@ -2711,10 +3118,115 @@ sola.</p>
 <td>51,0</td>
 <td>41,3–60,6</td>
 <td>0,920</td>
-<td>41,8</td>
+<td>48,0</td>
+<td>37,1 (29,4–45,6)</td>
 <td>32</td>
 <td>15</td>
 <td>74</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>53,0</td>
+<td>48,1–57,8</td>
+<td>0,250</td>
+<td>48,5</td>
+<td>49,8 (45,8–53,8)</td>
+<td>48</td>
+<td>23</td>
+<td>63</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>53,0</td>
+<td>48,1–57,8</td>
+<td>0,250</td>
+<td>53,2</td>
+<td>29,8 (26,0–34,0)</td>
+<td>25</td>
+<td>13</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>47,0</td>
+<td>42,2–51,9</td>
+<td>0,250</td>
+<td>45,0</td>
+<td>32,3 (28,4–36,5)</td>
+<td>28</td>
+<td>16</td>
+<td>60</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>51,5</td>
+<td>44,6–58,3</td>
+<td>0,724</td>
+<td>56,0</td>
+<td>45,7 (40,1–51,4)</td>
+<td>46</td>
+<td>24</td>
+<td>70</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>47,0</td>
+<td>37,5–56,7</td>
+<td>0,617</td>
+<td>36,0</td>
+<td>53,0 (45,0–60,9)</td>
+<td>49</td>
+<td>19</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>47,2</td>
+<td>42,4–52,1</td>
+<td>0,294</td>
+<td>47,0</td>
+<td>28,7 (24,9–32,8)</td>
+<td>25</td>
+<td>14</td>
+<td>92</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>50,5</td>
+<td>43,6–57,4</td>
+<td>0,944</td>
+<td>52,5</td>
+<td>21,4 (16,6–27,1)</td>
+<td>17</td>
+<td>9</td>
+<td>88</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>39,0</td>
+<td>30,0–48,8</td>
+<td>0,035</td>
+<td>46,0</td>
+<td>32,5 (25,0–41,1)</td>
+<td>26</td>
+<td>11</td>
+<td>82</td>
 </tr>
 </tbody>
 </table>
@@ -2809,26 +3321,126 @@ altezza</figcaption>
 <td>114</td>
 <td>52</td>
 </tr>
+<tr class="odd">
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>52,8</td>
+<td>47,9–57,6</td>
+<td>0,294</td>
+<td>26</td>
+<td>52</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>49,2</td>
+<td>44,4–54,1</td>
+<td>0,803</td>
+<td>45</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>50,0</td>
+<td>45,1–54,9</td>
+<td>1,000</td>
+<td>51</td>
+<td>50</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>48,5</td>
+<td>41,7–55,4</td>
+<td>0,724</td>
+<td>52</td>
+<td>44</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>49,8</td>
+<td>44,9–54,6</td>
+<td>0,960</td>
+<td>32</td>
+<td>55</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>51,0</td>
+<td>46,1–55,9</td>
+<td>0,726</td>
+<td>51</td>
+<td>50</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>55,2</td>
+<td>50,4–60,0</td>
+<td>0,040</td>
+<td>59</td>
+<td>46</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>50,5</td>
+<td>43,6–57,4</td>
+<td>0,944</td>
+<td>56</td>
+<td>48</td>
+</tr>
 </tbody>
 </table>
-<p><strong>Lettura.</strong> - Per <strong>tutti</strong> gli agenti
-imperfetti, dal casuale alla ricerca a 8 mezzi turni e al perfetto con
-il 20% di mosse casuali, la quota di vittorie di chi inizia <strong>non
-è distinguibile dal 50%</strong> (nessun
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>05</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}05</annotation></semantics></math>).
-Classe C. - Il vantaggio compare solo vicino alla perfezione: il
-perfetto vince il 100% delle partite che inizia; con il 5% di mosse
-casuali la quota scende al 56,5% (IC 49,6–63,2%) e con il 20% al 52,0%.
-Classe C. - Anche il modello di Bradley–Terry, che usa tutte le partite,
-stima un vantaggio della prima mossa vicino a zero (tabella in §7.7). -
-La singola Luna è equilibrata: chi la inizia la vince circa il 41–52%
-delle volte; chi perde la prima Luna rimonta nel 15–36% delle partite;
-il 32–53% delle partite arriva alla terza Luna (con gli agenti
-imperfetti). - <strong>Dimensione del campione</strong>: con 400 partite
-distinte l’intervallo è di circa ±5 punti; per escludere un vantaggio
-del 5% (55% contro 50%) con potenza 0,8 servirebbero 783 partite
-distinte per agente: le serie da 400 escludono vantaggi di 7–8 punti o
-più, non quelli più piccoli.</p>
+<p><strong>Lettura.</strong></p>
+<ul>
+<li>Per gli agenti imperfetti, dal casuale alla ricerca a 8 mezzi turni
+e al perfetto con il 20% di mosse casuali, la quota di vittorie di chi
+inizia <strong>non è distinguibile dal 50%</strong>. Su 27 serie un solo
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+è sotto 0,05 (AB8 a 6 teste, 39%,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>035</mn></mrow><annotation encoding="application/x-tex">p = 0{,}035</annotation></semantics></math>,
+a favore di <strong>chi risponde</strong>); con 27 test se ne aspetta
+circa uno per puro caso, e con la correzione di Bonferroni
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>05</mn><mi>/</mi><mn>27</mn><mo>≈</mo><mn>0</mn><mo>,</mo><mn>002</mn></mrow><annotation encoding="application/x-tex">0{,}05/27 \approx 0{,}002</annotation></semantics></math>)
+nessuno è significativo. Classe C.</li>
+<li>Il vantaggio compare solo vicino alla perfezione: il perfetto vince
+il 100% delle partite che inizia; con il 5% di mosse casuali la quota
+scende al 56,5% (IC 49,6–63,2%) e con il 20% al 52,0%. Classe C.</li>
+<li>Anche il modello di Bradley–Terry, che usa tutte le partite, stima
+un vantaggio della prima mossa vicino a zero (tabella in §7.7).</li>
+<li>La <strong>prima Luna</strong> è equilibrata: chi la inizia la vince
+nel 44–56% dei casi (36% in una sola serie da 100 partite, MCTS 5000 a 6
+teste).</li>
+<li>Le <strong>Lune successive</strong> no. Le inizia chi ha perso la
+precedente, e tra gli agenti che cercano le vince solo nel 37–46% dei
+casi a 4–5 teste e nel 21–32% a 6 teste (Greedy, Tattico, AB4–AB8;
+intervalli in tabella, tutti sotto il 50%). Fanno eccezione il Casuale
+(circa 50%) e in parte MCTS (41–53%). Di conseguenza le rimonte sono
+rare (9–16% delle partite a 6 teste con gli agenti di ricerca, 28–36% a
+4 teste) e a 6 teste solo il 17–28% delle partite arriva alla terza
+Luna. La teoria lo prevede: con gioco perfetto chi inizia la seconda
+Luna la vince solo se ha <strong>più</strong> Magie dell’avversario
+(§7.2); la regola «inizia chi ha perso» da sola non compensa. Perché
+l’effetto sia più forte a 6 teste non è stato misurato (ipotesi, D: con
+più teste le Magie spese nella prima Luna pesano di più).</li>
+<li><strong>Dimensione del campione</strong>: con 400 partite distinte
+l’intervallo è di circa ±5 punti; per escludere un vantaggio del 5% (55%
+contro 50%) con potenza 0,8 servirebbero 783 partite distinte per
+agente: le serie da 400 escludono vantaggi di 7–8 punti o più, non
+quelli più piccoli.</li>
+</ul>
 <blockquote>
 <p><strong>In parole semplici.</strong> Sulla carta chi comincia ha la
 vittoria in tasca, ma solo se gioca come un computer perfetto. Già un
@@ -2846,32 +3458,37 @@ favorevoli: il principio «non chiudere» è utile ma non assoluto.</li>
 <li><strong>Magie</strong>: con gioco perfetto decidono le Lune (§7.2).
 Tra agenti, giocare senza Magie è quasi sempre perdente (3% contro AB6
 completo, §11.3), mentre togliere solo il Sonno o solo la Rabbia costa
-5–9 punti: le due Magie si sostituiscono in parte.</li>
+5–9 punti a 4 teste e poco o nulla a 5–6 teste: le due Magie si
+sostituiscono in parte.</li>
 <li><strong>Vittorie al risveglio, blocchi da Rabbia, turni
 saltati</strong>: rari tra agenti che cercano (0 nelle partite di AB e
 MCTS a 4 teste), qualche caso tra i casuali e i perfetti (tabella
 <code>simulations/selfplay_summary.csv</code>).</li>
 </ul>
 <h1 id="profondità-strategica">9. Profondità strategica</h1>
-<p><strong>Indicatori (classe C salvo dove indicato).</strong> 1.
-<strong>Scala di abilità lunga</strong>: dal Casuale al Perfetto ci sono
-almeno 8 livelli distinti, ognuno dei quali batte nettamente il
-precedente (§7.7). La differenza Perfetto–AB8 è di 200 vittorie su 200.
-2. <strong>Rendimento della profondità</strong>: ogni mezzo turno di
+<p><strong>Indicatori (classe C salvo dove indicato).</strong></p>
+<ol type="1">
+<li><strong>Scala di abilità lunga</strong>: dal Casuale al Perfetto ci
+sono almeno 8 livelli distinti, ognuno dei quali batte nettamente il
+precedente (§7.7). La differenza Perfetto–AB8 è di 200 vittorie su
+200.</li>
+<li><strong>Rendimento della profondità</strong>: ogni mezzo turno di
 calcolo in più rende moltissimo fino a 5 (96–100% contro il livello
 sotto) e poi ancora in modo significativo fino a 9 (65–81% a 4 teste,
-73–76% a 5 teste). Non c’è un livello oltre il quale «calcolare di più
-non serve»: il tetto del gioco è più in alto di 9 mezzi turni. 3.
-<strong>Errori anche ad alto livello</strong>: AB8 commette un errore
-decisivo ogni 8–9 mosse; il 40–53% degli errori degli agenti di ricerca
-è in <strong>apertura</strong>, dove l’esito si decide oltre il loro
-orizzonte (la vittoria perfetta dura 101–109 mezzi turni). L’apertura è
-la parte più «profonda» del gioco. 4. <strong>Sentiero stretto</strong>
-(A sulle posizioni valutate): nelle partite perfette chi vince ha in
-media 2,1 mosse vincenti su 13 legali; nel 73% delle posizioni vinte ce
-n’è <strong>una sola</strong>. Nelle partite tra agenti imperfetti le
-posizioni vinte hanno più margine (4,5–5,3 mosse vincenti, una sola nel
-28–35%). 5. <strong>Complessità dell’albero</strong>: circa
+73–78% a 5 teste, 72–90% a 6 teste). Non c’è un livello oltre il quale
+«calcolare di più non serve»: il tetto del gioco è più in alto di 9
+mezzi turni.</li>
+<li><strong>Errori anche ad alto livello</strong>: AB8 commette un
+errore decisivo ogni 8–9 mosse; il 40–53% degli errori degli agenti di
+ricerca è in <strong>apertura</strong>, dove l’esito si decide oltre il
+loro orizzonte (la vittoria perfetta dura 101–109 mezzi turni).
+L’apertura è la parte più «profonda» del gioco.</li>
+<li><strong>Sentiero stretto</strong> (A sulle posizioni valutate):
+nelle partite perfette chi vince ha in media 2,1 mosse vincenti su 13
+legali; nel 73% delle posizioni vinte ce n’è <strong>una sola</strong>.
+Nelle partite tra agenti imperfetti le posizioni vinte hanno più margine
+(4,5–5,3 mosse vincenti, una sola nel 28–35%).</li>
+<li><strong>Complessità dell’albero</strong>: circa
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>82</mn></msup><annotation encoding="application/x-tex">10^{82}</annotation></semantics></math>
 (media) per una Luna giocata in modo perfetto a 4 teste,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>30</mn></msup><annotation encoding="application/x-tex">10^{30}</annotation></semantics></math>
@@ -2882,9 +3499,10 @@ per la dama inglese e
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>123</mn></msup><annotation encoding="application/x-tex">10^{123}</annotation></semantics></math>
 per gli scacchi (Shannon 1950 stimava
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>120</mn></msup><annotation encoding="application/x-tex">10^{120}</annotation></semantics></math>).
-La cifra di MAKOKA è per Luna e cresce con l’altezza. 6. <strong>Tutti i
-componenti servono al gioco perfetto</strong> (restricted play esatto,
-A).</p>
+La cifra di MAKOKA è per Luna e cresce con l’altezza.</li>
+<li><strong>Tutti i componenti servono al gioco perfetto</strong>
+(restricted play esatto, A).</li>
+</ol>
 <p><strong>Limiti.</strong> La profondità misurata con agenti non dice
 quanto le persone la percepiscano; con un gioco risolto a 4 teste, chi
 studia il gioco al computer può imparare linee esatte (vedi B1).</p>
@@ -3127,24 +3745,116 @@ equiprobabili):</p>
 <td>6,47</td>
 <td>4+5 (8%)</td>
 </tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>307</td>
+<td>8,15</td>
+<td>2+2 (6%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>307</td>
+<td>8,15</td>
+<td>2+2 (6%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>30</td>
+<td>4,87</td>
+<td>4,91</td>
+<td>321</td>
+<td>8,24</td>
+<td>3+4 (5%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>30</td>
+<td>4,83</td>
+<td>4,91</td>
+<td>175</td>
+<td>7,38</td>
+<td>1+1 (5%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>27</td>
+<td>4,53</td>
+<td>4,91</td>
+<td>97</td>
+<td>6,58</td>
+<td>3+1 (9%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>30</td>
+<td>4,87</td>
+<td>4,91</td>
+<td>321</td>
+<td>8,24</td>
+<td>3+4 (5%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>179</td>
+<td>7,43</td>
+<td>3+4 (6%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>28</td>
+<td>4,67</td>
+<td>4,91</td>
+<td>95</td>
+<td>6,54</td>
+<td>3+4 (8%)</td>
+</tr>
 </tbody>
 </table>
-<p><strong>Lettura.</strong> - Gli agenti di ricerca giocano la prima
-mossa <strong>quasi uniformemente</strong> (4,2–4,3 bit su 4,32 a 4
-teste): non distinguono le aperture, perché la differenza si vede solo
-100 mezzi turni dopo. Varietà alta, ma per ignoranza (C). - Il giocatore
-perfetto ha <strong>una sola</strong> prima mossa (0 bit) nella Tre Lune
-a 4 teste; il perfetto con il 5% di errori la gioca nel 97% dei casi.
-Con gioco forte la varietà delle aperture <strong>crolla</strong> (A per
-il perfetto). - <strong>Varietà degli stili</strong>: l’uso di Volo e
-Magie è stabile tra agenti (3–8 voli e circa 6 Magie per partita a 4
-teste; Sonno nel 50–69% delle Magie). Non emerge uno stile dominante tra
-i livelli intermedi; nelle posizioni vinte dei giocatori perfetti, però,
+<p><strong>Lettura.</strong></p>
+<ul>
+<li>Gli agenti di ricerca giocano la prima mossa <strong>quasi
+uniformemente</strong> (4,2–4,3 bit su 4,32 a 4 teste): non distinguono
+le aperture, perché la differenza si vede solo 100 mezzi turni dopo.
+Varietà alta, ma per ignoranza (C).</li>
+<li>Il giocatore perfetto ha <strong>una sola</strong> prima mossa (0
+bit) nella Tre Lune a 4 teste; il perfetto con il 5% di errori la gioca
+nel 97% dei casi. Con gioco forte la varietà delle aperture
+<strong>crolla</strong> (A per il perfetto).</li>
+<li><strong>Varietà degli stili</strong>: l’uso di Volo e Magie è
+stabile tra agenti (3–8 voli e circa 6 Magie per partita a 4 teste;
+Sonno nel 50–69% delle Magie). Non emerge uno stile dominante tra i
+livelli intermedi; nelle posizioni vinte dei giocatori perfetti, però,
 una rotazione è quasi sempre tra le mosse vincenti (96–99%), mentre il
 Volo è tra le vincenti nel 40–59% e una Magia nel 10–14%: il gioco resta
 prima di tutto un gioco di rotazioni, con Volo e Magie come strumenti
 decisivi in una minoranza di posizioni (1–4% in cui nessuna rotazione
-vince). Classe A (conteggi esatti, §7.1).</p>
+vince). Classe A (conteggi esatti, §7.1).</li>
+</ul>
 <h1 id="strategie-dominanti-e-criticità">11. Strategie dominanti e
 criticità</h1>
 <h2 id="strategie-dominanti">11.1 Strategie dominanti</h2>
@@ -3209,7 +3919,7 @@ contro AB6</td>
 <h2 id="restricted-play-tra-agenti-jaffe-et-al.-2012">11.3 Restricted
 play tra agenti (Jaffe et al. 2012)</h2>
 <p>AB6 con una restrizione contro AB6 completo, Tre Lune, 400 partite
-per restrizione:</p>
+per restrizione (200 a 6 teste):</p>
 <table style="width:100%;">
 <colgroup>
 <col style="width: 14%" />
@@ -3295,6 +4005,132 @@ per restrizione:</p>
 <td>&lt; 0,001</td>
 <td>61</td>
 </tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 senza Volo</td>
+<td>400</td>
+<td>49,2</td>
+<td>44,4–54,1</td>
+<td>0,803</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 senza Magie</td>
+<td>400</td>
+<td>6,0</td>
+<td>4,1–8,8</td>
+<td>&lt; 0,001</td>
+<td>58</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 senza Sonno</td>
+<td>400</td>
+<td>49,8</td>
+<td>44,9–54,6</td>
+<td>0,960</td>
+<td>92</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 senza Rabbia</td>
+<td>400</td>
+<td>43,8</td>
+<td>39,0–48,6</td>
+<td>0,014</td>
+<td>80</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 solo rotazioni</td>
+<td>400</td>
+<td>5,8</td>
+<td>3,9–8,5</td>
+<td>&lt; 0,001</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 rotazioni di 1 scatto</td>
+<td>400</td>
+<td>0,0</td>
+<td>0,0–1,0</td>
+<td>&lt; 0,001</td>
+<td>66</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 rotazioni ≤ 2 scatti</td>
+<td>400</td>
+<td>0,0</td>
+<td>0,0–1,0</td>
+<td>&lt; 0,001</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 senza Volo</td>
+<td>200</td>
+<td>51,0</td>
+<td>44,1–57,8</td>
+<td>0,832</td>
+<td>89</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 senza Magie</td>
+<td>200</td>
+<td>3,5</td>
+<td>1,7–7,0</td>
+<td>&lt; 0,001</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 senza Sonno</td>
+<td>200</td>
+<td>46,0</td>
+<td>39,2–52,9</td>
+<td>0,289</td>
+<td>96</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 senza Rabbia</td>
+<td>200</td>
+<td>49,5</td>
+<td>42,6–56,4</td>
+<td>0,944</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 solo rotazioni</td>
+<td>200</td>
+<td>5,5</td>
+<td>3,1–9,6</td>
+<td>&lt; 0,001</td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 rotazioni di 1 scatto</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 rotazioni ≤ 2 scatti</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+<td>75</td>
+</tr>
 </tbody>
 </table>
 <figure>
@@ -3302,12 +4138,76 @@ per restrizione:</p>
 <figcaption aria-hidden="true">Restricted play</figcaption>
 </figure>
 <p><strong>Lettura</strong> (C). Le restrizioni «grosse» (niente Magie,
-solo rotazioni, passi corti) fanno perdere quasi sempre; quelle
-«singole» (niente Volo, niente Sonno, niente Rabbia) costano 5–9 punti:
-ognuna serve, ma nessuna da sola decide. È la firma di un gioco in cui
-gli strumenti sono <strong>complementari</strong> e non c’è un’arma
-«rotta». A gioco perfetto (A) anche le restrizioni singole cambiano il
-risultato.</p>
+solo rotazioni, passi corti) fanno perdere quasi sempre a ogni altezza.
+Quelle «singole» costano poco: a 4 teste togliere il Volo, il Sonno o la
+Rabbia costa 5–9 punti; a 5 teste togliere il Volo o il Sonno non ha un
+effetto misurabile (49%), togliere la Rabbia costa circa 6 punti; a 6
+teste nessuna delle tre restrizioni singole ha un effetto misurabile
+(46–51%, tutti i
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mn>28</mn></mrow><annotation encoding="application/x-tex">p &gt; 0{,}28</annotation></semantics></math>).
+Gli strumenti sono <strong>complementari</strong>: ciascuno può essere
+in parte sostituito dagli altri tra giocatori imperfetti, mentre a gioco
+perfetto (A, §7.3) ognuno è indispensabile.</p>
+<p><strong>Classificazione delle meccaniche</strong> (richiesta dalla
+metodologia di Jaffe et al.):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Categoria</th>
+<th>Meccaniche</th>
+<th>Evidenza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Realmente determinanti</td>
+<td>rotazioni lunghe (1–5 scatti); possedere e usare le Magie nel
+complesso</td>
+<td>restrizioni «passi corti» e «senza Magie»: 0–6% di vittorie (C);
+tabelle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>2</mn></msub><annotation encoding="application/x-tex">V_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>3</mn></msub><annotation encoding="application/x-tex">V_3</annotation></semantics></math>
+(A)</td>
+</tr>
+<tr class="even">
+<td>Importanti ma sostituibili</td>
+<td>Volo, Sonno, Rabbia presi uno alla volta</td>
+<td>41–51% di vittorie senza uno di essi (C); indispensabili a gioco
+perfetto (A)</td>
+</tr>
+<tr class="odd">
+<td>Marginali</td>
+<td>nessuna individuata</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>Inutilizzate</td>
+<td>nessuna: tutte le azioni compaiono nelle partite degli agenti forti
+(3–8 voli e circa 6 Magie per partita)</td>
+<td>§10 (C)</td>
+</tr>
+<tr class="odd">
+<td>Eccessivamente potenti</td>
+<td>nessuna singola azione; il <strong>numero</strong> di Magie decide
+le Lune a gioco perfetto (è una proprietà della risorsa, non di
+un’azione)</td>
+<td>§7.2 (A)</td>
+</tr>
+<tr class="even">
+<td>Eliminabili senza alterare molto l’esperienza</td>
+<td>nessuna da eliminare. Tra agenti, presi uno alla volta, il Sonno e
+il Volo a 5 teste e tutti e tre a 6 teste non hanno un effetto
+misurabile; ma a gioco perfetto servono tutti, e senza dati umani non si
+sa quanto contino per le persone</td>
+<td>C + D</td>
+</tr>
+</tbody>
+</table>
 <h2 id="criticità-di-bilanciamento">11.4 Criticità di bilanciamento</h2>
 <table style="width:100%;">
 <colgroup>
@@ -3346,6 +4246,15 @@ risultato.</p>
 <td>B2</td>
 </tr>
 <tr class="odd">
+<td>Rimonte rare a 6 teste</td>
+<td>Lune 2 e 3, iniziate da chi ha perso la precedente</td>
+<td>68–79% di queste Lune perse dagli agenti di ricerca</td>
+<td>la prima Luna decide l’84–91% delle partite; meno suspense nella Tre
+Lune</td>
+<td>SECONDARIA (da verificare con persone)</td>
+<td>B4</td>
+</tr>
+<tr class="even">
 <td>Uccello e testa addormentata (C1)</td>
 <td>Sonno accanto a un uccello allineato</td>
 <td>~4 Lune su 10 (casuali)</td>
@@ -3868,6 +4777,31 @@ nella Luna successiva».</li>
 principale. <strong>Effetti collaterali</strong>: nessuno (nessuna
 regola cambia).</li>
 </ul>
+<h3 id="b4-verificare-le-rimonte-nella-tre-lune-a-6-teste">B4 —
+Verificare le rimonte nella Tre Lune a 6 teste</h3>
+<ul>
+<li><strong>Problema</strong>: tra gli agenti di ricerca a 6 teste chi
+perde una Luna e inizia la successiva la vince solo nel 21–32% dei casi;
+la prima Luna decide l’84–91% delle partite e solo il 17–28% arriva alla
+terza (§8.1, C). La teoria spiega il meccanismo (per rimontare servono
+più Magie, §7.2), non la sua intensità a 6 teste.</li>
+<li><strong>Modifica</strong>: prima misurare, poi decidere. Se il
+fenomeno si conferma tra persone, una correzione possibile è che chi
+perde una Luna recuperi una Magia, entro il massimo di 3. È una modifica
+delle regole: le tabelle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>2</mn></msub><annotation encoding="application/x-tex">V_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>3</mn></msub><annotation encoding="application/x-tex">V_3</annotation></semantics></math>
+vanno ricalcolate prima di adottarla (vedi D3).</li>
+<li><strong>Benefici</strong>: più partite aperte fino alla terza Luna.
+<strong>Effetti collaterali</strong>: le Magie diventano meno scarse e
+la loro gestione pesa meno (§7.2).</li>
+<li><strong>Esperimenti</strong>: contare rimonte e terze Lune nelle
+partite umane (A2); ricalcolare
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>2</mn></msub><annotation encoding="application/x-tex">V_2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mn>3</mn></msub><annotation encoding="application/x-tex">V_3</annotation></semantics></math>
+con la variante a 4–5 teste e ripetere le serie di self-play a 6
+teste.</li>
+</ul>
 <h3 id="c1-regola-della-torta-per-la-prima-luna-sperimentale">C1 —
 Regola della torta per la prima Luna (sperimentale)</h3>
 <ul>
@@ -3981,8 +4915,8 @@ pila (Tiki Topple, per il Volo), i poteri a consumo (Santorini). Non è
 un derivato di un singolo gioco (E).</p>
 <p><strong>4. Le meccaniche funzionano bene insieme?</strong> Sì,
 secondo le misure: ogni componente è necessario al gioco perfetto (A),
-le restrizioni singole costano qualcosa a 4 teste e quasi nulla a 5 (C:
-le meccaniche si sostituiscono in parte), il Volo rende regolare la
+le restrizioni singole costano qualcosa a 4 teste e quasi nulla a 5 e 6
+(C: le meccaniche si sostituiscono in parte), il Volo rende regolare la
 teoria delle Magie (A). Il punto debole è l’interfaccia tra Sonno e Volo
 (C1): due regole che si contraddicono in una situazione frequente.</p>
 <p><strong>5. Le decisioni sono interessanti?</strong> Lo sono in senso
@@ -4002,28 +4936,42 @@ soprattutto in apertura) con una <strong>componente di
 pianificazione</strong> (gestione delle Magie tra le Lune); la tattica
 immediata conta poco (il Greedy perde il 98,5% contro il Tattico a 3
 mezzi turni, C).</p>
-<p><strong>7. L’equilibrio è soddisfacente?</strong> In pratica sì (C):
-chi inizia vince circa il 50% a ogni livello imperfetto, le Lune sono
-equilibrate, circa metà delle partite arriva alla terza Luna. In teoria
-no (A): vince sempre chi inizia. Il difetto teorico è dello stesso tipo
-di quello di Pentago, che il mercato ha accettato.</p>
+<p><strong>7. L’equilibrio è soddisfacente?</strong> Tra chi inizia e
+chi risponde, in pratica sì (C): chi inizia vince circa il 50% a ogni
+livello imperfetto e la prima Luna è equilibrata. In teoria no (A):
+vince sempre chi inizia. Il difetto teorico è dello stesso tipo di
+quello di Pentago, che il mercato ha accettato. Meno soddisfacente è
+l’equilibrio <strong>dentro</strong> la Tre Lune: chi perde una Luna
+rimonta di rado, soprattutto a 6 teste, dove tra i programmi di ricerca
+la prima Luna decide l’84–91% delle partite e solo il 17–28% arriva alla
+terza (C). A 4 teste la terza Luna si gioca in circa metà delle partite.
+Va verificato con persone (B4).</p>
 <p><strong>8. È competitivo rispetto ai giochi similari?</strong> Sul
 piano della struttura sì (originalità della combinazione, strategia tra
 i round, un ecosistema digitale completo). È meno competitivo sulla
 semplicità del regolamento e sulla varietà di partenza rispetto a
 Onitama o Santorini (E). Senza dati di mercato o di gradimento non si
 può dire di più.</p>
-<p><strong>9. Quali difetti l’autore potrebbe non riconoscere?</strong>
-- Il gioco a 4 teste è <strong>risolto</strong>: chiunque abbia questo
+<p><strong>9. Quali difetti l’autore potrebbe non
+riconoscere?</strong></p>
+<ul>
+<li>Il gioco a 4 teste è <strong>risolto</strong>: chiunque abbia questo
 laboratorio (o ne scriva uno in un pomeriggio) gioca in modo perfetto;
-per una classifica online è un problema (A). - L’incongruenza C1 non è
-un caso raro: compare in circa 4 Lune casuali su 10 (C). - Il principio
-strategico più importante del gioco (le Magie) non è spiegato al
-giocatore (§7.2, B3). - Il regolamento è lungo per la durata della
-partita; il «Classico immediato» che <code>docs/versioni.md</code>
-voleva proteggere oggi non c’è più (E). - La varietà delle aperture
-misurata sugli agenti è alta solo perché gli agenti non capiscono le
-aperture; ad alto livello c’è una sola apertura buona (A).</p>
+per una classifica online è un problema (A).</li>
+<li>L’incongruenza C1 non è un caso raro: compare in circa 4 Lune
+casuali su 10 (C).</li>
+<li>Il principio strategico più importante del gioco (le Magie) non è
+spiegato al giocatore (§7.2, B3).</li>
+<li>Il regolamento è lungo per la durata della partita; il «Classico
+immediato» che <code>docs/versioni.md</code> voleva proteggere oggi non
+c’è più (E).</li>
+<li>A 6 teste la Tre Lune tende a chiudersi alla seconda Luna: la regola
+«inizia chi ha perso» non basta a rimontare (C, e A per la teoria delle
+Magie).</li>
+<li>La varietà delle aperture misurata sugli agenti è alta solo perché
+gli agenti non capiscono le aperture; ad alto livello c’è una sola
+apertura buona (A).</li>
+</ul>
 <p><strong>10. Quali modifiche sono indispensabili?</strong> A1
 (risolvere C1), A2 (dati umani), A3 (documentazione). Nessuna modifica
 delle regole di fondo è indispensabile.</p>
@@ -4065,9 +5013,10 @@ su un gioco mai giocato da persone non sarebbe scientificamente
 difendibile.</li>
 <li><strong>Non è «da rivedere» né «debole»</strong> perché non sono
 emersi problemi strutturali: il gioco è finito e senza patte (A),
-l’equilibrio pratico è buono (C), non esistono strategie semplici
-dominanti tra quelle provate (A/C), ogni meccanica conta (A), la scala
-di abilità è lunga (C), il motore è corretto (A).</li>
+l’equilibrio tra chi inizia e chi risponde è buono (C), non esistono
+strategie semplici dominanti tra quelle provate (A/C), ogni meccanica
+conta (A), la scala di abilità è lunga (C), il motore è corretto
+(A).</li>
 <li><strong>Non è «non ancora valutabile»</strong> perché la parte
 strutturale del gioco è valutata con evidenze forti: due terzi delle
 domande del rapporto hanno una risposta di classe A, B o C.</li>
@@ -4109,7 +5058,9 @@ cambierebbe perfino il vincitore teorico.</p>
 testa addormentata conta per il Volo e scriverlo (oggi conta per il Volo
 ma non per la rotazione). Capita in circa quattro Lune su dieci. Subito
 dopo: spostare la classifica sulle 6 teste o aggiungere un controllo
-antiabuso, e spiegare ai giocatori che le Magie si risparmiano.</p>
+antiabuso, e spiegare ai giocatori che le Magie si risparmiano. A 6
+teste, però, tra i programmi le rimonte sono rare: va controllato con
+persone prima di farne la modalità di riferimento.</p>
 <p><strong>Sul futuro</strong>: il gioco merita di essere sviluppato,
 perché la sua base è solida e misurata come poche. Ma il prossimo passo
 non è un’altra regola: è un tavolo con dieci persone vere. Se il

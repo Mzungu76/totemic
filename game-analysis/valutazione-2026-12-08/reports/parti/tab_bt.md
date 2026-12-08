@@ -20,8 +20,12 @@
 | 5 | AB6 | 2.894 | 2.819–2.981 |
 | 5 | AB8 | 2.976 | 2.896–3.068 |
 | 6 | Casuale | 0 | 0–0 |
-| 6 | Greedy | 0 | 0–0 |
-| 6 | Tattico (AB3) | 0 | 0–0 |
-| 6 | AB4 | 0 | 0–0 |
+| 6 | Greedy | 983 | 787–1.691 |
+| 6 | Tattico (AB3) | 1.357 | 1.153–2.081 |
+| 6 | MCTS 1000 | 1.119 | 916–1.840 |
+| 6 | MCTS 5000 | 1.454 | 1.240–2.203 |
+| 6 | AB4 | 1.709 | 1.494–2.459 |
+| 6 | AB6 | 2.096 | 1.878–2.862 |
+| 6 | AB8 | 2.134 | 1.921–2.907 |
 
-Vantaggio di chi inizia stimato nel modello: 4 teste 5 Elo (IC -6…16); 5 teste -1 Elo (IC -14…13); 6 teste 0 Elo (IC -15…18).
+Vantaggio di chi inizia stimato nel modello: 4 teste 5 Elo (IC -6…16); 5 teste -1 Elo (IC -14…13); 6 teste 1 Elo (IC -11…13).

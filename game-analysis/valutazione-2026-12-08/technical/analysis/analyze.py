@@ -92,6 +92,8 @@ def summarize_selfplay(d, label):
         k = int(g.starter_won.sum()); N = len(g)
         lw, lt = luna_starter_stats(g); lp, llo, lhi = wilson(lw, lt)
         l1 = int((g.lunas.astype(str).str[0] == "0").sum()); l1p, l1lo, l1hi = wilson(l1, N)
+        # Lune 2 e 3: le inizia chi ha perso la precedente
+        lnw, lnt = lw - l1, lt - N; lnp, lnlo, lnhi = wilson(lnw, lnt) if lnt > 0 else (float("nan"),) * 3
         snow = (((g.lunas.astype(str).str[0] == "0").astype(int)) == g.starter_won).mean()  # chi vince la Luna 1 vince la partita
         p, lo, hi = wilson(k, N)
         lunas = g.lunas.astype(str)
@@ -99,7 +101,7 @@ def summarize_selfplay(d, label):
         pp = per_player_cols(g)
         moves = pp.moves.sum()
         rows.append(dict(set=label, n=n, target=t, agent=a, games=N, starter_wins=k, starter_rate=p, ci_lo=lo, ci_hi=hi, p_value=binom_p(k, N),
-                         luna1_starter_rate=l1p, luna1_ci_lo=l1lo, luna1_ci_hi=l1hi, luna1_p_value=binom_p(l1, N), luna1_winner_wins_match=snow, lunas_total=lt, luna_starter_rate=lp, luna_ci_lo=llo, luna_ci_hi=lhi, luna_p_value=binom_p(lw, lt),
+                         luna1_starter_rate=l1p, luna1_ci_lo=l1lo, luna1_ci_hi=l1hi, luna1_p_value=binom_p(l1, N), luna1_winner_wins_match=snow, lunas_total=lt, luna_starter_rate=lp, luna_ci_lo=llo, luna_ci_hi=lhi, luna_p_value=binom_p(lw, lt), later_lunas=lnt, later_luna_starter_rate=lnp, later_luna_ci_lo=lnlo, later_luna_ci_hi=lnhi, later_luna_p_value=binom_p(lnw, lnt) if lnt > 0 else float("nan"),
                          three_lunas=three, plies_mean=g.plies.mean(), plies_sd=g.plies.std(), fly_per_game=(g.flyA + g.flyB).mean(),
                          magic_per_game=(g.sleepA + g.sleepB + g.rageA + g.rageB).mean(), sleep_share=(g.sleepA + g.sleepB).sum() / max(1, (g.sleepA + g.sleepB + g.rageA + g.rageB).sum()),
                          closer_win_rate=g.closer_wins.sum() / max(1, g.closer_lunas.sum()), closer_lunas=int(g.closer_lunas.sum()),
@@ -264,7 +266,7 @@ def main():
         B = pd.concat(RB, ignore_index=True)
         rows = []
         for (la, lb), g in B.groupby(["levelA", "levelB"]):
-            N = len(g); k = int((g.winner == "A").sum()); p, lo, hi = wilson(k, N)
+            N = len(g); k = int((g.winner == 0).sum()); p, lo, hi = wilson(k, N)  # giocatore 0 = livello A
             sw = int((g.winner == g.starter).sum()); sp_, slo, shi = wilson(sw, N)
             rows.append(dict(levelA=la, levelB=lb, games=N, A_wins=k, A_score=p, ci_lo=lo, ci_hi=hi, starter_rate=sp_, starter_lo=slo, starter_hi=shi,
                              errA_per100=100 * g.errA.sum() / g.movesA.sum(), errB_per100=100 * g.errB.sum() / g.movesB.sum(),
@@ -298,8 +300,8 @@ def figures(S1, P, rs):
         ax.axvline(50, color=TXT2, lw=1, ls="--")
         ax.set_yticks(range(len(ags))); ax.set_yticklabels([AGENT_LABEL.get(a, a) for a in ags]); ax.invert_yaxis()
         ax.set_xlim(20, 105); ax.set_xlabel("% partite vinte da chi inizia la prima Luna (IC 95% di Wilson)")
-        ax.set_title("Tre Lune, stesso agente contro sé stesso: vince chi inizia?")
-        ax.legend(frameon=False, loc="lower right"); ax.grid(axis="y", visible=False)
+        ax.set_title("Tre Lune, stesso agente contro sé stesso: vince chi inizia?", pad=28)
+        ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3); ax.grid(axis="y", visible=False)
         fig.tight_layout(); fig.savefig(os.path.join(FIG, "vantaggio_prima_mossa.png")); plt.close(fig)
     # 2. scala di profondità
     if len(P):
@@ -334,8 +336,8 @@ def figures(S1, P, rs):
         ax.axvline(50, color=TXT2, lw=1, ls="--")
         ax.set_yticks(range(len(rows))); ax.set_yticklabels([lab[k] for k in rows]); ax.invert_yaxis()
         ax.set_xlim(-2, 75); ax.set_xlabel("% vittorie dell'agente ristretto contro AB6 completo (IC 95%)")
-        ax.set_title("Restricted play: quanto vale ogni possibilità (Tre Lune)")
-        ax.legend(frameon=False, loc="lower right"); ax.grid(axis="y", visible=False)
+        ax.set_title("Restricted play: quanto vale ogni possibilità (Tre Lune)", pad=28)
+        ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3); ax.grid(axis="y", visible=False)
         fig.tight_layout(); fig.savefig(os.path.join(FIG, "restricted_play.png")); plt.close(fig)
 
 if __name__ == "__main__":

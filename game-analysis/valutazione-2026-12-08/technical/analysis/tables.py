@@ -58,12 +58,12 @@ for st, fname in (("tre_lune", "tab_selfplay.md"), ("scintilla", "tab_scintilla.
     for _, r in T.iterrows():
         base = [r.n, LAB.get(r.agent, r.agent), int(r.games), pc(r.starter_rate), ci(r.ci_lo, r.ci_hi), pv(r.p_value)]
         if st == "tre_lune":
-            base += [pc(r.luna_starter_rate), pc(r.three_lunas, 0), pc(1 - r.luna1_winner_wins_match, 0), num(r.plies_mean, 0)]
+            base += [pc(r.luna1_starter_rate), pc(r.later_luna_starter_rate) + " (" + ci(r.later_luna_ci_lo, r.later_luna_ci_hi) + ")", pc(r.three_lunas, 0), pc(1 - r.luna1_winner_wins_match, 0), num(r.plies_mean, 0)]
         else:
             base += [num(r.plies_mean, 0), pc(r.closer_win_rate, 0)]
         rows.append(base)
     head = ["Teste", "Agente", "Partite distinte", "Vince chi inizia %", "IC 95%", "p (test binomiale)"]
-    head += ["Lune vinte da chi le inizia %", "Partite alla 3ª Luna %", "Rimonte (perde la 1ª Luna, vince) %", "Mezzi turni"] if st == "tre_lune" else ["Mezzi turni", "Chi chiude l'apertura vince %"]
+    head += ["1ª Luna vinta da chi la inizia %", "Lune 2–3 vinte da chi le inizia (perdente della precedente) %, IC 95%", "Partite alla 3ª Luna %", "Rimonte (perde la 1ª Luna, vince) %", "Mezzi turni"] if st == "tre_lune" else ["Mezzi turni", "Chi chiude l'apertura vince %"]
     w(fname, md(rows, head))
 
 # coppie

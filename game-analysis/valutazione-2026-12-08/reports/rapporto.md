@@ -37,19 +37,23 @@ solutore esatto, dieci tipi di giocatori artificiali e i tornei. Tutte le cifre 
    sia nella Scintilla. La vittoria è però **stretta**: nella Tre Lune a 4 teste una sola prima mossa su 20 vince; nella Scintilla 3 su 20 (4 teste)
    e 3 su 25 (5 teste). Chi inizia deve trovare un percorso lungo (101–159 mezzi turni) in cui spesso esiste una sola mossa giusta.
 3. **In pratica il vantaggio teorico non si vede**: tra giocatori artificiali di pari forza (dal casuale alla ricerca a 8 mezzi turni)
-   chi inizia vince la partita e la singola Luna circa la metà delle volte (nessuna differenza significativa, classe C, §8). Trovare la
-   linea vincente richiede un gioco quasi perfetto: bastano pochi errori per perderla.
+   chi inizia vince la partita e la prima Luna circa la metà delle volte (nessuna differenza sistematica, classe C, §8). Trovare la
+   linea vincente richiede un gioco quasi perfetto: bastano pochi errori per perderla. Le **rimonte** però sono rare: chi perde una Luna
+   e inizia la successiva la vince solo nel 37–46% dei casi tra gli agenti di ricerca a 4–5 teste e nel 21–32% a 6 teste, dove chi vince
+   la prima Luna vince la partita nell'84–91% dei casi (C). È coerente con la teoria: per rimontare servono più Magie (§7.2).
 4. **Ogni componente conta**: togliere al giocatore perfetto il Volo, le Magie, il Sonno, la Rabbia o i passi lunghi gli fa perdere la
    Luna che vinceva (classe A, restricted play esatto a 4 teste). Il Volo cambia anche il risultato teorico a 5 teste (senza Volo vince il
    secondo).
 5. **Le Magie si comportano come una risorsa da gestire**: con gioco perfetto chi inizia una Luna la vince se ha **almeno tante Magie**
    quante l'avversario; la seconda Luna la vince chi la inizia solo con **più** Magie (classe A a 4 teste, B a 5 e 6: tabelle identiche).
-6. **La scala di abilità è ampia**: tra agenti di forza crescente i risultati vanno da 1–10% a 90–99% (classe C). La profondità di calcolo
-   rende fino a 6 mezzi turni e poi si appiattisce con la funzione di valutazione usata (§9).
+6. **La scala di abilità è ampia**: tra agenti di forza crescente i risultati vanno da 1–10% a 90–99% (classe C). Ogni mezzo turno di
+   calcolo in più rende fino alla profondità massima provata (9 mezzi turni: 65–90% di vittorie contro il livello sotto, §9). I bot dell'app
+   rispettano la gerarchia dei livelli (§7.11).
 7. **Difetti trovati**: una contraddizione tra regolamento e codice (uccello che «vede» una testa addormentata, §3.4), documentazione
    interna non aggiornata in testa a `docs/versioni.md`, nessun dato di gioco umano.
 
-**Verdetto (§20): PROMETTENTE.** Il nucleo matematico è solido e verificato; l'equilibrio pratico è buono; la varietà della partenza è
+**Verdetto (§20): PROMETTENTE.** Il nucleo matematico è solido e verificato; l'equilibrio tra chi inizia e chi
+risponde è buono, ma a 6 teste le rimonte nella Tre Lune sono rare; la varietà della partenza è
 bassa e il regolamento ha molte eccezioni; mancano del tutto prove con persone.
 
 # 2. Descrizione del gioco
@@ -103,6 +107,7 @@ solutore dell'app (`sleepSolve`) su 3000 posizioni a 4 teste: **0 esiti diversi,
 Il test automatico del repository passa: 32 file, 392 test (vitest).
 
 ## 3.3 Comportamenti implementati ma non scritti (o scritti solo implicitamente)
+
 1. **Sonno sulla base allineata al Fuoco**: i gruppi sopra si liberano (a 4 teste, con Lupo, Puma e Gufo sul Fuoco e il Lupo, alla base,
    addormentato, diventano possibili le rotazioni del gruppo Puma–Gufo da 1 a 4 scatti). È coerente con «i legami con lei si sciolgono», ma il regolamento dice anche che la base sul
    Fuoco «non si muove più, e con lei tutte le teste del suo gruppo»: il caso merita una riga esplicita.
@@ -132,6 +137,7 @@ fuorviante per chi riprende il progetto.
 «passo» (scatti = −9) come mossa. Nel codice attuale la mossa è rifiutata (`src/online/match.ts`, riga 253). Classe A (lettura del codice).
 
 ## 3.5 Bug o difetti di regola?
+
 - Non si sono trovati **bug** di implementazione nel motore delle regole (0 differenze su 738.403 posizioni). Classe A per le posizioni
   coperte, classe C come affermazione generale.
 - C1 è un **difetto di regola** (ambiguità) che il codice risolve in un modo non dichiarato.
@@ -142,6 +148,7 @@ fuorviante per chi riprende il progetto.
 ## 4.1 Stato
 Uno stato $s \in S$ è la tupla
 $$s = (n,\; \mathbf{o},\; \pi,\; \phi,\; z,\; r,\; t_1, t_2,\; p,\; \sigma,\; m)$$
+
 - $n \in \{4,5,6\}$ teste; $\mathbf{o} \in \mathbb{Z}_6^n$ orientamenti (posizione 1 = base). In apertura $o_i$ coincide con gli scatti già
   fatti dalla testa $i$ (non può tornare a 0), quindi l'apertura è finita quando $o_i \neq 0$ per ogni $i$: lo stato dell'apertura è già
   contenuto in $\mathbf{o}$.
@@ -151,6 +158,7 @@ $$s = (n,\; \mathbf{o},\; \pi,\; \phi,\; z,\; r,\; t_1, t_2,\; p,\; \sigma,\; m)
 - $t_1, t_2 \in \{0..3\}$: Magie rimaste; $p$: punteggio in Lune; $\sigma$: chi ha iniziato la Luna; $m$: giocatore di turno.
 
 ## 4.2 Azioni, transizioni, esiti
+
 - **Apertura**: $A(s) = \{(i,k) : 1 \le k,\; o_i + k \le 5\}$.
 - **Partita**: rotazioni $(g,k)$ di ogni gruppo mobile $g$ con $1 \le k \le \min(\text{distanza dall'allineamento sotto}, \text{sopra}, 5)$;
   voli $(b \to j)$ con $j$ sotto $b$, $j$ non occupato dall'altro uccello, $b$ non allineato e non addormentato; Magie $\text{Sonno}(i)$,
@@ -247,6 +255,7 @@ Magie, poi la prima Luna con quelle tabelle come esiti.
 Tempi e nodi per mossa sono registrati in ogni CSV (`msA`, `nodesA`, …).
 
 ## 6.4 Disegno dei tornei e statistica
+
 - **Partite appaiate**: le partite $2k$ e $2k+1$ usano lo stesso seme con i ruoli scambiati (chi inizia la prima Luna). Nei confronti
   tra agenti diversi questo riduce la varianza. **Nel self-play (stesso agente) le due partite gemelle sono identiche**: si conta quindi
   solo una partita per coppia (correzione applicata in `analyze.py`).
@@ -303,6 +312,7 @@ quante l'avversario ($a \ge b$). Classe A (4 teste), B (5 e 6 teste).
 Identica a 4, 5 e 6 teste (A per 4 teste, B per 5 e 6).
 
 Conseguenze (classe A per 4 teste):
+
 - **Risparmiare conta**: chi vince la prima Luna spendendo meno Magie dell'avversario ha la partita vinta.
 - **La regola «inizia chi ha perso» non basta a rimontare** con gioco perfetto a parità di Magie; serve averne di più.
 - Lune brevi o lunghe: con $a = b = 0$ la vittoria di chi inizia arriva in 73 mezzi turni; con $a = b = 3$ in 109. Le perdite con meno
@@ -347,8 +357,8 @@ non è un caso raro, e un giocatore può incontrarla spesso. Classe C (20.000 Lu
 
 ## 7.6 Simulazioni: panoramica
 Tutte le partite sono state giocate dal motore indipendente con semi fissi (`technical/engine/run_sims.sh`, `run_oracle.sh`); ogni partita
-è archiviata mossa per mossa in `simulations/games/`. Totale: 32.800 partite simulate (prima della rimozione delle partite
-gemelle del self-play), più le partite dei bot del repository (§7.9). I tempi sono misurati con 3–4 processi in parallelo sulla stessa
+è archiviata mossa per mossa in `simulations/games/`. Totale: 46.400 partite simulate (prima della rimozione delle partite
+gemelle del self-play), più le 150 partite dei bot del repository (§7.11). I tempi sono misurati con 3–4 processi in parallelo sulla stessa
 macchina (4 core) e vanno letti come ordini di grandezza.
 
 **Costo degli agenti** (tempo e nodi per mossa, da tutte le partite):
@@ -372,8 +382,16 @@ macchina (4 core) e vanno letti come ordini di grandezza.
 | 5 | MCTS 1000 | 3,257 | 9.278 |
 | 5 | MCTS 5000 | 15,058 | 41.053 |
 | 5 | AB4 | 0,429 | 2.000 |
-| 5 | AB6 | 5,966 | 19.046 |
+| 5 | AB6 | 5,524 | 21.263 |
 | 5 | AB8 | 35,955 | 121.007 |
+| 6 | Casuale | 0,000 | 15 |
+| 6 | Greedy | 0,031 | 14 |
+| 6 | Tattico (AB3) | 0,141 | 652 |
+| 6 | MCTS 1000 | 5,048 | 11.178 |
+| 6 | MCTS 5000 | 17,066 | 50.346 |
+| 6 | AB4 | 0,581 | 3.095 |
+| 6 | AB6 | 8,868 | 36.360 |
+| 6 | AB8 | 78,414 | 252.019 |
 
 
 ## 7.7 Scala tra agenti e rating
@@ -418,11 +436,27 @@ Ogni coppia gioca 200 partite appaiate (100 semi × 2 ruoli). Punteggio = vittor
 | 5 | AB4 | AB6 | 200 | 10,5 | 7,0–15,5 | < 0,001 |
 | 5 | AB4 | AB8 | 200 | 6,0 | 3,5–10,2 | < 0,001 |
 | 5 | AB6 | AB8 | 200 | 38,5 | 32,0–45,4 | 0,001 |
+| 6 | Casuale | Greedy | 200 | 0,0 | 0,0–1,9 | < 0,001 |
+| 6 | Casuale | MCTS 1000 | 200 | 0,5 | 0,1–2,8 | < 0,001 |
+| 6 | Greedy | Tattico (AB3) | 200 | 1,0 | 0,3–3,6 | < 0,001 |
+| 6 | Greedy | MCTS 1000 | 200 | 40,5 | 33,9–47,4 | 0,009 |
+| 6 | Tattico (AB3) | MCTS 1000 | 200 | 81,5 | 75,5–86,3 | < 0,001 |
+| 6 | Tattico (AB3) | AB4 | 200 | 1,5 | 0,5–4,3 | < 0,001 |
+| 6 | Tattico (AB3) | AB6 | 200 | 0,5 | 0,1–2,8 | < 0,001 |
+| 6 | MCTS 1000 | MCTS 5000 | 200 | 20,0 | 15,0–26,1 | < 0,001 |
+| 6 | MCTS 1000 | AB4 | 200 | 7,0 | 4,2–11,4 | < 0,001 |
+| 6 | MCTS 5000 | AB4 | 200 | 26,5 | 20,9–33,0 | < 0,001 |
+| 6 | MCTS 5000 | AB6 | 200 | 2,0 | 0,8–5,0 | < 0,001 |
+| 6 | AB4 | AB6 | 200 | 7,5 | 4,6–12,0 | < 0,001 |
+| 6 | AB4 | AB8 | 200 | 11,5 | 7,8–16,7 | < 0,001 |
+| 6 | AB6 | AB8 | 200 | 41,0 | 34,4–47,9 | 0,013 |
 
 
 **Rating di Bradley–Terry** (scala Elo, Casuale = 0; intervalli bootstrap al 95%, 200 repliche). Con risultati del 100% o dello 0% il
 modello non ha un massimo finito: una leggera penalità sui parametri lo stabilizza, quindi le distanze dagli estremi (Casuale, Perfetto)
-sono **limiti inferiori** più che stime.
+sono **limiti inferiori** più che stime. A 6 teste gli intervalli sono molto larghi e asimmetrici perché il Casuale, che fa da zero
+della scala, vince 1 sola partita su 400 contro Greedy e MCTS 1000: l'incertezza sul punto zero si trascina su tutti. Le **distanze**
+tra agenti vicini (per esempio AB6–AB8) sono molto più precise dei valori assoluti.
 
 | Teste | Agente | Elo (Casuale = 0) | IC 95% bootstrap |
 |---|---|---|---|
@@ -445,8 +479,16 @@ sono **limiti inferiori** più che stime.
 | 5 | AB4 | 2.502 | 2.445–2.581 |
 | 5 | AB6 | 2.894 | 2.819–2.981 |
 | 5 | AB8 | 2.976 | 2.896–3.068 |
+| 6 | Casuale | 0 | 0–0 |
+| 6 | Greedy | 983 | 787–1.691 |
+| 6 | Tattico (AB3) | 1.357 | 1.153–2.081 |
+| 6 | MCTS 1000 | 1.119 | 916–1.840 |
+| 6 | MCTS 5000 | 1.454 | 1.240–2.203 |
+| 6 | AB4 | 1.709 | 1.494–2.459 |
+| 6 | AB6 | 2.096 | 1.878–2.862 |
+| 6 | AB8 | 2.134 | 1.921–2.907 |
 
-Vantaggio di chi inizia stimato nel modello: 4 teste 5 Elo (IC -6…16); 5 teste -1 Elo (IC -14…13).
+Vantaggio di chi inizia stimato nel modello: 4 teste 5 Elo (IC -6…16); 5 teste -1 Elo (IC -14…13); 6 teste 1 Elo (IC -11…13).
 
 
 > **In parole semplici.** Tra il giocatore casuale e quello perfetto c'è una scala lunga e regolare di livelli intermedi, e ogni gradino
@@ -472,6 +514,15 @@ Partite tra alpha-beta a profondità $d$ e $d-1$ (200 partite per confronto):
 | 5 | AB6 contro AB5 | 200 | 75,5 | 69,1–80,9 | 3,89 | 18.539 |
 | 5 | AB7 contro AB6 | 200 | 73,5 | 67,0–79,1 | 10,80 | 42.319 |
 | 5 | AB8 contro AB7 | 200 | 73,5 | 67,0–79,1 | 29,67 | 121.130 |
+| 5 | AB9 contro AB8 | 200 | 78,0 | 71,8–83,2 | 123,44 | 246.610 |
+| 6 | AB2 contro AB1 | 200 | 100,0 | 98,1–100,0 | 0,07 | 352 |
+| 6 | AB3 contro AB2 | 200 | 98,5 | 95,7–99,5 | 0,16 | 682 |
+| 6 | AB4 contro AB3 | 200 | 96,5 | 93,0–98,3 | 0,68 | 3.521 |
+| 6 | AB5 contro AB4 | 200 | 97,0 | 93,6–98,6 | 2,21 | 9.362 |
+| 6 | AB6 contro AB5 | 200 | 79,0 | 72,8–84,1 | 6,96 | 33.030 |
+| 6 | AB7 contro AB6 | 200 | 72,5 | 65,9–78,2 | 25,57 | 78.946 |
+| 6 | AB8 contro AB7 | 200 | 74,0 | 67,5–79,6 | 75,75 | 252.524 |
+| 6 | AB9 contro AB8 | 200 | 90,0 | 85,1–93,4 | 245,89 | 579.629 |
 
 
 ![Quanto rende un mezzo turno di calcolo in più](figures/profondita.png)
@@ -534,8 +585,24 @@ con le altre simulazioni): i numeri non sono riproducibili bit per bit.
 
 | Bot A | Bot B | Partite | Punteggio di A % | IC 95% | Vince chi inizia % | Errori di A ogni 100 mosse | Errori di B | ms per mossa A | ms per mossa B |
 |---|---|---|---|---|---|---|---|---|---|
-| Lepre Veloce (0) | Fiume Calmo (1) | 40 | 0,0 | 0,0–8,8 | 47,5 | 22,3 | 20,2 | 26 | 195 |
+| Lepre Veloce (0) | Fiume Calmo (1) | 40 | 17,5 | 8,7–32,0 | 47,5 | 22,3 | 20,2 | 26 | 195 |
+| Fiume Calmo (1) | Falco Notturno (2) | 40 | 20,0 | 10,5–34,8 | 40,0 | 13,6 | 12,1 | 184 | 817 |
+| Falco Notturno (2) | Falco Notturno (2) | 20 | 45,0 | 25,8–65,8 | 45,0 | 11,4 | 11,2 | 770 | 809 |
+| Falco Notturno (2) | Luna Grigia (3) | 30 | 16,7 | 7,3–33,6 | 53,3 | 11,1 | 9,5 | 882 | 2.077 |
+| Luna Grigia (3) | Luna Grigia (3) | 20 | 50,0 | 29,9–70,1 | 60,0 | 9,4 | 9,4 | 1.902 | 1.927 |
 
+
+**Lettura** (C, con l'avvertenza sui tempi).
+
+- La **gerarchia dei livelli regge**: ogni livello batte quello sotto, con punteggi dell'80–83% (Fiume Calmo contro Lepre Veloce 82,5%,
+  Falco Notturno contro Fiume Calmo 80%, Luna Grigia contro Falco Notturno 83,3%). Con 30–40 partite gli intervalli sono larghi
+  (circa ±12 punti).
+- Gli **errori decisivi** scendono con il livello: 22 ogni 100 mosse per Lepre Veloce, 17 per Fiume Calmo, 12 per Falco Notturno, 9 per
+  Luna Grigia (file `simulations/bot_repository_errori_n4.csv`). Luna Grigia sbaglia un po' meno di AB8 del motore indipendente
+  (11,8, §7.9), ma pensa circa 2 secondi per mossa contro 12 millesimi: è un avversario forte ma non perfetto, e il 75% dei suoi errori è in apertura.
+- Tra bot uguali chi inizia vince il 45–60% (20 partite: nessuna differenza misurabile).
+- Margine di miglioramento: un bot che usi le tabelle esatte a 4 teste non commetterebbe errori decisivi (il Perfetto vince 200 partite
+  su 200 contro AB8, §7.7).
 
 # 8. Analisi del bilanciamento
 
@@ -545,27 +612,35 @@ con le altre simulazioni): i numeri non sono riproducibili bit per bit.
 **Pratica (C).** Partite tra copie dello stesso agente, Tre Lune; «chi inizia» = chi inizia la prima Luna (sorteggio nel gioco vero). Le
 partite gemelle del disegno appaiato sono contate una volta sola.
 
-| Teste | Agente | Partite distinte | Vince chi inizia % | IC 95% | p (test binomiale) | Lune vinte da chi le inizia % | Partite alla 3ª Luna % | Rimonte (perde la 1ª Luna, vince) % | Mezzi turni |
-|---|---|---|---|---|---|---|---|---|---|
-| 4 | Casuale | 400 | 48,5 | 43,6–53,4 | 0,582 | 50,9 | 52 | 27 | 49 |
-| 4 | Greedy | 400 | 52,8 | 47,9–57,6 | 0,294 | 44,3 | 48 | 36 | 73 |
-| 4 | Tattico (AB3) | 400 | 47,5 | 42,7–52,4 | 0,342 | 46,9 | 48 | 28 | 51 |
-| 4 | MCTS 1000 | 200 | 49,5 | 42,6–56,4 | 0,944 | 46,2 | 44 | 21 | 52 |
-| 4 | MCTS 5000 | 100 | 43,0 | 33,7–52,8 | 0,193 | 48,8 | 44 | 23 | 58 |
-| 4 | AB4 | 400 | 50,2 | 45,4–55,1 | 0,960 | 45,6 | 47 | 32 | 82 |
-| 4 | AB6 | 200 | 47,5 | 40,7–54,4 | 0,525 | 45,6 | 51 | 34 | 80 |
-| 4 | AB8 | 100 | 51,0 | 41,3–60,6 | 0,920 | 49,4 | 53 | 36 | 78 |
-| 4 | Perfetto ε=20% | 200 | 52,0 | 45,1–58,8 | 0,621 | 48,8 | 46 | 23 | 75 |
-| 4 | Perfetto ε=5% | 200 | 56,5 | 49,6–63,2 | 0,077 | 46,6 | 44 | 26 | 116 |
-| 4 | Perfetto | 200 | 100,0 | 98,1–100,0 | < 0,001 | 69,0 | 29 | 0 | 181 |
-| 5 | Casuale | 400 | 46,8 | 41,9–51,6 | 0,211 | 49,9 | 49 | 22 | 56 |
-| 5 | Greedy | 400 | 51,7 | 46,9–56,6 | 0,516 | 44,4 | 38 | 21 | 79 |
-| 5 | Tattico (AB3) | 400 | 50,0 | 45,1–54,9 | 1,000 | 46,6 | 42 | 23 | 56 |
-| 5 | MCTS 1000 | 200 | 48,0 | 41,2–54,9 | 0,621 | 45,2 | 41 | 24 | 59 |
-| 5 | MCTS 5000 | 100 | 57,0 | 47,2–66,3 | 0,193 | 52,0 | 52 | 26 | 65 |
-| 5 | AB4 | 400 | 45,2 | 40,4–50,1 | 0,064 | 40,9 | 38 | 22 | 88 |
-| 5 | AB6 | 200 | 54,0 | 47,1–60,8 | 0,289 | 43,2 | 38 | 24 | 84 |
-| 5 | AB8 | 100 | 51,0 | 41,3–60,6 | 0,920 | 41,8 | 32 | 15 | 74 |
+| Teste | Agente | Partite distinte | Vince chi inizia % | IC 95% | p (test binomiale) | 1ª Luna vinta da chi la inizia % | Lune 2–3 vinte da chi le inizia (perdente della precedente) %, IC 95% | Partite alla 3ª Luna % | Rimonte (perde la 1ª Luna, vince) % | Mezzi turni |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | Casuale | 400 | 48,5 | 43,6–53,4 | 0,582 | 50,2 | 51,3 (47,3–55,3) | 52 | 27 | 49 |
+| 4 | Greedy | 400 | 52,8 | 47,9–57,6 | 0,294 | 50,5 | 40,2 (36,3–44,2) | 48 | 36 | 73 |
+| 4 | Tattico (AB3) | 400 | 47,5 | 42,7–52,4 | 0,342 | 48,2 | 46,0 (42,1–50,1) | 48 | 28 | 51 |
+| 4 | MCTS 1000 | 200 | 49,5 | 42,6–56,4 | 0,944 | 47,0 | 45,6 (40,0–51,4) | 44 | 21 | 52 |
+| 4 | MCTS 5000 | 100 | 43,0 | 33,7–52,8 | 0,193 | 54,0 | 45,1 (37,2–53,3) | 44 | 23 | 58 |
+| 4 | AB4 | 400 | 50,2 | 45,4–55,1 | 0,960 | 50,5 | 42,3 (38,4–46,4) | 47 | 32 | 82 |
+| 4 | AB6 | 200 | 47,5 | 40,7–54,4 | 0,525 | 47,0 | 44,7 (39,2–50,3) | 51 | 34 | 80 |
+| 4 | AB8 | 100 | 51,0 | 41,3–60,6 | 0,920 | 55,0 | 45,8 (38,1–53,7) | 53 | 36 | 78 |
+| 4 | Perfetto ε=20% | 200 | 52,0 | 45,1–58,8 | 0,621 | 51,0 | 47,3 (41,6–53,0) | 46 | 23 | 75 |
+| 4 | Perfetto ε=5% | 200 | 56,5 | 49,6–63,2 | 0,077 | 52,0 | 42,9 (37,3–48,6) | 44 | 26 | 116 |
+| 4 | Perfetto | 200 | 100,0 | 98,1–100,0 | < 0,001 | 100,0 | 45,0 (39,0–51,1) | 29 | 0 | 181 |
+| 5 | Casuale | 400 | 46,8 | 41,9–51,6 | 0,211 | 48,8 | 50,8 (46,7–54,8) | 49 | 22 | 56 |
+| 5 | Greedy | 400 | 51,7 | 46,9–56,6 | 0,516 | 50,7 | 39,8 (35,8–43,9) | 38 | 21 | 79 |
+| 5 | Tattico (AB3) | 400 | 50,0 | 45,1–54,9 | 1,000 | 52,8 | 42,2 (38,2–46,3) | 42 | 23 | 56 |
+| 5 | MCTS 1000 | 200 | 48,0 | 41,2–54,9 | 0,621 | 51,5 | 40,8 (35,2–46,6) | 41 | 24 | 59 |
+| 5 | MCTS 5000 | 100 | 57,0 | 47,2–66,3 | 0,193 | 53,0 | 51,3 (43,4–59,1) | 52 | 26 | 65 |
+| 5 | AB4 | 400 | 45,2 | 40,4–50,1 | 0,064 | 44,0 | 38,7 (34,7–42,9) | 38 | 22 | 88 |
+| 5 | AB6 | 200 | 54,0 | 47,1–60,8 | 0,289 | 50,5 | 37,9 (32,4–43,7) | 38 | 24 | 84 |
+| 5 | AB8 | 100 | 51,0 | 41,3–60,6 | 0,920 | 48,0 | 37,1 (29,4–45,6) | 32 | 15 | 74 |
+| 6 | Casuale | 400 | 53,0 | 48,1–57,8 | 0,250 | 48,5 | 49,8 (45,8–53,8) | 48 | 23 | 63 |
+| 6 | Greedy | 400 | 53,0 | 48,1–57,8 | 0,250 | 53,2 | 29,8 (26,0–34,0) | 25 | 13 | 84 |
+| 6 | Tattico (AB3) | 400 | 47,0 | 42,2–51,9 | 0,250 | 45,0 | 32,3 (28,4–36,5) | 28 | 16 | 60 |
+| 6 | MCTS 1000 | 200 | 51,5 | 44,6–58,3 | 0,724 | 56,0 | 45,7 (40,1–51,4) | 46 | 24 | 70 |
+| 6 | MCTS 5000 | 100 | 47,0 | 37,5–56,7 | 0,617 | 36,0 | 53,0 (45,0–60,9) | 49 | 19 | 75 |
+| 6 | AB4 | 400 | 47,2 | 42,4–52,1 | 0,294 | 47,0 | 28,7 (24,9–32,8) | 25 | 14 | 92 |
+| 6 | AB6 | 200 | 50,5 | 43,6–57,4 | 0,944 | 52,5 | 21,4 (16,6–27,1) | 17 | 9 | 88 |
+| 6 | AB8 | 100 | 39,0 | 30,0–48,8 | 0,035 | 46,0 | 32,5 (25,0–41,1) | 26 | 11 | 82 |
 
 
 ![Vittorie di chi inizia, per agente e altezza](figures/vantaggio_prima_mossa.png)
@@ -580,16 +655,33 @@ partite gemelle del disegno appaiato sono contate una volta sola.
 | 4 | AB6 | 200 | 54,0 | 47,1–60,8 | 0,289 | 41 | 46 |
 | 4 | Perfetto ε=5% | 200 | 48,5 | 41,7–55,4 | 0,724 | 67 | 54 |
 | 4 | Perfetto | 100 | 100,0 | 96,3–100,0 | < 0,001 | 114 | 52 |
+| 5 | Casuale | 400 | 52,8 | 47,9–57,6 | 0,294 | 26 | 52 |
+| 5 | Greedy | 400 | 49,2 | 44,4–54,1 | 0,803 | 45 | 53 |
+| 5 | AB4 | 400 | 50,0 | 45,1–54,9 | 1,000 | 51 | 50 |
+| 5 | AB6 | 200 | 48,5 | 41,7–55,4 | 0,724 | 52 | 44 |
+| 6 | Casuale | 400 | 49,8 | 44,9–54,6 | 0,960 | 32 | 55 |
+| 6 | Greedy | 400 | 51,0 | 46,1–55,9 | 0,726 | 51 | 50 |
+| 6 | AB4 | 400 | 55,2 | 50,4–60,0 | 0,040 | 59 | 46 |
+| 6 | AB6 | 200 | 50,5 | 43,6–57,4 | 0,944 | 56 | 48 |
 
 
 **Lettura.**
-- Per **tutti** gli agenti imperfetti, dal casuale alla ricerca a 8 mezzi turni e al perfetto con il 20% di mosse casuali, la quota di
-  vittorie di chi inizia **non è distinguibile dal 50%** (nessun $p < 0{,}05$). Classe C.
+
+- Per gli agenti imperfetti, dal casuale alla ricerca a 8 mezzi turni e al perfetto con il 20% di mosse casuali, la quota di
+  vittorie di chi inizia **non è distinguibile dal 50%**. Su 27 serie un solo $p$ è sotto 0,05 (AB8 a 6 teste, 39%, $p = 0{,}035$, a
+  favore di **chi risponde**); con 27 test se ne aspetta circa uno per puro caso, e con la correzione di Bonferroni
+  ($0{,}05/27 \approx 0{,}002$) nessuno è significativo. Classe C.
 - Il vantaggio compare solo vicino alla perfezione: il perfetto vince il 100% delle partite che inizia; con il 5% di mosse casuali la
   quota scende al 56,5% (IC 49,6–63,2%) e con il 20% al 52,0%. Classe C.
 - Anche il modello di Bradley–Terry, che usa tutte le partite, stima un vantaggio della prima mossa vicino a zero (tabella in §7.7).
-- La singola Luna è equilibrata: chi la inizia la vince circa il 41–52% delle volte; chi perde la prima Luna rimonta nel 15–36% delle
-  partite; il 32–53% delle partite arriva alla terza Luna (con gli agenti imperfetti).
+- La **prima Luna** è equilibrata: chi la inizia la vince nel 44–56% dei casi (36% in una sola serie da 100 partite, MCTS 5000 a
+  6 teste).
+- Le **Lune successive** no. Le inizia chi ha perso la precedente, e tra gli agenti che cercano le vince solo nel 37–46% dei casi a
+  4–5 teste e nel 21–32% a 6 teste (Greedy, Tattico, AB4–AB8; intervalli in tabella, tutti sotto il 50%). Fanno eccezione il Casuale
+  (circa 50%) e in parte MCTS (41–53%). Di conseguenza le rimonte sono rare (9–16% delle partite a 6 teste con gli agenti di ricerca, 28–36% a
+  4 teste) e a 6 teste solo il 17–28% delle partite arriva alla terza Luna. La teoria lo prevede: con gioco perfetto chi inizia la
+  seconda Luna la vince solo se ha **più** Magie dell'avversario (§7.2); la regola «inizia chi ha perso» da sola non compensa. Perché
+  l'effetto sia più forte a 6 teste non è stato misurato (ipotesi, D: con più teste le Magie spese nella prima Luna pesano di più).
 - **Dimensione del campione**: con 400 partite distinte l'intervallo è di circa ±5 punti; per escludere un vantaggio del 5% (55% contro
   50%) con potenza 0,8 servirebbero 783 partite distinte per agente: le serie da 400 escludono vantaggi di 7–8 punti o più, non quelli
   più piccoli.
@@ -598,21 +690,23 @@ partite gemelle del disegno appaiato sono contate una volta sola.
 > fortissimo che sbaglia una mossa su venti perde quasi tutto il vantaggio. Tra persone, il sorteggio iniziale non dovrebbe pesare.
 
 ## 8.2 Altri equilibri
+
 - **Chi chiude l'apertura**: con gioco perfetto l'avversario di chi chiude vince l'87% dei 625 totem possibili (A); nelle partite
   simulate tra agenti imperfetti chi chiude vince circa la metà delle Lune (colonna in §8.1, Scintilla). Nelle partite perfette il
   vincitore chiude spesso lui l'apertura, scegliendo uno dei pochi totem favorevoli: il principio «non chiudere» è utile ma non assoluto.
 - **Magie**: con gioco perfetto decidono le Lune (§7.2). Tra agenti, giocare senza Magie è quasi sempre perdente (3% contro AB6
-  completo, §11.3), mentre togliere solo il Sonno o solo la Rabbia costa 5–9 punti: le due Magie si sostituiscono in parte.
+  completo, §11.3), mentre togliere solo il Sonno o solo la Rabbia costa 5–9 punti a 4 teste e poco o nulla a 5–6 teste: le due Magie si sostituiscono in parte.
 - **Vittorie al risveglio, blocchi da Rabbia, turni saltati**: rari tra agenti che cercano (0 nelle partite di AB e MCTS a 4 teste),
   qualche caso tra i casuali e i perfetti (tabella `simulations/selfplay_summary.csv`).
 
 # 9. Profondità strategica
 
 **Indicatori (classe C salvo dove indicato).**
+
 1. **Scala di abilità lunga**: dal Casuale al Perfetto ci sono almeno 8 livelli distinti, ognuno dei quali batte nettamente il precedente
    (§7.7). La differenza Perfetto–AB8 è di 200 vittorie su 200.
 2. **Rendimento della profondità**: ogni mezzo turno di calcolo in più rende moltissimo fino a 5 (96–100% contro il livello sotto) e poi
-   ancora in modo significativo fino a 9 (65–81% a 4 teste, 73–76% a 5 teste). Non c'è un livello oltre il quale «calcolare di più non
+   ancora in modo significativo fino a 9 (65–81% a 4 teste, 73–78% a 5 teste, 72–90% a 6 teste). Non c'è un livello oltre il quale «calcolare di più non
    serve»: il tetto del gioco è più in alto di 9 mezzi turni.
 3. **Errori anche ad alto livello**: AB8 commette un errore decisivo ogni 8–9 mosse; il 40–53% degli errori degli agenti di ricerca è in
    **apertura**, dove l'esito si decide oltre il loro orizzonte (la vittoria perfetta dura 101–109 mezzi turni). L'apertura è la parte più
@@ -654,9 +748,18 @@ gioco al computer può imparare linee esatte (vedi B1).
 | 5 | AB4 | 400 | 25 | 4,61 | 4,64 | 281 | 8,00 | 2+4 (5%) |
 | 5 | AB6 | 200 | 25 | 4,56 | 4,64 | 167 | 7,30 | 1+5 (6%) |
 | 5 | AB8 | 100 | 23 | 4,34 | 4,64 | 92 | 6,47 | 4+5 (8%) |
+| 6 | Casuale | 400 | 30 | 4,84 | 4,91 | 307 | 8,15 | 2+2 (6%) |
+| 6 | Greedy | 400 | 30 | 4,84 | 4,91 | 307 | 8,15 | 2+2 (6%) |
+| 6 | Tattico (AB3) | 400 | 30 | 4,87 | 4,91 | 321 | 8,24 | 3+4 (5%) |
+| 6 | MCTS 1000 | 200 | 30 | 4,83 | 4,91 | 175 | 7,38 | 1+1 (5%) |
+| 6 | MCTS 5000 | 100 | 27 | 4,53 | 4,91 | 97 | 6,58 | 3+1 (9%) |
+| 6 | AB4 | 400 | 30 | 4,87 | 4,91 | 321 | 8,24 | 3+4 (5%) |
+| 6 | AB6 | 200 | 30 | 4,84 | 4,91 | 179 | 7,43 | 3+4 (6%) |
+| 6 | AB8 | 100 | 28 | 4,67 | 4,91 | 95 | 6,54 | 3+4 (8%) |
 
 
 **Lettura.**
+
 - Gli agenti di ricerca giocano la prima mossa **quasi uniformemente** (4,2–4,3 bit su 4,32 a 4 teste): non distinguono le aperture,
   perché la differenza si vede solo 100 mezzi turni dopo. Varietà alta, ma per ignoranza (C).
 - Il giocatore perfetto ha **una sola** prima mossa (0 bit) nella Tre Lune a 4 teste; il perfetto con il 5% di errori la gioca nel 97%
@@ -690,7 +793,7 @@ persone: bassa (non memorizzabile senza computer); gravità per l'online classif
 | Le rotazioni lunghe servono: limitarsi a 1–2 scatti perde sempre contro AB6 | §11.3 | C |
 
 ## 11.3 Restricted play tra agenti (Jaffe et al. 2012)
-AB6 con una restrizione contro AB6 completo, Tre Lune, 400 partite per restrizione:
+AB6 con una restrizione contro AB6 completo, Tre Lune, 400 partite per restrizione (200 a 6 teste):
 
 | Teste | Agente ristretto (contro AB6 completo) | Partite | Punteggio del ristretto % | IC 95% | p | Mezzi turni |
 |---|---|---|---|---|---|---|
@@ -701,19 +804,47 @@ AB6 con una restrizione contro AB6 completo, Tre Lune, 400 partite per restrizio
 | 4 | AB6 solo rotazioni | 400 | 5,0 | 3,3–7,6 | < 0,001 | 51 |
 | 4 | AB6 rotazioni di 1 scatto | 400 | 0,0 | 0,0–1,0 | < 0,001 | 57 |
 | 4 | AB6 rotazioni ≤ 2 scatti | 400 | 0,0 | 0,0–1,0 | < 0,001 | 61 |
+| 5 | AB6 senza Volo | 400 | 49,2 | 44,4–54,1 | 0,803 | 85 |
+| 5 | AB6 senza Magie | 400 | 6,0 | 4,1–8,8 | < 0,001 | 58 |
+| 5 | AB6 senza Sonno | 400 | 49,8 | 44,9–54,6 | 0,960 | 92 |
+| 5 | AB6 senza Rabbia | 400 | 43,8 | 39,0–48,6 | 0,014 | 80 |
+| 5 | AB6 solo rotazioni | 400 | 5,8 | 3,9–8,5 | < 0,001 | 58 |
+| 5 | AB6 rotazioni di 1 scatto | 400 | 0,0 | 0,0–1,0 | < 0,001 | 66 |
+| 5 | AB6 rotazioni ≤ 2 scatti | 400 | 0,0 | 0,0–1,0 | < 0,001 | 69 |
+| 6 | AB6 senza Volo | 200 | 51,0 | 44,1–57,8 | 0,832 | 89 |
+| 6 | AB6 senza Magie | 200 | 3,5 | 1,7–7,0 | < 0,001 | 62 |
+| 6 | AB6 senza Sonno | 200 | 46,0 | 39,2–52,9 | 0,289 | 96 |
+| 6 | AB6 senza Rabbia | 200 | 49,5 | 42,6–56,4 | 0,944 | 87 |
+| 6 | AB6 solo rotazioni | 200 | 5,5 | 3,1–9,6 | < 0,001 | 64 |
+| 6 | AB6 rotazioni di 1 scatto | 200 | 0,0 | 0,0–1,9 | < 0,001 | 75 |
+| 6 | AB6 rotazioni ≤ 2 scatti | 200 | 0,0 | 0,0–1,9 | < 0,001 | 75 |
 
 
 ![Restricted play](figures/restricted_play.png)
 
-**Lettura** (C). Le restrizioni «grosse» (niente Magie, solo rotazioni, passi corti) fanno perdere quasi sempre; quelle «singole» (niente
-Volo, niente Sonno, niente Rabbia) costano 5–9 punti: ognuna serve, ma nessuna da sola decide. È la firma di un gioco in cui gli strumenti
-sono **complementari** e non c'è un'arma «rotta». A gioco perfetto (A) anche le restrizioni singole cambiano il risultato.
+**Lettura** (C). Le restrizioni «grosse» (niente Magie, solo rotazioni, passi corti) fanno perdere quasi sempre a ogni altezza. Quelle
+«singole» costano poco: a 4 teste togliere il Volo, il Sonno o la Rabbia costa 5–9 punti; a 5 teste togliere il Volo o il Sonno non ha
+un effetto misurabile (49%), togliere la Rabbia costa circa 6 punti; a 6 teste nessuna delle tre restrizioni singole ha un effetto
+misurabile (46–51%, tutti i $p > 0{,}28$). Gli strumenti sono **complementari**: ciascuno può essere in parte
+sostituito dagli altri tra giocatori imperfetti, mentre a gioco perfetto (A, §7.3) ognuno è indispensabile.
+
+**Classificazione delle meccaniche** (richiesta dalla metodologia di Jaffe et al.):
+
+| Categoria | Meccaniche | Evidenza |
+|---|---|---|
+| Realmente determinanti | rotazioni lunghe (1–5 scatti); possedere e usare le Magie nel complesso | restrizioni «passi corti» e «senza Magie»: 0–6% di vittorie (C); tabelle $V_2$, $V_3$ (A) |
+| Importanti ma sostituibili | Volo, Sonno, Rabbia presi uno alla volta | 41–51% di vittorie senza uno di essi (C); indispensabili a gioco perfetto (A) |
+| Marginali | nessuna individuata | — |
+| Inutilizzate | nessuna: tutte le azioni compaiono nelle partite degli agenti forti (3–8 voli e circa 6 Magie per partita) | §10 (C) |
+| Eccessivamente potenti | nessuna singola azione; il **numero** di Magie decide le Lune a gioco perfetto (è una proprietà della risorsa, non di un'azione) | §7.2 (A) |
+| Eliminabili senza alterare molto l'esperienza | nessuna da eliminare. Tra agenti, presi uno alla volta, il Sonno e il Volo a 5 teste e tutti e tre a 6 teste non hanno un effetto misurabile; ma a gioco perfetto servono tutti, e senza dati umani non si sa quanto contino per le persone | C + D |
 
 ## 11.4 Criticità di bilanciamento
 | Criticità | Posizioni / sequenze | Frequenza | Effetto | Gravità | Correzione |
 |---|---|---|---|---|---|
 | Vittoria teorica di chi inizia | tutte le altezze, entrambe le modalità | sempre, con gioco perfetto | decide le partite tra programmi | IMPORTANTE solo per l'online classificato | B1, C1 (§17) |
 | Una sola prima mossa vincente (Tre Lune, 4 teste) | prima mossa | sempre | varietà delle aperture nulla ad alto livello | SECONDARIA (oggi) | B2 |
+| Rimonte rare a 6 teste | Lune 2 e 3, iniziate da chi ha perso la precedente | 68–79% di queste Lune perse dagli agenti di ricerca | la prima Luna decide l'84–91% delle partite; meno suspense nella Tre Lune | SECONDARIA (da verificare con persone) | B4 |
 | Uccello e testa addormentata (C1) | Sonno accanto a un uccello allineato | ~4 Lune su 10 (casuali) | regola incoerente | IMPORTANTE (chiarezza) | A1 |
 
 # 12. Punti di forza
@@ -783,6 +914,7 @@ salvo dove indicato.
 | Complessità decisionale | 10–12 mosse legali, spesso 1–3 davvero vincenti (A) | Pentago (decine) | ≈ |
 
 # 15. Vantaggi competitivi
+
 1. **Un'immagine forte e immediata** (il totem che deve guardare il Fuoco): il traguardo si capisce senza spiegazioni (E).
 2. **Il Volo come meccanica distintiva**: tematico (gli uccelli scendono), leggibile, e con un effetto misurabile sulla profondità: moltiplica
    per 6 le posizioni a 4 teste e cambia il vincitore teorico a 5 teste (A).
@@ -794,6 +926,7 @@ salvo dove indicato.
    «rotte» semplici (A).
 
 # 16. Svantaggi competitivi
+
 1. **Partenza fissa** in un mercato dove i duelli brevi di successo (Onitama, Santorini) puntano sulla varietà di partenza (E).
 2. **Regolamento con molte eccezioni** per un gioco da 5–10 minuti: Sonno e Rabbia hanno sei casi particolari, l'apertura ha regole
    proprie (E; dato oggettivo: 6 capitoli e un riepilogo).
@@ -810,6 +943,7 @@ Classi: **A** necessarie, **B** raccomandate, **C** sperimentali, **D** sconsigl
 verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove detto).
 
 ### A1 — Risolvere l'incongruenza C1 (uccello e testa addormentata)
+
 - **Problema**: per la rotazione la testa che dorme non conta, per il Volo sì (§3.4). Capita in circa 4 Lune casuali su 10 (C).
 - **Regola coinvolta**: Sonno («non vale per gli allineamenti») e Volo («solo se non è allineato»).
 - **Modifica**: scrivere «la testa che dorme non conta neanche per il Volo» e allineare il codice (`isAligned` con il muro del Sonno nel
@@ -820,6 +954,7 @@ verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove de
 - **Esperimenti**: già fatti per l'esito esatto; restano da rifare i test del repository e la validazione incrociata.
 
 ### A2 — Raccogliere dati di gioco umano
+
 - **Problema**: nessuna partita umana registrata; giudizi su divertimento, durata percepita, chiarezza e rigiocabilità sono ipotesi.
 - **Modifica**: protocollo minimo: 12–20 giocatori, 3 partite Tre Lune a testa (una contro un bot, due tra persone), questionario GUESS-18
   (Phan et al. 2016; versione breve) più tre domande specifiche (chiarezza di Sonno/Rabbia/Volo); registrazione automatica delle mosse
@@ -829,11 +964,13 @@ verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove de
 - **Esperimenti**: con 40–60 partite umane giudicate dall'oracolo si stima il tasso di errori decisivi con un'incertezza di ±2–3 punti.
 
 ### A3 — Aggiornare la documentazione interna
+
 - **Problema**: la prima sezione di `docs/versioni.md` descrive regole superate (C2, §3.4).
 - **Modifica**: un riepilogo delle regole in vigore in testa al file, con rimando al regolamento v1.1.
 - **Benefici**: chi riprende il progetto non applica regole vecchie. **Effetti collaterali**: nessuno.
 
 ### B1 — Classifica online: il gioco a 4 e 5 teste si può risolvere al computer
+
 - **Problema**: a 4 teste la Tre Lune si risolve completamente in 34 secondi su un computer comune (la Scintilla in 2,2 s); a 5 teste la
   Scintilla completa richiede meno di 2 minuti e 32 milioni di posizioni, una tabella che si può preparare in anticipo (A). Un giocatore con
   un programma accanto può giocare in modo perfetto: da primo vince sempre, da secondo vince al primo errore dell'avversario.
@@ -845,6 +982,7 @@ verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove de
 - **Esperimenti**: misurare, nelle partite online reali a 4 teste, la quota di mosse che coincidono con l'oracolo per giocatore.
 
 ### B2 — Varietà di partenza opzionale
+
 - **Problema**: ogni Luna parte dallo stesso totem; gli agenti giocano la prima mossa quasi a caso (entropia ≈ massima, §10) perché la
   differenza tra le aperture è oltre il loro orizzonte; a gioco perfetto una sola apertura su 20 vince (Tre Lune, 4 teste).
 - **Modifica**: un'opzione «uccelli già scesi» (posizioni di partenza degli uccelli a caso, come già nel Makoka del giorno) o un ordine
@@ -856,13 +994,28 @@ verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove de
   verificare che l'equilibrio pratico resti vicino al 50%.
 
 ### B3 — Spiegare al giocatore la logica delle Magie
+
 - **Problema**: il risultato più netto del calcolo (chi ha almeno tante Magie quante l'avversario vince la Luna che inizia; nella seconda
   Luna ne servono di più) non è scritto da nessuna parte; un principiante tende a spenderle subito.
 - **Modifica**: una riga nella sezione «strategia» del «Come si gioca»: «Risparmia le Magie: chi ne ha di più ha il vantaggio nella Luna
   successiva».
 - **Benefici**: insegna la decisione strategica principale. **Effetti collaterali**: nessuno (nessuna regola cambia).
 
+### B4 — Verificare le rimonte nella Tre Lune a 6 teste
+
+- **Problema**: tra gli agenti di ricerca a 6 teste chi perde una Luna e inizia la successiva la vince solo nel 21–32% dei casi; la prima
+  Luna decide l'84–91% delle partite e solo il 17–28% arriva alla terza (§8.1, C). La teoria spiega il meccanismo (per rimontare
+  servono più Magie, §7.2), non la sua intensità a 6 teste.
+- **Modifica**: prima misurare, poi decidere. Se il fenomeno si conferma tra persone, una correzione possibile è che chi perde una Luna
+  recuperi una Magia, entro il massimo di 3. È una modifica delle regole: le tabelle $V_2$, $V_3$ vanno ricalcolate prima di adottarla
+  (vedi D3).
+- **Benefici**: più partite aperte fino alla terza Luna. **Effetti collaterali**: le Magie diventano meno scarse e la loro gestione
+  pesa meno (§7.2).
+- **Esperimenti**: contare rimonte e terze Lune nelle partite umane (A2); ricalcolare $V_2$, $V_3$ con la variante a 4–5 teste e
+  ripetere le serie di self-play a 6 teste.
+
 ### C1 — Regola della torta per la prima Luna (sperimentale)
+
 - **Problema**: vantaggio teorico di chi inizia (A).
 - **Modifica**: chi non inizia, dopo la prima mossa, può scegliere di scambiare i ruoli.
 - **Benefici**: rende il gioco teoricamente equo. **Effetti collaterali**: un passaggio in più; a 4 teste, con una sola prima mossa
@@ -870,6 +1023,7 @@ verificherebbe; nessuna è stata adottata o simulata come regola (tranne dove de
 - **Esperimenti**: con il solutore, valore di ogni prima mossa per entrambi i giocatori; tornei tra agenti con e senza la regola.
 
 ### C2 — Una riga per il Sonno sulla base
+
 - **Problema**: il Sonno sulla base sul Fuoco «sblocca» i gruppi sopra (§3.3), non scritto in modo esplicito.
 - **Modifica**: aggiungerlo al regolamento con un esempio. **Effetti collaterali**: nessuno.
 
@@ -914,7 +1068,7 @@ la lotta di parità (Dots and Boxes), la rotazione come mossa (Pentago, Khet), i
 a consumo (Santorini). Non è un derivato di un singolo gioco (E).
 
 **4. Le meccaniche funzionano bene insieme?** Sì, secondo le misure: ogni componente è necessario al gioco perfetto (A), le restrizioni
-singole costano qualcosa a 4 teste e quasi nulla a 5 (C: le meccaniche si sostituiscono in parte), il Volo rende regolare la teoria delle
+singole costano qualcosa a 4 teste e quasi nulla a 5 e 6 (C: le meccaniche si sostituiscono in parte), il Volo rende regolare la teoria delle
 Magie (A). Il punto debole è l'interfaccia tra Sonno e Volo (C1): due regole che si contraddicono in una situazione frequente.
 
 **5. Le decisioni sono interessanti?** Lo sono in senso tecnico: nelle partite perfette chi vince ha spesso una sola mossa giusta tra 13
@@ -927,21 +1081,26 @@ tetto teorico (il giocatore perfetto) è lontanissimo dai programmi di ricerca (
 sequenze esatte e di parità, decisivo soprattutto in apertura) con una **componente di pianificazione** (gestione delle Magie tra le Lune);
 la tattica immediata conta poco (il Greedy perde il 98,5% contro il Tattico a 3 mezzi turni, C).
 
-**7. L'equilibrio è soddisfacente?** In pratica sì (C): chi inizia vince circa il 50% a ogni livello imperfetto, le Lune sono equilibrate,
-circa metà delle partite arriva alla terza Luna. In teoria no (A): vince sempre chi inizia. Il difetto teorico è dello stesso tipo di
-quello di Pentago, che il mercato ha accettato.
+**7. L'equilibrio è soddisfacente?** Tra chi inizia e chi risponde, in pratica sì (C): chi inizia vince circa il 50% a ogni livello
+imperfetto e la prima Luna è equilibrata. In teoria no (A): vince sempre chi inizia. Il difetto teorico è dello stesso tipo di
+quello di Pentago, che il mercato ha accettato. Meno soddisfacente è l'equilibrio **dentro** la Tre Lune: chi perde una Luna rimonta di
+rado, soprattutto a 6 teste, dove tra i programmi di ricerca la prima Luna decide l'84–91% delle partite e solo il 17–28% arriva alla
+terza (C). A 4 teste la terza Luna si gioca in circa metà delle partite. Va verificato con persone (B4).
 
 **8. È competitivo rispetto ai giochi similari?** Sul piano della struttura sì (originalità della combinazione, strategia tra i round, un
 ecosistema digitale completo). È meno competitivo sulla semplicità del regolamento e sulla varietà di partenza rispetto a Onitama o
 Santorini (E). Senza dati di mercato o di gradimento non si può dire di più.
 
 **9. Quali difetti l'autore potrebbe non riconoscere?**
+
 - Il gioco a 4 teste è **risolto**: chiunque abbia questo laboratorio (o ne scriva uno in un pomeriggio) gioca in modo perfetto; per una
   classifica online è un problema (A).
 - L'incongruenza C1 non è un caso raro: compare in circa 4 Lune casuali su 10 (C).
 - Il principio strategico più importante del gioco (le Magie) non è spiegato al giocatore (§7.2, B3).
 - Il regolamento è lungo per la durata della partita; il «Classico immediato» che `docs/versioni.md` voleva proteggere oggi non c'è più
   (E).
+- A 6 teste la Tre Lune tende a chiudersi alla seconda Luna: la regola «inizia chi ha perso» non basta a rimontare (C, e A per la
+  teoria delle Magie).
 - La varietà delle aperture misurata sugli agenti è alta solo perché gli agenti non capiscono le aperture; ad alto livello c'è una sola
   apertura buona (A).
 
@@ -974,7 +1133,7 @@ da usare con cautela.
    regole frequente (C1) e un rischio concreto per la classifica online (gioco risolto a 4 teste). Un verdetto «molto solido» su un gioco
    mai giocato da persone non sarebbe scientificamente difendibile.
 2. **Non è «da rivedere» né «debole»** perché non sono emersi problemi strutturali: il gioco è finito e senza patte (A), l'equilibrio
-   pratico è buono (C), non esistono strategie semplici dominanti tra quelle provate (A/C), ogni meccanica conta (A), la scala di abilità è
+   tra chi inizia e chi risponde è buono (C), non esistono strategie semplici dominanti tra quelle provate (A/C), ogni meccanica conta (A), la scala di abilità è
    lunga (C), il motore è corretto (A).
 3. **Non è «non ancora valutabile»** perché la parte strutturale del gioco è valutata con evidenze forti: due terzi delle domande del
    rapporto hanno una risposta di classe A, B o C.
@@ -1008,7 +1167,8 @@ regolare; toglierli lo impoverirebbe e, a 5 teste, cambierebbe perfino il vincit
 
 **La modifica più urgente** è piccola: decidere se una testa addormentata conta per il Volo e scriverlo (oggi conta per il Volo ma non per
 la rotazione). Capita in circa quattro Lune su dieci. Subito dopo: spostare la classifica sulle 6 teste o aggiungere un controllo
-antiabuso, e spiegare ai giocatori che le Magie si risparmiano.
+antiabuso, e spiegare ai giocatori che le Magie si risparmiano. A 6 teste, però, tra i programmi le rimonte sono rare: va controllato
+con persone prima di farne la modalità di riferimento.
 
 **Sul futuro**: il gioco merita di essere sviluppato, perché la sua base è solida e misurata come poche. Ma il prossimo passo non è un'altra
 regola: è un tavolo con dieci persone vere. Se il playtest confermerà che le decisioni sono leggibili e la tensione della terza Luna arriva
@@ -1018,6 +1178,7 @@ opaco, la parte da semplificare è il Sonno, non il Volo.
 
 
 # 21. Bibliografia
+
 - J. von Neumann, O. Morgenstern, *Theory of Games and Economic Behavior*, Princeton University Press, 1944.
 - C. E. Shannon, «Programming a Computer for Playing Chess», *Philosophical Magazine*, s. 7, 41(314), 256–275, 1950.
 - L. V. Allis, *Searching for Solutions in Games and Artificial Intelligence*, tesi di dottorato, Rijksuniversiteit Limburg, Maastricht, 1994.
