@@ -93,6 +93,8 @@ export interface LabRules {
   shiftRest?: ShiftRest;
   /** Si vola anche mentre una testa dorme (Sonno): la testa che dorme non vola; 'slide' scivola con le altre, 'still' non cambia altezza (come una testa ferma). Assente = niente voli mentre qualcuno dorme. */
   shiftAsleep?: 'slide' | 'still';
+  /** Gufo e puma si scambiano il posto di partenza: il gufo parte terzo dall'alto, lontano dall'aquila (prova dell'08/12/2026). */
+  owlLow?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -170,7 +172,9 @@ export function labStart(rules: LabRules, n: number, starter: 0 | 1, seed = 1): 
     }
   }
   const mg = rules.magic ?? 0;
-  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}), ...(restOf(rules) !== 'none' ? { moved: [-1, -1] as [number, number] } : {}) };
+  const perm = o.map((_, i) => i);
+  if (rules.owlLow && n >= 3) [perm[n - 3], perm[n - 2]] = [perm[n - 2], perm[n - 3]];
+  return { o, perm, opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}), ...(restOf(rules) !== 'none' ? { moved: [-1, -1] as [number, number] } : {}) };
 }
 
 /** Teste che dormono adesso (maschera): la testa spostata che dorme e quelle addormentate dalle Magie. Sono muri. */

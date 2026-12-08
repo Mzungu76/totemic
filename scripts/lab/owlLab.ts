@@ -1,0 +1,87 @@
+/**
+ * Gufo al posto del puma (08/12/2026): con il Volo ufficiale, il gufo parte terzo dall'alto (lontano dall'aquila) invece che sotto l'aquila.
+ * Confronto con la disposizione di oggi: analisi esatta (4 teste) e incontri interi a Tre Lune tra bot forti (5 e 6 teste).
+ * Uso: npx tsx scripts/lab/owlLab.ts exact [teste] [magie]   |   npx tsx scripts/lab/owlLab.ts match <teste> <incontri> [ms]
+ */
+import { isBird, isOver, labApply, labMoves, labSearchMove, labStart, type LabRules, type LabState } from '../../src/lab/engine';
+import { exactStats, solve } from '../../src/lab/solver';
+import { mulberry } from '../../src/lab/stats';
+import { roundStarter } from '../../src/domain/interlock/sleep';
+import { VOLO_RULES } from '../../src/domain/interlock/voloBot';
+
+const mode = process.argv[2] ?? 'exact';
+const N = Number(process.argv[3] ?? 4);
+const rulesOf = (owlLow: boolean, magic = 3): LabRules => ({ ...VOLO_RULES, magic, owlLow, id: owlLow ? 'owl-low' : 'volo', name: owlLow ? 'Gufo al posto del puma' : 'Oggi (gufo sotto l’aquila)' });
+
+if (mode === 'exact') {
+  const magic = Number(process.argv[4] ?? 3);
+  for (const owlLow of [false, true]) {
+    const r = rulesOf(owlLow, magic);
+    const t = Date.now();
+    const sol = solve(r, N, labStart(r, N, 0), undefined, 20_000_000, 400_000_000);
+    if (!sol) {
+      console.log(r.name, 'troppo grande');
+      continue;
+    }
+    const e = exactStats(r, sol);
+    console.log(JSON.stringify({ name: r.name, n: N, magic, states: e.states, playStates: e.playStates, branchPlay: +e.branchingPlay.toFixed(2), start: e.startValue, perfect: e.perfectLength, first: `${e.firstWinning}/${e.firstMoves}`, precision: +e.precision.toFixed(3), onlyMove: +e.onlyMoveShare.toFixed(3), winShare: +e.winShare.toFixed(3), matters: +e.matters.toFixed(3), safe: +e.safeShare.toFixed(3), avgDepth: +e.avgDepth.toFixed(1), maxDepth: e.maxDepth, s: ((Date.now() - t) / 1000).toFixed(0) }));
+  }
+} else {
+  const games = Number(process.argv[4] ?? 40);
+  const ms = Number(process.argv[5] ?? 20);
+  for (const owlLow of [false, true]) {
+    const r = rulesOf(owlLow);
+    const acc = { lune: 0, plies: 0, branch: 0, logs: [] as number[], starterWins: 0, lunes: 0, eagleFly: 0, owlFly: 0, eagleCan: 0, owlCan: 0, turns: 0, birdsGlued: 0, magic: 0, lunaPlies: 0 };
+    for (let g = 0; g < games; g++) {
+      const seed = 90_000 + g * 7919;
+      const rand = mulberry(seed);
+      let starter: 0 | 1 = seed % 2 === 0 ? 0 : 1;
+      const pts = [0, 0];
+      let lune = 0;
+      let plies = 0;
+      let bsum = 0;
+      while (pts[0] < 2 && pts[1] < 2 && lune < 5) {
+        let s: LabState = labStart(r, N, starter, seed + lune * 7919);
+        lune++;
+        let lp = 0;
+        while (!isOver(s)) {
+          const mv = labMoves(r, s);
+          bsum += mv.length;
+          if (!s.opening) {
+            acc.turns++;
+            const e = s.perm.indexOf(N - 1);
+            const o = s.perm.indexOf(N - 2);
+            if (mv.some((m) => m.k === 'shift' && m.from === e)) acc.eagleCan++;
+            if (mv.some((m) => m.k === 'shift' && m.from === o)) acc.owlCan++;
+            if (Math.abs(e - o) === 1 && s.o[e] === s.o[o]) acc.birdsGlued++;
+          }
+          const m = mv.length === 1 ? mv[0] : labSearchMove(r, s, ms, rand);
+          if (m.k === 'shift') {
+            if (s.perm[m.from] === N - 1) acc.eagleFly++;
+            else acc.owlFly++;
+          }
+          if (m.k === 'sleep' || m.k === 'rage') acc.magic++;
+          s = labApply(r, s, m);
+          plies++;
+          lp++;
+        }
+        acc.lunes++;
+        acc.lunaPlies += lp;
+        if (s.winner === -1) {
+          starter = starter === 0 ? 1 : 0;
+          continue;
+        }
+        if (s.winner === starter) acc.starterWins++;
+        pts[s.winner]++;
+        starter = roundStarter(s.winner);
+      }
+      acc.lune += lune;
+      acc.plies += plies;
+      acc.branch += bsum;
+      acc.logs.push(plies * Math.log10(bsum / plies));
+    }
+    const mean = acc.logs.reduce((a, x) => a + x, 0) / games;
+    const err = Math.sqrt(acc.logs.reduce((a, x) => a + (x - mean) ** 2, 0) / (games - 1) / games);
+    console.log(JSON.stringify({ name: r.name, n: N, games, lune: +(acc.lune / games).toFixed(2), plies: +(acc.plies / games).toFixed(1), lunaPlies: +(acc.lunaPlies / acc.lunes).toFixed(1), branch: +(acc.branch / acc.plies).toFixed(2), tree: `10^${mean.toFixed(1)} ±${err.toFixed(1)}`, starterWinsLuna: +(acc.starterWins / acc.lunes).toFixed(3), eagleFlyPerLuna: +(acc.eagleFly / acc.lunes).toFixed(2), owlFlyPerLuna: +(acc.owlFly / acc.lunes).toFixed(2), magicPerLuna: +(acc.magic / acc.lunes).toFixed(2), eagleCan: +(acc.eagleCan / acc.turns).toFixed(3), owlCan: +(acc.owlCan / acc.turns).toFixed(3), birdsGlued: +(acc.birdsGlued / acc.turns).toFixed(3) }));
+  }
+}
