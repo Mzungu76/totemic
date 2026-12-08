@@ -15,7 +15,7 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-card a.n-btn { color: var(--n-text); }
 .pt-field { display: flex; flex-direction: column; gap: 6px; }
 .pt-field > span { font: 900 11px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--n-muted); }
-.pt input[type='text'], .pt input[type='email'], .pt textarea, .pt select {
+.pt input[type='text'], .pt input[type='email'], .pt input[type='datetime-local'], .pt textarea, .pt select {
   width: 100%; min-height: 50px; padding: 10px 14px; border-radius: 16px; border: 1.5px solid var(--n-line); background: rgba(251, 241, 220, 0.08); color: var(--n-text); font: 700 1rem var(--font-body);
 }
 .pt textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
@@ -55,3 +55,4 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-table th, .pt-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--n-line); }
 .pt-table th { font: 900 11px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--n-muted); }
 .pt-scroll { overflow-x: auto; }
+.pt-nowrap { white-space: nowrap; }

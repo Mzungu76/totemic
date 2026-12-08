@@ -160,7 +160,20 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
   entra; la build pubblica non contiene nulla del playtest (test automatico); e2e del flusso con il Worker locale (`vite preview` esegue
   Worker e D1 in locale).
 
-### Fase 2: sessioni, partite fra tester, archivio
+### Fase 2: sessioni, partite fra tester, archivio — **fatta (08/12/2026)**
+> Uso: `docs/playtest-guida.md`, «Sessioni e partite fra tester». Scelte fatte nell'implementazione:
+> - `MatchConfig` (protocollo 11) ha le opzioni `magie`, `volo`, `clockS`, `incS`; `MatchCore` le applica (`cleanConfig`). Il server pubblico
+>   passa sempre da `officialConfig`, che le toglie: in produzione si gioca con le regole ufficiali, qualunque cosa mandi il client;
+> - la stanza segna l'ora del server di ogni mossa (`at`) e l'inizio della partita: da lì i tempi di riflessione;
+> - il Worker del playtest usa gli stessi Durable Object dell'app con dei ganci (`PtMatchDO`, `PtLobbyDO` in `playtest/worker/rooms.ts`): chi si
+>   collega lo dice il Worker (cookie del tester), non il client; le regole arrivano dalla sessione, non dal client; la coda è per sessione;
+> - a fine partita la stanza scrive nel D1 (`pt_games`, chiave unica stanza-partita): mosse, chi le ha fatte, orari, regole, esito, chi ha
+>   abbandonato, annullata. Tabelle in `playtest/migrations/0002_sessioni.ts`;
+> - l'attesa per chi abbandona usa le partite del playtest (stesse soglie dell'app), si accende o si spegne per sessione;
+> - nella build dei tester il percorso `online` c'è ma mostra solo le sessioni del playtest (niente account, bravura pubblica, amici); i bot restano;
+> - prove: test di `MatchCore` con le nuove opzioni, `playtest/test/play.test.ts` (sessioni, accesso, intestazioni, archivio, attesa),
+>   e2e con due telefoni e l'admin (`npm run test:e2e:playtest`).
+
 - Admin: crea e modifica le sessioni (regole, date, N del questionario), ne attiva una o più.
 - Online fra tester: coda della sessione attiva e stanze private, con le **regole della sessione**. Oggi il protocollo online
   (`src/online/protocol.ts`, `MatchConfig`, versione 10) ha solo altezza e modalità: aggiungere le opzioni (Magie, Volo, orologio, …) e

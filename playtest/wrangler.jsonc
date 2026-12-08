@@ -8,7 +8,7 @@
 {
 	"$schema": "../node_modules/wrangler/config-schema.json",
 	"name": "makoka-playtest",
-	"main": "worker/index.ts",
+	"main": "worker/main.ts",
 	"compatibility_date": "2026-11-19",
 	"assets": {
 		"directory": "../dist-playtest",
@@ -27,5 +27,13 @@
 		"ACCESS_TEAM_DOMAIN": "makoka.cloudflareaccess.com",
 		"ACCESS_AUD": "ccff29b1b9c6c53b7c9bd33af9236d2da20f90b8418531c3ab5d600f94c57389"
 	},
+	// Partite fra tester: una stanza per partita e una coda, gli stessi Durable Object dell'app con i ganci del playtest (worker/rooms.ts).
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOMS", "class_name": "PtMatchDO" },
+			{ "name": "LOBBY", "class_name": "PtLobbyDO" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["PtMatchDO", "PtLobbyDO"] }],
 	"observability": { "enabled": true }
 }

@@ -1,5 +1,6 @@
-/** Area dell'autore: richieste dei tester, link personali, condizioni e accettazioni. Protetta da Cloudflare Access (vedi worker/access.ts). */
+/** Area dell'autore: richieste dei tester, link personali, condizioni e accettazioni, sessioni di gioco e archivio delle partite. Protetta da Cloudflare Access (vedi worker/access.ts). */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Games, Sessions } from './AdminPlay';
 import { api, fmtDate } from './api';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'blocked';
@@ -49,7 +50,7 @@ async function copy(text: string): Promise<boolean> {
 }
 
 const LABEL: Record<Status, string> = { pending: 'In attesa', approved: 'Approvati', rejected: 'Rifiutati', blocked: 'Bloccati' };
-type Tab = Status | 'all' | 'terms' | 'acceptances';
+type Tab = Status | 'all' | 'terms' | 'acceptances' | 'sessions' | 'games';
 
 export function Admin() {
   const [tab, setTab] = useState<Tab>('pending');
@@ -58,6 +59,8 @@ export function Admin() {
   /** Link personali appena generati: in chiaro si vedono solo ora (sul server c'è solo l'hash), quindi restano qui finché non si nascondono. */
   const [fresh, setFresh] = useState<FreshLink[]>([]);
   const [flash, setFlash] = useState('');
+  /** Archivio: sessione scelta (null = tutte). */
+  const [gamesOf, setGamesOf] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     void api<{ email: string; mailEnabled: boolean }>('/api/pt/admin/whoami').then((r) => {
@@ -76,7 +79,7 @@ export function Admin() {
       </div>
     );
   if (!who) return <div className="pt"><p>Caricamento…</p></div>;
-  const tabs: [Tab, string][] = [...(['pending', 'approved', 'rejected', 'blocked'] as Status[]).map((s): [Tab, string] => [s, LABEL[s]]), ['all', 'Tutti'], ['terms', 'Condizioni'], ['acceptances', 'Accettazioni']];
+  const tabs: [Tab, string][] = [...(['pending', 'approved', 'rejected', 'blocked'] as Status[]).map((s): [Tab, string] => [s, LABEL[s]]), ['all', 'Tutti'], ['terms', 'Condizioni'], ['acceptances', 'Accettazioni'], ['sessions', 'Sessioni'], ['games', 'Partite']];
   return (
     <div className="pt pt--wide" data-testid="admin">
       <header className="pt-brand">
@@ -116,7 +119,16 @@ export function Admin() {
           </div>
         </section>
       ))}
-      {tab === 'terms' ? (
+      {tab === 'sessions' ? (
+        <Sessions
+          onGames={(id) => {
+            setGamesOf(id);
+            setTab('games');
+          }}
+        />
+      ) : tab === 'games' ? (
+        <Games session={gamesOf} onSession={setGamesOf} />
+      ) : tab === 'terms' ? (
         <Terms />
       ) : tab === 'acceptances' ? (
         <Acceptances />

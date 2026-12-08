@@ -1,7 +1,7 @@
 # Playtest: guida per l'autore (messa in funzione e uso)
 
-Cosa c'è oggi (Fase 1 del piano in `docs/playtest-piano.md`): portale d'iscrizione, area admin, accesso con link, versione playtest
-dell'app. Le partite fra tester, i questionari e le statistiche arrivano nelle Fasi 2 e 3.
+Cosa c'è oggi (Fasi 1 e 2 del piano in `docs/playtest-piano.md`): portale d'iscrizione, area admin, accesso con link, versione playtest
+dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio delle partite. I questionari e le statistiche arrivano nella Fase 3.
 
 ## Come è fatto
 - **Un Worker a parte**, `makoka-playtest` (`playtest/wrangler.jsonc`), con un suo database D1 `makoka-playtest`. Il Worker di produzione
@@ -10,6 +10,9 @@ dell'app. Le partite fra tester, i questionari e le statistiche arrivano nelle F
 - Il codice: `playtest/worker/` (Worker), `playtest/migrations/` (schema), `playtest/portal/` (portale e admin), `src/playtest/` (guscio della
   versione playtest dell'app: esiste solo nella build dei tester). Build: `npm run build:playtest` → `dist-playtest/`.
 - Le tabelle del D1 le crea il Worker da solo alla prima richiesta (`playtest/migrations/`): non serve nessun comando di migrazione.
+- Le partite fra tester usano gli stessi Durable Object dell'app (`worker/match-do.ts`, `worker/lobby-do.ts`) con i ganci del playtest
+  (`playtest/worker/rooms.ts`): stesse regole di gioco, orologio e abbandoni, ma le regole le decide la sessione e a fine partita la stanza
+  scrive la partita nel D1. Il primo deploy li crea da solo (`durable_objects` e `migrations` in `playtest/wrangler.jsonc`).
 
 ## Messa in funzione (una volta)
 1. **Primo deploy.** In locale: `npx wrangler login`, poi `npm run deploy:playtest`. Wrangler crea da solo il database D1 e stampa l'indirizzo
@@ -40,8 +43,23 @@ dell'app. Le partite fra tester, i questionari e le statistiche arrivano nelle F
 4. Puoi **bloccare** (perde subito l'accesso), **sbloccare**, **rifiutare**, **cancellare** (nome ed email spariscono, il codice anonimo resta).
 5. «Accettazioni»: chi ha accettato quale versione, quando, da quale IP e browser; export CSV.
 
+### Sessioni e partite fra tester
+1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,
+   Volo sì o no, orologio ufficiale, senza orologio o personalizzato con minuti e secondi in più a mossa), date di inizio e fine
+   (facoltative), N del questionario (servirà nella Fase 3) e se chi abbandona spesso aspetta in coda. Spunta **Attiva** e salva.
+   Le regole valgono per le partite che iniziano dopo: chi sta già giocando finisce con le regole con cui ha cominciato.
+2. I tester, dall'app: **Gioca → Contro un tester**. Vedono le sessioni aperte con le loro regole (se ce n'è più di una scelgono quale),
+   poi **Cerca un tester** (coda della sessione) oppure **Crea una stanza** e mandano il codice a un altro tester, che lo scrive in «Hai un codice?».
+   Senza sessioni aperte la schermata lo dice e porta all'allenamento. **Allenati** (contro gli spiriti, o in due sullo stesso telefono) resta sempre.
+3. Abbandoni come nell'app: chi lascia o resta assente perde; prima delle due mosse la partita è annullata. Con «Attesa per chi abbandona»
+   accesa, chi ha lasciato due delle ultime dieci partite del playtest aspetta 30 secondi in coda, con tre un minuto.
+4. «Partite» (o il pulsante «Partite» di una sessione): l'archivio, con data, tester (codici anonimi), mosse, durata ed esito. **Mosse** apre la
+   partita: chi ha fatto ogni mossa, la mossa e il tempo di riflessione (dalla mossa prima, o dall'inizio della partita).
+5. Una sessione si spegne con **Spegni** (o finisce da sola alla data di fine): i tester non la vedono più, l'archivio resta.
+
 ## Prove in locale
 - `npm run dev:playtest`: costruisce tutto e avvia il Worker con D1 locale su `http://localhost:8787` (l'admin si apre senza Access solo su localhost,
   con `--var DEV_ADMIN:1`; non esiste in produzione).
 - `npx vitest run playtest` (Worker intero su SQLite in memoria, controllo del gettone di Access, build pubblica senza tracce del playtest),
-  `npm run test:e2e:playtest` (due telefoni e l'admin contro il Worker locale).
+  `npm run test:e2e:playtest` (due telefoni e l'admin contro il Worker locale; c'è anche una partita fra due tester dalla coda di una sessione,
+  che poi si ritrova nell'archivio).

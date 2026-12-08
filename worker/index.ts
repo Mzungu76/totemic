@@ -11,6 +11,7 @@
  *   GET  /api/board             i migliori della stagione
  * Ogni stanza è un Durable Object (MatchDO); la coda è un unico Durable Object (LobbyDO); i giocatori stanno in PlayersDO.
  */
+import { officialConfig } from '../src/online/match';
 import { ROOM_CODE_RE, type CreateRoomRequest, type CreateRoomResponse } from '../src/online/protocol';
 import { newCode } from './util';
 
@@ -28,7 +29,7 @@ export default {
       if (!body?.config) return new Response('Richiesta non valida', { status: 400 });
       for (let i = 0; i < 5; i++) {
         const room = newCode();
-        const res = await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config: body.config }) }));
+        const res = await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config: officialConfig(body.config) }) }));
         if (res.ok) return Response.json({ room } satisfies CreateRoomResponse);
         if (res.status !== 409) return new Response('Impossibile creare la stanza', { status: 500 });
       }

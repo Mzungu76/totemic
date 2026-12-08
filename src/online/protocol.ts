@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 10; // 10: Volo nel gioco ufficiale (steps −4 con `to`), orologio del server, «Abbandona» e partite annullate; 9: 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
+export const PROTOCOL_VERSION = 11; // 11: regole della partita nella configurazione (Magie, Volo, orologio: solo il playtest le cambia); 10: Volo nel gioco ufficiale (steps −4 con `to`), orologio del server, «Abbandona» e partite annullate; 9: 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
 
 /** Modalità: Tre Lune (al meglio di tre giri, la normale: l'unica che vale per la classifica) o Scintilla (un giro solo). */
 export type Mode = 'lune' | 'scintilla';
@@ -11,6 +11,15 @@ export interface MatchConfig {
   /** Altezza del totem (4–6). */
   height: number;
   mode: Mode;
+  /**
+   * Regole diverse da quelle ufficiali (solo le sessioni del playtest; il server pubblico le toglie sempre, vedi `officialConfig`).
+   * `magie`: Magie a testa (0–3, ufficiale 3). `volo`: Aquila e Gufo possono volare (ufficiale sì). `clockS`: tempo a testa in secondi
+   * (0 = senza orologio; ufficiale 3/4/5 minuti secondo le teste, metà nella Scintilla). `incS`: secondi in più a ogni mossa (ufficiale 3).
+   */
+  magie?: number;
+  volo?: boolean;
+  clockS?: number;
+  incS?: number;
 }
 
 export interface Profile {
@@ -55,8 +64,9 @@ export interface MatchView {
   /** Orologio della partita in corso (null fuori dalla partita). */
   clock: ClockView | null;
   /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
-  /** `target` = giri da vincere (2 = Tre Lune, 1 = Scintilla): il totem parte allineato, lo stato si ottiene rigiocando le mosse. */
-  game: { id: number; starter: 0 | 1; blocks: number; target: number; moves: MoveRec[] } | null;
+  /** `target` = giri da vincere (2 = Tre Lune, 1 = Scintilla): il totem parte allineato, lo stato si ottiene rigiocando le mosse.
+   *  `magie` e `volo` ci sono solo se diversi dalle regole ufficiali (3 Magie, Volo). */
+  game: { id: number; starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; magie?: number; volo?: boolean } | null;
   /** Chi ha già premuto «pronto» per la rivincita. */
   ready: [boolean, boolean];
 }
@@ -89,6 +99,11 @@ export const CLOCK_INC_MS = 3000;
 const CLOCK_BASE_S: Record<number, number> = { 4: 180, 5: 240, 6: 300 };
 /** Tempo a testa: 3/4/5 minuti con 4/5/6 teste nella Tre Lune, la metà nella Scintilla. */
 export const clockBaseMs = (height: number, mode: Mode): number => (CLOCK_BASE_S[height] ?? 300) * (mode === 'scintilla' ? 500 : 1000);
+/** Tempo a testa e incremento di una configurazione (ms); `base` 0 = partita senza orologio. */
+export const clockOf = (c: MatchConfig): { base: number; inc: number } => ({
+  base: c.clockS === undefined ? clockBaseMs(c.height, c.mode) : c.clockS * 1000,
+  inc: c.incS === undefined ? CLOCK_INC_MS : c.incS * 1000,
+});
 /** Pause in cui l'orologio non scorre: all'inizio della partita (presentazione e caduta del totem), tra le Lune e dopo ogni mossa. */
 export const START_GRACE_MS = 6000;
 export const LAP_GRACE_MS = 4000;
@@ -140,6 +155,8 @@ export const searchWindow = (ms: number): number => Math.min(900, 60 + Math.floo
 
 export interface CreateRoomRequest {
   config: MatchConfig;
+  /** Solo playtest: la sessione di cui usare le regole (il server pubblico lo ignora). */
+  session?: number;
 }
 export interface CreateRoomResponse {
   room: string;

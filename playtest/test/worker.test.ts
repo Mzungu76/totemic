@@ -1,50 +1,8 @@
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { handle } from '../worker';
 import { fetchAccessKeys, verifyAccessJwt } from '../worker/access';
-import { defaultDeps, type Deps, type PtEnv } from '../worker/env';
 import { MAGIC_MINUTES, SIGNUP_PER_IP_HOUR } from '../worker/api';
-import { memoryD1 } from './d1-shim';
-
-const HOST = 'https://playtest.example';
-
-function setup(extra: Partial<PtEnv> = {}, deps: Partial<Deps> = {}) {
-  const env: PtEnv = {
-    DB: memoryD1(),
-    ASSETS: { fetch: async (r: Request) => new Response(`asset:${new URL(r.url).pathname}`, { headers: { 'content-type': 'text/html' } }) } as unknown as Fetcher,
-    DEV_ADMIN: '1',
-    ...extra,
-  };
-  const clock = { t: 1_800_000_000_000 };
-  const d: Deps = { ...defaultDeps, now: () => clock.t, ...deps };
-  /** Una sessione di browser: tiene il cookie. */
-  const browser = (base = HOST) => {
-    let cookie = '';
-    return {
-      async call(path: string, o: { method?: string; body?: unknown; headers?: Record<string, string>; base?: string } = {}) {
-        const headers: Record<string, string> = { ...o.headers };
-        if (cookie) headers.cookie = cookie;
-        if (o.body !== undefined) headers['content-type'] = 'application/json';
-        const res = await handle(new Request(`${o.base ?? base}${path}`, { method: o.method ?? (o.body !== undefined ? 'POST' : 'GET'), headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) }), env, d);
-        const set = res.headers.get('set-cookie');
-        if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
-        return res;
-      },
-      get cookie() {
-        return cookie;
-      },
-    };
-  };
-  /** L'admin: in locale (DEV_ADMIN) sull'indirizzo localhost. */
-  const admin = () => {
-    const b = browser('http://localhost:8787');
-    return { get: (p: string) => b.call(`/api/pt/admin${p}`), post: (p: string, body: unknown = {}) => b.call(`/api/pt/admin${p}`, { body }), del: (p: string) => b.call(`/api/pt/admin${p}`, { method: 'DELETE' }) };
-  };
-  return { env, clock, browser, admin };
-}
-
-const SIGNUP = { name: 'Giulia Rossi', email: 'giulia@example.com', privacy: true, nda: true };
-const tokenOf = (link: string) => link.split('/#/entra/')[1];
+import { HOST, setup, SIGNUP, tokenOf } from './setup';
 
 describe('iscrizione e accesso', () => {
   it('iscrizione → approvazione → link personale → /gioca/', async () => {

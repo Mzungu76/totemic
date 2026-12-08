@@ -4,6 +4,7 @@
  * Regola: una migrazione già pubblicata non si modifica; per cambiare lo schema se ne aggiunge una nuova in fondo.
  */
 import { m0001 } from './0001_iscrizioni';
+import { m0002 } from './0002_sessioni';
 
 export interface Migration {
   id: string;
@@ -11,4 +12,4 @@ export interface Migration {
   statements: string[];
 }
 
-export const MIGRATIONS: Migration[] = [m0001];
+export const MIGRATIONS: Migration[] = [m0001, m0002];

@@ -1,9 +1,11 @@
 /**
  * Makoka online: atrio (stanza privata con codice, «Trova avversario»), sala d'attesa e partita.
  * Il gioco vero è lo stesso della partita locale (`Play`): qui arriva solo lo stato dal server.
+ * Nella versione per i tester l'atrio mostra le sessioni aperte del playtest al posto delle scelte (le regole le decide la sessione).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../../app/AppContext';
+import { TESTER_BUILD } from '../../app/routes';
 import { CampStage } from '../../components/CampStage';
 import { HEIGHTS, MAX_BLOCKS, type IMove, type IState } from '../../domain/interlock/model';
 import { derive } from '../../online/derive';
@@ -47,7 +49,91 @@ const goHub = () => {
 
 export function OnlineScreen() {
   const code = useRoomFromHash();
-  return code ? <RoomScreen key={code} code={code} /> : <Hub />;
+  return code ? <RoomScreen key={code} code={code} /> : TESTER_BUILD ? <TesterHub /> : <Hub />;
+}
+
+// ───────────────────────────── Playtest ─────────────────────────────
+
+/** Una sessione aperta del playtest (GET /api/pt/play). */
+interface PtSession {
+  id: number;
+  name: string;
+  note: string;
+  rules: MatchConfig;
+  endsAt: number | null;
+}
+
+/** Le regole della partita in gettoni: modalità e teste sempre, il resto solo se diverso dalle regole ufficiali. */
+export function RuleChips({ config }: { config: MatchConfig }) {
+  const extra: string[] = [];
+  if (config.magie !== undefined && config.magie !== 3) extra.push(config.magie === 0 ? 'Senza Magie' : `${config.magie} ${config.magie === 1 ? 'Magia' : 'Magie'}`);
+  if (config.volo === false) extra.push('Senza Volo');
+  if (config.clockS === 0) extra.push('Senza orologio');
+  else if (config.clockS !== undefined) extra.push(`${clock(config.clockS * 1000)} a testa${config.incS ? ` +${config.incS}s` : ''}`);
+  else if (config.incS !== undefined) extra.push(config.incS ? `+${config.incS}s a mossa` : 'Senza recupero');
+  return (
+    <>
+      <span className="n-chip">{config.mode === 'lune' ? <><i className="n-moon on" aria-hidden /> Tre Lune</> : 'Scintilla'}</span>
+      <span className="n-chip">{config.height} teste</span>
+      {extra.map((x) => (
+        <span key={x} className="n-chip" data-testid="rule-chip">
+          {x}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Atrio dei tester: carica le sessioni aperte e poi è l'atrio normale, con le regole della sessione scelta. */
+function TesterHub() {
+  const { go } = useApp();
+  const [data, setData] = useState<PtSession[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/pt/play', { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<{ sessions: PtSession[] }>) : Promise.reject(new Error(String(r.status)))))
+      .then((d) => alive && setData(d.sessions))
+      .catch(() => alive && setError(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (data && data.length) return <Hub sessions={data} />;
+  return (
+    <main className="mscreen" data-testid="online">
+      <CampStage />
+      <div className="mdim" style={{ background: 'rgba(4,12,16,.74)' }} />
+      <div className="n-page n-hub">
+        <div className="n-page__in">
+          <header className="n-phead">
+            <button type="button" className="n-round" aria-label="Indietro" onClick={() => go('home')} data-testid="online-back">
+              <BackIcon />
+            </button>
+            <div>
+              <h1 className="n-d">Contro un tester</h1>
+            </div>
+          </header>
+          <section className="n-card n-glass n-glass--hi" role="status" data-testid="pt-sessions">
+            {!data && !error ? (
+              <div className="n-room__wait">
+                <span className="onl__spin" aria-hidden />
+              </div>
+            ) : (
+              <>
+                <p className="n-muted" style={{ textAlign: 'center', margin: 0 }} data-testid="pt-none">
+                  {error ? 'Non riesco a leggere le sessioni di prova. Controlla la connessione e riprova.' : 'In questo momento non c’è una sessione di prova aperta. Intanto puoi allenarti contro gli spiriti.'}
+                </p>
+                <button type="button" className="n-cta" onClick={() => go('incastro')} data-testid="pt-training">
+                  ALLENATI
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 // ───────────────────────────── Atrio ─────────────────────────────
@@ -77,8 +163,11 @@ export function OnlineChip({ n }: { n: number | null }) {
   );
 }
 
-function Hub() {
+function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
   const { go } = useApp();
+  const [sid, setSid] = useState(() => sessions?.[0]?.id ?? 0);
+  // solo nella build dei tester: altrimenti il ramo del playtest sparisce dalla build pubblica
+  const session = TESTER_BUILD ? (sessions?.find((x) => x.id === sid) ?? sessions?.[0]) : undefined;
   const profile = useProfile();
   const pr = useProgress();
   const rating = pr.rating.rating;
@@ -105,9 +194,10 @@ function Hub() {
   }, [busy]);
   const waited = busy === 'queue' ? Math.max(0, now - since) : 0;
   const slow = waited >= 20_000;
-  const config: MatchConfig = { height, mode };
+  const config: MatchConfig = session ? session.rules : { height, mode };
 
   const remember = () => {
+    if (session) return;
     writeJSON(HEIGHT_KEY, height);
     writeJSON(MODE_KEY, mode);
   };
@@ -117,7 +207,7 @@ function Hub() {
     setBusy('create');
     setError(null);
     try {
-      const res = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ config }) });
+      const res = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ config, ...(session ? { session: session.id } : {}) }) });
       if (!res.ok) throw new Error(String(res.status));
       const { room } = (await res.json()) as CreateRoomResponse;
       goRoom(room);
@@ -149,7 +239,7 @@ function Hub() {
     setBusy('queue');
     setHoldUntil(0);
     setError(null);
-    const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws`);
+    const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/queue/ws${session ? `?session=${session.id}` : ''}`);
     queue.current = ws;
     const auth = accountAuth();
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config, profile: { ...getProfile(), rating: getProgress().rating.rating }, ...(auth ? { auth } : {}) }));
@@ -185,9 +275,7 @@ function Hub() {
       <Face src={PLAYER_FACES[profile.face].src} size={52} />
       <span>
         <b className="n-d">{profile.nick}</b>
-        <small className="n-muted">
-          {grade.name} · {fmt(rating)}
-        </small>
+        <small className="n-muted">{session ? grade.name : `${grade.name} · ${fmt(rating)}`}</small>
       </span>
     </span>
   );
@@ -220,7 +308,11 @@ function Hub() {
             </span>
           </div>
           <p className="n-muted n-search__range" data-testid="queue-range">
-            {mode === 'lune' ? (
+            {session ? (
+              <>
+                Cerco un altro tester della sessione <b>{session.name}</b>.
+              </>
+            ) : mode === 'lune' ? (
               <>
                 Cerco qualcuno tra <b>{fmt(Math.max(400, rating - w))}</b> e <b>{fmt(rating + w)}</b>. Se l’attesa si allunga, allargo un po’.
               </>
@@ -229,8 +321,7 @@ function Hub() {
             )}
           </p>
           <div className="n-search__chips">
-            <span className="n-chip">{mode === 'lune' ? <><i className="n-moon on" aria-hidden /> Tre Lune</> : 'Scintilla'}</span>
-            <span className="n-chip">{height} teste</span>
+            <RuleChips config={config} />
             <OnlineChip n={online} />
           </div>
           {holdUntil > now && (
@@ -240,12 +331,12 @@ function Hub() {
           )}
           {slow && holdUntil <= now && (
             <p className="n-search__slow" data-testid="queue-slow">
-              Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.
+              {session ? 'Per ora non c’è un altro tester in coda. Puoi creare una stanza e mandare il codice a un altro tester.' : 'Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.'}
             </p>
           )}
           <div className="n-search__btns">
             <button type="button" className="n-btn" onClick={() => (stopQueue(), void create())} data-testid="queue-invite">
-              <NIcon name="link" size={18} /> Invita un amico
+              <NIcon name="link" size={18} /> {session ? 'Crea una stanza' : 'Invita un amico'}
             </button>
             <button type="button" className="n-btn" onClick={() => (stopQueue(), go('puzzle'))} data-testid="queue-daily">
               <NIcon name="calendar" size={18} /> Del giorno
@@ -267,47 +358,70 @@ function Hub() {
               <BackIcon />
             </button>
             <div>
-              <h1 className="n-d">Gioca online</h1>
-              <p className="n-muted">Contro un altro sciamano. Le Tre Lune contano per la classifica.</p>
+              <h1 className="n-d">{session ? 'Contro un tester' : 'Gioca online'}</h1>
+              <p className="n-muted">{session ? 'Con le regole della sessione di prova. Le partite restano nell’archivio del playtest.' : 'Contro un altro sciamano. Le Tre Lune contano per la classifica.'}</p>
             </div>
             <OnlineChip n={online} />
           </header>
 
           <section className="n-card n-glass n-glass--hi">
             {me}
-            <div className="n-seg" role="radiogroup" aria-label="Modalità">
-              {(['lune', 'scintilla'] as const).map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`o-mode-${m}`} disabled={busy !== null}>
-                  {m === 'lune' ? (
-                    <>
-                      <i className="n-moon on" aria-hidden /> Tre Lune
-                    </>
-                  ) : (
-                    'Scintilla · una Luna'
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="n-seg" role="radiogroup" aria-label="Teste del totem">
-              {HEIGHTS.filter((h) => h >= 4).map((h) => (
-                <button key={h} type="button" role="radio" aria-checked={height === h} onClick={() => setHeight(h)} data-testid={`o-height-${h}`} disabled={busy !== null}>
-                  {h} <small>{HEIGHT_LABEL[h]}</small>
-                </button>
-              ))}
-            </div>
+            {session ? (
+              <>
+                {sessions!.length > 1 && (
+                  <div className="n-seg" role="radiogroup" aria-label="Sessione">
+                    {sessions!.map((x) => (
+                      <button key={x.id} type="button" role="radio" aria-checked={x.id === session.id} onClick={() => setSid(x.id)} data-testid={`pt-session-${x.id}`} disabled={busy !== null}>
+                        {x.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="n-search__chips" data-testid="pt-rules" data-session={session.id}>
+                  {sessions!.length === 1 && <span className="n-chip">{session.name}</span>}
+                  <RuleChips config={session.rules} />
+                </div>
+                {session.note && <p className="n-set__hint" style={{ textAlign: 'center' }}>{session.note}</p>}
+              </>
+            ) : (
+              <>
+                <div className="n-seg" role="radiogroup" aria-label="Modalità">
+                  {(['lune', 'scintilla'] as const).map((m) => (
+                    <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`o-mode-${m}`} disabled={busy !== null}>
+                      {m === 'lune' ? (
+                        <>
+                          <i className="n-moon on" aria-hidden /> Tre Lune
+                        </>
+                      ) : (
+                        'Scintilla · una Luna'
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <div className="n-seg" role="radiogroup" aria-label="Teste del totem">
+                  {HEIGHTS.filter((h) => h >= 4).map((h) => (
+                    <button key={h} type="button" role="radio" aria-checked={height === h} onClick={() => setHeight(h)} data-testid={`o-height-${h}`} disabled={busy !== null}>
+                      {h} <small>{HEIGHT_LABEL[h]}</small>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <button type="button" className="n-cta" onClick={search} disabled={busy !== null} data-testid="queue-start">
               <NIcon name="globe" size={24} />
-              CERCA UN AVVERSARIO
+              {session ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
             </button>
-            <p className="n-set__hint" style={{ textAlign: 'center' }}>
-              {mode === 'lune' ? 'Al meglio di tre Lune, con qualcuno della tua bravura.' : 'Una Luna sola, senza punti.'}
-            </p>
+            {!session && (
+              <p className="n-set__hint" style={{ textAlign: 'center' }}>
+                {mode === 'lune' ? 'Al meglio di tre Lune, con qualcuno della tua bravura.' : 'Una Luna sola, senza punti.'}
+              </p>
+            )}
           </section>
 
-          <span className="n-lbl">Sfida un amico</span>
+          <span className="n-lbl">{session ? 'Sfida un tester' : 'Sfida un amico'}</span>
           <section className="n-card n-glass">
             <button type="button" className="n-btn n-hub__create" onClick={create} disabled={busy !== null} data-testid="room-create">
-              <NIcon name="link" size={20} /> Crea una stanza e manda il link
+              <NIcon name="link" size={20} /> {session ? 'Crea una stanza e manda il codice' : 'Crea una stanza e manda il link'}
             </button>
             <form
               className="n-hub__join"
@@ -419,7 +533,7 @@ function safeStorage(): Storage | undefined {
 }
 
 function Waiting({ code, view }: { code: string; view: NonNullable<ReturnType<MatchClient['getState']>['view']> }) {
-  const link = `${window.location.origin}/#/online/${code}`;
+  const link = `${window.location.origin}${import.meta.env.BASE_URL}#/online/${code}`;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -434,8 +548,7 @@ function Waiting({ code, view }: { code: string; view: NonNullable<ReturnType<Ma
   return (
     <>
       <div className="n-search__chips">
-        <span className="n-chip">{view.config.mode === 'lune' ? <><i className="n-moon on" aria-hidden /> Tre Lune</> : 'Scintilla'}</span>
-        <span className="n-chip">{view.config.height} teste</span>
+        <RuleChips config={view.config} />
       </div>
       <div className="n-room__code n-d" data-testid="room-code-big" aria-label={`Codice della stanza: ${code.split('').join(' ')}`}>
         {code}
