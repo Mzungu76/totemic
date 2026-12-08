@@ -171,3 +171,19 @@ describe('compilazione', () => {
     expect((await b.call('/api/rooms', { body: {} })).status).toBe(200);
   });
 });
+
+describe('segnala', () => {
+  it('tipo fuori elenco, testo vuoto o troppo lungo → 400; valida → salvata con tester, partita, mossa e contesto', async () => {
+    const s = setup();
+    const { id: me, b } = await tester(s);
+    const ok = { kind: 'regola', text: 'Non capisco quando vola il gufo', game: 'c-abc12345', move: 7, context: 'ufficiali:spirito:1' };
+    expect((await s.browser().call('/api/pt/report', { body: ok })).status).toBe(401);
+    for (const bad of [{ ...ok, kind: 'boh' }, { ...ok, text: '  ' }, { ...ok, text: 'x'.repeat(501) }, { ...ok, move: -1 }, { ...ok, context: 'x'.repeat(200) }]) {
+      const r = await b.call('/api/pt/report', { body: bad });
+      expect(r.status).toBe(400);
+    }
+    expect((await b.call('/api/pt/report', { body: ok })).status).toBe(200);
+    const row = await s.env.DB.prepare('SELECT * FROM pt_reports').first<Record<string, unknown>>();
+    expect(row).toMatchObject({ tester_id: me, kind: 'regola', text: 'Non capisco quando vola il gufo', game: 'c-abc12345', move: 7, context: 'ufficiali:spirito:1' });
+  });
+});

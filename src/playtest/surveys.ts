@@ -205,3 +205,19 @@ export function invalidAnswer(items: Item[], answers: Record<string, Answer>): s
   }
   return null;
 }
+
+/** «Segnala» durante la partita: i tipi, nell'ordine in cui si propongono. */
+export const REPORT_KINDS = {
+  regola: 'Regola non chiara',
+  comando: 'Non trovo come fare la mossa',
+  effetto: 'Non si capisce cosa è successo',
+  errore: 'Errore dell’app',
+  connessione: 'Connessione',
+  altro: 'Altro',
+} as const;
+export type ReportKind = keyof typeof REPORT_KINDS;
+export const REPORT_MAX = 500;
+
+/** Contesto di una partita (questionari, statistiche, segnalazioni): regole (sessione o ufficiali) e avversario (con lo spirito, se c'è). */
+export const contextOf = (g: { session: number | null; opponent: string; bot: number | null | undefined }): string =>
+  `${g.session ? `s${g.session}` : 'ufficiali'}:${g.opponent}${g.bot !== null && g.bot !== undefined ? `:${g.bot}` : ''}`;

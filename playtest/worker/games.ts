@@ -9,6 +9,7 @@
 import { cleanConfig, officialConfig, startState } from '../../src/online/match';
 import type { MatchConfig, MoveRec } from '../../src/online/protocol';
 import type { LocalGame } from '../../src/playtest/localGame';
+import { contextOf } from '../../src/playtest/surveys';
 import { applySleepMove, sleepMoves } from '../../src/domain/interlock/sleep';
 import { isPassMove } from '../../src/domain/interlock/model';
 import { one, run } from './db';
@@ -21,9 +22,7 @@ export type { LocalGame };
 export const MAX_GAME_BODY = 200_000;
 const MAX_MOVES = 3000;
 
-/** Contesto di un questionario o di una statistica: regole (sessione o ufficiali) e avversario (con lo spirito, se c'è). */
-export const contextOf = (g: { session: number | null; opponent: string; bot: number | null }): string =>
-  `${g.session ? `s${g.session}` : 'ufficiali'}:${g.opponent}${g.bot !== null && g.bot !== undefined ? `:${g.bot}` : ''}`;
+export { contextOf };
 
 const int = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length >= 1 && v.length <= max;

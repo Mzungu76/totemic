@@ -47,6 +47,8 @@ import { RuleChips } from '../online/OnlineScreen';
 import { gameFromLog, newClientId, queueGame, flushGames, usePtSessions } from '../../playtest/games';
 import { surveyAfterGame, surveyGate } from '../../playtest/surveyGate';
 import type { PtSession } from '../../playtest/localGame';
+import { contextOf } from '../../playtest/surveys';
+import { ReportDialog, type ReportTarget } from '../../playtest/Report';
 import type { MatchConfig } from '../../online/protocol';
 import { VOID_MOVES } from '../../online/protocol';
 
@@ -153,6 +155,11 @@ type Fmt = 'bo3' | 'single';
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
 const NO_SESSIONS: PtSession[] = [];
+/** Regole di una serie di allenamento: sessione del playtest (null = ufficiali) e regole di gioco. */
+interface SeriesRules {
+  session: number | null;
+  config: MatchConfig;
+}
 /** Sessioni aperte del playtest per allenarsi con le loro regole (solo nell'app dei tester: nella build pubblica sparisce). */
 const useTrainingSessions: () => PtSession[] = TESTER_BUILD ? usePtSessions : () => NO_SESSIONS;
 /** Icone del Volo (aquila e gufo in volo). */
@@ -244,13 +251,15 @@ export function IncastroScreen() {
   const ptSession = TESTER_BUILD ? ptSessions.find((x) => x.id === ptSid) : undefined;
   const effMode: Mode = ptSession ? ptSession.rules.mode : mode;
   const effHeight = ptSession ? ptSession.rules.height : gameHeight;
-  /** Regole della serie in corso (fissate a «Gioca»). */
-  const seriesRules = useRef<{ session: number | null; config: MatchConfig }>({ session: null, config: { height: 4, mode: 'scintilla' } });
-  const [recordable, setRecordable] = useState(!!boot); // la partita guidata: Scintilla, 4 teste, regole ufficiali (come `seriesRules` all'inizio)
+  /** Regole della serie in corso (fissate a «Gioca»); all'inizio quelle della partita guidata: Scintilla, 4 teste, regole ufficiali. */
+  const [seriesRules, setSeriesRules] = useState<SeriesRules>({ session: null, config: { height: 4, mode: 'scintilla' } });
+  const [recordable, setRecordable] = useState(!!boot);
+  /** Id della partita in corso per l'archivio del playtest (dall'inizio, così «Segnala» sa di quale partita si parla). */
+  const [gameClient, setGameClient] = useState(() => (TESTER_BUILD ? newClientId() : ''));
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
   const mk = (g: IState): IState => (g.o.length > 3 ? withSleep(g, false, true, false, false) : g);
 
-  const beginGame = (sr: Series) => {
+  const beginGame = (sr: Series, rules: SeriesRules = seriesRules) => {
     // eslint-disable-next-line react-hooks/purity -- `beginGame` gira nei gestori dei pulsanti, mai durante il render
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
     setSeed(s);
@@ -263,18 +272,20 @@ export function IncastroScreen() {
     }
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
-    const rc = seriesRules.current.config;
+    const rc = rules.config;
     const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
     setRecordable(!forced);
+    if (TESTER_BUILD) setGameClient(newClientId());
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES('single');
     seriesMode.current = effMode;
-    seriesRules.current = ptSession
+    const rules: SeriesRules = ptSession
       ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
       : { session: null, config: { height: gameHeight, mode } };
+    setSeriesRules(rules);
     // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
     setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, effHeight, effMode))); // (solo per i test: `totem.secretTimeMs`)
@@ -285,7 +296,7 @@ export function IncastroScreen() {
     writeJSON(OPP_KEY, nextOpp);
     writeJSON(MODE_KEY, mode);
     writeJSON(HEIGHT_KEY, height);
-    beginGame(sr);
+    beginGame(sr, rules);
   };
   const nextGame = () => {
     const sr = { ...series, game: series.game + 1 };
@@ -449,10 +460,10 @@ export function IncastroScreen() {
     TESTER_BUILD && recordable && !testClassic()
       ? (r: PlayRecord) => {
           const bot = opp < 4 ? (opp as 0 | 1 | 2 | 3) : undefined;
-          const { session, config } = seriesRules.current;
+          const { session, config } = seriesRules;
           queueGame(
             gameFromLog(r.state, {
-              clientId: newClientId(),
+              clientId: gameClient,
               opponent: bot === undefined ? 'locale' : 'spirito',
               ...(bot !== undefined ? { bot, botLabel: BOT_CHARS[bot].name, botParams: { depth: BOT_DEPTH[bot] } } : {}),
               session,
@@ -469,7 +480,9 @@ export function IncastroScreen() {
       : undefined;
   // playtest: prima di un'altra partita (rivincita, prossima, nuova) il questionario dovuto
   const gated = (fn: () => void) => (TESTER_BUILD ? void surveyGate().then((ok) => ok && fn()) : fn());
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={() => gated(nextGame)} onRestart={() => gated(() => start(opp))} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} onRecord={onRecord} />;
+  const report: ReportTarget | undefined =
+    TESTER_BUILD && recordable && !testClassic() ? { game: `c-${gameClient}`, context: contextOf({ session: seriesRules.session, opponent: opp < 4 ? 'spirito' : 'locale', bot: opp < 4 ? opp : null }) } : undefined;
+  return <Play key={gameId} report={report} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={() => gated(nextGame)} onRestart={() => gated(() => start(opp))} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} onRecord={onRecord} />;
 }
 
 export interface PlayProps {
@@ -501,6 +514,8 @@ export interface PlayProps {
   award?: EndAward | null;
   /** Una volta per partita: finita, persa per tempo o lasciata a metà (si esce, o si chiude la pagina) dopo almeno una mossa. */
   onRecord?: (r: PlayRecord) => void;
+  /** App dei tester: «Segnala» nel menu, per questa partita. */
+  report?: ReportTarget;
 }
 
 /** La partita per chi la vuole registrare (app dei tester): stato del motore, ora di ogni mossa, inizio, chi ha finito il tempo. */
@@ -568,7 +583,7 @@ export interface EndAward {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord, report }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -1021,6 +1036,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const bankRef = useRef<[number, number]>([limitMs, limitMs]);
   const [bank, setBank] = useState<[number, number]>([limitMs, limitMs]);
   const [flagged, setFlagged] = useState<0 | 1 | null>(null);
+  const [reporting, setReporting] = useState(false);
   // registrazione della partita (solo se qualcuno la chiede): ora di ogni mossa, poi una volta alla fine o all'uscita
   const [startedAt] = useState(() => Date.now());
   const rec = useRef({ at: [] as number[], sent: false, flagged: null as 0 | 1 | null });
@@ -1920,11 +1936,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <MButton onClick={() => setMenu(false)}>Torna alla partita</MButton>
             {!remote && <MButton onClick={() => (setMenu(false), onChange())} data-testid="incastro-change">Cambia avversario</MButton>}
             {remote && !game.over && !stopped && <MButton onClick={() => (setMenu(false), setResignAsk(true))} data-testid="resign">Abbandona</MButton>}
+            {TESTER_BUILD && report && <MButton tone="tea" onClick={() => (setMenu(false), setReporting(true))} data-testid="report-open">Segnala</MButton>}
             <MButton tone="pri" onClick={onHome} data-testid="leave">{remote ? 'Lascia la partita' : 'Esci'}</MButton>
           </div>
         </Modal>
       )}
 
+      {TESTER_BUILD && report && reporting && <ReportDialog target={report} move={game.log.length} onClose={() => setReporting(false)} />}
       {((game.over && showEnd) || stopped) && (
         <div className="n-end" data-testid="incastro-end" role="dialog" aria-label="Fine partita">
           <div className="n-end__top">

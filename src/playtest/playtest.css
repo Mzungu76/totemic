@@ -57,3 +57,12 @@
   width: 100%; box-sizing: border-box; border-radius: 14px; border: 1.5px solid rgba(255, 236, 200, 0.16); background: rgba(251, 241, 220, 0.06);
   color: var(--n-text); font: 700 0.9rem/1.4 var(--font-body); padding: 10px 12px; resize: vertical;
 }
+
+/* Segnala */
+.pt-report { display: flex; flex-direction: column; gap: 10px; }
+.pt-report p { margin: 0; font-weight: 700; }
+.pt-report__hint { color: rgba(251, 241, 220, 0.75); font-size: 0.9rem; }
+.pt-report textarea {
+  width: 100%; box-sizing: border-box; border-radius: 14px; border: 1.5px solid rgba(255, 236, 200, 0.16); background: rgba(251, 241, 220, 0.06);
+  color: var(--n-text); font: 700 0.9rem/1.4 var(--font-body); padding: 10px 12px; resize: vertical;
+}

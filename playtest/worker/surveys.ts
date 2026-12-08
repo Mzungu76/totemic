@@ -8,7 +8,7 @@
  * Arretrati: si propone solo il questionario della soglia più recente; quelli prima, mai inviati, diventano «saltato».
  * Con un questionario dovuto il server rifiuta coda e stanze (play.ts); le domande e la validazione sono in src/playtest/surveys.ts.
  */
-import { THRESHOLDS, SURVEYS, invalidAnswer, itemsOf, surveyFor, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { REPORT_KINDS, REPORT_MAX, THRESHOLDS, SURVEYS, invalidAnswer, itemsOf, surveyFor, type Answer, type SurveyId } from '../../src/playtest/surveys';
 import { contextOf } from './games';
 import { many, one, run } from './db';
 import { fail, json } from './http';
@@ -137,5 +137,21 @@ export async function surveyApi(request: Request, db: D1Database, testerId: numb
     now,
   );
   if (send && due.askExperience && typeof answers.esperienza === 'string') await run(db, 'UPDATE testers SET experience = ? WHERE id = ?', answers.esperienza, testerId);
+  return json({ ok: true });
+}
+
+/** «Segnala»: tipo, una frase, la partita (chiave dell'archivio: `c-<id>` per le partite dell'app, `<stanza>-<n>` online), la mossa e il contesto. */
+export async function reportApi(request: Request, db: D1Database, testerId: number, now: number): Promise<Response> {
+  const b = await readJson(request);
+  const bad = () => fail(400, 'segnalazione', 'Segnalazione non valida.');
+  if (!b || typeof b.kind !== 'string' || !Object.hasOwn(REPORT_KINDS, b.kind)) return bad();
+  const text = typeof b.text === 'string' ? b.text.trim() : '';
+  if (!text || text.length > REPORT_MAX) return bad();
+  const game = typeof b.game === 'string' && /^[A-Za-z0-9-]{1,80}$/.test(b.game) ? b.game : null;
+  const move = typeof b.move === 'number' && Number.isInteger(b.move) && b.move >= 0 && b.move <= 5000 ? b.move : null;
+  if (b.move !== undefined && move === null) return bad();
+  const context = typeof b.context === 'string' && /^[a-z0-9:]{1,60}$/.test(b.context) ? b.context : null;
+  if (b.context !== undefined && context === null) return bad();
+  await run(db, 'INSERT INTO pt_reports (tester_id, game, move, context, kind, text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', testerId, game, move, context, b.kind, text, now);
   return json({ ok: true });
 }

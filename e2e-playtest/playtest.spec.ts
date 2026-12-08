@@ -347,6 +347,15 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
     await a.page.waitForTimeout(150);
   }
   expect(moves).toBeGreaterThanOrEqual(2);
+  // «Segnala» dal menu della partita: tipo, una frase, conferma
+  await a.page.getByTestId('match-menu-btn').click();
+  await a.page.getByTestId('report-open').click();
+  await expect(a.page.getByTestId('report-send')).toBeDisabled();
+  await a.page.getByTestId('report-kind-effetto').click();
+  await a.page.getByTestId('report-text').fill('Non ho capito perché la testa si è fermata');
+  await a.page.getByTestId('report-send').click();
+  await expect(a.page.getByTestId('report-sent')).toBeVisible();
+  await a.page.getByTestId('report-close').click();
   await a.page.getByTestId('match-menu-btn').click();
   await a.page.getByTestId('resign').click();
   await a.page.getByTestId('resign-yes').click();

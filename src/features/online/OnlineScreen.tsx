@@ -709,6 +709,7 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
         opp={5}
         series={sr}
         onGameOver={() => undefined}
+        report={TESTER_BUILD ? { game: `${client.room}-${view.series.game}`, context: 'online:tester' } : undefined}
         onNext={ready}
         onRestart={ready}
         onChange={onLeave}
