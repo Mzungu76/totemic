@@ -561,3 +561,8 @@ parità, il giudizio di prima (`baseJudge` in `voloBot.ts`). Misure a 4 teste su
 Adottato nell'app (giudizio della ricerca per tutti i livelli). Duello a 5 teste, Tre Lune, stesso livello (Falco) e stesso tempo (1 s),
 posti alternati (`scripts/lab/baseDuel.ts`): **il bot col gioco base vince 32 incontri su 40** (67 Lune su 91). Scala rimisurata coi
 tempi dell'app: Fiume batte Lepre 17 su 20, Falco batte Fiume 15 su 16, Luna Grigia batte Falco 14 su 20.
+
+Contro il gioco perfetto (4 teste, 3 Magie; posizioni di prova generate da Fiume, che ora usa anch'esso il nuovo giudizio, quindi non sono
+le stesse della misura di prima): Falco tiene la vittoria nell'85% delle posizioni vinte, Luna Grigia nell'83%; iniziando, nessuno dei due
+vince una Luna su 20 contro il perfetto. Il guadagno si vede nei duelli tra bot e nel confronto sulle stesse posizioni, non ancora nel
+gioco quasi perfetto.
