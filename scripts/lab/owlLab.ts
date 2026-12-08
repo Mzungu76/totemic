@@ -11,12 +11,19 @@ import { VOLO_RULES } from '../../src/domain/interlock/voloBot';
 
 const mode = process.argv[2] ?? 'exact';
 const N = Number(process.argv[3] ?? 4);
-const rulesOf = (owlLow: boolean, magic = 3): LabRules => ({ ...VOLO_RULES, magic, owlLow, id: owlLow ? 'owl-low' : 'volo', name: owlLow ? 'Gufo al posto del puma' : 'Oggi (gufo sotto l’aquila)' });
+const VARIANTS: Record<string, { name: string; owlLow?: boolean; birdOrder?: boolean }> = {
+  base: { name: 'Oggi (gufo sotto l’aquila)' },
+  low: { name: 'Gufo al posto del puma', owlLow: true },
+  order: { name: 'Uccelli in fila (gufo su e giù)', birdOrder: true },
+  orderlow: { name: 'Uccelli in fila, gufo al posto del puma', birdOrder: true, owlLow: true },
+};
+const chosen = (process.env.VARS ?? 'base,low').split(',');
+const rulesOf = (v: string, magic = 3): LabRules => ({ ...VOLO_RULES, magic, owlLow: !!VARIANTS[v].owlLow, birdOrder: !!VARIANTS[v].birdOrder, id: v, name: VARIANTS[v].name });
 
 if (mode === 'exact') {
   const magic = Number(process.argv[4] ?? 3);
-  for (const owlLow of [false, true]) {
-    const r = rulesOf(owlLow, magic);
+  for (const v of chosen) {
+    const r = rulesOf(v, magic);
     const t = Date.now();
     const sol = solve(r, N, labStart(r, N, 0), undefined, 20_000_000, 400_000_000);
     if (!sol) {
@@ -24,14 +31,14 @@ if (mode === 'exact') {
       continue;
     }
     const e = exactStats(r, sol);
-    console.log(JSON.stringify({ name: r.name, n: N, magic, states: e.states, playStates: e.playStates, branchPlay: +e.branchingPlay.toFixed(2), start: e.startValue, perfect: e.perfectLength, first: `${e.firstWinning}/${e.firstMoves}`, precision: +e.precision.toFixed(3), onlyMove: +e.onlyMoveShare.toFixed(3), winShare: +e.winShare.toFixed(3), matters: +e.matters.toFixed(3), safe: +e.safeShare.toFixed(3), avgDepth: +e.avgDepth.toFixed(1), maxDepth: e.maxDepth, s: ((Date.now() - t) / 1000).toFixed(0) }));
+    console.log(JSON.stringify({ name: r.name, n: N, magic, states: e.states, playStates: e.playStates, branchPlay: +e.branchingPlay.toFixed(2), start: e.startValue, perfect: e.perfectLength, first: `${e.firstWinning}/${e.firstMoves}`, precision: +e.precision.toFixed(3), onlyMove: +e.onlyMoveShare.toFixed(3), winShare: +e.winShare.toFixed(3), drawShare: +e.drawShare.toFixed(3), matters: +e.matters.toFixed(3), safe: +e.safeShare.toFixed(3), avgDepth: +e.avgDepth.toFixed(1), maxDepth: e.maxDepth, s: ((Date.now() - t) / 1000).toFixed(0) }));
   }
 } else {
   const games = Number(process.argv[4] ?? 40);
   const ms = Number(process.argv[5] ?? 20);
-  for (const owlLow of [false, true]) {
-    const r = rulesOf(owlLow);
-    const acc = { lune: 0, plies: 0, branch: 0, logs: [] as number[], starterWins: 0, lunes: 0, eagleFly: 0, owlFly: 0, eagleCan: 0, owlCan: 0, turns: 0, birdsGlued: 0, magic: 0, lunaPlies: 0 };
+  for (const v of chosen) {
+    const r = rulesOf(v);
+    const acc = { draws: 0, lune: 0, plies: 0, branch: 0, logs: [] as number[], starterWins: 0, lunes: 0, eagleFly: 0, owlFly: 0, eagleCan: 0, owlCan: 0, turns: 0, birdsGlued: 0, magic: 0, lunaPlies: 0 };
     for (let g = 0; g < games; g++) {
       const seed = 90_000 + g * 7919;
       const rand = mulberry(seed);
@@ -68,6 +75,7 @@ if (mode === 'exact') {
         acc.lunes++;
         acc.lunaPlies += lp;
         if (s.winner === -1) {
+          acc.draws++;
           starter = starter === 0 ? 1 : 0;
           continue;
         }
@@ -82,6 +90,6 @@ if (mode === 'exact') {
     }
     const mean = acc.logs.reduce((a, x) => a + x, 0) / games;
     const err = Math.sqrt(acc.logs.reduce((a, x) => a + (x - mean) ** 2, 0) / (games - 1) / games);
-    console.log(JSON.stringify({ name: r.name, n: N, games, lune: +(acc.lune / games).toFixed(2), plies: +(acc.plies / games).toFixed(1), lunaPlies: +(acc.lunaPlies / acc.lunes).toFixed(1), branch: +(acc.branch / acc.plies).toFixed(2), tree: `10^${mean.toFixed(1)} ±${err.toFixed(1)}`, starterWinsLuna: +(acc.starterWins / acc.lunes).toFixed(3), eagleFlyPerLuna: +(acc.eagleFly / acc.lunes).toFixed(2), owlFlyPerLuna: +(acc.owlFly / acc.lunes).toFixed(2), magicPerLuna: +(acc.magic / acc.lunes).toFixed(2), eagleCan: +(acc.eagleCan / acc.turns).toFixed(3), owlCan: +(acc.owlCan / acc.turns).toFixed(3), birdsGlued: +(acc.birdsGlued / acc.turns).toFixed(3) }));
+    console.log(JSON.stringify({ name: r.name, n: N, games, lune: +(acc.lune / games).toFixed(2), plies: +(acc.plies / games).toFixed(1), lunaPlies: +(acc.lunaPlies / acc.lunes).toFixed(1), branch: +(acc.branch / acc.plies).toFixed(2), tree: `10^${mean.toFixed(1)} ±${err.toFixed(1)}`, starterWinsLuna: +(acc.starterWins / acc.lunes).toFixed(3), drawLune: acc.draws, eagleFlyPerLuna: +(acc.eagleFly / acc.lunes).toFixed(2), owlFlyPerLuna: +(acc.owlFly / acc.lunes).toFixed(2), magicPerLuna: +(acc.magic / acc.lunes).toFixed(2), eagleCan: +(acc.eagleCan / acc.turns).toFixed(3), owlCan: +(acc.owlCan / acc.turns).toFixed(3), birdsGlued: +(acc.birdsGlued / acc.turns).toFixed(3) }));
   }
 }

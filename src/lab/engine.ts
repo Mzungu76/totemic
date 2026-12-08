@@ -95,6 +95,11 @@ export interface LabRules {
   shiftAsleep?: 'slide' | 'still';
   /** Gufo e puma si scambiano il posto di partenza: il gufo parte terzo dall'alto, lontano dall'aquila (prova dell'08/12/2026). */
   owlLow?: boolean;
+  /**
+   * Uccelli in fila (prova dell'08/12/2026): il gufo vola in su o in giù ma resta sempre sotto l'aquila; l'aquila vola solo in giù e resta
+   * sempre sopra il gufo. Con il gufo che risale la Luna può girare in tondo (patte).
+   */
+  birdOrder?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -342,9 +347,25 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
       if (isWall(walls, i)) continue;
       if (birds && !isBird(s.perm, i)) continue;
+      const order = birds && rules.birdOrder ? { eagle: s.perm.indexOf(n - 1), owl: s.perm.indexOf(n - 2) } : null;
       for (let j = 0; j < n; j++) {
         // un uccello non finisce al posto dell'altro
         if (birds && j !== i && isBird(s.perm, j)) continue;
+        // uccelli in fila: l'aquila scende restando sopra il gufo; il gufo sale o scende restando sotto l'aquila
+        if (order) {
+          if (i === order.eagle && !(j < i && j > order.owl)) continue;
+          if (i === order.owl && !(j !== i && j < order.eagle)) continue;
+          if (i === order.owl && !shiftAllowed({ ...rules, shift: 'any' }, s.o, i, j)) continue;
+          else if (i !== order.owl && !shiftAllowed(rules, s.o, i, j)) continue;
+          if (an) {
+            const ids = shiftIds(n, i, j);
+            const o2 = ids.map((k) => s.o[k]);
+            if (bitsOf(an).some((a) => shiftClosesAngry(s.o, o2, ids, a))) continue;
+          }
+          if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
+          out.push({ k: 'shift', from: i, to: j });
+          continue;
+        }
         // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
         if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
         if (!shiftAllowed(rules, s.o, i, j)) continue;
