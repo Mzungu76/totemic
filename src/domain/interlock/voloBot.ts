@@ -51,9 +51,14 @@ export const VOLO_LEVELS = [
   { smart: 0.93, ms: 600 },
   { smart: 0.97, ms: 1200 },
 ] as const;
-/** Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. */
-const MAGIC_COST = 3;
+/**
+ * Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. Le Magie sono 3 per tutto
+ * l'incontro: con costo 3 una Magia toglieva quasi sempre più risposte sicure di quanto costasse e i bot le spendevano nella prima Luna
+ * (misure dell'08/12/2026 in `docs/laboratorio.md`, «I bot sprecano le Magie»).
+ */
+export const MAGIC_COST = 8;
 const FLY_COST = 1;
+const isMagic = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage';
 
 /**
  * Giudizio di una mossa quando la ricerca non trova né vittorie né sconfitte: meno risposte «sicure» lasciate all'avversario (quelle dopo
@@ -72,7 +77,7 @@ export function judge(s: LabState): (m: LabMove) => number {
         if (a.winner !== -1) continue;
         if (a.cur !== me || !winsNow(a)) safe++;
       }
-    return -safe - (m.k === 'sleep' || m.k === 'rage' ? MAGIC_COST : 0) - (m.k === 'shift' ? FLY_COST : 0);
+    return -safe - (isMagic(m) ? MAGIC_COST : 0) - (m.k === 'shift' ? FLY_COST : 0);
   };
 }
 
@@ -80,8 +85,17 @@ export function voloBotMove(state: IState, level: number, rand: () => number): I
   if (inOpening(state)) return botSleepMove(state, level, rand);
   const s = toLab(state);
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
-  const m = rand() < lv.smart ? labSearchMove(VOLO_RULES, s, lv.ms, rand, judge(s)) : labBotMove(VOLO_RULES, s, 1, rand);
-  return fromLab(m);
+  if (rand() < lv.smart) return fromLab(labSearchMove(VOLO_RULES, s, lv.ms, rand, judge(s)));
+  return fromLab(instinctMove(s, rand));
+}
+
+/** D'istinto: prende la vittoria e non la regala subito; una Magia solo se vince subito (altrimenti si tiene per dopo). */
+function instinctMove(s: LabState, rand: () => number): LabMove {
+  const win = labMoves(VOLO_RULES, s).find((m) => labApply(VOLO_RULES, s, m).winner === s.cur);
+  if (win) return win;
+  if (!s.tok || s.tok[s.cur] === 0) return labBotMove(VOLO_RULES, s, 1, rand);
+  const noMagic: LabState = { ...s, tok: s.cur === 0 ? [0, s.tok[1]] : [s.tok[0], 0] };
+  return labMoves(VOLO_RULES, noMagic).length ? labBotMove(VOLO_RULES, noMagic, 1, rand) : labBotMove(VOLO_RULES, s, 1, rand);
 }
 
 /** Il bot di prima (per i confronti): profondità 2 e 3 per Facile e Medio, poi ricerca a tempo senza giudizio. */

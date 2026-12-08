@@ -523,7 +523,7 @@ const TIMEOUT = new Error('tempo scaduto');
 /**
  * Bot a tempo (come lo Sciamano dell'app): ricerca sempre più profonda finché c'è tempo. Prende la vittoria più rapida che trova; se
  * tutte le mosse perdono alla profondità raggiunta, sceglie tra quelle che resistevano più a lungo; altrimenti una a caso tra quelle che
- * non perdono.
+ * non perdono. Con `tieBreak` il giudizio del bot sceglie tra le mosse dallo stesso esito (anche tra più mosse vincenti).
  */
 export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, rand: () => number, tieBreak?: (m: LabMove) => number): LabMove {
   const ms = labMoves(rules, s);
@@ -544,7 +544,14 @@ export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, ra
       throw e;
     }
     const top = Math.max(...vals);
-    if (top === 1) return pick(ms.filter((_, i) => vals[i] === 1), rand);
+    if (top === 1) {
+      const wins = ms.filter((_, i) => vals[i] === 1);
+      if (!tieBreak || wins.length < 2) return pick(wins, rand);
+      // più mosse vincenti: decide il giudizio del bot (per esempio, vincere senza spendere una Magia)
+      const ws = wins.map(tieBreak);
+      const whi = Math.max(...ws);
+      return pick(wins.filter((_, i) => ws[i] === whi), rand);
+    }
     if (top === -1) break;
     best = ms.filter((_, i) => vals[i] === 0);
     if (performance.now() > lim.until) break;
