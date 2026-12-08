@@ -4,6 +4,7 @@ import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
+import { closingWins, exactOpeningMove, openingWins } from '../interlock/voloOpening';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
 const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
@@ -171,4 +172,23 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       }
     }
   }, 120_000);
+
+  it('apertura esatta: chi inizia la Luna vince se ha almeno le Magie dell’altro (tabella della valutazione), il Maestro non la sbaglia', () => {
+    for (const n of [4, 5])
+      for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) expect(openingWins(new Array(n).fill(0), a, b)).toBe(a >= b);
+    // a Magie pari chi chiude l'apertura di solito perde: a 4 teste 544 totem su 625 sono vinti da chi muove dopo
+    let w = 0;
+    for (let c = 0; c < 625; c++) if (closingWins(4, 3, 3, [0, 1, 2, 3].map((i) => 1 + (Math.floor(c / 5 ** i) % 5)))) w++;
+    expect(w).toBe(544);
+    const rand = mulberry(3);
+    for (let k = 0; k < 10; k++) {
+      const m = exactOpeningMove([0, 0, 0, 0], 3, 3, rand)!;
+      const o2 = [0, 0, 0, 0].map((u, i) => (i === m.pos ? u + m.steps : u));
+      expect(openingWins(o2, 3, 3)).toBe(false);
+      const g = volo(4);
+      const b = voloBotMove(g, 3, rand);
+      expect(openingWins(g.sleep!.open!.map((u, i) => (i === b.pos ? u + b.steps : u)), 3, 3)).toBe(false);
+    }
+  });
 });
+

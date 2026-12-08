@@ -7,6 +7,7 @@ import { labApply, labBotMove, labMoves, labSearchMove, labStart, type LabMove, 
 import { codeOf, indexOf, solve, type Solution } from '../../lab/solver';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
+import { exactOpeningMove, voloOpeningMove } from './voloOpening';
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
@@ -128,14 +129,25 @@ export function baseJudge(s: LabState): (m: LabMove) => number {
   };
 }
 
+/**
+ * Probabilità di giocare l'apertura col calcolo esatto (`voloOpening.ts`) invece che col bot di sempre, per livello. Il Maestro non sbaglia
+ * mai l'apertura; il Difficile quasi mai.
+ */
+export const OPENING_BOOK = [0, 0.25, 0.9, 1] as const;
+const bookTurn = (level: number, rand: () => number) => rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
+
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
-  if (inOpening(state)) return botSleepMove(state, level, rand);
+  if (inOpening(state)) return (bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
   return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase));
 }
 
 /** La scelta del bot (dopo l'apertura) sullo stato del laboratorio: la usano l'app e le misure. */
 export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true): LabMove {
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
+  if (s.opening && s.tok && bookTurn(level, rand)) {
+    const m = exactOpeningMove(s.o, s.tok[s.cur], s.tok[1 - s.cur], rand);
+    if (m) return { k: 'turn', pos: m.pos, steps: m.steps };
+  }
   if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, withBase ? baseJudge(s) : judge(s));
   return instinctMove(s, rand, lv.instinct);
 }
