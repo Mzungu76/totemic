@@ -270,7 +270,7 @@ export function StatsPanel() {
         data.subs.map((s) => (
           <Box key={s.key} testid={`stats-${s.key}`}>
             <h3>{s.label}</h3>
-            <GamesBox s={s} />
+            {s.key !== 'veterani' && <GamesBox s={s} />}
             {s.key !== 'locale' && <SurveysBox s={s} />}
             {s.reports.length > 0 && (
               <>

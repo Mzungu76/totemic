@@ -1,7 +1,7 @@
 /** Fase 3: questionari obbligatori a 1, 3 e 10 partite completate, per contesto (regole + avversario). */
 import { describe, expect, it } from 'vitest';
 import { recordGame, type GameRecord } from '../worker/play';
-import { SURVEYS, NV, itemsOf, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { SURVEYS, NV, VETERAN_AT, itemsOf, type Answer, type SurveyId } from '../../src/playtest/surveys';
 import { setup, SIGNUP, tokenOf } from './setup';
 
 async function tester(s: ReturnType<typeof setup>, email = SIGNUP.email) {
@@ -185,5 +185,63 @@ describe('segnala', () => {
     expect((await b.call('/api/pt/report', { body: ok })).status).toBe(200);
     const row = await s.env.DB.prepare('SELECT * FROM pt_reports').first<Record<string, unknown>>();
     expect(row).toMatchObject({ tester_id: me, kind: 'regola', text: 'Non capisco quando vola il gufo', game: 'c-abc12345', move: 7, context: 'ufficiali:spirito:1' });
+  });
+});
+
+describe('questionario dopo la 30ª partita', () => {
+  it('esce una volta sola, con tutti i contesti insieme, dopo i questionari dovuti degli altri contesti', async () => {
+    expect(VETERAN_AT).toBe(30);
+    const s = setup();
+    const { id: me, b } = await tester(s);
+    const { id: other } = await tester(s, 'luca@example.com');
+    // 19 partite contro tester e 10 contro lo spirito 2: 29 in tutto
+    for (let i = 0; i < 19; i++) await vsTester(s, me, other);
+    for (let i = 0; i < 10; i++) await vsApp(s, me, 'spirito', 2);
+    // prima i questionari dei contesti (tenuta contro i tester, poi quello dello spirito); il veterano non c'è ancora (29 partite)
+    const seen: string[] = [];
+    for (let k = 0; k < 4; k++) {
+      const d = await due(b);
+      if (!d) break;
+      seen.push(`${d.survey}@${d.context}`);
+      expect((await send(b, d, full(d.survey, !!d.items.find((i) => i.id === 'esperienza')))).status).toBe(200);
+    }
+    expect(seen.sort()).toEqual(['bot-tenuta@ufficiali:spirito:2', 'tenuta@ufficiali:tester']);
+    expect(await due(b)).toBeNull();
+    // la 30ª, in qualunque contesto
+    await vsApp(s, me, 'spirito', 2);
+    const d = (await due(b))!;
+    expect(d).toMatchObject({ survey: 'veterano', context: 'tutti', played: 30 });
+    expect(d.items.map((i) => i.id)).toEqual(itemsOf('veterano', false).map((i) => i.id));
+    // finché non è inviato non si gioca
+    expect((await b.call('/api/rooms', { body: {} })).status).toBe(409);
+    expect((await send(b, d, full('veterano', false))).status).toBe(200);
+    expect(await due(b)).toBeNull();
+    // le partite dopo non lo fanno tornare
+    await vsApp(s, me, 'spirito', 2);
+    expect(await due(b)).toBeNull();
+  });
+
+  it('non contano le partite annullate, lasciate a metà o in due sullo stesso telefono', async () => {
+    const s = setup();
+    const { id: me, b } = await tester(s);
+    for (let i = 0; i < 12; i++) await vsApp(s, me, 'spirito', 1);
+    for (let i = 0; i < 20; i++) await vsApp(s, me, 'locale', null);
+    for (let i = 0; i < 5; i++) await vsApp(s, me, 'spirito', 1, { abandoned: true });
+    for (let k = 0; k < 3; k++) {
+      const d = await due(b);
+      if (!d) break;
+      await send(b, d, full(d.survey, !!d.items.find((i) => i.id === 'esperienza')));
+    }
+    expect(await due(b)).toBeNull(); // 12 sole partite valide
+  });
+
+  it('il veterano ripete le domande di tenuta con le stesse parole e ha una sezione sua', () => {
+    const v = SURVEYS.veterano;
+    expect(v.version).toBe(1);
+    const t = Object.fromEntries(SURVEYS.tenuta.items.map((i) => [i.id, i]));
+    for (const id of ['c4', 'c5', 'c6', 'c8']) expect(v.items.find((i) => i.id === id)).toEqual(t[id]);
+    expect(v.items.some((i) => i.area === 'padronanza')).toBe(true);
+    // nessuna domanda chiede una soluzione («cosa cambieresti», «vorresti che»)
+    expect(v.items.map((i) => i.text).join(' ')).not.toMatch(/cambieresti|vorresti che|proponi/i);
   });
 });

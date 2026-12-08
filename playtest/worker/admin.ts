@@ -1,6 +1,6 @@
 /** API dell'area admin: /api/pt/admin/*. Il chiamante ha già superato il controllo di Cloudflare Access (vedi index.ts). */
 import { randomToken, sha256Hex } from './crypto';
-import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES } from './credit';
+import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES, VETERAN_DONE_SQL } from './credit';
 import { latestTerms, many, one, run, testerCode, type TesterRow, type TesterStatus } from './db';
 import type { Deps, PtEnv } from './env';
 import { fail, json, secure } from './http';
@@ -21,13 +21,14 @@ async function newPersonalLink(env: PtEnv, testerId: number, now: number, origin
 }
 
 async function listTesters(env: PtEnv, status: string | null) {
-  const rows = await many<TesterRow & { accepted: number | null; accepted_at: number | null; link_active: number; games: number }>(
+  const rows = await many<TesterRow & { accepted: number | null; accepted_at: number | null; link_active: number; games: number; survey_done: number }>(
     env.DB,
     `SELECT t.*,
        (SELECT MAX(version) FROM acceptances a WHERE a.tester_id = t.id) AS accepted,
        (SELECT MAX(accepted_at) FROM acceptances a WHERE a.tester_id = t.id) AS accepted_at,
        (SELECT COUNT(*) FROM access_tokens k WHERE k.tester_id = t.id AND k.kind = 'personal' AND k.revoked_at IS NULL) AS link_active,
-       ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games
+       ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games,
+       ${VETERAN_DONE_SQL.replaceAll('?1', 't.id')} AS survey_done
      FROM testers t WHERE t.status != 'deleted' ${status && STATUSES.includes(status as TesterStatus) ? 'AND t.status = ?' : ''} ORDER BY t.created_at DESC`,
     ...(status && STATUSES.includes(status as TesterStatus) ? [status] : []),
   );
@@ -48,6 +49,7 @@ async function listTesters(env: PtEnv, status: string | null) {
     creditMode: t.credit_mode,
     creditText: t.credit_text ?? '',
     games: t.games,
+    surveyDone: t.survey_done > 0,
     creditMin: CREDIT_MIN_GAMES,
   }));
 }

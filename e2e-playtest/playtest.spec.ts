@@ -54,7 +54,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await admin.page.goto('/admin/');
   const card = admin.page.locator('[data-testid^="tester-"]', { hasText: email });
   await expect(card).toBeVisible();
-  await expect(card.getByTestId('tester-credit')).toContainText('nickname «Falco Grigio» · 0/10 partite');
+  await expect(card.getByTestId('tester-credit')).toContainText('nickname «Falco Grigio» · 0/30 partite · questionario no');
   await card.getByTestId('approve').click();
   // il tester esce dalla lista «In attesa», ma il link resta in vista per essere copiato
   const link = (await approvedLink(admin.page)).trim();
@@ -70,7 +70,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await expect(phone.page.getByTestId('tester-code')).toHaveText(/^T-\d{3}$/);
   const code = (await phone.page.getByTestId('tester-code').textContent())!;
   // citazione: la scelta dell'iscrizione c'è, i progressi sono sulla soglia, si può cambiare e togliere
-  await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 10');
+  await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 30');
   await expect(phone.page.getByTestId('credit-mode-nick')).toBeChecked();
   await expect(phone.page.getByTestId('credit-text')).toHaveValue('Falco Grigio');
   await phone.page.getByTestId('credit-mode-name').check();

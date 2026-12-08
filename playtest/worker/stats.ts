@@ -8,8 +8,8 @@
 import { startState } from '../../src/online/match';
 import type { MatchConfig, MoveRec } from '../../src/online/protocol';
 import { applySleepMove } from '../../src/domain/interlock/sleep';
-import { SURVEYS, NV, REPORT_KINDS, type Answer, type SurveyId } from '../../src/playtest/surveys';
-import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES } from './credit';
+import { SURVEYS, NV, REPORT_KINDS, VETERAN_CONTEXT, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES, VETERAN_DONE_SQL } from './credit';
 import { many, testerCode } from './db';
 import { fail, json, secure } from './http';
 import { csvCell } from './validate';
@@ -71,10 +71,11 @@ export interface Spread {
 const blockOf = (g: Pick<GameRow, 'session_id'>) => (g.session_id ? `s${g.session_id}` : 'ufficiali');
 const subOf = (g: Pick<GameRow, 'opponent' | 'bot'>) => (g.opponent === 'spirito' ? `spirito:${g.bot ?? 0}` : (g.opponent ?? 'tester'));
 const subLabel = (k: string) =>
-  k === 'tester' ? 'Contro un tester' : k === 'locale' ? 'In due sullo stesso telefono' : `Contro ${SPIRITS[Number(k.split(':')[1])] ?? 'uno spirito'}`;
-const subOrder = (k: string) => (k === 'tester' ? 0 : k === 'locale' ? 9 : 1 + Number(k.split(':')[1]));
+  k === 'veterani' ? 'Dopo trenta partite (tutti i contesti)' : k === 'tester' ? 'Contro un tester' : k === 'locale' ? 'In due sullo stesso telefono' : `Contro ${SPIRITS[Number(k.split(':')[1])] ?? 'uno spirito'}`;
+const subOrder = (k: string) => (k === 'tester' ? 0 : k === 'veterani' ? 8 : k === 'locale' ? 9 : 1 + Number(k.split(':')[1]));
 /** Contesto (`ufficiali:tester`, `s3:spirito:2`) → blocco e sottoblocco. */
 const splitContext = (c: string): [string, string] => {
+  if (c === VETERAN_CONTEXT) return ['ufficiali', 'veterani']; // il questionario dopo la 30ª non ha regole né avversario
   const i = c.indexOf(':');
   return i < 0 ? [c, 'tester'] : [c.slice(0, i), c.slice(i + 1)];
 };
@@ -319,12 +320,12 @@ async function exportCsv(db: D1Database, name: string): Promise<Response | null>
     return csvResponse('segnalazioni', ['tester', 'partita', 'mossa', 'contesto', 'tipo', 'testo', 'creata'], rows);
   }
   if (name === 'citazioni') {
-    // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia)
-    const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number }>(
+    // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia e questionario dopo la 30ª inviato)
+    const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number; done: number }>(
       db,
-      `SELECT t.num, t.credit_mode, t.credit_text, ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games FROM testers t WHERE t.status != 'deleted' AND t.credit_mode != 'no' ORDER BY t.num`,
+      `SELECT t.num, t.credit_mode, t.credit_text, ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games, ${VETERAN_DONE_SQL.replaceAll('?1', 't.id')} AS done FROM testers t WHERE t.status != 'deleted' AND t.credit_mode != 'no' ORDER BY t.num`,
     );
-    return csvResponse('citazioni', ['tester', 'modo', 'testo', 'partite', 'soglia', 'idoneo'], rows.map((r) => [code(r.num), r.credit_mode, r.credit_text, r.games, CREDIT_MIN_GAMES, r.games >= CREDIT_MIN_GAMES ? 'sì' : 'no']));
+    return csvResponse('citazioni', ['tester', 'modo', 'testo', 'partite', 'soglia', 'questionario_30', 'idoneo'], rows.map((r) => [code(r.num), r.credit_mode, r.credit_text, r.games, CREDIT_MIN_GAMES, r.done ? 'sì' : 'no', r.games >= CREDIT_MIN_GAMES && r.done ? 'sì' : 'no']));
   }
   return null;
 }

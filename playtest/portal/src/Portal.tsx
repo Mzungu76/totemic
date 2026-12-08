@@ -165,8 +165,8 @@ function CreditChoice({ value, onChange, min, name }: { value: CreditValue; onCh
     <fieldset className="pt-credit" data-testid="credit">
       <legend>Citazione (facoltativa)</legend>
       <p>
-        Se Makoka sarà pubblicato, la pagina dei playtester può citarti. Hai la parola: scegli se vuoi comparire e come. Vale dopo almeno <b>{min ? `${min} partite completate` : 'un po’ di partite'}</b>{' '}
-        e puoi cambiare idea quando vuoi, dalla tua area. Nelle statistiche resti sempre il tuo codice anonimo.
+        Se Makoka sarà pubblicato, la pagina dei playtester può citarti. Hai la parola: scegli se vuoi comparire e come. Vale dopo almeno <b>{min ? `${min} partite completate` : 'molte partite'}</b> e il questionario che compare dopo l’ultima.{' '}
+        Puoi cambiare idea quando vuoi, dalla tua area. Nelle statistiche resti sempre il tuo codice anonimo.
       </p>
       {opt('no', 'Preferisco non essere citato')}
       {opt('name', 'Citatemi con il mio nome')}
@@ -412,12 +412,14 @@ function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
       await reload();
     } else setState(r.message);
   };
-  const { games, min } = me.credit;
+  const { games, min, surveyDone } = me.credit;
+  const ready = games >= min && surveyDone;
   return (
     <Card testid="credit-card">
       <h2>Citazione</h2>
       <p data-testid="credit-progress">
-        Partite completate: <b>{games}</b> su <b>{min}</b>{games >= min ? ': hai raggiunto il minimo per essere citato.' : ' per poter essere citato.'}
+        Partite completate: <b>{games}</b> su <b>{min}</b>. Dopo la {min}ª ti chiediamo un questionario in più, scritto per chi ha giocato molto
+        {surveyDone ? ' (già inviato).' : '.'} {ready ? 'Hai tutto per essere citato.' : 'Servono entrambe le cose per essere citato.'}
       </p>
       <CreditChoice value={v} onChange={(x) => { setV(x); setState(''); }} min={min} name={me.name} />
       {state === 'ok' && <p className="pt-ok" data-testid="credit-saved">Salvato.</p>}
@@ -519,7 +521,7 @@ function Privacy() {
       <h2>Chi li vede</h2>
       <p>Solo l’autore. Nelle statistiche e negli export compari con un codice anonimo (per esempio T-012); l’email resta nell’anagrafica. Il servizio gira su Cloudflare; per l’invio dei link per email può essere usato Resend.</p>
       <h2>La citazione (facoltativa)</h2>
-      <p>Se scegli di essere citato, il testo che scrivi può comparire nella pagina dei playtester quando Makoka sarà pubblicato, dopo un numero minimo di partite completate. È un consenso a parte: nessuno è citato se non lo chiede, e puoi cambiare idea o toglierlo quando vuoi dalla tua area, o chiedendolo all’autore. Prima di ogni pubblicazione vale la scelta di quel momento.</p>
+      <p>Se scegli di essere citato, il testo che scrivi può comparire nella pagina dei playtester quando Makoka sarà pubblicato, dopo molte partite completate e un questionario in più. È un consenso a parte: nessuno è citato se non lo chiede, e puoi cambiare idea o toglierlo quando vuoi dalla tua area, o chiedendolo all’autore. Prima di ogni pubblicazione vale la scelta di quel momento.</p>
       <h2>Per quanto tempo</h2>
       <p>Per la durata del playtest e per il tempo necessario allo studio dei risultati; poi vengono cancellati o resi anonimi.</p>
       <h2>I tuoi diritti</h2>

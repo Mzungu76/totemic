@@ -51,8 +51,8 @@ describe('citazione', () => {
   it('di default nessuna citazione; la soglia è un numero di partite', async () => {
     const s = setup();
     const { b } = await approved(s);
-    expect((await me(b)).credit).toEqual({ mode: 'no', text: '', games: 0, min: CREDIT_MIN_GAMES });
-    expect(CREDIT_MIN_GAMES).toBeGreaterThanOrEqual(3);
+    expect((await me(b)).credit).toEqual({ mode: 'no', text: '', games: 0, min: CREDIT_MIN_GAMES, surveyDone: false });
+    expect(CREDIT_MIN_GAMES).toBe(30);
   });
 
   it('si sceglie all\'iscrizione: con il nome o con un nickname, con il testo da mostrare', async () => {
@@ -107,19 +107,22 @@ describe('citazione', () => {
     const b = await approved(s, 'b@example.com', { credit: { mode: 'name', text: 'Luca B.' } });
     await approved(s, 'c@example.com'); // non vuole essere citato
     for (let i = 0; i < CREDIT_MIN_GAMES; i++) await finished(s, a.id, b.id);
-    const list = (await (await s.admin().get('/testers')).json()) as { testers: { email: string; creditMode: string; creditText: string; games: number }[] };
+    // b ha giocato quanto a ma non ha inviato il questionario dopo la 30ª: non è idoneo; a sì
+    await s.env.DB.prepare(`INSERT INTO pt_answers (tester_id, survey, version, context, games_done, status, answers, created_at, updated_at) VALUES (?, 'veterano', 1, 'tutti', 30, 'inviato', '{}', 1, 1)`).bind(a.id).run();
+    const list = (await (await s.admin().get('/testers')).json()) as { testers: { email: string; creditMode: string; creditText: string; games: number; surveyDone: boolean }[] };
     const byEmail = Object.fromEntries(list.testers.map((t) => [t.email, t]));
-    expect(byEmail['a@example.com']).toMatchObject({ creditMode: 'nick', creditText: 'Falco', games: CREDIT_MIN_GAMES });
-    expect(byEmail['b@example.com']).toMatchObject({ creditMode: 'name', creditText: 'Luca B.', games: CREDIT_MIN_GAMES });
+    expect(byEmail['a@example.com']).toMatchObject({ creditMode: 'nick', creditText: 'Falco', games: CREDIT_MIN_GAMES, surveyDone: true });
+    expect(byEmail['b@example.com']).toMatchObject({ creditMode: 'name', creditText: 'Luca B.', games: CREDIT_MIN_GAMES, surveyDone: false });
     expect(byEmail['c@example.com']).toMatchObject({ creditMode: 'no', games: 0 });
     const res = await s.admin().get('/export/citazioni.csv');
     expect(res.status).toBe(200);
     const bytes = new Uint8Array(await res.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = new TextDecoder().decode(bytes).trim().split('\r\n');
-    expect(lines[0]).toBe('tester;modo;testo;partite;soglia;idoneo');
-    expect(lines).toHaveLength(3);
-    expect(lines[1]).toBe(`T-001;nick;Falco;${CREDIT_MIN_GAMES};${CREDIT_MIN_GAMES};sì`);
+        expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe('tester;modo;testo;partite;soglia;questionario_30;idoneo');
+    expect(lines[1]).toBe(`T-001;nick;Falco;${CREDIT_MIN_GAMES};${CREDIT_MIN_GAMES};sì;sì`);
+    expect(lines[2]).toBe(`T-002;name;Luca B.;${CREDIT_MIN_GAMES};${CREDIT_MIN_GAMES};no;no`);
   });
 
   it('cancellando il tester sparisce anche la citazione', async () => {
