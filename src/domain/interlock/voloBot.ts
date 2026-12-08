@@ -135,7 +135,15 @@ export function baseJudge(s: LabState): (m: LabMove) => number {
  * mai l'apertura; il Difficile quasi mai.
  */
 export const OPENING_BOOK = [0, 0.25, 0.9, 1] as const;
-const bookTurn = (level: number, rand: () => number) => rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
+/** Solo per il laboratorio: spegnere apertura e gioco esatti (il bot di prima dell'08/12 sera) e sapere com'è andato il calcolo esatto. */
+const voloLab = { book: true, exact: true };
+export const setVoloLab = (o: Partial<typeof voloLab>): void => {
+  Object.assign(voloLab, o);
+};
+let lastExactResult: 'win' | 'lost' | 'timeout' | 'none' = 'none';
+/** Esito del calcolo esatto nell'ultima mossa del bot ('none' = non provato). */
+export const lastExact = (): typeof lastExactResult => lastExactResult;
+const bookTurn = (level: number, rand: () => number) => voloLab.book && rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
 
 /**
  * Probabilità di giocare dopo l'apertura col gioco esatto (`voloExact.ts`), per livello, se il calcolo finisce nel tempo della mossa
@@ -163,8 +171,10 @@ export function voloLabMove(s: LabState, level: number, rand: () => number, cloc
     if (m) return { k: 'turn', pos: m.pos, steps: m.steps };
   }
   let ms = thinkMs(level, clockMs);
-  if (!s.opening && match && rand() < EXACT_PLAY[L]) {
+  lastExactResult = 'none';
+  if (!s.opening && match && voloLab.exact && rand() < EXACT_PLAY[L]) {
     const r = exactMove(s, match.ctx, match.lead, ms, rand);
+    lastExactResult = !r ? 'timeout' : r.win ? 'win' : 'lost';
     if (r?.win) return r.move;
     if (!r) ms = Math.max(100, ms >> 1); // il tempo è andato nel calcolo: si ragiona con la metà
   }
