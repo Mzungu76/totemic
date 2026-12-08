@@ -3,7 +3,7 @@
  * Confronto con la disposizione di oggi: analisi esatta (4 teste) e incontri interi a Tre Lune tra bot forti (5 e 6 teste).
  * Uso: npx tsx scripts/lab/owlLab.ts exact [teste] [magie]   |   npx tsx scripts/lab/owlLab.ts match <teste> <incontri> [ms]
  */
-import { isBird, isOver, labApply, labMoves, labSearchMove, labStart, type LabRules, type LabState } from '../../src/lab/engine';
+import { isOver, labApply, labMoves, labSearchMove, labStart, type LabRules, type LabState } from '../../src/lab/engine';
 import { exactStats, solve } from '../../src/lab/solver';
 import { mulberry } from '../../src/lab/stats';
 import { roundStarter } from '../../src/domain/interlock/sleep';
