@@ -62,3 +62,19 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-open li { padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--n-line); }
 .pt-open p { margin: 4px 0 0; white-space: pre-wrap; }
 .pt-open small { color: var(--n-muted); font-weight: 800; }
+
+/* Pagina di benvenuto: la vetrina della home dell'app, con «Diventa playtester» in basso */
+.pt-landing { color: var(--n-text); }
+.pt-landing__floor { height: 260px; }
+.pt-landing__tag { position: absolute; z-index: 8; top: calc(var(--safe-top) + 16px); left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(6, 16, 20, 0.55); border: 1.5px solid var(--n-line); font: 900 11px var(--font-body); letter-spacing: 1.8px; text-transform: uppercase; color: var(--n-muted); white-space: nowrap; }
+.pt-landing__bottom { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; padding: 0 18px calc(var(--safe-bottom) + 14px); display: flex; flex-direction: column; gap: 10px; }
+.pt-landing__cta { display: flex; flex-direction: column; gap: 10px; }
+.pt-landing .pt-foot { padding-top: 6px; text-shadow: 0 1px 2px rgba(6, 16, 20, 0.95); }
+.pt-landing .pt-foot a { color: var(--n-text); }
+
+/* Citazione (iscrizione e area del tester) */
+.pt-credit { margin: 0; padding: 14px; border-radius: 16px; border: 1.5px solid var(--n-line); display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; }
+.pt-credit legend { padding: 0 8px; font: 900 11px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--n-muted); }
+.pt-credit p { margin: 0; font-size: 0.92rem; color: rgba(251, 241, 220, 0.86); font-weight: 600; }
+.pt-credit .pt-check { padding: 10px 12px; }
+.pt-credit input[type='radio'] { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--n-me); }

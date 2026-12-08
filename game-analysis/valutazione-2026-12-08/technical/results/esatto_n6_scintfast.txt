@@ -1,0 +1,3 @@
+== MAKOKA esatto: 6 teste, modo scintfast, Volo sì ==
+SCINTILLA (3 Magie a testa): vince CHI INIZIA
+memoria: 126770254 posizioni, 263.5 s

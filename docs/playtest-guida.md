@@ -35,13 +35,32 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    sezione «Privacy»), pure di partenza.
 
 ## Come si usa
-1. Un tester apre il portale, chiede di partecipare (nome, email, consenso privacy, accettazione dell'accordo) e vede «In attesa».
+1. Un tester apre il portale: la pagina di benvenuto ha il totem animato della home dell'app e il pulsante **Diventa playtester**; da lì si arriva alla
+   pagina di iscrizione (cosa si chiede, nome, email, citazione facoltativa, consenso privacy, accettazione dell'accordo) e poi a «In attesa».
 2. Tu apri `/admin/` → «In attesa» → **Approva**. Compare il **link personale** (con «Copia»): mandalo tu al tester (WhatsApp, email personale).
    Il link in chiaro si vede solo in quel momento (sul server c'è solo l'hash): se lo perdi, «Nuovo link personale» ne crea un altro e il vecchio smette di funzionare.
 3. Il tester apre il link: entra nel portale (cookie di 30 giorni) e da lì in `/gioca/`. Al primo ingresso conferma il promemoria di riservatezza.
    Sulla schermata di gioco c'è la fascia «Playtest · Riservato» e il suo codice (es. `T-012`) come filigrana.
 4. Puoi **bloccare** (perde subito l'accesso), **sbloccare**, **rifiutare**, **cancellare** (nome ed email spariscono, il codice anonimo resta).
 5. «Accettazioni»: chi ha accettato quale versione, quando, da quale IP e browser; export CSV.
+6. **Citazione.** All'iscrizione (e poi dalla sua area, quando vuole) il tester può scegliere di essere citato, se Makoka sarà pubblicato, nella pagina dei
+   playtester: con il nome o con un nickname, con il testo esatto da mostrare (2–40 caratteri, senza email né indirizzi web). Di default nessuno è citato:
+   è un consenso a parte, revocabile, citato nell'informativa privacy. Si è **idonei** con almeno `CREDIT_MIN_GAMES` partite completate (oggi **30**, in
+   `playtest/worker/credit.ts`, stessa definizione dei questionari) **e** con il questionario dopo la 30ª partita inviato (esce solo dopo i questionari dovuti
+   dei singoli contesti, quindi «tutti i questionari fatti»; quelli saltati perché superati da uno più recente non contano). Nell'admin ogni tester
+   mostra la scelta, le partite, se il questionario c'è e se è idoneo; **Statistiche → CSV citazioni** elenca solo chi ha chiesto di essere citato.
+   Cancellando un tester sparisce anche la citazione. Prima di pubblicare l'elenco va riletto: vale la scelta di quel momento.
+7. **Questionario dopo la 30ª partita** (`veterano@1`, `src/playtest/surveys.ts`): per chi ha giocato molto. Conta le partite completate di tutti i contesti
+   insieme (non il singolo contesto); è obbligatorio come gli altri e arriva dopo gli eventuali questionari dovuti dei contesti. Ripete con le stesse parole le
+   domande di tenuta c4, c5, c6, c8 (strategia più efficace, vantaggio di chi inizia, ripetitività, voglia di giocare: si confronta com'era alla 10ª), e
+   aggiunge padronanza (scelte migliorate, modo di giocare proprio, capire perché si perde, situazioni nuove), peso di Magie e Volo, differenza fra persone e
+   spiriti, scomodità residue dell'app, gioco fuori dal playtest, e domande aperte che chiedono di descrivere, non di proporre soluzioni. Nelle Statistiche
+   compare nelle ufficiali come riquadro «Dopo trenta partite (tutti i contesti)».
+8. **Note dei tester** (`worker/notes.ts`, tabella `pt_notes`, migrazione `0006_note`): dopo 20 partite completate il tester trova nella sua area uno spazio
+   libero e volontario (non è un questionario: niente scale, nessun obbligo). Ogni nota ha un tipo (osservazione, proposta, domanda) e fino a 1500 caratteri;
+   al massimo 5 al giorno; il tester le vede, modifica e cancella. L'admin le legge nella scheda Statistiche, raggruppate per codice, e le scarica in CSV
+   (`note`). Sono impressioni singole: una proposta non diventa una modifica delle regole senza altri riscontri (decide l'autore). Cancellare un tester
+   cancella anche le sue note.
 
 ### Sessioni e partite fra tester
 1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,

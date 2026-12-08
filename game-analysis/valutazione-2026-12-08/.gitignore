@@ -1,0 +1,10 @@
+# Eseguibili compilati con -march=native: non portabili, si rigenerano con technical/engine/build.sh
+technical/engine/solve
+technical/engine/solve_c1
+technical/engine/solvecheck
+technical/engine/validate
+technical/engine/sim
+technical/engine/lines
+technical/engine/judge
+technical/engine/c1freq
+reports/.pdf.cjs

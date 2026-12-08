@@ -1,0 +1,34 @@
+== MAKOKA esatto: 4 teste, modo luna, Volo sì ==
+Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):
+     b=0 b=1 b=2 b=3
+a=0   S   -   -   - 
+a=1   S   S   -   - 
+a=2   S   S   S   - 
+a=3   S   S   S   S 
+(S = vince chi inizia)
+luna 0 0 1 73
+luna 0 1 0 14
+luna 0 2 0 14
+luna 0 3 0 14
+luna 1 0 1 13
+luna 1 1 1 85
+luna 1 2 0 24
+luna 1 3 0 24
+luna 2 0 1 13
+luna 2 1 1 23
+luna 2 2 1 93
+luna 2 3 0 44
+luna 3 0 1 13
+luna 3 1 1 21
+luna 3 2 1 43
+luna 3 3 1 109
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 109 mezzi turni di gioco perfetto
+[scintilla] prime mosse: 20, vincenti per chi inizia: 3  0+4(109) 2+5(115) 3+4(113) 
+[luna] posizioni raggiungibili: 4848027 (apertura 10736, gioco 4837291)
+[luna] mosse medie per posizione: apertura 11.86, gioco 9.95
+[luna] posizioni di gioco con almeno un volo possibile: 66.4%, con una Magia possibile: 21.5%
+[luna] posizioni di gioco vinte da chi muove: 3146339 (65.0%)
+[luna] nelle posizioni vinte: una rotazione vince 97.6%, un volo vince 49.1%, una Magia vince 13.8%
+[luna] vincono SOLO rotazioni 45.1%, SOLO voli 1.8%, SOLO Magie 0.5%, serve un volo o una Magia (nessuna rotazione vince) 2.4%
+[luna] posizioni vinte con UNA sola mossa vincente: 19.5%
+memoria: 4848027 posizioni, 9.4 s

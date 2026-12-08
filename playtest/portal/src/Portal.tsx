@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Me, type Result } from './api';
+import { Landing } from './Landing';
 
 function useHash(): string {
   const [h, setH] = useState(() => window.location.hash.replace(/^#\/?/, ''));
@@ -21,6 +22,8 @@ const go = (to: string) => {
 interface Config {
   mailEnabled: boolean;
   termsVersion: number;
+  /** Partite completate per poter essere citati. */
+  creditMin: number;
 }
 interface Terms {
   version: number;
@@ -52,13 +55,19 @@ function Shell({ children }: { children: ReactNode }) {
         <span>Playtest · Riservato</span>
       </header>
       {children}
-      <footer className="pt-foot">
-        <span>
-          <a href="#/privacy">Privacy</a> · <a href="#/">Presentazione</a>
-        </span>
-        <span>© 2026 D. Mansetti. Tutti i diritti riservati.</span>
-      </footer>
+      <Foot />
     </div>
+  );
+}
+
+function Foot() {
+  return (
+    <footer className="pt-foot">
+      <span>
+        <a href="#/privacy">Privacy</a> · <a href="#/">Presentazione</a>
+      </span>
+      <span>© 2026 D. Mansetti. Tutti i diritti riservati.</span>
+    </footer>
   );
 }
 
@@ -77,7 +86,7 @@ export function Portal() {
   let view: ReactNode;
   switch (route) {
     case 'iscrizione':
-      view = <Signup onDone={() => { void s.reload(); go('stato'); }} />;
+      view = <Signup creditMin={s.config?.creditMin ?? null} onDone={() => { void s.reload(); go('stato'); }} />;
       break;
     case 'stato':
       view = <Status s={s} />;
@@ -95,47 +104,33 @@ export function Portal() {
       view = <Privacy />;
       break;
     default:
-      view = <Intro me={s.me} />;
+      return (
+        <Landing footer={<Foot />}>
+          <Intro me={s.me} />
+        </Landing>
+      );
   }
   return <Shell>{view}</Shell>;
 }
 
 function Intro({ me }: { me: Me | null | undefined }) {
   return (
-    <>
-      <Card testid="intro">
-        <h1>Aiutaci a provare Makoka</h1>
-        <p>
-          Makoka è un gioco da tavolo per due persone: giri i blocchi del totem, incastri le teste e chiudi il totem per fare Makoka. Prima che esca, lo facciamo provare a un gruppo ristretto di persone.
-        </p>
-        <h2>Cosa ti chiediamo</h2>
-        <ul>
-          <li>Giocare alcune partite contro altri tester, nei giorni delle sessioni di prova.</li>
-          <li>Rispondere a un breve questionario ogni tanto e segnalare ciò che non funziona o non è chiaro.</li>
-          <li>Tenere tutto riservato: il gioco non è ancora pubblico, quindi niente immagini, video o regole condivise fuori.</li>
-        </ul>
-        <h2>I tuoi dati</h2>
-        <p>
-          Raccogliamo nome, email, le partite che giochi e le risposte ai questionari, solo per studiare il gioco. Nelle statistiche compari con un codice anonimo. Dettagli nell’<a href="#/privacy">informativa sulla privacy</a>.
-        </p>
-      </Card>
-      <div className="pt-row">
-        {me?.kind === 'full' && me.status === 'approved' ? (
-          <button type="button" className="n-cta n-cta--gold" onClick={() => go('area')} data-testid="goto-area">
-            Vai alla tua area
+    <div className="pt-landing__cta">
+      {me?.kind === 'full' && me.status === 'approved' ? (
+        <button type="button" className="n-cta n-cta--gold" onClick={() => go('area')} data-testid="goto-area">
+          Vai alla tua area
+        </button>
+      ) : (
+        <>
+          <button type="button" className="n-cta n-cta--gold" onClick={() => go(me ? 'stato' : 'iscrizione')} data-testid="goto-signup">
+            {me ? 'La tua richiesta' : 'Diventa playtester'}
           </button>
-        ) : (
-          <>
-            <button type="button" className="n-cta n-cta--gold" onClick={() => go(me ? 'stato' : 'iscrizione')} data-testid="goto-signup">
-              {me ? 'La tua richiesta' : 'Chiedi di partecipare'}
-            </button>
-            <button type="button" className="n-btn" onClick={() => go('accedi')} data-testid="goto-login">
-              Ho già un accesso
-            </button>
-          </>
-        )}
-      </div>
-    </>
+          <button type="button" className="n-btn" onClick={() => go('accedi')} data-testid="goto-login">
+            Ho già un accesso
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -151,26 +146,76 @@ function useTerms(): Terms | null {
   return t;
 }
 
-function Signup({ onDone }: { onDone: () => void }) {
+type CreditMode = 'no' | 'name' | 'nick';
+interface CreditValue {
+  mode: CreditMode;
+  text: string;
+}
+
+/** Scelta facoltativa: essere citati, se Makoka sarà pubblicato, con il nome o con un nickname (dopo un numero minimo di partite). */
+function CreditChoice({ value, onChange, min, name }: { value: CreditValue; onChange: (v: CreditValue) => void; min: number | null; name?: string }) {
+  const pick = (mode: CreditMode) => onChange({ mode, text: mode === 'no' ? '' : mode === 'name' && !value.text ? (name ?? '') : value.text });
+  const opt = (mode: CreditMode, label: string) => (
+    <label className="pt-check">
+      <input type="radio" name="credit" checked={value.mode === mode} onChange={() => pick(mode)} data-testid={`credit-mode-${mode}`} />
+      <span>{label}</span>
+    </label>
+  );
+  return (
+    <fieldset className="pt-credit" data-testid="credit">
+      <legend>Citazione (facoltativa)</legend>
+      <p>
+        Se Makoka sarà pubblicato, la pagina dei playtester può citarti. Hai la parola: scegli se vuoi comparire e come. Vale dopo almeno <b>{min ? `${min} partite completate` : 'molte partite'}</b> e il questionario che compare dopo l’ultima.{' '}
+        Puoi cambiare idea quando vuoi, dalla tua area. Nelle statistiche resti sempre il tuo codice anonimo.
+      </p>
+      {opt('no', 'Preferisco non essere citato')}
+      {opt('name', 'Citatemi con il mio nome')}
+      {opt('nick', 'Citatemi con un nickname')}
+      {value.mode !== 'no' && (
+        <label className="pt-field">
+          <span>{value.mode === 'name' ? 'Come scrivere il tuo nome (anche solo nome e iniziale)' : 'Il tuo nickname'}</span>
+          <input type="text" maxLength={40} value={value.text} onChange={(e) => onChange({ mode: value.mode, text: e.target.value })} data-testid="credit-text" />
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+function Signup({ onDone, creditMin }: { onDone: () => void; creditMin: number | null }) {
   const terms = useTerms();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [privacy, setPrivacy] = useState(false);
   const [nda, setNda] = useState(false);
+  const [credit, setCredit] = useState<CreditValue>({ mode: 'no', text: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const r = await api('/api/pt/signup', { name, email, privacy, nda });
+    const r = await api('/api/pt/signup', { name, email, privacy, nda, ...(credit.mode === 'no' ? {} : { credit }) });
     setBusy(false);
     if (r.ok) onDone();
     else setError(r.message);
   };
   return (
     <Card testid="signup">
-      <h1>Chiedi di partecipare</h1>
+      <h1>Diventa playtester</h1>
+      <p>
+        Makoka è un gioco da tavolo per due persone: giri i blocchi del totem, incastri le teste e chiudi il totem per fare Makoka. Prima che esca, lo facciamo provare a un gruppo ristretto di persone.
+      </p>
+      <h2>Cosa ti chiediamo</h2>
+      <ul>
+        <li>Giocare alcune partite, contro altri tester e contro gli spiriti.</li>
+        <li>Rispondere a un breve questionario a 1, 3 e 10 partite e segnalare ciò che non funziona o non è chiaro.</li>
+        <li>Tenere tutto riservato: il gioco non è ancora pubblico, quindi niente immagini, video o regole condivise fuori.</li>
+      </ul>
+      <h2>I tuoi dati</h2>
+      <p>
+        Raccogliamo nome, email, le partite che giochi e le risposte ai questionari, solo per studiare il gioco. Nelle statistiche compari con un codice anonimo. Dettagli nell’<a href="#/privacy">informativa sulla privacy</a>.
+      </p>
+      <h2>Chiedi di partecipare</h2>
       <p>L’autore legge ogni richiesta e la approva a mano: ti arriverà il link per entrare.</p>
       <form onSubmit={submit} style={{ display: 'contents' }}>
         <label className="pt-field">
@@ -181,6 +226,7 @@ function Signup({ onDone }: { onDone: () => void }) {
           <span>Email</span>
           <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="signup-email" />
         </label>
+        <CreditChoice value={credit} onChange={setCredit} min={creditMin} name={name.trim()} />
         <label className="pt-check">
           <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} data-testid="signup-privacy" />
           <span>
@@ -356,6 +402,140 @@ function Enter({ token, onDone }: { token: string; onDone: () => Promise<void> }
   );
 }
 
+function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
+  const [v, setV] = useState<CreditValue>({ mode: me.credit.mode, text: me.credit.text });
+  const [state, setState] = useState<'' | 'ok' | string>('');
+  const save = async () => {
+    const r = await api('/api/pt/credit', v);
+    if (r.ok) {
+      setState('ok');
+      await reload();
+    } else setState(r.message);
+  };
+  const { games, min, surveyDone } = me.credit;
+  const ready = games >= min && surveyDone;
+  return (
+    <Card testid="credit-card">
+      <h2>Citazione</h2>
+      <p data-testid="credit-progress">
+        Partite completate: <b>{games}</b> su <b>{min}</b>. Dopo la {min}ª ti chiediamo un questionario in più, scritto per chi ha giocato molto
+        {surveyDone ? ' (già inviato).' : '.'} {ready ? 'Hai tutto per essere citato.' : 'Servono entrambe le cose per essere citato.'}
+      </p>
+      <CreditChoice value={v} onChange={(x) => { setV(x); setState(''); }} min={min} name={me.name} />
+      {state === 'ok' && <p className="pt-ok" data-testid="credit-saved">Salvato.</p>}
+      {state && state !== 'ok' && <p className="pt-err" role="alert">{state}</p>}
+      <button type="button" className="n-btn" onClick={() => void save()} data-testid="credit-save" disabled={v.mode !== 'no' && v.text.trim().length < 2}>
+        Salva la scelta
+      </button>
+    </Card>
+  );
+}
+
+interface NoteView {
+  id: number;
+  kind: string;
+  text: string;
+}
+interface NotesState {
+  open: boolean;
+  games: number;
+  min: number;
+  max: number;
+  perDay: number;
+  kinds: Record<string, string>;
+  notes: NoteView[];
+}
+
+/** Note libere: si aprono dopo la 20ª partita completata. Volontarie, non sono un questionario. */
+function NotesCard() {
+  const [st, setSt] = useState<NotesState | null>(null);
+  const [kind, setKind] = useState('osservazione');
+  const [text, setText] = useState('');
+  const [editing, setEditing] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+  const load = useCallback(async () => {
+    const r = await api<NotesState>('/api/pt/notes');
+    if (r.ok) setSt(r.data);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    void api<NotesState>('/api/pt/notes').then((r) => {
+      if (alive && r.ok) setSt(r.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!st) return null;
+  const save = async () => {
+    const r = editing === null ? await api('/api/pt/notes', { kind, text }) : await api(`/api/pt/notes/${editing}`, { kind, text });
+    if (r.ok) {
+      setText('');
+      setEditing(null);
+      setMsg('Nota salvata.');
+      await load();
+    } else setMsg(r.message);
+  };
+  const remove = async (id: number) => {
+    await api(`/api/pt/notes/${id}`, undefined, 'DELETE');
+    if (editing === id) {
+      setEditing(null);
+      setText('');
+    }
+    await load();
+  };
+  if (!st.open)
+    return (
+      <Card testid="notes-card">
+        <h2>Le tue note</h2>
+        <p data-testid="notes-locked">
+          Dopo la {st.min}ª partita completata si apre uno spazio tutto tuo per scrivere osservazioni, proposte e domande. Non è obbligatorio. Partite completate: <b>{st.games}</b> su <b>{st.min}</b>.
+        </p>
+      </Card>
+    );
+  return (
+    <Card testid="notes-card">
+      <h2>Le tue note</h2>
+      <p>
+        Uno spazio libero e volontario: scrivi quello che ti viene in mente su Makoka, quando vuoi. Racconta cosa è successo e cosa hai pensato: le note sono per l’autore e si leggono come
+        indizi da verificare, non come richieste da eseguire. Come da accordo, i suggerimenti possono essere usati liberamente. Fino a {st.perDay} note al giorno.
+      </p>
+      <label className="pt-field">
+        <span>Tipo</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} data-testid="note-kind">
+          {Object.entries(st.kinds).map(([k, l]) => (
+            <option key={k} value={k}>{l}</option>
+          ))}
+        </select>
+      </label>
+      <label className="pt-field">
+        <span>Nota ({text.length}/{st.max})</span>
+        <textarea value={text} maxLength={st.max} onChange={(e) => { setText(e.target.value); setMsg(''); }} data-testid="note-text" />
+      </label>
+      {msg && <p className={msg === 'Nota salvata.' ? 'pt-ok' : 'pt-err'} role="status" data-testid="note-msg">{msg}</p>}
+      <div className="pt-actions">
+        <button type="button" className="n-btn" onClick={() => void save()} disabled={!text.trim()} data-testid="note-save">
+          {editing === null ? 'Salva la nota' : 'Salva la modifica'}
+        </button>
+        {editing !== null && (
+          <button type="button" className="n-btn" onClick={() => { setEditing(null); setText(''); }}>Annulla</button>
+        )}
+      </div>
+      {st.notes.length > 0 && (
+        <ul className="pt-list" data-testid="note-list">
+          {st.notes.map((n) => (
+            <li key={n.id}>
+              <b>{st.kinds[n.kind] ?? n.kind}</b>: {n.text}{' '}
+              <button type="button" className="n-btn" onClick={() => { setEditing(n.id); setKind(n.kind); setText(n.text); setMsg(''); }}>Modifica</button>{' '}
+              <button type="button" className="n-btn" onClick={() => void remove(n.id)}>Cancella</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const { me, reload } = s;
   const terms = useTerms();
@@ -410,6 +590,8 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
           Apri il gioco
         </a>
       </Card>
+      <NotesCard />
+      <CreditCard me={me} reload={reload} />
       <Card>
         <h2>Sessioni di prova</h2>
         <p>Per ora non c’è nessuna sessione attiva. Quando l’autore ne apre una la trovi qui, con le partite che hai giocato.</p>
@@ -437,12 +619,15 @@ function Privacy() {
         <li>Nome ed email, che ci dai iscrivendoti.</li>
         <li>Data, indirizzo IP e browser al momento dell’accettazione dell’accordo di riservatezza.</li>
         <li>Soprannome e volto scelti nel gioco.</li>
-        <li>Le partite che giochi (mosse, tempi, risultato), le risposte ai questionari e le segnalazioni.</li>
+        <li>Le partite che giochi (mosse, tempi, risultato), le risposte ai questionari, le segnalazioni e le note libere che scegli di scrivere dopo 20 partite.</li>
+        <li>Solo se lo scegli: il nome o nickname con cui vuoi essere citato, se Makoka sarà pubblicato.</li>
       </ul>
       <h2>A che scopo</h2>
       <p>Solo per gestire il playtest e studiare il gioco: capire quanto è chiaro, equilibrato e divertente. Non li vendiamo e non li usiamo per pubblicità.</p>
       <h2>Chi li vede</h2>
       <p>Solo l’autore. Nelle statistiche e negli export compari con un codice anonimo (per esempio T-012); l’email resta nell’anagrafica. Il servizio gira su Cloudflare; per l’invio dei link per email può essere usato Resend.</p>
+      <h2>La citazione (facoltativa)</h2>
+      <p>Se scegli di essere citato, il testo che scrivi può comparire nella pagina dei playtester quando Makoka sarà pubblicato, dopo molte partite completate e un questionario in più. È un consenso a parte: nessuno è citato se non lo chiede, e puoi cambiare idea o toglierlo quando vuoi dalla tua area, o chiedendolo all’autore. Prima di ogni pubblicazione vale la scelta di quel momento.</p>
       <h2>Per quanto tempo</h2>
       <p>Per la durata del playtest e per il tempo necessario allo studio dei risultati; poi vengono cancellati o resi anonimi.</p>
       <h2>I tuoi diritti</h2>

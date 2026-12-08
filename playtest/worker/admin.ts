@@ -1,5 +1,6 @@
 /** API dell'area admin: /api/pt/admin/*. Il chiamante ha già superato il controllo di Cloudflare Access (vedi index.ts). */
 import { randomToken, sha256Hex } from './crypto';
+import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES, VETERAN_DONE_SQL } from './credit';
 import { latestTerms, many, one, run, testerCode, type TesterRow, type TesterStatus } from './db';
 import type { Deps, PtEnv } from './env';
 import { fail, json, secure } from './http';
@@ -20,12 +21,14 @@ async function newPersonalLink(env: PtEnv, testerId: number, now: number, origin
 }
 
 async function listTesters(env: PtEnv, status: string | null) {
-  const rows = await many<TesterRow & { accepted: number | null; accepted_at: number | null; link_active: number }>(
+  const rows = await many<TesterRow & { accepted: number | null; accepted_at: number | null; link_active: number; games: number; survey_done: number }>(
     env.DB,
     `SELECT t.*,
        (SELECT MAX(version) FROM acceptances a WHERE a.tester_id = t.id) AS accepted,
        (SELECT MAX(accepted_at) FROM acceptances a WHERE a.tester_id = t.id) AS accepted_at,
-       (SELECT COUNT(*) FROM access_tokens k WHERE k.tester_id = t.id AND k.kind = 'personal' AND k.revoked_at IS NULL) AS link_active
+       (SELECT COUNT(*) FROM access_tokens k WHERE k.tester_id = t.id AND k.kind = 'personal' AND k.revoked_at IS NULL) AS link_active,
+       ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games,
+       ${VETERAN_DONE_SQL.replaceAll('?1', 't.id')} AS survey_done
      FROM testers t WHERE t.status != 'deleted' ${status && STATUSES.includes(status as TesterStatus) ? 'AND t.status = ?' : ''} ORDER BY t.created_at DESC`,
     ...(status && STATUSES.includes(status as TesterStatus) ? [status] : []),
   );
@@ -43,6 +46,11 @@ async function listTesters(env: PtEnv, status: string | null) {
     acceptedVersion: t.accepted ?? 0,
     acceptedAt: t.accepted_at,
     hasPersonalLink: t.link_active > 0,
+    creditMode: t.credit_mode,
+    creditText: t.credit_text ?? '',
+    games: t.games,
+    surveyDone: t.survey_done > 0,
+    creditMin: CREDIT_MIN_GAMES,
   }));
 }
 
@@ -113,7 +121,8 @@ export async function adminApi(request: Request, env: PtEnv, deps: Deps, path: s
     await endAllSessions(env.DB, id);
     await run(env.DB, 'DELETE FROM access_tokens WHERE tester_id = ?', id);
     await run(env.DB, 'DELETE FROM acceptances WHERE tester_id = ?', id);
-    await run(env.DB, "UPDATE testers SET email = ?, name = '', nick = NULL, face = NULL, admin_note = '', status = 'deleted' WHERE id = ?", `cancellato-${id}@invalid`, id);
+    await run(env.DB, 'DELETE FROM pt_notes WHERE tester_id = ?', id);
+    await run(env.DB, "UPDATE testers SET email = ?, name = '', nick = NULL, face = NULL, admin_note = '', credit_mode = 'no', credit_text = NULL, credit_at = NULL, status = 'deleted' WHERE id = ?", `cancellato-${id}@invalid`, id);
     return json({ ok: true });
   }
 

@@ -6,6 +6,8 @@ import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '../../../src/styles/tokens.css';
 import '../../../src/styles/global.css';
+import '../../../src/styles/scene.css';
+import '../../../src/styles/match.css';
 import '../../../src/styles/night.css';
 import './portal.css';
 import { Portal } from './Portal';
