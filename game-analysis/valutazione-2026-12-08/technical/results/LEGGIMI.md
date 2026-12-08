@@ -23,3 +23,10 @@ Note.
   identici (verificato su `4 luna`, `4 match`).
 - I file a 4 e 5 teste sono stati rigenerati dopo la correzione di una chiave della memoria che contava due volte alcune posizioni: esiti,
   durate e percentuali sono identici a quelli di prima, i conteggi delle posizioni sono dimezzati.
+
+## Albero di gioco per partita intera (4, 5 e 6 teste)
+- `simulations/albero_di_gioco_partite.csv`: una riga per partita archiviata (self-play Tre Lune e Scintilla), prodotta da
+  `technical/engine/tree <file_partite> <csv>`. Il programma rigioca ogni partita, controlla che ogni mossa sia legale e che il vincitore
+  di ogni Luna sia quello registrato (23.400 partite, nessuna scartata), e somma log10 delle mosse legali a ogni mezzo turno.
+- `simulations/albero_di_gioco_riassunto.csv`: medie per modalità, altezza e agente (`technical/analysis/tree_summary.py`); le partite
+  gemelle del self-play sono contate una volta.
