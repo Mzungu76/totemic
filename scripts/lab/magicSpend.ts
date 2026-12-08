@@ -52,7 +52,10 @@ for (let g = 0; g < games; g++) {
     const lapAfter = s.sleep!.rounds!.pts[0] + s.sleep!.rounds!.pts[1];
     if (lapAfter !== lapBefore) {
       const w = (s.log[s.log.length - 1] as { lapWin?: number }).lapWin;
-      for (const x of pending) (x.who === w ? acc[seat[x.who]].wonLunaAfter++ : acc[seat[x.who]].lostLunaAfter++);
+      for (const x of pending) {
+        if (x.who === w) acc[seat[x.who]].wonLunaAfter++;
+        else acc[seat[x.who]].lostLunaAfter++;
+      }
       pending = [];
       for (const q of [0, 1] as const) acc[seat[q]].lune++;
       luna++;
