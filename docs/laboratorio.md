@@ -379,3 +379,43 @@ uccello la scavalca, scivola con le altre (`slide`) o non cambia altezza (`still
 Adottata nell'app (07/12/2026): nel Volo gli uccelli volano anche nel Sonno (versione `slide`: l'uccello che dorme non vola, la testa che
 dorme scavalcata sale con le altre e il volo la sveglia) e nella Rabbia (come già prima: il volo non può allineare la testa arrabbiata). Il bot
 del Volo usa `magie-uccelli-sonno`.
+
+## Dove sta il gufo? (08/12/2026)
+
+Due prove sulle regole del Volo di oggi (`VOLO_RULES`), solo nel laboratorio. Script: `VARS=base,low,order,orderlow npx tsx
+scripts/lab/owlLab.ts exact|match …`.
+
+- **Gufo al posto del puma** (`owlLow`): il gufo parte terzo dall'alto, il puma sotto l'aquila. Aquila e gufo partono lontani.
+- **Uccelli in fila** (`birdOrder`): il gufo vola in su o in giù ma resta sempre sotto l'aquila; l'aquila vola solo in giù e resta sempre
+  sopra il gufo. L'aquila non sposta mai il gufo: quando scende si ferma sopra di lui.
+
+Calcolo esatto (gioco perfetto):
+
+| | Posizioni | Mosse a turno | Chi vince | Partita perfetta | Prime vincenti | Posizioni patte |
+|---|---|---|---|---|---|---|
+| 4 teste, 3 Magie — oggi | 2 323 958 | 9,7 | chi inizia | 109 | 3/20 | — |
+| 4 teste, 3 Magie — gufo al posto del puma | 1 479 084 | 9,4 | chi inizia | 103 | 4/20 | — |
+| 4 teste, 3 Magie — uccelli in fila | 1 267 963 | 9,8 | **patta** | — | 0/20 | **43%** |
+| 4 teste, 0 Magie — oggi / gufo giù / in fila / in fila e gufo giù | 14 916 / 9 736 / 8 441 / 8 441 | 9,5 / 9,1 / 9,6 / 9,6 | chi inizia / chi inizia / patta / patta | 73 / 59 / — / — | 3 / 3 / 0 / 0 su 20 | — / — / 36% / 37% |
+| 5 teste, 0 Magie — oggi / gufo giù / in fila / in fila e gufo giù | 152 376 / 113 501 / 82 401 / 82 401 | 12,1 / 11,6 / 12,1 / 12,1 | chi inizia / chi inizia / patta / patta | 109 / 109 / — / — | 2 / 1 / 0 / 0 su 25 | — / — / 43% / 44% |
+
+Tre Lune tra Sciamani (bot del Volo), a 5 teste (30–40 incontri; i numeri «a Luna» sono medie):
+
+| 5 teste | Albero | Mosse a turno | Chi inizia vince la Luna | Voli aquila | Voli gufo | Uccelli allineati (fermi) | Lune patte |
+|---|---|---|---|---|---|---|---|
+| Oggi | 10^84,3 ±3,3 | 11,5 | 46% | 1,12 | 1,17 | 17% | 0 |
+| Gufo al posto del puma | 10^84,4 ±3,1 | 11,5 | 51% | 1,18 | 0,79 | 6% | 0 |
+| Uccelli in fila | 10^82,9 ±3,9 | 11,5 | 40% | 0,56 | 2,07 | 22% | 0 |
+| In fila e gufo giù | 10^87,0 ±3,7 | 11,5 | 47% | 0,66 | 1,76 | 17% | 0 |
+
+A 6 teste (30 incontri): oggi 10^108,2 ±4,5, gufo al posto del puma 10^111,0 ±4,0; voli del gufo 1,22 contro 0,86, uccelli allineati 16% contro 5%.
+
+- **Gufo al posto del puma**: il gioco resta lo stesso. L'albero è uguale (dentro il margine), chi inizia vince ancora col gioco perfetto, con
+  4 prime mosse vincenti su 20 invece di 3. Il gufo vola un terzo di meno (0,8 contro 1,2 voli a Luna) e gli uccelli si bloccano a vicenda
+  molto meno (dal 17% al 6% dei turni). Le posizioni a 4 teste calano di un terzo perché il gufo parte più in basso.
+- **Uccelli in fila**: col gioco perfetto **nessuno può forzare la vittoria**, con o senza Magie. Chi sta perdendo fa salire e scendere il
+  gufo e la Luna gira in tondo; l'aquila può fermarlo solo scendendo subito sopra di lui allineata, e l'avversario intanto muove. I bot non
+  pareggiano perché giocano per vincere; un giocatore che sta perdendo invece cercherebbe la patta. L'aquila vola la metà (0,6 voli a Luna),
+  il gufo il doppio (2,1).
+- La regola in fila andrebbe chiusa contro la patta (per esempio: il gufo sale una volta sola per Luna, o non sale se è appena salito) e poi
+  rimisurata.
