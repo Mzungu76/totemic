@@ -7,9 +7,9 @@ import { MButton } from './ui';
 export const REWARD_AUTO_MS = 2800;
 
 const BLURB: Record<EffectKind, string> = {
-  sleep: 'Una volta, al posto di girare, addormenta un animale: per la mossa dell’avversario è come se non ci fosse.',
-  rage: 'Una volta, al posto di girare, fa arrabbiare un animale.',
-  fear: 'Una volta, al posto di girare, spaventa un animale.',
+  sleep: 'Una volta, al posto di ruotare, addormenta un animale: per la mossa dell’avversario è come se non ci fosse.',
+  rage: 'Una volta, al posto di ruotare, fa arrabbiare un animale.',
+  fear: 'Una volta, al posto di ruotare, spaventa un animale.',
 };
 
 /**

@@ -820,7 +820,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const more = sp && sp.members.length > 1 ? ' con le teste sopra' : '';
         const glue = ev.gluedAbove ? ' e si allinea al blocco sopra' : '';
         const feudTxt = p0 === 0 ? `${head.replace(/^./, (c) => c.toUpperCase())} è in lite con il Fuoco` : `${under.replace(/^./, (c) => c.toUpperCase())} e ${head} sono in lite`;
-        setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} gira${more} di ${steps(k0)}${glue}. Il giunto è sigillato. ${feudTxt}: in questa mossa non si riallineano.`, key: next.turn });
+        setCaption({ text: `${who} spezza tra ${under} e ${head}: ${head} ruota${more} di ${steps(k0)}${glue}. Il giunto è sigillato. ${feudTxt}: in questa mossa non si riallineano.`, key: next.turn });
         const animMs = stepMs === 0 ? 0 : spinMs(k0, stepMs) + 80;
         if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
         if (ev.player === 1 && sp) {
@@ -1669,7 +1669,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         {!intro && !game.over && (game.sleep?.frightened?.length ?? 0) > 0 && (
           <div className="n-dock__status sleepstat festat" data-testid="fear-status-v2" role="status">
             <b>Paura</b>{' '}
-            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non gira per questa mossa`).join('; ')}.
+            {game.sleep!.frightened!.map((f) => `${withArticle(nameAt(game, f.pos)).replace(/^./, (c) => c.toUpperCase())} è bloccat${nameAt(game, f.pos) === 'Aquila' ? 'a' : 'o'}: non ruota per questa mossa`).join('; ')}.
           </div>
         )}
         {statusKind === 'fear' && (

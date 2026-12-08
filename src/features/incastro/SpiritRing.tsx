@@ -248,7 +248,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
           data-holding={holding ? 'true' : 'false'}
           role="button"
           tabIndex={0}
-          aria-label={fear?.chosen ? (`Tieni premuto per spostare ${fear.name}`) : sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per girare'}
+          aria-label={fear?.chosen ? (`Tieni premuto per spostare ${fear.name}`) : sleep?.chosen ? `Tieni premuto per addormentare ${sleep.name}` : rage?.chosen ? `Tieni premuto per far arrabbiare ${rage.name}` : 'Tieni premuto per ruotare'}
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={stop}

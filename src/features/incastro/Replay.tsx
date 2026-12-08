@@ -147,14 +147,14 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
       const dest = f.to === order.length - 1 ? 'in cima' : f.to === 0 ? 'alla base' : `al posto ${f.to + 1}`;
       return `${who} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${state.sleep?.v2 ? ' Resta bloccata per la mossa dell’avversario.' : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     }
-    if (rageMove) return `${who} fa arrabbiare ${withArticle(nameAt(before, entry.rage!))}${entry.rageWith !== undefined ? ` e ${nm(entry.rageWith)}` : ''}${entry.detached ? (entry.rageWith !== undefined ? ': ruotano entrambe di uno scatto' : ': si stacca di uno scatto') : ''}.${trig}${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
+    if (rageMove) return `${who} fa arrabbiare ${withArticle(nameAt(before, entry.rage!))}${entry.rageWith !== undefined ? ` e ${nm(entry.rageWith)}` : ''}${entry.detached ? (entry.rageWith !== undefined ? ': ruotano entrambe di uno scatto' : ': si sblocca di uno scatto') : ''}.${trig}${entry.stuck !== undefined ? ` ${seats[entry.stuck].name} non ha nessuna mossa legale e perde: il totem si chiude da solo.` : ''}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (asleepMove) return `${who} addormenta ${withArticle(nameAt(before, entry.sleep!))}.${trig}${entry.skipped !== undefined ? ` ${seats[entry.skipped].name} non ha mosse e salta il turno.` : ''}`;
     if (splitMove) {
       const p0 = entry.split!;
       const sp = splitInfo(before, p0);
       const head = withArticle(nameAt(before, p0));
       const under = p0 === 0 ? 'il Fuoco' : withArticle(nameAt(before, p0 - 1));
-      return `${who} spezza tra ${under} e ${head}: ${head} gira${sp && sp.members.length > 1 ? ' con le teste sopra' : ''} di ${stepsText(entry.move.to ?? 1)}${entry.gluedAbove ? ' e si allinea al blocco sopra' : ''}. Il giunto è sigillato.`;
+      return `${who} spezza tra ${under} e ${head}: ${head} ruota${sp && sp.members.length > 1 ? ' con le teste sopra' : ''} di ${stepsText(entry.move.to ?? 1)}${entry.gluedAbove ? ' e si allinea al blocco sopra' : ''}. Il giunto è sigillato.`;
     }
     if (!info) return 'Il totem prima della prima mossa.';
     const group = info.members.length > 1 ? ' (con i blocchi già allineati)' : '';

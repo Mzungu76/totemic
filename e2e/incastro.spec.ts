@@ -144,7 +144,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('halo').first()).toHaveAttribute('data-tone', 'opp', { timeout: 8000 });
     await expect(page.getByTestId('ring-watch')).toHaveCount(0);
     await expect(page.getByTestId('caption')).toHaveCount(0);
-    await expect(page.getByTestId('caption')).toContainText('Fiume Calmo gira', { timeout: 8000 });
+    await expect(page.getByTestId('caption')).toContainText('Fiume Calmo ruota', { timeout: 8000 });
   });
 
   test('due persone: i turni si alternano sullo stesso telefono', async ({ page }) => {
