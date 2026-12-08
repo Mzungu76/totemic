@@ -44,7 +44,8 @@ export function fromLab(m: LabMove): IMove {
  * Livelli (0 Facile … 3 Maestro), come nell'app: con probabilità `smart` il bot ragiona (ricerca a tempo per `ms`, con l'orologio al più
  * una parte del tempo che gli resta, e a parità di esito il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria, non la
  * regala subito e non spende Magie). Misure dell'08/12/2026 (5 teste, Tre Lune, posti alternati): Fiume batte Lepre 31 su 40, Falco batte
- * Fiume 14 su 16, Luna Grigia batte Falco 13 su 20; il Falco nuovo batte quello di prima 38 su 40. Contro un avversario fisso
+ * Fiume 14 su 16, Luna Grigia batte Falco 13 su 20; il Falco nuovo batte quello di prima 38 su 40. Col giudizio del gioco
+ * base (`baseJudge`): Fiume batte Lepre 17 su 20, Falco batte Fiume 15 su 16, Luna Grigia batte Falco 14 su 20. Contro un avversario fisso
  * (ricerca di 1,5 s, sempre ragionata) Falco vince 5 incontri su 16, quello fino al 07/12 1 su 16 (`scripts/lab/falcoCheck.ts`).
  */
 export const VOLO_LEVELS = [

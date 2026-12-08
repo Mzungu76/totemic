@@ -541,3 +541,23 @@ posizioni vinte prese da partite tra bot, quante volte la mossa del bot tiene la
   casi (79% dicendo sempre «chi muove»). Da solo, a una mossa, sceglie meglio del giudizio di oggi (tiene la vittoria nel 72% contro 53%),
   ma dentro la ricerca non aiuta: costa tempo e la ricerca vede meno lontano.
 - Le partite di prova a caso del Monte Carlo ingannano: il gioco si decide con mosse precise.
+
+## Il giudizio del gioco base (08/12/2026)
+
+Idea del giocatore: risolvere il gioco senza Volo e senza Magie e usarlo come conoscenza dei bot. Il gioco base si risolve in un attimo (4
+teste 1 966 posizioni, 5 → 12 426, 6 → 77 685 in meno di un secondo, 7 → 481 740 in 6,5 s). Una posizione del Volo con le Magie si
+giudica con il valore esatto della stessa posizione nel gioco base («chi vincerebbe se da qui nessuno usasse più Magie né voli»); a
+parità, il giudizio di prima (`baseJudge` in `voloBot.ts`). Misure a 4 teste sulla tavola esatta con 3 Magie, 400 posizioni vinte
+(`scripts/lab/abstractEval.ts`):
+
+| Giudizio | Coincide col valore vero | Tiene la vittoria, a una mossa | … dentro la ricerca di 1 s |
+|---|---|---|---|
+| Di prima (risposte sicure, costo delle Magie) | — | 36% | 84% |
+| **Gioco base** | 73% | 82% | **90%** |
+| Gioco senza Magie (con il Volo, 14 916 posizioni a 4 teste) | 73% | 82% | 90,5% |
+| Gioco con una Magia a testa (Magie in mano contate al più 1) | 99% dove lo conosce (28% delle posizioni) | 50% | 89,5% |
+| Alfa-beta con il valore senza Magie alle foglie | — | — | 70–80% |
+
+Adottato nell'app (giudizio della ricerca per tutti i livelli). Duello a 5 teste, Tre Lune, stesso livello (Falco) e stesso tempo (1 s),
+posti alternati (`scripts/lab/baseDuel.ts`): **il bot col gioco base vince 32 incontri su 40** (67 Lune su 91). Scala rimisurata coi
+tempi dell'app: Fiume batte Lepre 17 su 20, Falco batte Fiume 15 su 16, Luna Grigia batte Falco 14 su 20.
