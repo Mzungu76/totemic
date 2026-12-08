@@ -46,10 +46,10 @@ export function fromLab(m: LabMove): IMove {
  * Fiume 16 su 20, Luna Grigia batte Falco 15 su 20; il Falco nuovo batte quello di prima 38 su 40.
  */
 export const VOLO_LEVELS = [
-  { smart: 0.3, ms: 150 },
-  { smart: 0.65, ms: 600 },
-  { smart: 0.88, ms: 2500 },
-  { smart: 0.99, ms: 6000 },
+  { smart: 0.3, ms: 150, instinct: 1 },
+  { smart: 0.65, ms: 600, instinct: 1 },
+  { smart: 0.96, ms: 2500, instinct: 2 },
+  { smart: 0.99, ms: 6000, instinct: 2 },
 ] as const;
 /**
  * Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. Le Magie sono 3 per tutto
@@ -98,16 +98,19 @@ export function voloBotMove(state: IState, level: number, rand: () => number, cl
   const s = toLab(state);
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
   if (rand() < lv.smart) return fromLab(labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, judge(s)));
-  return fromLab(instinctMove(s, rand));
+  return fromLab(instinctMove(s, rand, lv.instinct));
 }
 
-/** D'istinto: prende la vittoria e non la regala subito; una Magia solo se vince subito (altrimenti si tiene per dopo). */
-function instinctMove(s: LabState, rand: () => number): LabMove {
+/**
+ * D'istinto: prende la vittoria e non la regala subito (`depth` 1: guarda la risposta; 2: tre mezze mosse); una Magia solo se vince subito
+ * (altrimenti si tiene per dopo).
+ */
+function instinctMove(s: LabState, rand: () => number, depth: number): LabMove {
   const win = labMoves(VOLO_RULES, s).find((m) => labApply(VOLO_RULES, s, m).winner === s.cur);
   if (win) return win;
-  if (!s.tok || s.tok[s.cur] === 0) return labBotMove(VOLO_RULES, s, 1, rand);
+  if (!s.tok || s.tok[s.cur] === 0) return labBotMove(VOLO_RULES, s, depth, rand);
   const noMagic: LabState = { ...s, tok: s.cur === 0 ? [0, s.tok[1]] : [s.tok[0], 0] };
-  return labMoves(VOLO_RULES, noMagic).length ? labBotMove(VOLO_RULES, noMagic, 1, rand) : labBotMove(VOLO_RULES, s, 1, rand);
+  return labBotMove(VOLO_RULES, labMoves(VOLO_RULES, noMagic).length ? noMagic : s, depth, rand);
 }
 
 /** Il bot di prima (per i confronti): profondità 2 e 3 per Facile e Medio, poi ricerca a tempo senza giudizio. */
