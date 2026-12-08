@@ -423,3 +423,42 @@ A 6 teste (30 incontri): oggi 10^108,2 ±4,5, gufo al posto del puma 10^111,0 ±
   vittoria. Gli uccelli li muovono tutti e due: chiudere il gufo decide la Luna, ma non sempre a favore di chi lo fa.
 - La regola in fila andrebbe chiusa contro la patta (per esempio: il gufo sale una volta sola per Luna, o non sale se è appena salito) e poi
   rimisurata.
+
+## Un volo diverso per il gufo (08/12/2026)
+
+Per distinguere i due uccelli senza dare loro più peso: l'aquila resta come nel Volo di oggi, cambia solo il gufo (`owlFly`, solo nel
+laboratorio). **Corto**: il gufo vola di un posto solo. **Incastro**: il gufo si posa solo dove si allinea (con la testa sotto, con quella
+sopra o, in fondo, con il Fuoco). **Sale**: il gufo parte al posto del puma e vola solo in su; l'aquila solo in giù. Nuova misura del peso
+dei voli col gioco perfetto (`FLY=1`): quante mosse vincenti sono voli e in quante posizioni vinte si vince solo volando.
+
+| Calcolo esatto | Posizioni | Mosse a turno | Chi vince | Partita perfetta | Prime vincenti | Mosse vincenti che sono voli | Si vince solo volando |
+|---|---|---|---|---|---|---|---|
+| **4 teste, 3 Magie** — oggi | 2 323 958 | 9,7 | chi inizia | 109 | 3/20 | 13,7% | 2,5% |
+| gufo al posto del puma | 1 479 084 | 9,4 | chi inizia | 103 | 4/20 | 10,0% | 1,8% |
+| corto | 2 323 939 | 9,5 | chi inizia | 117 | 3/20 | 11,3% | 2,0% |
+| incastro | 2 084 140 | 9,2 | chi inizia | 97 | 2/20 | 8,5% | 1,5% |
+| sale | 1 267 894 | 9,5 | **chi risponde** | 108 | 0/20 | 11,4% | 2,0% |
+| **5 teste, senza Magie** — oggi | 152 376 | 12,1 | chi inizia | 109 | 2/25 | 17,3% | 5,1% |
+| gufo al posto del puma | 113 501 | 11,6 | chi inizia | 109 | 1/25 | 14,2% | 4,0% |
+| corto | 152 376 | 11,5 | **chi risponde** | 126 | 0/25 | 13,1% | 3,6% |
+| incastro | 81 245 | 10,6 | chi inizia | 95 | 1/25 | 10,8% | 2,4% |
+| sale | 66 851 | 11,5 | chi inizia | 107 | 1/25 | 12,9% | 3,5% |
+
+Nessuna patta in nessuna delle tre. Tre Lune tra Sciamani (40 incontri a 5 teste, 30 a 6):
+
+| | Albero 5 t. | Albero 6 t. | Chi inizia vince la Luna (5 / 6 t.) | Voli aquila a Luna (5 t.) | Voli gufo a Luna (5 / 6 t.) | Uccelli allineati (5 / 6 t.) |
+|---|---|---|---|---|---|---|
+| Oggi | 10^84,3 ±3,3 | 10^108,2 ±4,5 | 46% / 56% | 1,12 | 1,17 / 1,22 | 17% / 16% |
+| Gufo al posto del puma | 10^84,4 ±3,1 | 10^111,0 ±4,0 | 51% / 53% | 1,18 | 0,79 / 0,86 | 6% / 5% |
+| Corto | 10^87,7 ±2,6 | 10^108,4 ±5,5 | 50% / 47% | 1,33 | 0,91 / 0,90 | 15% / 13% |
+| Incastro | 10^82,8 ±2,8 | 10^100,3 ±4,0 | 55% / 51% | 1,23 | 0,29 / 0,36 | 18% / 19% |
+| Sale | 10^85,5 ±3,9 | 10^109,6 ±4,2 | 52% / 56% | 1,32 | 0,49 / 0,41 | 9% / 6% |
+
+- **Tutte e tre tolgono peso agli uccelli**: le mosse vincenti che sono voli scendono dal 13,7% all'8,5–11,4% (4 teste, 3 Magie), il gufo
+  vola meno (da 1,2 a 0,3–0,9 voli a Luna) e l'aquila un po' di più (1,2–1,3).
+- **Corto**: cambia poco; il gufo vola un quarto di meno e l'albero resta quello di oggi.
+- **Incastro**: il gufo diventa raro (0,3 voli a Luna) e costruttivo; è la differenza più forte, ma a 6 teste l'albero scende a 10^100 contro
+  10^108 (fuori dal margine) e aquila e gufo restano allineati spesso come oggi (il gufo parte ancora sotto l'aquila).
+- **Sale**: l'albero resta quello di oggi, il gufo vola 0,4–0,5 volte a Luna e gli uccelli si bloccano molto meno (9% e 6%); a 4 teste con
+  3 Magie e col gioco perfetto vince chi risponde (con nessuna prima mossa vincente su 20), a 5 teste senza Magie chi inizia. Tra Sciamani chi
+  inizia vince la Luna come oggi.
