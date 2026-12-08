@@ -103,11 +103,12 @@ describe('modalità Volo', () => {
 
   it('il bot gioca mosse legali e sa volare (incontro intero a Tre Lune)', () => {
     let flights = 0;
-    for (const level of [0, 1, 2]) {
+    for (const level of [0, 1, 2, 3]) {
       const rand = mulberry(7 + level);
       let s = volo(4, 0, 2);
       for (let ply = 0; !s.over && ply < 600; ply++) {
-        const m = voloBotMove(s, level, rand);
+        // con l'orologio quasi finito: 100 ms a mossa (anche per il gioco esatto)
+        const m = voloBotMove(s, level, rand, 1500);
         expect(sleepMoves(s).some((x) => key([x]) === key([m]))).toBe(true);
         if (m.steps === -4) flights++;
         s = applySleepMove(s, m);
