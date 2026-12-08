@@ -99,3 +99,5 @@ export function exactMove(s: LabState, ctx: OpeningCtx['kind'], lead: boolean, m
 
 /** Per le misure: svuota la memoria. */
 export const clearExact = (): void => memo.clear();
+/** Per le misure: posizioni in memoria. */
+export const exactMemoSize = (): number => memo.size;
