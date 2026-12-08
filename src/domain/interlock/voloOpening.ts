@@ -3,9 +3,7 @@
  * chiude lascia all'avversario un totem vinto in circa 7 casi su 8 (a Magie pari). Il valore esatto di ogni totem di chiusura è in
  * `voloOpeningTables.ts`, per la Luna e, nella Tre Lune, per l'incontro (le Magie spese in una Luna pesano sulle altre: a 4 teste nella prima
  * Luna 78 totem su 625 cambiano esito). Da lì il valore di ogni posizione dell'apertura si calcola a ritroso (al più 6^n stati, pochi
- * millisecondi). Si cerca prima di vincere la Luna e, a parità, l'incontro: il gioco perfetto per l'incontro a volte perde apposta una Luna
- * tenendo le Magie (a 4 teste anche la prima mossa vincente della Tre Lune), ma dopo l'apertura il bot gioca per vincere la Luna e quel
- * piano non lo saprebbe portare avanti. Nella valutazione del 08/12/2026 il 75% degli errori decisivi del
+ * millisecondi). Si cerca prima di vincere l'incontro e, a parità, la Luna (vedi `setOpeningOrder`). Nella valutazione del 08/12/2026 il 75% degli errori decisivi del
  * Maestro era in apertura.
  */
 import type { IMove, IState } from './model';
@@ -26,8 +24,11 @@ function table(n: number): Uint8Array | null {
 /** Quale incontro si gioca: `luna` = conta solo la Luna (Scintilla o terza Luna); `first` = prima Luna della Tre Lune; `second` = seconda. */
 export type OpeningCtx = { kind: 'luna' } | { kind: 'first' } | { kind: 'second' };
 
-/** Solo per il laboratorio: cosa conta prima nella Tre Lune, la Luna (come gioca l'app) o l'incontro. */
-let order: 'luna' | 'match' = 'luna';
+/**
+ * Cosa conta prima nella Tre Lune: l'incontro (come gioca l'app) o la Luna (solo per il laboratorio). Duello a 4 teste, Maestro contro
+ * Maestro a 0,5 s, posti alternati: chi guarda prima l'incontro vince 28 incontri su 40 (`scripts/lab/openingDuel.ts`).
+ */
+let order: 'luna' | 'match' = 'match';
 export const setOpeningOrder = (o: 'luna' | 'match'): void => {
   order = o;
   memo.clear();
@@ -39,8 +40,8 @@ const bit = (t: Uint8Array, block: number, len: number, c: number) => {
   return (t[i >> 3] >> (i & 7)) & 1;
 };
 /**
- * Valore di un totem di chiusura per chi muove dopo la chiusura (con `tM` Magie, chi l'ha chiusa `tO`): 2·(vince la Luna) + (vince
- * l'incontro), da 0 a 3 (dove conta solo la Luna: 0 o 3). `meLeads`: nella seconda Luna, chi muove dopo la chiusura è in vantaggio. null se la tabella non c'è.
+ * Valore di un totem di chiusura per chi muove dopo la chiusura (con `tM` Magie, chi l'ha chiusa `tO`): 2·(vince la cosa che conta
+ * prima) + (vince l'altra), da 0 a 3 (dove conta solo la Luna: 0 o 3). `meLeads`: nella seconda Luna, chi muove dopo la chiusura è in vantaggio. null se la tabella non c'è.
  */
 export function closingValue(n: number, tM: number, tO: number, open: readonly number[], ctx: OpeningCtx = { kind: 'luna' }, meLeads = false): number | null {
   const t = table(n);
@@ -99,7 +100,7 @@ export const openingWins = (open: readonly number[], a: number, b: number): bool
 };
 
 /**
- * Mossa d'apertura esatta: una a caso tra le migliori (prima la Luna, poi l'incontro). Se la Luna è persa, quella che lascia
+ * Mossa d'apertura esatta: una a caso tra le migliori (prima l'incontro, poi la Luna). Se è tutto perso, quella che lascia
  * all'avversario meno risposte migliori (più facile che sbagli), e a parità non chiude l'apertura. null se per quest'altezza non c'è tabella.
  */
 export function exactOpeningMove(open: readonly number[], a: number, b: number, rand: () => number, ctx: OpeningCtx = { kind: 'luna' }, meLeads = false): IMove | null {
@@ -108,7 +109,7 @@ export function exactOpeningMove(open: readonly number[], a: number, b: number, 
   const moves = openingMoves(open);
   const pick = <T,>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
   const best = moves.filter((m) => moveValue(open, a, b, m, ctx, meLeads) === v0);
-  if (v0 >= 2) return pick(best);
+  if (v0 > 0) return pick(best);
   const score = (m: IMove): number => {
     const o2 = after(open, m);
     if (o2.every((v) => v > 0)) return 1000; // chiudere quando si perde: l'avversario ha già il totem in mano
