@@ -35,13 +35,20 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    sezione «Privacy»), pure di partenza.
 
 ## Come si usa
-1. Un tester apre il portale, chiede di partecipare (nome, email, consenso privacy, accettazione dell'accordo) e vede «In attesa».
+1. Un tester apre il portale: la pagina di benvenuto ha il totem animato della home dell'app e il pulsante **Diventa playtester**; da lì si arriva alla
+   pagina di iscrizione (cosa si chiede, nome, email, citazione facoltativa, consenso privacy, accettazione dell'accordo) e poi a «In attesa».
 2. Tu apri `/admin/` → «In attesa» → **Approva**. Compare il **link personale** (con «Copia»): mandalo tu al tester (WhatsApp, email personale).
    Il link in chiaro si vede solo in quel momento (sul server c'è solo l'hash): se lo perdi, «Nuovo link personale» ne crea un altro e il vecchio smette di funzionare.
 3. Il tester apre il link: entra nel portale (cookie di 30 giorni) e da lì in `/gioca/`. Al primo ingresso conferma il promemoria di riservatezza.
    Sulla schermata di gioco c'è la fascia «Playtest · Riservato» e il suo codice (es. `T-012`) come filigrana.
 4. Puoi **bloccare** (perde subito l'accesso), **sbloccare**, **rifiutare**, **cancellare** (nome ed email spariscono, il codice anonimo resta).
 5. «Accettazioni»: chi ha accettato quale versione, quando, da quale IP e browser; export CSV.
+6. **Citazione.** All'iscrizione (e poi dalla sua area, quando vuole) il tester può scegliere di essere citato, se Makoka sarà pubblicato, nella pagina dei
+   playtester: con il nome o con un nickname, con il testo esatto da mostrare (2–40 caratteri, senza email né indirizzi web). Di default nessuno è citato:
+   è un consenso a parte, revocabile, citato nell'informativa privacy. Vale dopo `CREDIT_MIN_GAMES` partite completate (oggi **10**, in
+   `playtest/worker/credit.ts`: stessa definizione dei questionari, quindi chi arriva alla soglia ha anche compilato i tre questionari). Nell'admin ogni
+   tester mostra la scelta, le partite fatte e se è idoneo; **Statistiche → CSV citazioni** elenca solo chi ha chiesto di essere citato (tester, modo,
+   testo, partite, soglia, idoneo). Cancellando un tester sparisce anche la citazione. Prima di pubblicare l'elenco va riletto: vale la scelta di quel momento.
 
 ### Sessioni e partite fra tester
 1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,

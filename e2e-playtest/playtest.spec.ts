@@ -8,12 +8,20 @@ async function device(browser: Browser, ip?: string) {
   return { ctx, page: await ctx.newPage() };
 }
 
-async function signup(page: Page, name: string, email: string) {
+async function signup(page: Page, name: string, email: string, nick?: string) {
   await page.goto('/');
   await expect(page.getByTestId('intro')).toBeVisible();
+  await expect(page.getByTestId('goto-signup')).toHaveText('Diventa playtester');
   await page.getByTestId('goto-signup').click();
   await page.getByTestId('signup-name').fill(name);
   await page.getByTestId('signup-email').fill(email);
+  if (nick) {
+    // citazione facoltativa: di default nessuna; con un nickname serve il testo
+    await expect(page.getByTestId('credit-mode-no')).toBeChecked();
+    await expect(page.getByTestId('credit-text')).toHaveCount(0);
+    await page.getByTestId('credit-mode-nick').check();
+    await page.getByTestId('credit-text').fill(nick);
+  }
   // senza i due consensi non si invia
   await expect(page.getByTestId('signup-submit')).toBeDisabled();
   await page.getByTestId('signup-privacy').check();
@@ -33,7 +41,7 @@ async function approvedLink(page: Page): Promise<string> {
 test('iscrizione → approvazione → link personale → app dei tester', async ({ browser }) => {
   const email = `giulia-${Date.now()}@example.com`;
   const tester = await device(browser);
-  await signup(tester.page, 'Giulia Rossi', email);
+  await signup(tester.page, 'Giulia Rossi', email, 'Falco Grigio');
   await expect(tester.page.getByTestId('status')).toContainText(/T-\d{3}/); // numero casuale 1–999
 
   // un non approvato non entra
@@ -46,6 +54,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await admin.page.goto('/admin/');
   const card = admin.page.locator('[data-testid^="tester-"]', { hasText: email });
   await expect(card).toBeVisible();
+  await expect(card.getByTestId('tester-credit')).toContainText('nickname «Falco Grigio» · 0/10 partite');
   await card.getByTestId('approve').click();
   // il tester esce dalla lista «In attesa», ma il link resta in vista per essere copiato
   const link = (await approvedLink(admin.page)).trim();
@@ -60,6 +69,16 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await expect(phone.page.getByTestId('area')).toBeVisible();
   await expect(phone.page.getByTestId('tester-code')).toHaveText(/^T-\d{3}$/);
   const code = (await phone.page.getByTestId('tester-code').textContent())!;
+  // citazione: la scelta dell'iscrizione c'è, i progressi sono sulla soglia, si può cambiare e togliere
+  await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 10');
+  await expect(phone.page.getByTestId('credit-mode-nick')).toBeChecked();
+  await expect(phone.page.getByTestId('credit-text')).toHaveValue('Falco Grigio');
+  await phone.page.getByTestId('credit-mode-name').check();
+  await phone.page.getByTestId('credit-text').fill('Giulia R.');
+  await phone.page.getByTestId('credit-save').click();
+  await expect(phone.page.getByTestId('credit-saved')).toBeVisible();
+  await phone.page.reload();
+  await expect(phone.page.getByTestId('credit-text')).toHaveValue('Giulia R.');
   await phone.page.getByTestId('open-game').click();
 
   // primo ingresso: promemoria di riservatezza

@@ -9,6 +9,7 @@ import { startState } from '../../src/online/match';
 import type { MatchConfig, MoveRec } from '../../src/online/protocol';
 import { applySleepMove } from '../../src/domain/interlock/sleep';
 import { SURVEYS, NV, REPORT_KINDS, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES } from './credit';
 import { many, testerCode } from './db';
 import { fail, json, secure } from './http';
 import { csvCell } from './validate';
@@ -316,6 +317,14 @@ async function exportCsv(db: D1Database, name: string): Promise<Response | null>
   if (name === 'segnalazioni') {
     const rows = (await many<ReportRow>(db, `${REPORTS} ORDER BY r.id`)).map((r) => [code(r.num), r.game ?? '', r.move ?? '', r.context ?? '', r.kind, r.text, iso(r.created_at)]);
     return csvResponse('segnalazioni', ['tester', 'partita', 'mossa', 'contesto', 'tipo', 'testo', 'creata'], rows);
+  }
+  if (name === 'citazioni') {
+    // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia)
+    const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number }>(
+      db,
+      `SELECT t.num, t.credit_mode, t.credit_text, ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games FROM testers t WHERE t.status != 'deleted' AND t.credit_mode != 'no' ORDER BY t.num`,
+    );
+    return csvResponse('citazioni', ['tester', 'modo', 'testo', 'partite', 'soglia', 'idoneo'], rows.map((r) => [code(r.num), r.credit_mode, r.credit_text, r.games, CREDIT_MIN_GAMES, r.games >= CREDIT_MIN_GAMES ? 'sì' : 'no']));
   }
   return null;
 }

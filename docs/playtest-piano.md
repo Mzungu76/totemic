@@ -200,6 +200,8 @@ Progetto: `docs/superpowers/specs/2026-12-08-playtest-fase3-design.md`; piano: `
 - Scheda «Statistiche» (descrittive, per regole e tipo di avversario) ed export CSV di partite, mosse, risposte, segnalazioni.
 - Dati: migrazioni `0003_numero`, `0004_fase3` (`pt_games` con avversario, spirito, versione dell'app, `client_id`, `abandoned`;
   `testers.experience`; `pt_answers`; `pt_reports`).
+- Portale: pagina di benvenuto con il totem animato della home dell'app e «Diventa playtester» (08/12/2026), poi la pagina di iscrizione. Citazione
+  facoltativa dei tester (nome o nickname, dopo 10 partite completate; migrazione `0005_citazione`, export CSV delle citazioni).
 - Non fatto, di proposito: questionari modificabili dall'admin, voti totali, test statistici, tornei fra bot nell'admin.
 
 ## Cosa deve fare l'autore (da guidare passo passo)
