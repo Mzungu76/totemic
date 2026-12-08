@@ -1,10 +1,10 @@
 /**
  * Ricerca con il giudizio imparato contro la ricerca di oggi, misurate sul gioco perfetto a 4 teste con 3 Magie (08/12/2026).
- * Uso: npx tsx scripts/lab/evalVsPerfect.ts <ms> <lune> <posizioni> <bot: oggi|giudizio> [pesi.json]
+ * Uso: npx tsx scripts/lab/evalVsPerfect.ts <ms> <lune> <posizioni> <bot: oggi|giudizio|ibrido> [pesi.json]
  */
 import { readFileSync } from 'node:fs';
 import { isOver, labApply, labMoves, labSearchMove, labStart, type LabMove, type LabState } from '../../src/lab/engine';
-import { evalSearchMove, type EvalModel } from '../../src/lab/evalBot';
+import { evalFeatures, evalProb, evalSearchMove, type EvalModel } from '../../src/lab/evalBot';
 import { codeOf, indexOf, moveValue, perfectMove, solve } from '../../src/lab/solver';
 import { mulberry } from '../../src/lab/stats';
 import { judge, VOLO_RULES, voloLabMove } from '../../src/domain/interlock/voloBot';
@@ -19,7 +19,15 @@ const N = 4;
 const r = VOLO_RULES;
 const sol = solve(r, N, labStart(r, N, 0), undefined, 20_000_000, 400_000_000)!;
 const val = (s: LabState) => sol.value[indexOf(sol, codeOf(s, sol.lay))];
-const choose = (s: LabState, rand: () => number): LabMove => (bot === 'oggi' ? labSearchMove(r, s, ms, rand, judge(s)) : evalSearchMove(r, s, ms, rand, model));
+/** Giudizio imparato come spareggio della ricerca di oggi: probabilità che chi muove vinca dopo la mossa. */
+const learnedTie = (s: LabState) => (m: LabMove) => {
+  const t = labApply(r, s, m);
+  if (t.winner !== -1) return t.winner === s.cur ? 1e9 : -1e9;
+  const p = evalProb(model, evalFeatures(r, t));
+  return t.cur === s.cur ? p : 1 - p;
+};
+const choose = (s: LabState, rand: () => number): LabMove =>
+  bot === 'oggi' ? labSearchMove(r, s, ms, rand, judge(s)) : bot === 'ibrido' ? labSearchMove(r, s, ms, rand, learnedTie(s)) : evalSearchMove(r, s, ms, rand, model);
 
 let botWins = 0;
 for (let k = 0; k < lune; k++) {
