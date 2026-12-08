@@ -1,0 +1,234 @@
+// MAKOKA — motore indipendente (valutazione del 08/12/2026, regole con Volo e Magie).
+// Scritto da zero a partire dal regolamento e dal comportamento osservato del motore dell'app; nessuna riga del repository è copiata.
+// Una «Luna» è una partita singola; la Tre Lune è gestita da chi usa il motore (solutore, simulatore).
+//
+// Stato dal punto di vista di chi muove (tM = Magie di chi muove, tO = dell'avversario).
+// Posizioni dal basso (0 = base). o[i] in 0..5, 0 = verso il Fuoco.
+#pragma once
+#include <cstdint>
+#include <cstring>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <cstdlib>
+
+namespace mk {
+
+inline int mod6(int x) { x %= 6; return x < 0 ? x + 6 : x; }
+
+struct St {
+  uint8_t n = 4;
+  uint8_t o[6] = {0, 0, 0, 0, 0, 0};
+  bool open = true;      // apertura in corso
+  uint8_t birds = 0;     // maschera delle posizioni degli uccelli (gufo, aquila)
+  uint8_t fx = 0;        // maschera delle posizioni (animali) che hanno già ricevuto una Magia in questa Luna
+  int8_t sl = -1;        // testa che dorme (per la mossa di chi muove adesso)
+  int8_t an = -1;        // testa arrabbiata (per la mossa di chi muove adesso)
+  uint8_t tM = 3, tO = 3; // Magie di chi muove / dell'avversario
+  bool volo = true;      // regola del Volo attiva
+};
+
+enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4 };
+struct Mv {
+  uint8_t k, a, b;  // ROT: a = testa più bassa del gruppo, b = scatti; OPN: a = testa, b = scatti; SLP/RAG: a = testa; FLY: a = da, b = a
+  bool operator==(const Mv& x) const { return k == x.k && a == x.a && b == x.b; }
+  bool operator<(const Mv& x) const { return k != x.k ? k < x.k : a != x.a ? a < x.a : b < x.b; }
+};
+inline bool isMagic(const Mv& m) { return m.k == SLP || m.k == RAG; }
+
+inline St lunaStart(int n, int tM, int tO, bool volo = true) {
+  St s; s.n = (uint8_t)n; s.open = true; s.tM = (uint8_t)tM; s.tO = (uint8_t)tO; s.volo = volo;
+  for (int i = 0; i < 6; i++) s.o[i] = 0;
+  s.birds = volo ? (uint8_t)((1 << (n - 1)) | (1 << (n - 2))) : 0;
+  return s;
+}
+
+inline bool allZero(const St& s) { for (int i = 0; i < s.n; i++) if (s.o[i]) return false; return true; }
+inline bool linkClosed(const uint8_t* o, int l) { return l == 0 ? o[0] == 0 : o[l] == o[l - 1]; }
+// Allineata con un vicino o (la base) con il Fuoco, senza tener conto di chi dorme (come fa il motore dell'app per il Volo).
+inline bool alignedAt(const uint8_t* o, int n, int i) {
+  return (i > 0 && o[i - 1] == o[i]) || (i < n - 1 && o[i + 1] == o[i]) || (i == 0 && o[0] == 0);
+}
+// Variante «come nel regolamento» per l'incongruenza C1: la testa che dorme non conta neanche per il Volo.
+// Attiva con la variabile d'ambiente MAKOKA_C1=regolamento (solo per l'esperimento del §3.4; il gioco dell'app usa alignedAt).
+inline bool flyBlocked(const uint8_t* o, int n, int i, int sl) {
+  static const bool book = [] { const char* e = std::getenv("MAKOKA_C1"); return e && std::string(e) == "regolamento"; }();
+  if (!book || sl < 0) return alignedAt(o, n, i);
+  return (i > 0 && i - 1 != sl && o[i - 1] == o[i]) || (i < n - 1 && i + 1 != sl && o[i + 1] == o[i]) || (i == 0 && o[0] == 0);
+}
+inline bool detachAligns(const uint8_t* o, int n, int i) {
+  int v = mod6(o[i] + 1);
+  return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
+}
+// La rotazione da o a r chiude un collegamento della testa arrabbiata an (sotto: link an; sopra: link an+1)?
+inline bool closesAngry(const uint8_t* o, const uint8_t* r, int n, int an) {
+  for (int l = an; l <= an + 1; l++)
+    if (l < n && !linkClosed(o, l) && linkClosed(r, l)) return true;
+  return false;
+}
+// Spostamento della testa from in to: ids[k] = posizione di prima della testa che finisce in k.
+inline void shiftIds(int n, int from, int to, int* ids) {
+  int t[6]; int c = 0;
+  for (int k = 0; k < n; k++) if (k != from) t[c++] = k;
+  int d = 0;
+  for (int k = 0; k < n; k++) ids[k] = (k == to) ? from : t[d++];
+}
+inline bool shiftClosesAngry(const uint8_t* o, const uint8_t* o2, const int* ids, int n, int an) {
+  int b = -1;
+  for (int k = 0; k < n; k++) if (ids[k] == an) b = k;
+  for (int l = b; l <= b + 1; l++) {
+    if (l >= n) continue;
+    if (!linkClosed(o2, l)) continue;
+    bool before;
+    if (l == 0) before = ids[0] == 0 && o[0] == 0;
+    else before = std::abs(ids[l] - ids[l - 1]) == 1 && linkClosed(o, std::max(ids[l], ids[l - 1]));
+    if (!before) return true;
+  }
+  return false;
+}
+
+// Filtro opzionale (restricted play): quali tipi di mossa sono vietati a chi muove.
+struct Restrict { bool noFly = false, noSleep = false, noRage = false, noMagic = false; int maxSteps = 5; };
+
+inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) {
+  out.clear();
+  const int n = s.n;
+  if (s.open) {
+    for (int p = 0; p < n; p++)
+      for (int k = 1; k <= 5 - s.o[p]; k++) if (!R || k <= R->maxSteps) out.push_back({OPN, (uint8_t)p, (uint8_t)k});
+    return;
+  }
+  // rotazioni: tratti separati dalla testa che dorme (muro); il primo tratto poggia sul Fuoco
+  auto scan = [&](int a, int b, bool fromBase) {
+    for (int lo = a; lo < b;) {
+      int v = s.o[lo], hi = lo;
+      while (hi + 1 < b && s.o[hi + 1] == v) hi++;
+      if (!(fromBase && lo == 0 && v == 0)) {
+        int below = (lo == a && !fromBase) ? 99 : mod6((lo == 0 ? 0 : s.o[lo - 1]) - v);
+        int above = hi < b - 1 ? mod6(s.o[hi + 1] - v) : 99;
+        int mx = std::min(std::min(below, above), 5);
+        if (R) mx = std::min(mx, R->maxSteps);
+        for (int st = 1; st <= mx; st++) {
+          if (s.an >= 0) {
+            uint8_t r[6]; memcpy(r, s.o, 6);
+            for (int j = lo; j <= hi; j++) r[j] = (uint8_t)mod6(r[j] + st);
+            if (closesAngry(s.o, r, n, s.an)) continue;
+          }
+          out.push_back({ROT, (uint8_t)lo, (uint8_t)st});
+        }
+      }
+      lo = hi + 1;
+    }
+  };
+  if (s.sl >= 0) { if (s.sl > 0) scan(0, s.sl, true); if (s.sl < n - 1) scan(s.sl + 1, n, false); }
+  else scan(0, n, true);
+  // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
+  if (s.sl < 0 && s.an < 0 && s.tM > 0 && !(R && R->noMagic)) {
+    if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((s.fx >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
+    if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((s.fx >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
+  }
+  // Volo: un uccello sveglio e non allineato scende; mai al posto dell'altro uccello
+  if (s.volo && !(R && R->noFly)) {
+    for (int i = 0; i < n; i++) {
+      if (!((s.birds >> i) & 1) || i == s.sl || flyBlocked(s.o, n, i, s.sl)) continue;
+      for (int j = 0; j < i; j++) {
+        if ((s.birds >> j) & 1) continue;
+        int ids[6]; shiftIds(n, i, j, ids);
+        uint8_t o2[6] = {0}; bool same = true;
+        for (int k = 0; k < n; k++) { o2[k] = s.o[ids[k]]; if (o2[k] != s.o[k]) same = false; }
+        if (same) continue;
+        if (s.an >= 0 && shiftClosesAngry(s.o, o2, ids, n, s.an)) continue;
+        out.push_back({FLY, (uint8_t)i, (uint8_t)j});
+      }
+    }
+  }
+}
+
+inline bool hasMoves(const St& s) { static thread_local std::vector<Mv> v; gen(s, v); return !v.empty(); }
+
+// Esito di una mossa. res: 0 la Luna continua; +1 chi ha mosso vince la Luna; −1 chi ha mosso la perde (vittoria al risveglio).
+// again: l'avversario non aveva mosse e ha saltato il turno, quindi `s` è di nuovo dal punto di vista di chi ha appena mosso.
+struct Next { St s; int8_t res = 0; bool again = false; bool skip = false; bool stuck = false; uint8_t kMover = 0, kOther = 0; };  // kMover/kOther: Magie dopo la mossa
+
+inline Next apply(const St& s, const Mv& m) {
+  Next nx; St t = s; const int n = s.n;
+  int spent = 0;
+  switch (m.k) {
+    case OPN: {
+      t.o[m.a] = (uint8_t)(t.o[m.a] + m.b);
+      bool all = true; for (int i = 0; i < n; i++) if (!t.o[i]) all = false;
+      if (all) t.open = false;
+      t.sl = -1; t.an = -1;
+      break;
+    }
+    case ROT: {
+      int lo = m.a, hi = lo, v = s.o[lo];
+      int b = (s.sl >= 0 && lo < s.sl) ? s.sl : n;  // il gruppo non attraversa chi dorme
+      while (hi + 1 < b && s.o[hi + 1] == v) hi++;
+      for (int j = lo; j <= hi; j++) t.o[j] = (uint8_t)mod6(t.o[j] + m.b);
+      if (allZero(t)) { nx.s = t; nx.res = (s.sl >= 0) ? -1 : +1; nx.kMover = s.tM; nx.kOther = s.tO; return nx; }
+      t.sl = -1; t.an = -1;
+      break;
+    }
+    case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = 1; break;
+    case RAG: {
+      if (alignedAt(s.o, n, m.a)) t.o[m.a] = (uint8_t)mod6(t.o[m.a] + 1);
+      t.an = (int8_t)m.a; t.sl = -1; t.fx |= (uint8_t)(1 << m.a); spent = 1;
+      break;
+    }
+    case FLY: {
+      int ids[6]; shiftIds(n, m.a, m.b, ids);
+      uint8_t fx2 = 0, bd2 = 0;
+      for (int k = 0; k < n; k++) {
+        t.o[k] = s.o[ids[k]];
+        if ((s.fx >> ids[k]) & 1) fx2 |= (uint8_t)(1 << k);
+        if ((s.birds >> ids[k]) & 1) bd2 |= (uint8_t)(1 << k);
+      }
+      t.fx = fx2; t.birds = bd2; t.sl = -1; t.an = -1;
+      break;
+    }
+  }
+  // passa la mano: punto di vista dell'avversario
+  uint8_t tm = (uint8_t)(s.tM - spent);
+  nx.kMover = tm; nx.kOther = s.tO;
+  t.tM = s.tO; t.tO = tm;
+  if (hasMoves(t)) { nx.s = t; return nx; }
+  if (t.an >= 0) { nx.s = t; nx.res = +1; nx.stuck = true; return nx; }  // Rabbia: l'avversario resta senza mosse e perde
+  // l'avversario salta il turno: chi dormiva si sveglia e muove di nuovo chi ha appena mosso
+  St u = t; u.sl = -1; u.an = -1; u.tM = t.tO; u.tO = t.tM;
+  nx.skip = true;
+  if (!hasMoves(u)) { nx.s = u; nx.res = +1; return nx; }
+  nx.s = u; nx.again = true; return nx;
+}
+
+inline std::string mvStr(const Mv& m) {
+  char b[24];
+  switch (m.k) {
+    case ROT: snprintf(b, sizeof b, "%d+%d", m.a, m.b); break;
+    case OPN: snprintf(b, sizeof b, "%d+%d", m.a, m.b); break;
+    case SLP: snprintf(b, sizeof b, "S%d", m.a); break;
+    case RAG: snprintf(b, sizeof b, "R%d", m.a); break;
+    default: snprintf(b, sizeof b, "V%d>%d", m.a, m.b); break;
+  }
+  return b;
+}
+
+// Chiave compatta (n ≤ 6). Con nessuna Magia in mano a nessuno, la maschera fx non conta più.
+inline uint64_t key(const St& s, uint64_t extra = 0) {
+  uint64_t c = 0;
+  for (int i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
+  uint64_t fx = (s.tM | s.tO) ? s.fx : 0;
+  uint64_t k = c;                    // < 6^6 = 46656 < 2^16
+  k |= (uint64_t)s.open << 16;
+  k |= (uint64_t)s.birds << 17;
+  k |= fx << 23;
+  k |= (uint64_t)(s.sl + 1) << 29;
+  k |= (uint64_t)(s.an + 1) << 32;
+  k |= (uint64_t)s.tM << 35;
+  k |= (uint64_t)s.tO << 37;
+  k |= (uint64_t)s.n << 39;
+  k |= extra << 42;
+  return k;
+}
+
+}  // namespace mk

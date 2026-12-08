@@ -1,0 +1,132 @@
+// Solutore esatto (ricerca completa con memoria) di una Luna di MAKOKA, con esito finale configurabile:
+//  - LUNA: vince chi vince la Luna (Scintilla, oppure la terza Luna della Tre Lune);
+//  - L2 / L1: seconda e prima Luna della Tre Lune, dove l'esito dipende dalle Magie rimaste (tabelle V3 e V2).
+// Il valore di una posizione è: chi muove vince? e tra quanti mezzi turni finisce la Luna (chi vince accorcia, chi perde allunga).
+// Tutti i figli di ogni posizione sono valutati (niente tagli), quindi la memoria contiene ESATTAMENTE le posizioni raggiungibili.
+#pragma once
+#include "makoka.hpp"
+#include <memory>
+#include <functional>
+#include <cstdio>
+
+namespace mk {
+
+struct HashMap {
+  std::vector<uint64_t> keys; std::vector<uint16_t> vals; size_t mask = 0, used = 0;
+  explicit HashMap(int bits = 20) { keys.assign(size_t(1) << bits, 0); vals.assign(size_t(1) << bits, 0); mask = (size_t(1) << bits) - 1; }
+  static inline size_t h(uint64_t k) { k ^= k >> 33; k *= 0xff51afd7ed558ccdULL; k ^= k >> 33; k *= 0xc4ceb9fe1a85ec53ULL; k ^= k >> 33; return (size_t)k; }
+  bool get(uint64_t k, uint16_t& v) const {
+    k |= 1ULL << 63;
+    for (size_t i = h(k) & mask;; i = (i + 1) & mask) { if (keys[i] == k) { v = vals[i]; return true; } if (!keys[i]) return false; }
+  }
+  void put(uint64_t k, uint16_t v) {
+    if ((used + 1) * 10 > keys.size() * 7) grow();
+    k |= 1ULL << 63;
+    for (size_t i = h(k) & mask;; i = (i + 1) & mask) { if (!keys[i]) { keys[i] = k; vals[i] = v; used++; return; } if (keys[i] == k) { vals[i] = v; return; } }
+  }
+  void grow() {
+    std::vector<uint64_t> ok; std::vector<uint16_t> ov; ok.swap(keys); ov.swap(vals);
+    keys.assign(ok.size() * 2, 0); vals.assign(ok.size() * 2, 0); mask = keys.size() - 1; used = 0;
+    for (size_t i = 0; i < ok.size(); i++) if (ok[i]) { uint64_t k = ok[i] & ~(1ULL << 63); put(k, ov[i]); }
+  }
+  size_t size() const { return used; }
+};
+
+enum Ctx { LUNA = 0, L2 = 1, L1 = 2 };
+
+struct Stats {
+  // statistiche sulle posizioni raggiungibili (una volta per posizione)
+  long states = 0, openStates = 0, mainStates = 0, winStates = 0;
+  long movesOpen = 0, movesMain = 0;
+  long hist[128] = {0};          // numero di mosse legali per posizione (fase di gioco)
+  long histWin[128] = {0};       // numero di mosse vincenti nelle posizioni vinte (fase di gioco)
+  // nelle posizioni vinte della fase di gioco: tipi delle mosse vincenti
+  long winHasRot = 0, winHasFly = 0, winHasMagic = 0, winOnlyFly = 0, winOnlyMagic = 0, winOnlyRot = 0, winNeedsSpecial = 0;
+  long mainWithFly = 0, mainWithMagic = 0;
+};
+
+struct Solver {
+  Ctx ctx = LUNA;
+  Restrict RA, RB; bool restrictA = false, restrictB = false;
+  // tabelle per i contesti L2 / L1: V3[a][b] = chi inizia la terza Luna (con a Magie, l'altro b) vince; V2[a][b] = chi inizia la seconda
+  // Luna (ha perso la prima, a Magie) vince la partita contro chi è in vantaggio (b Magie).
+  bool V3[4][4] = {}, V2[4][4] = {};
+  HashMap memo{22};
+  Stats st;
+  bool collect = true;
+  bool fast = false;  // solo vinto/perso: ci si ferma alla prima mossa vincente (la durata non è esatta)
+
+  // L2: A = chi è in vantaggio 1-0. Esito per chi muove, dato chi vince la Luna e le Magie dopo la mossa.
+  bool payoff(bool moverWinsLuna, int kM, int kO, bool A) const {
+    if (ctx == LUNA) return moverWinsLuna;
+    if (ctx == L2) {
+      bool leaderWins = (moverWinsLuna == A);
+      if (leaderWins) return A;
+      int kL = A ? kM : kO, kT = A ? kO : kM;
+      bool starterLeaderWins = V3[std::min(3, kL + 1)][std::min(3, kT + 1)];
+      return A ? starterLeaderWins : !starterLeaderWins;
+    }
+    // L1: chi vince la Luna va in vantaggio; la seconda Luna la inizia chi ha perso
+    if (moverWinsLuna) return !V2[kO][kM];
+    return V2[kM][kO];
+  }
+
+  std::vector<Mv> moves(const St& s, bool A) const {
+    std::vector<Mv> v;
+    const Restrict* R = (A && restrictA) ? &RA : (!A && restrictB) ? &RB : nullptr;
+    gen(s, v, R);
+    if (v.empty() && R) gen(s, v, nullptr);  // la restrizione non può lasciare senza mosse
+    return v;
+  }
+
+  struct Val { bool win; int plies; };
+  Val evalMove(const St& s, const Mv& m, bool A) {
+    Next nx = apply(s, m);
+    if (nx.res) return {payoff(nx.res > 0, nx.kMover, nx.kOther, A), 1};
+    if (nx.again) { Val v = solve(nx.s, A); return {v.win, v.plies + 2}; }
+    Val v = solve(nx.s, !A); return {!v.win, v.plies + 1};
+  }
+
+  bool frozen = false;  // oracolo condiviso tra thread: sola lettura (ogni posizione raggiungibile è già in memoria)
+  Val solve(const St& s, bool A) {
+    // A conta solo dove cambia l'esito (seconda Luna) o le mosse (restricted play)
+    bool useA = ctx == L2 || restrictA || restrictB;
+    uint64_t k = key(s, (uint64_t)(useA && A) | ((uint64_t)restrictA << 1) | ((uint64_t)restrictB << 2));
+    uint16_t hv;
+    if (memo.get(k, hv)) return {(bool)(hv & 1), hv >> 1};
+    if (frozen) { fprintf(stderr, "oracolo: posizione non in memoria\n"); exit(3); }
+    std::vector<Mv> mv = moves(s, A);
+    int bestWin = 1 << 30, worstLoss = 0, nWin = 0;
+    bool wRot = false, wFly = false, wMag = false;
+    if (fast) {
+      // ordine: prima le mosse che chiudono la Luna, poi le rotazioni, poi voli e Magie
+      std::stable_sort(mv.begin(), mv.end(), [](const Mv& x, const Mv& y) { return (x.k == ROT || x.k == OPN ? 0 : x.k == FLY ? 1 : 2) < (y.k == ROT || y.k == OPN ? 0 : y.k == FLY ? 1 : 2); });
+    }
+    for (const Mv& m : mv) {
+      Val v = evalMove(s, m, A);
+      if (fast && v.win) { bestWin = 1; nWin = 1; break; }
+      if (v.win) { bestWin = std::min(bestWin, v.plies); nWin++; if (m.k == FLY) wFly = true; else if (isMagic(m)) wMag = true; else wRot = true; }
+      else worstLoss = std::max(worstLoss, v.plies);
+    }
+    Val r = bestWin < (1 << 30) ? Val{true, bestWin} : Val{false, worstLoss};
+    memo.put(k, (uint16_t)((std::min(r.plies, 32000) << 1) | (r.win ? 1 : 0)));
+    if (collect) {
+      st.states++;
+      if (s.open) { st.openStates++; st.movesOpen += mv.size(); }
+      else {
+        st.mainStates++; st.movesMain += mv.size(); st.hist[std::min<size_t>(mv.size(), 127)]++;
+        bool hasF = false, hasM = false; for (auto& m : mv) { if (m.k == FLY) hasF = true; if (isMagic(m)) hasM = true; }
+        st.mainWithFly += hasF; st.mainWithMagic += hasM;
+        if (r.win) {
+          st.winStates++; st.histWin[std::min(nWin, 127)]++;
+          st.winHasRot += wRot; st.winHasFly += wFly; st.winHasMagic += wMag;
+          st.winOnlyFly += (wFly && !wRot && !wMag); st.winOnlyMagic += (wMag && !wRot && !wFly); st.winOnlyRot += (wRot && !wFly && !wMag);
+          st.winNeedsSpecial += !wRot;
+        }
+      }
+    }
+    return r;
+  }
+};
+
+}  // namespace mk

@@ -1,0 +1,12 @@
+teste=4 target=1 (3000 partite, seme 408)
+posizioni 64854, insiemi di mosse confrontati 64854, discrepanze 0 | Lune 3000 (vinte al risveglio 47), salti 10, blocchi da Rabbia 24, voli 7285, Magie 11403
+teste=4 target=2 (3000 partite, seme 409)
+posizioni 143821, insiemi di mosse confrontati 143821, discrepanze 0 | Lune 7521 (vinte al risveglio 87), salti 19, blocchi da Rabbia 41, voli 16057, Magie 20568
+teste=5 target=1 (3000 partite, seme 508)
+posizioni 80639, insiemi di mosse confrontati 80639, discrepanze 0 | Lune 3000 (vinte al risveglio 43), salti 5, blocchi da Rabbia 21, voli 8446, Magie 14243
+teste=5 target=2 (3000 partite, seme 509)
+posizioni 165005, insiemi di mosse confrontati 165005, discrepanze 0 | Lune 7501 (vinte al risveglio 50), salti 10, blocchi da Rabbia 27, voli 17070, Magie 20842
+teste=6 target=1 (3000 partite, seme 608)
+posizioni 96736, insiemi di mosse confrontati 96736, discrepanze 0 | Lune 3000 (vinte al risveglio 53), salti 4, blocchi da Rabbia 18, voli 9407, Magie 17077
+teste=6 target=2 (3000 partite, seme 609)
+posizioni 187348, insiemi di mosse confrontati 187348, discrepanze 0 | Lune 7517 (vinte al risveglio 54), salti 6, blocchi da Rabbia 7, voli 17714, Magie 20988
