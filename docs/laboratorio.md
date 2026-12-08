@@ -462,3 +462,32 @@ Nessuna patta in nessuna delle tre. Tre Lune tra Sciamani (40 incontri a 5 teste
 - **Sale**: l'albero resta quello di oggi, il gufo vola 0,4–0,5 volte a Luna e gli uccelli si bloccano molto meno (9% e 6%); a 4 teste con
   3 Magie e col gioco perfetto vince chi risponde (con nessuna prima mossa vincente su 20), a 5 teste senza Magie chi inizia. Tra Sciamani chi
   inizia vince la Luna come oggi.
+
+## I bot sprecano le Magie (08/12/2026)
+
+Segnalazione: Falco Notturno (Difficile) spende le Magie quasi subito e poi è poco competitivo. Misura con le regole dell'app (Volo, Tre
+Lune, 3 Magie per l'incontro, +1 allo spareggio), 5 teste, 30 incontri per coppia (`scripts/lab/magicSpend.ts`).
+
+| Bot (contro) | Magie a incontro | Nella 1ª / 2ª / 3ª Luna | Entro le prime 12 mezze mosse della Luna | Scelte dal giudizio | Gettoni a inizio 2ª Luna |
+|---|---|---|---|---|---|
+| Falco (Fiume) | 3,1 | 70 / 11 / 12 | 71% | 74% | 0,67 |
+| Falco (Luna Grigia) | 3,0 | 61 / 19 / 11 | 43% | 46% | 0,97 |
+| Luna Grigia (Falco) | 3,0 | 74 / 8 / 9 | 68% | 76% | 0,53 |
+| Luna Grigia (Luna Grigia) | 2,9 | 61–72 / 10–16 / 4–8 | 45–64% | 56–72% | 0,6–1,0 |
+
+**Causa**: quando la ricerca non trova né vittorie né sconfitte decide il giudizio (`judge` in `voloBot.ts`): meno risposte sicure lasciate
+all'avversario è meglio, con un costo di 3 per una Magia. Una Magia toglie quasi sempre più di 3 risposte sicure: in posizioni prese a caso
+la miglior Magia batte la miglior rotazione nel 65% dei casi (di 2 punti in mediana, costo già tolto). In più, tra più mosse vincenti il bot
+ne sceglie una a caso, anche una Magia che non serve, e d'istinto gioca una mossa a caso tra quelle che non perdono, spesso una Magia.
+
+**Correzioni provate** (in tutte: tra le mosse vincenti si preferiscono quelle senza Magia; d'istinto una Magia solo se vince subito).
+Duelli a Tre Lune, Falco corretto contro Falco di oggi, 40 incontri a posti alternati (`scripts/lab/magicDuel.ts`):
+
+| Variante | Vince il corretto | Magie a incontro (corretto / oggi) | Nella 1ª Luna (corretto / oggi) |
+|---|---|---|---|
+| Costo 3 (solo le due correzioni) | 29 su 40 (72%) | 2,5 / 3,1 | 1,7 / 2,6 |
+| Costo 8 | **38 su 40 (95%)** | 2,1 / 3,4 | 1,2 / 2,8 |
+| Magia solo se lascia al più una risposta sicura | 37 su 40 (93%) | 2,2 / 3,3 | 1,2 / 2,8 |
+
+Tenere le Magie per dopo rende il bot molto più forte. Da fare prima di adottarlo: provare la correzione su tutti e quattro i livelli e
+rimisurare la scala (ogni livello deve battere il precedente).
