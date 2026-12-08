@@ -382,7 +382,7 @@ export function IncastroScreen() {
               {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune, vince chi ne prende due. La Luna dopo la comincia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince.'} 3 Magie a testa per tutta la partita{mode === 'lune' ? ', +1 allo spareggio' : ''}.
             </p>
             <p className="n-set__hint n-train__rule" data-testid="volo-hint">
-              <b>Volo</b>: dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono; le teste in mezzo salgono di un posto.
+              <b>Volo</b>: dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, volano dove vogliono, ma solo verso il basso; le teste in mezzo salgono di un posto.
             </p>
           </div>
         </div>
@@ -725,7 +725,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         // si vola anche nel Sonno e nella Rabbia: finiscono con il volo, come con una rotazione
         const sl0 = state.sleep;
         const calm = sl0 && sl0.sleeper >= 0 ? ` ${withArticle(nameAt(state, sl0.sleeper)).replace(/^./, (c) => c.toUpperCase())} si risveglia.` : sl0 && (sl0.angry ?? -1) >= 0 ? ` ${withArticle(nameAt(state, sl0.angry!)).replace(/^./, (c) => c.toUpperCase())} si calma.` : '';
-        setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: scende ${dest} e le teste in mezzo salgono di un posto.${calm}${skip}`, key: next.turn });
+        setCaption({ text: `${names[ev.player]} fa volare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])} ${dest}: le teste in mezzo salgono di un posto.${calm}${skip}`, key: next.turn });
         setOppGlow(null);
         // la testa vola davvero (picchiata dell'aquila, planata del gufo); senza animazioni resta il tocco sul posto
         const bird = order[f.animal] as Bird;
@@ -1110,7 +1110,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (pos === ui.fearHead) patch(ui.fearTo == null ? { fearHead: null } : { fearTo: null });
         else if (pos === ui.fearTo) return;
         else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-        else setNotice('Gli uccelli scendono soltanto, e mai al posto dell’altro uccello: scegli un posto più in basso.');
+        else setNotice('Gli uccelli volano solo verso il basso, e mai al posto dell’altro uccello: scegli un posto più in basso.');
         return;
       }
       const shownHead = ui.fearTo ?? ui.fearHead;
@@ -1120,7 +1120,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       }
       if (pos === ui.fearHead) patch({ fearTo: null }); // torna al posto di partenza
       else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-      else setNotice(isVolo ? 'Gli uccelli scendono soltanto, e mai al posto dell’altro uccello: scegli un posto più in basso.' : 'Da lì il totem resta uguale: scegli un altro posto.');
+      else setNotice(isVolo ? 'Gli uccelli volano solo verso il basso, e mai al posto dell’altro uccello: scegli un posto più in basso.' : 'Da lì il totem resta uguale: scegli un altro posto.');
       return;
     }
     if (pos === sleeper) {
@@ -1178,7 +1178,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     if (ui.fearTo == null) {
-      setNotice(isVolo ? 'Tocca il posto, più in basso, dove deve scendere: lo vedrai subito.' : 'Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
+      setNotice(isVolo ? 'Tocca il posto, più in basso, dove deve volare: lo vedrai subito.' : 'Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
       return;
     }
     const m: IMove = { pos: ui.fearHead, steps: isVolo ? -4 : -2, to: ui.fearTo };
@@ -1426,9 +1426,32 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onPick={pick}
                 onCancel={cancel}
                 onConfirm={confirm}
-                fear={{ chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined, volo: isVolo, ...(isVolo && ui.fearHead != null ? { icon: VOLO_SRC[order[animalAt(game, ui.fearHead)] as 'eagle' | 'owl'] } : {}) }}
+                fear={isVolo ? undefined : { chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
+            // Volo: scelto il posto, l'icona dell'uccello compare sopra la testa di destinazione; toccandola si conferma
+            if (isVolo && ui.fearHead != null && ui.fearTo != null) {
+              const r = api.blockRect(ui.fearTo);
+              const d = Math.max(30, r.width * 0.34);
+              const animal = order[animalAt(game, ui.fearHead)] as 'eagle' | 'owl';
+              body = (
+                <>
+                  {body}
+                  <button
+                    key={`volo-ok-${ui.fearTo}`}
+                    type="button"
+                    className="volo-mark volo-mark--ok"
+                    data-testid="volo-confirm"
+                    data-animal={animal}
+                    aria-label={`Conferma: ${withArticle(ANIMAL_NAMES_IT[animal])} vola qui`}
+                    style={{ left: r.left + r.width / 2 - d / 2, top: r.top + r.height * 0.5 - d / 2, width: d, height: d }}
+                    onClick={confirm}
+                  >
+                    <img src={VOLO_SRC[animal]} alt="" draggable={false} />
+                  </button>
+                </>
+              );
+            }
           } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
             const max = ui.split ? info.max : info.anchored ? 0 : maxFor(game, sel);
             // Spezza non completa mai il totem: le teste sotto restano come prima, quelle che girano lasciano la loro direzione
@@ -1657,10 +1680,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 : 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'
               : ui.fearTo == null
                 ? isVolo
-                  ? `Tocca il posto, più in basso, dove far scendere ${withArticle(nameAt(game, ui.fearHead))}: le teste in mezzo salgono di un posto.`
+                  ? `Tocca il posto, più in basso, dove far volare ${withArticle(nameAt(game, ui.fearHead))}: le teste in mezzo salgono di un posto.`
                   : `Tocca il posto dove mettere ${withArticle(nameAt(game, ui.fearHead))}: la vedrai subito spostarsi.`
                 : isVolo
-                  ? `${withArticle(nameAt(game, ui.fearHead)).replace(/^./, (c) => c.toUpperCase())} scenderà al posto illuminato e le teste in mezzo saliranno. Tocca «Conferma», oppure un altro posto per cambiare.`
+                  ? `${withArticle(nameAt(game, ui.fearHead)).replace(/^./, (c) => c.toUpperCase())} volerà al posto illuminato e le teste in mezzo saliranno. Tocca la sua icona sul posto per confermare, oppure un altro posto per cambiare.`
                   : `Anteprima: ${withArticle(nameAt(game, ui.fearHead))} è nel nuovo posto. Tocca «Conferma», oppure un altro posto per cambiare.`}
           </div>
         )}

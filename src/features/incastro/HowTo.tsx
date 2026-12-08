@@ -274,7 +274,7 @@ export function HowTo({ n, onClose, onTutorial }: { n: number; onClose: () => vo
           </Rule>
           <Rule icon={<NIcon name="wing" size={24} stroke={2.4} />} tone="var(--n-gold, #f2b84b)" title="Il Volo" line="Aquila e Gufo scendono" testid="incastro-volo-rules">
             <li>Vale in ogni partita: contro gli spiriti, online e nel Makoka del giorno (lì volano anche gli uccelli del Maestro).</li>
-            <li>Dopo l’apertura, al posto di girare, l’Aquila o il Gufo, se non sono allineati, scendono dove vogliono: tocca l’uccello, poi «Vola», poi il posto. Le teste in mezzo salgono di un posto.</li>
+            <li>Dopo l’apertura, al posto di ruotare, l’Aquila o il Gufo, se non sono allineati, volano dove vogliono, ma solo verso il basso: tocca l’uccello, poi la sua icona, poi il posto; per confermare tocca l’icona che compare sul posto. Le teste in mezzo salgono di un posto.</li>
             <li>Mai al posto dell’altro uccello (ma lo possono scavalcare). Si vola anche nel Sonno e nella Rabbia: l’uccello che dorme non vola (la testa che dorme, se scavalcata, sale con le altre) e il volo non può allineare la testa arrabbiata.</li>
             <li>Gli uccelli possono solo scendere, quindi i voli finiscono da soli: nessuna patta. A ogni Luna il totem torna com’era.</li>
           </Rule>
