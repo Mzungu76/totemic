@@ -417,5 +417,9 @@ A 6 teste (30 incontri): oggi 10^108,2 ±4,5, gufo al posto del puma 10^111,0 ±
   gufo e la Luna gira in tondo; l'aquila può fermarlo solo scendendo subito sopra di lui allineata, e l'avversario intanto muove. I bot non
   pareggiano perché giocano per vincere; un giocatore che sta perdendo invece cercherebbe la patta. L'aquila vola la metà (0,6 voli a Luna),
   il gufo il doppio (2,1).
+- **Gufo chiuso in fondo = niente patte** (`scripts/lab/owlDraw.ts`, 4 teste senza Magie): con l'aquila seconda e il gufo primo (il gufo
+  non vola più) le posizioni patte sono 0 su 1 295. Ma nelle posizioni patte la discesa dell'aquila non vince mai: è possibile nel 52% di
+  esse (4 teste; 56% a 5) e lascia la patta o fa perdere chi la gioca (a 4 teste 552 e 763 posizioni, a 5 teste 10 561 e 7 066), mai una
+  vittoria. Gli uccelli li muovono tutti e due: chiudere il gufo decide la Luna, ma non sempre a favore di chi lo fa.
 - La regola in fila andrebbe chiusa contro la patta (per esempio: il gufo sale una volta sola per Luna, o non sale se è appena salito) e poi
   rimisurata.
