@@ -13,7 +13,7 @@ const N = Number(process.argv[2] ?? 5);
 const games = Number(process.argv[3] ?? 10);
 const level = Number(process.argv[4] ?? 3);
 const first = Number(process.argv[5] ?? 0);
-let wins = 0, lune = 0, luneWon = 0;
+let wins = 0, lune = 0, luneWon = 0, wonThenLost = 0;
 /** per fascia di 10 mosse del bot nuovo dalla chiusura dell'apertura: [provato, finito] */
 const byPhase: Record<number, [number, number]> = {};
 for (let g = first; g < first + games; g++) {
@@ -21,6 +21,8 @@ for (let g = first; g < first + games; g++) {
   const seat = (g % 2) as 0 | 1; // il bot nuovo
   let s = withRounds(createGameFrom(new Array(N).fill(0), (g >> 1) % 2 === 0 ? 0 : 1), 2);
   let sinceOpen = 0;
+  let sawWin = false;
+  const trace: string[] = [];
   for (let p = 0; !s.over && p < 3000; p++) {
     const mine = s.current === seat;
     setVoloLab({ book: mine, exact: mine });
@@ -30,6 +32,8 @@ for (let g = first; g < first + games; g++) {
       const b = Math.floor(sinceOpen / 10) * 10;
       byPhase[b] ??= [0, 0];
       const r = lastExact();
+      if (r === 'win') sawWin = true;
+      trace.push(`${s.sleep!.rounds!.lap}:${r[0]}`);
       if (r !== 'none') {
         byPhase[b][0]++;
         if (r !== 'timeout') byPhase[b][1]++;
@@ -44,7 +48,8 @@ for (let g = first; g < first + games; g++) {
   lune += pts[0] + pts[1];
   luneWon += pts[seat];
   if (s.winner === seat) wins++;
-  console.error(`incontro ${g}: vince ${s.winner === seat ? 'il nuovo' : 'quello di prima'}`);
+  else if (sawWin) wonThenLost++;
+  console.error(`incontro ${g}: vince ${s.winner === seat ? 'il nuovo' : 'quello di prima'} [${trace.join(' ')}]`);
 }
 const exact = Object.fromEntries(Object.entries(byPhase).map(([b, [t, f]]) => [`mosse ${b}-${+b + 9}`, `${f}/${t}`]));
-console.log(JSON.stringify({ n: N, level, first, games, nuovoVince: wins, luneNuovo: `${luneWon}/${lune}`, calcoloEsattoFinito: exact }));
+console.log(JSON.stringify({ n: N, level, first, games, nuovoVince: wins, persiDopoUnaVittoriaEsatta: wonThenLost, luneNuovo: `${luneWon}/${lune}`, calcoloEsattoFinito: exact }));
