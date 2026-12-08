@@ -14,7 +14,7 @@ import { Replay } from '../incastro/Replay';
 import { renderShareCard } from './shareCard';
 import { NIcon, Sheet, TabBar } from '../../components/night';
 import { totemFor } from '../../domain/model/constants';
-import { Tile } from '../incastro/HowTo';
+import { Tile } from '../incastro/Tile';
 import { PlaySheet } from '../home/PlaySheet';
 import { FxIcons, MonthCal } from './MonthCal';
 import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';

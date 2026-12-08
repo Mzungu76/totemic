@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// La partita in stile notte: barre dei giocatori, «GIRA DI N», Magie trascinate, messaggi rapidi, scheda «Prima volta».
+// La partita in stile notte: barre dei giocatori, «RUOTA DI N», Magie trascinate, messaggi rapidi, scheda «Prima volta».
 async function prepare(page: Page, extra: Record<string, string> = {}) {
   await page.addInitScript((ex) => {
     localStorage.setItem('totem.secretSeed', '4');
@@ -24,7 +24,7 @@ async function mine(page: Page) {
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 15_000 });
 }
 
-test('le barre: l’avversario in alto, tu in basso con le Magie; «GIRA DI N» conferma la rotazione', async ({ page }) => {
+test('le barre: l’avversario in alto, tu in basso con le Magie; «RUOTA DI N» conferma la rotazione', async ({ page }) => {
   await prepare(page);
   await start(page);
   await mine(page);
@@ -43,7 +43,7 @@ test('le barre: l’avversario in alto, tu in basso con le Magie; «GIRA DI N» 
     await page.getByTestId(`hit-${h}`).click({ force: true });
     if (await page.getByTestId('confirm-move').count()) break;
   }
-  await expect(page.getByTestId('confirm-move')).toContainText('GIRA DI 1');
+  await expect(page.getByTestId('confirm-move')).toContainText('RUOTA DI 1');
   await expect(page.getByTestId('step-line')).toBeVisible();
   await page.getByTestId('confirm-move').click();
   await expect(page.getByTestId('ring')).toHaveCount(0);

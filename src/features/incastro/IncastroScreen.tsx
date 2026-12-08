@@ -26,7 +26,8 @@ import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
-import { HowTo } from './HowTo';
+import { Tutorial } from '../learn/Tutorial';
+import type { ScreenId } from '../learn/tutorialScreens';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
@@ -392,7 +393,7 @@ export function IncastroScreen() {
             {opp < 4 ? `GIOCA CONTRO ${BOT_CHARS[opp].name.split(' ')[0].toUpperCase()}` : 'GIOCA IN DUE'}
           </button>
         </div>
-        {help && <HelpModal n={height} onClose={() => setHelp(false)} />}
+        {help && <HelpModal onClose={() => setHelp(false)} />}
       </main>
     );
   }
@@ -783,7 +784,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${ev.detached ? ': si stacca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
+        setCaption({ text: `${who} fa arrabbiare ${withArticle(nameAt(state, ev.rage!))}${ev.detached ? ': si sblocca di uno scatto' : ''}. Per questa mossa non può allinearsi con nessuno.${skip}`, key: next.turn });
         firstRef.current('rage', ev.player, nameAt(state, ev.rage!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-rage`, pos: ev.rage!, kind: 'touch' }]);
@@ -795,7 +796,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const ev = next.log.at(-1)!;
         const who = names[ev.player];
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
-        setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non gira e non si allinea.${skip}`, key: next.turn });
+        setCaption({ text: `${who} addormenta ${withArticle(nameAt(state, ev.sleep!))}: non ruota e non si allinea.${skip}`, key: next.turn });
         firstRef.current('sleep', ev.player, nameAt(state, ev.sleep!));
         setOppGlow(null);
         setFx([{ id: `${next.turn}-sleep`, pos: ev.sleep!, kind: 'touch' }]);
@@ -845,7 +846,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const brokeTxt = ev.broke !== undefined ? ` Il legame con ${withArticle(nameAt(state, ev.broke))} che dorme si spezza.` : '';
         const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
         const woke = state.sleep && state.sleep.sleeper >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.sleeper)))} si risveglia.` : state.sleep && (state.sleep.angry ?? -1) >= 0 ? ` ${cap1(withArticle(nameAt(state, state.sleep.angry!)))} si calma.` : '';
-        setCaption({ text: `${who} gira ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
+        setCaption({ text: `${who} ruota ${withArticle(nameAt(state, g.lo))}${group} di ${steps(m.steps)}${glue}.${brokeTxt}${woke}${ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : ''}`, key: next.turn });
         // nessun effetto sulla rotazione: solo quando due teste si allineano (onda di luce sul giunto) o la base si allinea al Fuoco
         const eff: SceneEffect[] = [];
         if (ev.gluedBelow) eff.push(g.lo === 0 ? { id: `${next.turn}-fire`, pos: 0, kind: 'fire' } : { id: `${next.turn}-below`, pos: g.lo - 1, kind: 'glue' });
@@ -1124,7 +1125,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     if (pos === sleeper) {
-      setNotice(`${nameAt(game, pos)} dorme: non gira e non conta per gli allineamenti.`);
+      setNotice(`${nameAt(game, pos)} dorme: non ruota e non conta per gli allineamenti.`);
       return;
     }
     const g = grpOf(game, pos);
@@ -1154,7 +1155,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canShiftAnimal(game, pos)))) {
       if (ui.want) patch({ want: undefined });
       if (inOpening(game)) {
-        setNotice(`In apertura ogni testa gira da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
+        setNotice(`In apertura ogni testa ruota da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
         return;
       }
       setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
@@ -1239,7 +1240,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const magicOk = (k: MagicKind, pos: number) => (k === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : rageAvailable && canRageAnimal(game, pos));
   const magicWhyNot = (k: MagicKind): string =>
-    opening ? 'Le Magie si usano dopo l’apertura, al posto di girare.' : (game.sleep?.tok?.[0] ?? 1) === 0 ? 'Hai finito le Magie per questa partita.' : k === 'sleep' && !sleepAvailable ? 'Il Sonno ora non si può usare.' : 'La Rabbia ora non si può usare.';
+    opening ? 'Le Magie si usano dopo l’apertura, al posto di ruotare.' : (game.sleep?.tok?.[0] ?? 1) === 0 ? 'Hai finito le Magie per questa partita.' : k === 'sleep' && !sleepAvailable ? 'Il Sonno ora non si può usare.' : 'La Rabbia ora non si può usare.';
   const tapMedal = (k: MagicKind) => {
     const m = medalState(k);
     if (m.offered) {
@@ -1269,10 +1270,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const magicText = (k: MagicKind, pos: number | null = null) =>
     k === 'sleep'
-      ? `Nel turno di ${names[1]} non gira e non si allinea.`
+      ? `Nel turno di ${names[1]} non ruota e non si allinea.`
       : pos === null
-        ? `Si stacca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
-        : `${rageMoves(pos) ? 'Si stacca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
+        ? `Si sblocca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
+        : `${rageMoves(pos) ? 'Si sblocca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
 
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
@@ -1294,13 +1295,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     else coachStep = opening ? 'open' : effectsLeft ? 'effects' : 'align'; // gli effetti si usano dopo l'apertura
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
-    first: 'Comincia lui. Guarda come gira.',
-    tap: 'Apertura: si gira una testa alla volta. Tocca quella che pulsa.',
-    turn: 'Scegli quanti scatti sul cerchio, poi premi «GIRA».',
+    first: 'Comincia lui. Guarda come ruota.',
+    tap: 'Apertura: si ruota una testa alla volta. Tocca quella che pulsa.',
+    turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
     opp: 'Ora tocca a lui.',
-    open: 'Finché una testa è sul Fuoco si gira una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
-    align: 'Apertura finita: le teste vicine che guardano dalla stessa parte sono allineate e girano insieme.',
-    effects: 'Al posto di girare puoi usare una Magia: trascina un medaglione su una testa. Sonno la ferma, Rabbia la stacca. Ne hai 3 per tutta la partita.',
+    open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
+    align: 'Apertura finita: le teste vicine che guardano dalla stessa parte sono allineate e ruotano insieme.',
+    effects: 'Al posto di ruotare puoi usare una Magia: trascina un medaglione su una testa. Il Sonno la addormenta, la Rabbia la sblocca. Ne hai 3 per tutta la partita.',
     goal: 'Allinea tutto il totem al Fuoco e la Luna è tua. Buona partita!',
   };
   const COACH_ORDER = Object.keys(COACH_TEXT) as NonNullable<typeof coachStep>[];
@@ -1328,7 +1329,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       lk: opening,
       rg: game.sleep?.rage && !game.sleep.tok ? (game.sleep.rageUsed![1] ? 'used' : 'ready') : undefined,
       fe: game.sleep?.fear ? (game.sleep.fearUsed![1] ? 'used' : 'ready') : undefined,
-      sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'gira…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
+      sub: game.over ? (game.winner === 1 && !(stuck && !celebrate) ? 'ha fatto Makoka!' : '') : remote && !remote.oppConnected ? 'scollegato' : !intro && game.current === 1 ? (human2 ? 'tocca a te' : remote ? 'pensa…' : ui.intent ? 'ruota…' : 'pensa…') : human2 || remote ? '' : BOT_CHARS[opp].level,
     },
   ];
   const effHelp = useEffectHelp(seatInfos);
@@ -1351,7 +1352,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (m.steps === -1) return `${names[1]} fa arrabbiare ${withArticle(nameAt(game, m.pos))}`;
     if (m.steps < 0) return null;
     const g = grpOf(game, m.pos);
-    return `${names[1]} gira ${withArticle(nameAt(game, g ? g.lo : m.pos))} di ${steps(m.steps)}`;
+    return `${names[1]} ruota ${withArticle(nameAt(game, g ? g.lo : m.pos))} di ${steps(m.steps)}`;
   })();
   /** Il pannello del turno con gli scatti scelti: dove si allinea la testa. */
   const stepLine = (() => {
@@ -1638,7 +1639,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               <>
                 {stepLine && (
                   <span className={`n-dock__line n-dock__line--${stepLine.cls}`} data-testid="step-line">
-                    {info && info.members.length > 1 && !ui.split ? 'Girano insieme · ' : ''}
+                    {info && info.members.length > 1 && !ui.split ? 'Ruotano insieme · ' : ''}
                     {stepLine.text}
                   </span>
                 )}
@@ -1656,7 +1657,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                     `USA ${armedMagic === 'sleep' ? 'IL SONNO' : 'LA RABBIA'}`
                   ) : (
                     <>
-                      <NIcon name="spin" size={22} stroke={3} /> GIRA DI {ui.steps}
+                      <NIcon name="spin" size={22} stroke={3} /> RUOTA DI {ui.steps}
                     </>
                   )}
                 </button>
@@ -1694,7 +1695,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {statusKind === 'sleep' && (
           <div className="n-dock__status sleepstat" data-testid="sleep-status" role="status">
-            <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non gira e non si allinea.
+            <b>Zz</b> {withArticle(nameAt(game, sleeper)).replace(/^./, (c) => c.toUpperCase())} dorme: non ruota e non si allinea.
           </div>
         )}
             {!intro && !statusKind && caption && !ui.intent && !game.over && game.log.at(-1)?.sleep === undefined && !game.sleep?.frightened?.length && (
@@ -1705,7 +1706,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             {intentText && !caption && <span className="sr-only">{intentText}</span>}
             {(game.current === 0 || human2) && !game.over && (game.turn === 0 || ui.want) && !coachStep && (
               <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
-                {ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : game.sleep?.rounds ? 'Apertura: gira una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`}
+                {ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : game.sleep?.rounds ? 'Apertura: ruota una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`}
               </span>
             )}
           </div>
@@ -1775,7 +1776,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
       {dragHint && !intro && !game.over && !coachOn && (
         <div className="mdraghint" data-testid="drag-hint" aria-hidden>
-          <span>⟵</span> Trascina per girare il totem <span>⟶</span>
+          <span>⟵</span> Trascina per ruotare il totem <span>⟶</span>
         </div>
       )}
 
@@ -1785,7 +1786,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <MButton tone="pri" onClick={() => setNotice(null)}>Ok</MButton>
         </Modal>
       )}
-      {help && <HelpModal n={n} onClose={() => setHelp(false)} />}
+      {help && <HelpModal onClose={() => setHelp(false)} />}
       {resignAsk && remote && (
         <Modal title="Abbandonare?" onClose={() => setResignAsk(false)}>
           <p data-testid="resign-text">
@@ -1941,6 +1942,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   );
 }
 
-export function HelpModal({ n, onClose, onTutorial }: { n: number; onClose: () => void; onTutorial?: () => void }) {
-  return <HowTo n={n} onClose={onClose} onTutorial={onTutorial} />;
+/** «Come si gioca»: le schede del tutorial; `onTutorial`, se c'è, è il pulsante «Iniziamo!» (la partita guidata). */
+export function HelpModal({ onClose, onTutorial, start }: { onClose: () => void; onTutorial?: () => void; start?: ScreenId }) {
+  return <Tutorial start={start} onClose={onClose} onStart={onTutorial} />;
 }

@@ -23,7 +23,7 @@ export function HomeScreen() {
   const safe = useSafeInsets();
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
-  // la prima volta che si apre l'app si apre da solo «Come si gioca», con il pulsante per la partita guidata; poi da GIOCA
+  // la prima volta che si apre l'app si apre da solo «Come si gioca» dalla prima scheda; «Iniziamo!» avvia la partita guidata; poi da GIOCA
   const [help, setHelp] = useState(() => {
     if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return false;
     writeJSON(INTRO_KEY, true); // si segna subito: anche chiudendo l'app a metà non si ripresenta
@@ -95,7 +95,7 @@ export function HomeScreen() {
         <PlaySheet onClose={() => setPlay(false)} />
       )}
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
-      {help && <HowToPlay onClose={() => setHelp(false)} />}
+      {help && <HowToPlay start="Scheda1-Intro" onClose={() => setHelp(false)} />}
     </main>
   );
 }

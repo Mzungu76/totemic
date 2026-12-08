@@ -9,23 +9,23 @@ import { MButton } from './ui';
 type Kind = 'sleep' | 'rage' | 'fear' | 'tok';
 const EFFECT_HELP: Record<Kind, string[]> = {
   tok: [
-    'Ognuno ha 3 Magie per tutta la partita. Ogni Magia è, a tua scelta, un Sonno (pietra «Zz») o una Rabbia (pietra «Grr»): tocca la testa e poi la pietra. Le Magie usate non tornano nelle Lune successive.',
+    'Ognuno ha 3 Magie per tutta la partita. Ogni Magia è, a tua scelta, un Sonno (pietra «Zz») o una Rabbia (pietra «Grr»): trascina la sua pietra sulla testa. Le Magie usate non tornano nelle Lune successive.',
     'Allo spareggio (la terza Luna, sull’1-1) ognuno riceve una Magia in più, fino a un massimo di 3.',
-    'Si usano solo dopo l’apertura, al posto di girare, una alla volta. Ogni animale può ricevere una sola Magia per Luna.',
-    'Sonno: l’animale non gira e non si allinea durante la mossa dell’avversario, poi si risveglia. Rabbia: se è allineato si stacca di uno scatto, e nella mossa dell’avversario non può allinearsi con nessuno.',
+    'Si usano solo dopo l’apertura, al posto di ruotare, una alla volta. Ogni animale può ricevere una sola Magia per Luna.',
+    'Sonno: l’animale non ruota e non si allinea durante la mossa dell’avversario, poi si risveglia. Rabbia: se è allineato si sblocca di uno scatto, e nella mossa dell’avversario non può allinearsi con nessuno.',
   ],
   sleep: [
-    'Una volta a testa, al posto di girare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
-    "Dorme durante la mossa dell'avversario: non gira e non conta, e si risveglia all'inizio del tuo turno.",
+    'Una volta a testa, al posto di ruotare, puoi addormentare un animale (anche allineato). Tocca la sua testa e poi la pietra «Zz».',
+    "Dorme durante la mossa dell'avversario: non ruota e non conta, e si risveglia all'inizio del tuo turno.",
     'Ogni animale può ricevere una sola Magia per partita.',
   ],
   rage: [
-    'Una volta a testa, al posto di girare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato (con un vicino o, la base, con il Fuoco), si stacca subito di uno scatto; non si può usare su un animale che, ruotando di uno scatto, si allineerebbe con un’altra testa o con il Fuoco.',
+    'Una volta a testa, al posto di ruotare, puoi far arrabbiare un animale. Tocca la sua testa e poi la pietra «Grr». Se è allineato (con un vicino o, la base, con il Fuoco), si sblocca subito di uno scatto; non si può usare su un animale che, ruotando di uno scatto, si allineerebbe con un’altra testa o con il Fuoco.',
     "Durante la mossa dell'avversario non può allinearsi con nessuno: nessun collegamento che lo riguarda si chiude. Poi si calma.",
     'Ogni animale può ricevere una sola Magia per partita.',
   ],
   fear: [
-    "Una volta a testa, al posto di girare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
+    "Una volta a testa, al posto di ruotare, puoi far scappare una testa. Tocca la testa, poi la pietra «Paura», poi il posto (evidenziato) dove spostarla, e conferma.",
     "La testa si sposta in verticale mantenendo la sua faccia; le altre scivolano di conseguenza (cadono se sale, si alzano se scende). Può rompere e creare allineamenti.",
     "La Magia finisce subito: resta solo lo spostamento. Ogni animale può ricevere una sola Magia per partita.",
   ],

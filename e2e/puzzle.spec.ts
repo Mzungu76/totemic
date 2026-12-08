@@ -170,7 +170,7 @@ test('Rabbia nell\'enigma: scegliendola si vede se la testa si stacca di uno sca
   // la terza testa è allineata: si stacca di uno scatto, e lo fa davvero quando si conferma
   await page.getByTestId('hit-3').click({ force: true });
   await page.getByTestId('stone-rage').click({ force: true });
-  await expect(page.getByTestId('dock-choice')).toContainText('Si stacca di 1 scatto');
+  await expect(page.getByTestId('dock-choice')).toContainText('Si sblocca di 1 scatto');
   await page.getByTestId('confirm-move').click();
   await expect.poll(() => orientations(page)).toEqual([4, 3, 4, 3]);
 });

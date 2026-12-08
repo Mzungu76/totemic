@@ -87,13 +87,12 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="opp-"]')).toHaveCount(5);
     await expect(page.locator('[data-testid^="mode-"]')).toHaveCount(2);
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-rules')).toContainText('Allinea tutto il totem');
-    await expect(page.getByTestId('incastro-rounds-rules')).toContainText('al meglio di tre Lune');
-    await expect(page.getByTestId('incastro-fear-rules')).toHaveCount(0); // la Paura non c'è più
-    await expect(page.getByTestId('incastro-setup-rules')).toContainText('una moneta');
-    await page.getByTestId('incastro-strategy').locator('summary').click();
-    await expect(page.getByTestId('incastro-strategy')).toContainText('Parti dalla fine');
-    await page.getByTestId('incastro-help-close').click();
+    const tut = page.getByTestId('tutorial');
+    await expect(tut).toHaveAttribute('data-screen', 'Main');
+    await tut.locator('[data-go="Scheda2-Scopo"]').click();
+    await expect(tut).toContainText('allinea il totem davanti al fuoco sacro');
+    await tut.locator('[data-go="__close"]').click();
+    await expect(tut).toHaveCount(0);
   });
 
   test('niente cerchietti accanto ai blocchi, tocchi e scatti: mai oltre il massimo; partita completa contro il bot', async ({ page }) => {

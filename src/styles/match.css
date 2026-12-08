@@ -486,66 +486,7 @@
 .coach-bubble b { font-family: var(--font-display); font-weight: 400; }
 .mhome { padding-top: calc(var(--safe-top) + 108px); }
 
-/* ── Come si gioca: schede con disegni ── */
-.howto { display: grid; gap: 10px; text-align: left; }
-.howto__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; border-radius: 18px; }
-.howto__track::-webkit-scrollbar { display: none; }
-.howto__slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 2px 2px 4px; }
-.howto__art { width: 100%; min-height: 250px; border-radius: 16px; background: linear-gradient(#173868, #2f5f93 70%, #5e6a35 70%, #7a5a30); border: 3px solid var(--ink); display: grid; place-items: center; position: relative; overflow: hidden; padding: 12px 8px; }
-.howto__slide h3 { margin: 4px 6px 0; font: 400 1.15rem/1.15 var(--font-display); color: var(--ink); }
-.howto__slide p { margin: 0 6px; font: 700 .8rem/1.35 var(--font-body); color: #6b5a3a; }
 .howto__tile { display: block; flex: 0 0 auto; }
-.howto__stack { display: grid; justify-items: center; gap: 0; }
-.howto__stack > .howto__tile, .howto__tapped { margin-top: -26px; }
-.howto__stack > :first-child { margin-top: 0; }
-.howto__tapped { position: relative; filter: drop-shadow(0 0 10px rgba(255,226,122,.95)); }
-.howto__finger { position: absolute; right: -28px; bottom: -10px; width: 44px; height: 44px; animation: howtotap 1.4s ease-in-out infinite; }
-.howto__finger svg { width: 100%; height: 100%; fill: #fff6e0; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
-.howto__finger i { position: absolute; left: 6px; top: -4px; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #ffe27a; opacity: 0; animation: howtoripple 1.4s ease-out infinite; }
-@keyframes howtotap { 0%, 100% { transform: translate(0, 0); } 45% { transform: translate(-6px, -8px); } }
-@keyframes howtoripple { 0%, 40% { opacity: 0; transform: scale(.4); } 55% { opacity: 1; } 100% { opacity: 0; transform: scale(2.6); } }
-.howto__ring { position: relative; width: 280px; height: 220px; display: grid; place-items: center; }
-.howto__orbit { position: absolute; left: 10px; right: 10px; top: 84px; height: 100px; border-radius: 50%; border: 3px solid rgba(190,170,255,.7); box-shadow: 0 0 14px rgba(150,120,255,.6); }
-.howto__pos { position: absolute; z-index: 2; }
-.howto__pos.p1 { left: 4px; top: 112px; } .howto__pos.p2 { left: 118px; top: 158px; } .howto__pos.p3 { right: 4px; top: 112px; }
-.howto__hex { position: relative; display: grid; place-items: center; width: 44px; height: 44px; filter: drop-shadow(0 0 8px var(--glow, rgba(150,120,255,.9))); }
-.howto__hex svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.howto__hex svg:first-child polygon:first-child { fill: var(--hc, #6a54c4); stroke: var(--ink); stroke-width: 3.2; stroke-linejoin: round; }
-.howto__facet { fill: rgba(255,255,255,.12); stroke: rgba(255,255,255,.35); stroke-width: 1.2; }
-.howto__hex b { position: relative; font: 400 1.15rem/1 var(--font-display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
-.howto__hex--free { --hc: #6b748f; --glow: rgba(125,134,168,.6); } .howto__hex--below { --hc: #0b8fd0; --glow: rgba(37,217,255,1); --core: #25d9ff; } .howto__hex--above { --hc: #ee6a10; --glow: rgba(255,143,38,1); --core: #ff8f26; }
-.howto__hex i { position: absolute; left: 0; right: 0; text-align: center; font: 400 .52rem/1 var(--font-body); font-style: normal; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); }
-.howto__hex--below i { bottom: 3px; } .howto__hex--above i { top: 3px; }
-.howto__spin { position: absolute; left: -14px; top: -14px; width: calc(100% + 28px); height: calc(100% + 28px); overflow: visible; animation: ringspinarrows 2.6s linear infinite; filter: drop-shadow(0 0 4px #ffb637); }
-.howto__spin path { fill: none; stroke: #ffe27a; stroke-width: 5; stroke-linecap: round; }
-.howto__spin polygon { fill: #fff3b0; stroke: #ffb637; stroke-width: 1.2; stroke-linejoin: round; }
-.howto__dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 2px solid var(--ink); vertical-align: -1px; }
-.howto__dot--below { background: #0b8fd0; } .howto__dot--above { background: #ee6a10; }
-.howto__pairs { display: flex; gap: 14px; align-items: flex-end; }
-.howto__pair { position: relative; display: grid; justify-items: center; padding: 8px 6px 4px; border-radius: 14px; background: rgba(0,0,0,.25); opacity: .85; }
-.howto__pair .howto__tile + .howto__tile { margin-top: -30px; }
-.howto__pair--ok { opacity: 1; box-shadow: 0 0 0 3px #ffd664, 0 0 18px rgba(255,210,100,.8); }
-.howto__no { position: absolute; right: -6px; top: -8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #ff7b6b; border: 3px solid var(--ink); font: 400 .9rem/1 var(--font-display); color: var(--ink); }
-.howto__lock { position: absolute; right: -8px; top: 44%; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ffd664; border: 3px solid var(--ink); }
-.howto__lock svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
-.howto__fire { position: relative; display: grid; justify-items: center; }
-.howto__flame { width: 170px; height: 121px; margin-top: -14px; overflow: visible; }
-.howto__fire .howto__lock { right: -12px; top: 18%; }
-.howto__win { position: relative; display: grid; justify-items: center; width: 100%; }
-.howto__rays { position: absolute; inset: -40px; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,226,122,.5) 0 6deg, rgba(255,226,122,0) 6deg 24deg); -webkit-mask: radial-gradient(circle at 50% 45%, #000 8%, transparent 62%); mask: radial-gradient(circle at 50% 45%, #000 8%, transparent 62%); animation: howtorays 18s linear infinite; }
-@keyframes howtorays { to { transform: rotate(360deg); } }
-.howto__stack--win { position: relative; filter: drop-shadow(0 0 12px rgba(255,226,122,.9)); }
-.howto__word { position: relative; margin-top: 4px; font: 400 2rem/1 var(--font-display); color: #ffe27a; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink), 0 0 16px rgba(255,200,70,.95); }
-.howto__nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.howto__nav .mibtn:disabled { opacity: .35; }
-.howto__dots { display: flex; gap: 8px; }
-.howto__dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(29,19,13,.25); border: 2px solid var(--ink); }
-.howto__dots i.on { background: var(--gold); transform: scale(1.25); }
-.howto__more { font: 700 .8rem/1.4 var(--font-body); color: var(--ink); background: rgba(255,255,255,.4); border-radius: 12px; padding: 6px 10px; }
-.howto__more summary { cursor: pointer; font: 400 .95rem var(--font-display); }
-.howto__more ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; }
-.howto__cta { display: grid; gap: 8px; }
-@media (prefers-reduced-motion: reduce) { .howto__finger, .howto__finger i, .howto__spin, .howto__rays { animation: none; } .howto__finger i { opacity: 0; } }
 
 /* ── Partita guidata ── */
 .coach { position: absolute; z-index: 45; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 14px); display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 20px; border: 3px solid var(--ink); background: #fff3b8; box-shadow: 0 4px 0 var(--ink), 0 0 0 3px rgba(255,214,100,.7); color: var(--ink); max-width: 460px; margin: 0 auto; animation: coachin .4s ease-out; }
@@ -566,21 +507,6 @@
 .inst__ico svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .mtop__right { display: flex; gap: 8px; align-items: center; }
 
-/* schede: teste mai sovrapposte, ognuna nel suo spazio */
-.howto__col { display: grid; justify-items: center; gap: 4px; }
-.howto__col > .howto__tile, .howto__col > .howto__tapped, .howto__pair > .howto__tile { margin-top: 0 !important; }
-.howto__col--win { position: relative; filter: drop-shadow(0 0 12px rgba(255,226,122,.9)); }
-.howto__goal { position: relative; display: flex; align-items: center; gap: 4px; justify-content: center; width: 100%; }
-.howto__goal .howto__word { margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 1.7rem; }
-.howto__chain { display: grid; place-items: center; height: 18px; position: relative; }
-.howto__chain .howto__lock, .howto__chain .howto__no { position: static; width: 24px; height: 24px; }
-.howto__chain .howto__lock svg { width: 13px; height: 13px; }
-.howto__pair { padding: 10px 8px 6px; gap: 2px; }
-.howto__pair small { margin-top: 4px; font: 800 .66rem/1.2 var(--font-body); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.6); max-width: 112px; }
-.howto__pair--ok small { color: #ffe9a6; }
-.howto__pairs { gap: 12px; align-items: flex-start; }
-.howto__fire { gap: 0; }
-.howto__flame { margin-top: -10px; }
 
 /* ── Makoka del giorno ── */
 .pz { text-align: center; gap: 12px; }
