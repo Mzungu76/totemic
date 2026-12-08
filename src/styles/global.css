@@ -102,6 +102,8 @@ h3 {
 
 .panel {
   background: var(--c-cream);
+  /* il colore non si eredita: nelle schermate notturne il testo di base è chiaro e sul fondo crema non si leggerebbe */
+  color: var(--c-ink);
   border: var(--border);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-hard);
