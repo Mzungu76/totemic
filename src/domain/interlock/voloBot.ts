@@ -40,10 +40,10 @@ export function fromLab(m: LabMove): IMove {
 }
 
 /**
- * Livelli (0 Facile … 3 Maestro), come nell'app: con probabilità `smart` il bot ragiona (ricerca a tempo per `ms` e, a parità di esito,
- * il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria e non la regala subito). Misure (5 teste, Tre Lune, 16
- * incontri): il Medio nuovo batte quello di prima (profondità 3, scelta a caso tra le mosse che non perdono) 12 a 4, e ogni livello batte
- * il precedente.
+ * Livelli (0 Facile … 3 Maestro), come nell'app: con probabilità `smart` il bot ragiona (ricerca a tempo per `ms`, con l'orologio al più
+ * una parte del tempo che gli resta, e a parità di esito il giudizio di `judge`); altrimenti gioca d'istinto (prende la vittoria, non la
+ * regala subito e non spende Magie). Misure dell'08/12/2026 (5 teste, Tre Lune, posti alternati): Fiume batte Lepre 31 su 40, Falco batte
+ * Fiume 16 su 20, Luna Grigia batte Falco 15 su 20; il Falco nuovo batte quello di prima 38 su 40.
  */
 export const VOLO_LEVELS = [
   { smart: 0.3, ms: 150 },

@@ -489,5 +489,17 @@ Duelli a Tre Lune, Falco corretto contro Falco di oggi, 40 incontri a posti alte
 | Costo 8 | **38 su 40 (95%)** | 2,1 / 3,4 | 1,2 / 2,8 |
 | Magia solo se lascia al più una risposta sicura | 37 su 40 (93%) | 2,2 / 3,3 | 1,2 / 2,8 |
 
-Tenere le Magie per dopo rende il bot molto più forte. Da fare prima di adottarlo: provare la correzione su tutti e quattro i livelli e
-rimisurare la scala (ogni livello deve battere il precedente).
+Tenere le Magie per dopo rende il bot molto più forte. **Adottata nell'app** (costo 8, vincere senza Magia, d'istinto niente Magie), su
+tutti i livelli, con più tempo per pensare: il bot usa il tempo del suo livello ma, con l'orologio, al più un quindicesimo di quello che gli
+resta. Scala rimisurata (`scripts/lab/voloLadder.ts`, 5 teste, Tre Lune, posti alternati):
+
+| Livelli (ragiona / tempo) | Risultato |
+|---|---|
+| Fiume (65%, 0,3 s) contro Lepre (30%, 0,15 s) | 31 su 40 (78%) |
+| Falco (93%, 0,6 s) contro Fiume, Luna Grigia (97%, 1,2 s) contro Falco | 35 su 40 (88%), 23 su 40 (57%) |
+| Falco (93%, 3 s) contro Fiume (65%, 0,6 s), Luna Grigia (97%, 6 s) contro Falco | 16 su 20, 12 su 20 (60%) |
+| **Falco (88%, 2,5 s) contro Fiume (65%, 0,6 s)** | **16 su 20 (80%)** |
+| **Luna Grigia (99%, 6 s) contro Falco (88%, 2,5 s)** | **15 su 20 (75%)** |
+
+Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
+nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.
