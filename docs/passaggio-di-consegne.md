@@ -23,7 +23,7 @@ Sintesi per chi riprende il lavoro in una nuova sessione. La storia completa del
   `docs/playtest-guida.md`); restano la Fase 2 (sessioni e partite fra tester) e la Fase 3 (questionari, segnalazioni, statistiche).
 
 ## Il gioco oggi
-Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca» (`src/features/incastro/HowTo.tsx`).
+Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca», le 6 schede del tutorial (`src/features/learn/tutorialScreens.tsx`, generato dal mockup), e nel regolamento ufficiale illustrato (`public/regolamento/index.html`, aperto dall'app e servito anche in `/gioca/regolamento/`).
 - **Tre Lune** (al meglio di tre, l'unica che dà bravura ufficiale) e **Scintilla** (una Luna). Totem di 4, 5 o 6 teste, aquila in cima.
 - **Apertura** a teste singole, poi gruppi allineati che girano insieme, stop al primo allineamento, base ferma sul Fuoco.
 - **Magie** (prima si chiamavano «effetti» o «gettoni»): 3 per la partita, ciascuna Sonno o Rabbia, dopo l'apertura, +1 allo spareggio

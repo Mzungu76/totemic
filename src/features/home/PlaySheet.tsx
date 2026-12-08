@@ -8,6 +8,7 @@ import { ONLINE_AVAILABLE } from '../../app/routes';
 import { NIcon, Sheet, SheetOption } from '../../components/night';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
+import type { ScreenId } from '../learn/tutorialScreens';
 import { BOT_CHARS, Face, PLAYER_FACES, useProfile } from '../profile/profile';
 import { useAccount } from '../../services/account';
 import { OnlineChip } from '../online/OnlineScreen';
@@ -73,11 +74,11 @@ export function PlaySheet({ onClose }: { onClose: () => void }) {
 }
 
 /** «Come si gioca», con il pulsante che avvia la partita guidata. */
-export function HowToPlay({ onClose }: { onClose: () => void }) {
+export function HowToPlay({ onClose, start }: { onClose: () => void; start?: ScreenId }) {
   const { go, updateSettings } = useApp();
   return (
     <HelpModal
-      n={6}
+      start={start}
       onClose={onClose}
       onTutorial={() => {
         requestTutorial();

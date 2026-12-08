@@ -98,7 +98,7 @@ test.describe('Variante Sonno', () => {
     await expect(page.getByTestId('match-magic')).toHaveAttribute('data-kind', 'sleep'); // lo stesso effetto scenico della home
     await expect(page.getByTestId('zz-used-1')).toBeVisible();
     await expect(page.getByTestId('zz-ready-0')).toBeVisible();
-    await expect(page.getByTestId('sleep-status')).toContainText('dorme: non gira');
+    await expect(page.getByTestId('sleep-status')).toContainText('dorme: non ruota');
     // finché dorme nessuno può addormentarne un altro, e l'animale non si può girare
     await page.getByTestId('hit-2').click();
     await expect(page.getByRole('dialog')).toContainText('dorme');
@@ -177,8 +177,13 @@ test.describe('Variante Sonno', () => {
     await begin(page, 4);
     await page.getByTestId('match-menu-btn').click();
     await page.getByTestId('incastro-help').click();
-    await expect(page.getByTestId('incastro-sleep-rules')).toContainText('dorme durante la mossa dell');
-    await page.getByTestId('incastro-help-close').click();
+    const tut = page.getByTestId('tutorial');
+    await tut.locator('[data-go="Scheda6-Magie"]').click();
+    await tut.locator('[data-go="Scheda6-Magie-Sonno"]').click();
+    await tut.locator('[data-go="Scheda6-Magie-Dorme"]').first().click();
+    await expect(tut).toContainText('la testa che dorme non ruota e non vale per gli allineamenti');
+    await tut.locator('[data-go="__close"]').click();
+    await expect(tut).toHaveCount(0);
   });
 
   test('partita completa contro il bot con il sonno: finisce (la partita singola non dà punti)', async ({ page }) => {

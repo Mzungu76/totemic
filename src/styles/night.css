@@ -469,34 +469,6 @@
 .n-train__go { position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; padding: 14px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px); background: linear-gradient(to top, rgba(4, 12, 16, 0.95) 55%, rgba(4, 12, 16, 0)); }
 .n-train__go .n-cta { max-width: 520px; margin: 0 auto; width: 100%; }
 
-/* ---------- Impara (M07) ---------- */
-.n-learn { padding-bottom: calc(var(--safe-bottom) + 28px); }
-.n-learn .n-phead h1 { font-size: 1.4rem; }
-.n-learn .n-phead .face { flex: none; border: 2.5px solid var(--n-ink); box-shadow: 0 0 0 2px var(--n-violet); }
-.n-learn__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
-.n-learn__scene { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.n-learn__scene figcaption { font-size: 0.78rem; font-weight: 800; line-height: 1.25; text-align: center; color: var(--n-text); }
-.n-learn__tile { position: relative; height: 168px; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.n-learn__num { position: absolute; left: 10px; top: 6px; font-size: 1.1rem; color: #ffd257; }
-.n-learn__stack { display: flex; flex-direction: column; align-items: center; }
-.n-learn__stack .howto__tile + .howto__tile { margin-top: -6px; }
-.n-learn__stack--glow .howto__tile { filter: drop-shadow(0 0 8px rgba(255, 201, 74, 0.55)); }
-.n-learn__stack--win .howto__tile { filter: drop-shadow(0 0 10px rgba(255, 210, 87, 0.9)); }
-.n-learn__fire { width: 70px; height: 50px; margin-top: -8px; }
-.n-learn__swipe { position: absolute; bottom: 14px; left: 50%; width: 44px; height: 6px; margin-left: -22px; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 201, 74, 0), #ffd257); animation: n-swipe 1.6s ease-in-out infinite; }
-@keyframes n-swipe { 0% { transform: translateX(-30px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(30px); opacity: 0; } }
-.n-learn__pop { position: absolute; animation: n-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-@keyframes n-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.n-learn__lock { right: 14px; bottom: 44px; font-size: 22px; }
-.n-learn__count { right: 14px; top: 26px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--n-me); color: var(--n-ink); border: 2.5px solid var(--n-ink); font-size: 1.2rem; }
-.n-learn__mk { top: 10px; right: 10px; font-size: 1.15rem; color: #ffd257; -webkit-text-stroke: 1.5px var(--n-ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--n-ink); transform-origin: center; }
-.n-learn__medals { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
-.n-learn__medals img { width: 34px; height: 34px; opacity: 0.35; transition: opacity 0.3s, transform 0.3s; }
-.n-learn__medals img.on { opacity: 1; transform: scale(1.15); filter: drop-shadow(0 0 8px rgba(201, 184, 255, 0.8)); }
-.n-learn__quote { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; }
-.n-learn__quote .face { flex: none; }
-.n-learn__quote p { margin: 0; font-size: 0.92rem; font-weight: 800; line-height: 1.3; }
-.reduce-motion .n-learn__swipe, .reduce-motion .n-learn__pop { animation: none; }
 
 /* ---------- Del giorno (M06) ---------- */
 .n-cta--soft { background: rgba(251, 241, 220, 0.12); color: var(--n-text); border-color: var(--n-line); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5); }
@@ -764,44 +736,24 @@
 .is-again > .n-title__sparks i { animation-delay: 0s; animation-duration: 600ms; }
 @keyframes n-title-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0.2em) scale(1.6); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.3); } }
 
-/* ── «Come si gioca» in stile notte ── */
-.n-sheet .howto { display: flex; flex-direction: column; gap: 12px; text-align: left; }
-.howto__card { display: grid; gap: 10px; padding: 10px 10px 12px; border-radius: 24px; background: rgba(251, 241, 220, 0.05); border: 1.5px solid var(--n-line); }
-.n-sheet .howto__track { border-radius: 18px; }
-.n-sheet .howto__slide { gap: 8px; padding: 0; }
-.n-sheet .howto__art { min-height: 236px; border: 0; border-radius: 18px; background: radial-gradient(ellipse 80% 70% at 50% 42%, #2c5a86, #143049 62%, #0d2030); box-shadow: inset 0 0 0 1.5px rgba(255, 236, 200, 0.1); }
-.n-sheet .howto__slide h3 { margin: 6px 8px 0; font: 400 1.4rem/1.12 var(--font-display); color: var(--n-text); text-wrap: balance; }
-.n-sheet .howto__slide p { margin: 0 8px; font: 700 0.95rem/1.4 var(--font-body); color: var(--n-muted); text-wrap: pretty; }
-.n-sheet .howto__nav { padding: 0 2px; }
-.n-sheet .howto__nav .n-round:disabled { opacity: 0.3; cursor: default; }
-.n-sheet .howto__dots { gap: 6px; }
-.n-sheet .howto__dots i { width: 8px; height: 8px; border: 0; border-radius: 4px; background: rgba(251, 241, 220, 0.25); transform: none; transition: width 0.2s var(--ease-out), background 0.2s; }
-.n-sheet .howto__dots i.on { width: 24px; background: var(--n-me); }
-.howto__lbl { margin: 6px 6px 0; }
-.howto__rules { display: grid; gap: 8px; }
-.n-rule { border-radius: 20px; background: rgba(251, 241, 220, 0.06); border: 1.5px solid var(--n-line); }
-.n-rule[open] { background: rgba(251, 241, 220, 0.09); }
-.n-rule summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; cursor: pointer; }
-.n-rule summary::-webkit-details-marker { display: none; }
-.n-rule summary:focus-visible { outline: 3px solid var(--n-me); outline-offset: 2px; border-radius: 18px; }
-.n-rule__ico { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 15px; background: var(--tone); color: var(--n-ink); border: 2.5px solid var(--n-ink); overflow: hidden; }
-.n-rule__ico img { width: 40px; height: 40px; }
-.n-rule__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.n-rule__txt b { font: 400 1.2rem/1.1 var(--font-display); color: var(--n-text); }
-.n-rule__txt small { font: 800 13px/1.25 var(--font-body); color: var(--n-muted); }
-.n-rule__chev { flex: none; color: var(--n-muted); transition: transform 0.2s var(--ease-out); }
-.n-rule[open] .n-rule__chev { transform: rotate(90deg); }
-.n-rule ul { margin: 0; padding: 2px 16px 16px; list-style: none; display: grid; gap: 10px; font: 700 0.93rem/1.45 var(--font-body); color: var(--n-text); }
-.n-rule li { position: relative; padding-left: 16px; }
-.n-rule li::before { content: ""; position: absolute; left: 2px; top: 0.58em; width: 6px; height: 6px; border-radius: 50%; background: var(--n-me); }
-.n-rule li b { color: var(--n-me); font-weight: 900; }
-.n-rule li.howto__magic { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); }
-.n-rule li.howto__magic::before { display: none; }
-.howto__magic img { width: 40px; height: 40px; flex: none; }
-.howto__credit { margin: 14px 0 0; text-align: center; font: italic 600 0.8rem/1.3 var(--font-body); color: var(--n-muted); }
-.howto__credit small { display: block; margin-top: 6px; font: 600 0.7rem/1.2 var(--font-body); font-style: normal; letter-spacing: 0.02em; opacity: 0.8; }
-.howto__credit b { font: 400 0.95rem/1 var(--font-display); font-style: normal; letter-spacing: 0.04em; color: #ffe27a; }
-.n-sheet .howto__cta { position: sticky; bottom: -20px; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin: 0 -16px -20px; padding: 22px 16px 16px; background: linear-gradient(rgba(14, 32, 39, 0), rgb(14, 32, 39) 22px); border-radius: 0 0 32px 32px; }
-.n-sheet .howto__cta:has(.n-cta--gold) { grid-template-columns: 1.5fr 1fr; grid-auto-flow: row; }
-.n-sheet .howto__cta .n-cta { min-height: 56px; padding: 0 12px; gap: 8px; font-size: 1.15rem; white-space: nowrap; }
-.n-sheet .howto__cta .n-btn { min-height: 56px; }
+
+/* ── «Come si gioca»: schede del tutorial su palco 390×844 scalato ── */
+.tut { position: fixed; inset: 0; z-index: 120; background: #061014; display: flex;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.tut__box { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tut__stage { position: relative; flex: none; transform-origin: center center; overflow: hidden; outline: none; }
+.tut-go { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tut-go:focus-visible { outline: 3px solid #ffc94a; outline-offset: 2px; }
+.tut-go--spot { animation: tut-pulse 1.6s ease-in-out infinite; }
+@keyframes tut-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .tut-go--spot { animation: none; } }
+.reduce-motion .tut-go--spot { animation: none; }
+.tut__close { position: absolute; top: 18px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; color: #f3ead8; background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.tut__close:focus-visible { outline: 3px solid #ffc94a; outline-offset: 2px; }
+
+.rulebook { position: fixed; inset: 0; z-index: 130; background: #0b1a1f; }
+.rulebook__frame { width: 100%; height: 100%; border: 0; display: block; }
+.rulebook__close { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 10px);
+  width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #f3ead8;
+  background: rgba(11, 26, 31, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,.4); cursor: pointer; }
