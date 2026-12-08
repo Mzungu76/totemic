@@ -745,7 +745,7 @@
 .tut-go { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tut-go:focus-visible { outline: 3px solid #ffc94a; outline-offset: 2px; }
 .tut-go--spot { animation: tut-pulse 1.6s ease-in-out infinite; }
-@keyframes tut-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(1.08); } }
+@keyframes tut-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .tut-go--spot { animation: none; } }
 .reduce-motion .tut-go--spot { animation: none; }
 .tut__close { position: absolute; top: 18px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0;
