@@ -3,7 +3,7 @@
  * Uso: npx tsx scripts/lab/evalVsPerfect.ts <ms> <lune> <posizioni> <bot: oggi|giudizio|ibrido|mcts> [pesi.json]
  */
 import { readFileSync } from 'node:fs';
-import { isOver, labApply, labMoves, labSearchMove, labStart, type LabMove, type LabState } from '../../src/lab/engine';
+import { isOver, labApply, labSearchMove, labStart, type LabMove, type LabState } from '../../src/lab/engine';
 import { evalFeatures, evalProb, evalSearchMove, mctsMove, type EvalModel } from '../../src/lab/evalBot';
 import { codeOf, indexOf, moveValue, perfectMove, solve } from '../../src/lab/solver';
 import { mulberry } from '../../src/lab/stats';
