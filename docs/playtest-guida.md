@@ -48,12 +48,12 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    Volo sì o no, orologio ufficiale, senza orologio o personalizzato con minuti e secondi in più a mossa), date di inizio e fine
    (facoltative), N del questionario (servirà nella Fase 3) e se chi abbandona spesso aspetta in coda. Spunta **Attiva** e salva.
    Le regole valgono per le partite che iniziano dopo: chi sta già giocando finisce con le regole con cui ha cominciato.
-2. I tester, dall'app: **Gioca → Contro un tester**. Vedono le sessioni aperte con le loro regole (se ce n'è più di una scelgono quale),
-   poi **Cerca un tester** (coda della sessione) oppure **Crea una stanza** e mandano il codice a un altro tester, che lo scrive in «Hai un codice?».
-   Senza sessioni aperte la schermata lo dice e porta all'allenamento. **Allenati** (contro gli spiriti, o in due sullo stesso telefono) resta sempre.
+2. I tester, dall'app: **Gioca → Contro un tester**. Scelgono **Regole ufficiali** (teste e modalità a scelta, coda divisa per teste e
+   modalità) o una delle sessioni aperte (regole della sessione; se ce n'è una aperta è già scelta), poi **Cerca un tester** oppure
+   **Crea una stanza** e mandano il codice a un altro tester, che lo scrive in «Hai un codice?». Senza sessioni restano le regole ufficiali. **Allenati** (contro gli spiriti, o in due sullo stesso telefono) resta sempre.
 3. Abbandoni come nell'app: chi lascia o resta assente perde; prima delle due mosse la partita è annullata. Con «Attesa per chi abbandona»
    accesa, chi ha lasciato due delle ultime dieci partite del playtest aspetta 30 secondi in coda, con tre un minuto.
-4. «Partite» (o il pulsante «Partite» di una sessione): l'archivio, con data, tester (codici anonimi), mosse, durata ed esito. **Mosse** apre la
+4. «Partite» (o il pulsante «Partite» di una sessione; il filtro «Regole ufficiali» mostra le partite senza sessione): l'archivio, con data, tester (codici anonimi), mosse, durata ed esito. **Mosse** apre la
    partita: chi ha fatto ogni mossa, la mossa e il tempo di riflessione (dalla mossa prima, o dall'inizio della partita).
 5. Una sessione si spegne con **Spegni** (o finisce da sola alla data di fine): i tester non la vedono più, l'archivio resta.
 
