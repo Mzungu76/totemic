@@ -516,3 +516,28 @@ Falco 13 su 20.
 
 Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
 nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.
+
+## Quanto sono lontani i bot dal gioco perfetto? (08/12/2026)
+
+Richiesta: Difficile molto difficile da battere, Maestro quasi imbattibile. Metro: la tavola esatta del Volo a 4 teste con 3 Magie (una
+Luna, 2 323 958 posizioni). Due misure: Lune intere in cui il bot inizia (e quindi vince col gioco perfetto) contro il gioco perfetto; e, in
+posizioni vinte prese da partite tra bot, quante volte la mossa del bot tiene la vittoria (`scripts/lab/botVsPerfect.ts`,
+`scripts/lab/evalVsPerfect.ts`).
+
+| Bot | Lune vinte iniziando, contro il perfetto | Tiene la vittoria | … nelle posizioni difficili (≤ ¼ delle mosse vince) |
+|---|---|---|---|
+| Fiume (0,6 s) | 0 su 20 | 78% | 68% |
+| Falco (2,5 s) | 0 su 20 | 85% | 74% |
+| Luna Grigia (6 s) | 0 su 20 | 84% | 74% |
+| Ricerca di oggi, sempre ragionata, 1 s | 0 su 20 | 85% | — |
+| Ricerca alfa-beta con giudizio imparato, 1 s | 0 su 20 | 77% | — |
+| Ricerca di oggi con spareggio imparato, 1 s | 0 su 20 | 81% | — |
+| Monte Carlo (UCT, partite di prova a caso), 1 s | 0 su 20 | 57% | — |
+
+- Il bot sbaglia solo dove la ricerca non vede la fine: lì sceglie col giudizio. Con 10–15 mosse a Luna, tenere la vittoria l'85% delle
+  volte vuol dire sbagliare quasi sempre almeno una volta: contro il gioco perfetto non vince mai.
+- Più tempo non aiuta (Luna Grigia a 6 s come Falco a 2,5 s).
+- Giudizio imparato (`src/lab/evalBot.ts`): regressione logistica su 24 caratteristiche, 186 527 posizioni; indovina chi vince nell'86% dei
+  casi (79% dicendo sempre «chi muove»). Da solo, a una mossa, sceglie meglio del giudizio di oggi (tiene la vittoria nel 72% contro 53%),
+  ma dentro la ricerca non aiuta: costa tempo e la ricerca vede meno lontano.
+- Le partite di prova a caso del Monte Carlo ingannano: il gioco si decide con mosse precise.
