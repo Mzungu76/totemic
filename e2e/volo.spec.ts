@@ -13,7 +13,7 @@ test('Volo: è sempre attivo, l’aquila scende alla base e le altre salgono', a
   await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-4').click();
-  await expect(page.getByTestId('volo-hint')).toContainText('scendono dove vogliono');
+  await expect(page.getByTestId('volo-hint')).toContainText('volano dove vogliono');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-setup.png', fullPage: true });
   await page.getByTestId('incastro-start').click();
   const game = page.getByTestId('incastro');
@@ -49,7 +49,7 @@ test('Volo: è sempre attivo, l’aquila scende alla base e le altre salgono', a
   await page.getByTestId('hit-1').click({ force: true });
   await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'ready');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-ready.png' });
-  await page.getByTestId('stone-fear').click({ force: true });
+  await page.getByTestId('volo-confirm').click({ force: true });
   const ids = [eagle, ...o.map((_, k) => k).filter((k) => k !== eagle)];
   await expect(game).toHaveAttribute('data-perm', new RegExp(`^${ids.map((k) => perm[k]).join(',')}`));
   await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'opp');
@@ -96,7 +96,7 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dall’icona sop
   await expect(page.getByTestId('fear-status')).toContainText('Volo');
   await expect(page.getByTestId('fear-status')).toHaveAttribute('data-phase', 'dest');
   await page.getByTestId('hit-1').click({ force: true });
-  await page.getByTestId('stone-fear').click({ force: true });
+  await page.getByTestId('volo-confirm').click({ force: true });
   await expect(board).toHaveAttribute('data-perm', '3,0,1,2');
   await expect(board).toHaveAttribute('data-o', '4,1,2,3');
 });

@@ -296,7 +296,7 @@ export function FirstTimeCard({ kind, who, animal, article, onClose }: { kind: M
           <img src={EFFECT_SRC[kind]} alt="" width={84} height={84} />
           <span>
             <b>{kind === 'rage' ? `${Cap} si arrabbia` : `${Cap} dorme`}</b>
-            <small>{kind === 'rage' ? 'e per un turno nessuno lo riallinea' : 'non gira e non si allinea'}</small>
+            <small>{kind === 'rage' ? 'e per un turno nessuno lo riallinea' : 'non ruota e non si allinea'}</small>
           </span>
         </div>
         {kind === 'rage' ? (
@@ -305,7 +305,7 @@ export function FirstTimeCard({ kind, who, animal, article, onClose }: { kind: M
           </p>
         ) : (
           <p>
-            {who} ha addormentato {article}. In questo turno <b>non gira e non conta per gli allineamenti</b>: si sveglia al turno di {who}.
+            {who} ha addormentato {article}. In questo turno <b>non ruota e non conta per gli allineamenti</b>: si sveglia al turno di {who}.
           </p>
         )}
         <small className="n-first__muted">{kind === 'rage' ? `Se non hai mosse valide, la Luna va a ${who}.` : `Se allinei tutto mentre ${animal} dorme, il totem è completo solo al suo risveglio.`}</small>
