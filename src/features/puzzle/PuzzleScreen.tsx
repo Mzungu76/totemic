@@ -32,13 +32,17 @@ const dayName = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString
 
 /** «il Sonno», «il Sonno e la Rabbia», «la Rabbia» (la Paura resta solo per i dati vecchi). */
 const PUZZLE_CACHE_KEY = 'totem.puzzleCache.v1';
-/** L'enigma di un giorno, ricordato per i giorni già calcolati (gli ultimi pochi): il generatore è deterministico, la memoria evita l'attesa. */
+/**
+ * L'enigma di un giorno, ricordato una volta calcolato (gli ultimi 30 giorni). Il generatore è deterministico, ma una nuova versione dell'app
+ * può cambiarlo da una certa data: con la memoria chi ha già visto l'enigma di un giorno ritrova quello, anche nella soluzione, dopo un
+ * aggiornamento. La memoria evita anche l'attesa del calcolo. Non cambiare la chiave: si perderebbero gli enigmi già visti.
+ */
 function cachedPuzzle(dateKey: string): Puzzle {
   const cache = readJSON<Record<string, Puzzle>>(PUZZLE_CACHE_KEY, {});
   const hit = cache[dateKey];
   if (hit && Array.isArray(hit.o) && hit.dateKey === dateKey) return hit;
   const p = puzzleFor(dateKey);
-  const keep = Object.keys(cache).sort().slice(-4);
+  const keep = Object.keys(cache).sort().slice(-29);
   writeJSON(PUZZLE_CACHE_KEY, { ...Object.fromEntries(keep.map((k) => [k, cache[k]])), [dateKey]: p });
   return p;
 }

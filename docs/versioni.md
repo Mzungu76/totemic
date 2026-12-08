@@ -467,8 +467,9 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   (mai al posto dell'altro uccello); le teste in mezzo salgono di un posto. Si vola anche nel Sonno e nella Rabbia (l'uccello che dorme non
   vola; la testa che dorme, se scavalcata, sale con le altre; il volo non può allineare la testa arrabbiata). Gli uccelli scendono soltanto:
   i voli finiscono da soli, nessuna patta. A ogni Luna il totem torna com'era. Vale contro gli spiriti, in due sullo stesso telefono, online
-  (protocollo 10, stanze con `rules: 'volo'`), nella partita guidata e nel **Makoka del giorno dall'08/12/2026** (i giorni prima restano
-  identici). Non c'è più la scelta «Regole: Ufficiali/Volo». Misure: `docs/laboratorio.md` («Ufficiale + uccelli in giù · si vola nel Sonno»).
+  (protocollo 10, stanze con `rules: 'volo'`), nella partita guidata e nel **Makoka del giorno dal 09/12/2026** (i giorni prima restano
+  identici; doveva essere l'08/12, ma quel giorno molti telefoni avevano ancora la versione di prima e l'enigma senza Volo, quindi l'8 è
+  rimasto quello). Non c'è più la scelta «Regole: Ufficiali/Volo». Misure: `docs/laboratorio.md` («Ufficiale + uccelli in giù · si vola nel Sonno»).
   Codice: `withRounds(g, target, tokens, volo = true)` in `src/domain/interlock/sleep.ts`; `volo = false` resta solo per test e misure del
   gioco di prima.
 - **Makoka del giorno con il Volo.** `VOLO_FROM` in `src/domain/interlock/puzzle.ts`. Gli uccelli possono essere già scesi (posti a caso,

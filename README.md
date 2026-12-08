@@ -32,7 +32,7 @@ allena. Le partite locali funzionano anche offline.
 - **Online**: orologio a testa (3/4/5 minuti con 4/5/6 teste, +3 s a mossa; chi lo finisce perde). «Abbandona» o 90 s di assenza = sconfitta;
   prima di 2 mosse la partita è annullata. Chi abbandona spesso aspetta di più in coda.
 - **Makoka del giorno**: un enigma al giorno, uguale per tutti, «vinci in N mosse» contro Luna Grigia; martedì con il Sonno, giovedì e
-  venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni. Dall'08/12/2026 si vola anche negli enigmi.
+  venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni. Dal 09/12/2026 si vola anche negli enigmi.
 
 Il regolamento per i giocatori è nell'app («Come si gioca», `src/features/incastro/HowTo.tsx`) e nelle sei scene di «Impara».
 

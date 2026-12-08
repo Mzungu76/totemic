@@ -96,7 +96,7 @@ describe('niente mossa vincente ovvia', () => {
     expect(winnerAlignsBoth(puzzleFor('2026-11-27').o)).toBe(true); // era il caso facile
     for (let d = 0; d < 10; d++) {
       const key = new Date(Date.UTC(2026, 10, 28 + d)).toISOString().slice(0, 10);
-      if (key >= VOLO_FROM) break; // dall'8 dicembre gli enigmi hanno il Volo (sotto)
+      if (key >= VOLO_FROM) break; // dal 9 dicembre gli enigmi hanno il Volo (sotto)
       const p = puzzleFor(key);
       expect(key >= NO_OBVIOUS_FROM).toBe(true);
       if (p.fx) continue; // gli enigmi con gli effetti hanno le loro regole (sotto)
@@ -108,7 +108,7 @@ describe('niente mossa vincente ovvia', () => {
 
 describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
   it('martedì, giovedì, venerdì e sabato: si vince in 2–3 mosse solo usando gli effetti, con una sola prima mossa giusta', () => {
-    const days = ['2026-12-03', '2026-12-04', '2026-12-05'];
+    const days = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08'];
     for (const key of days) {
       const p = puzzleFor(key);
       expect(p.fx).toBeTruthy();
@@ -141,8 +141,8 @@ describe('Makoka del giorno con gli effetti (dal 2 dicembre 2026)', () => {
   });
 });
 
-describe('Makoka del giorno con il Volo (dall’8 dicembre 2026)', () => {
-  it('i giorni fino al 7 dicembre restano identici', () => {
+describe('Makoka del giorno con il Volo (dal 9 dicembre 2026)', () => {
+  it('i giorni fino all’8 dicembre restano identici (l’8 molti avevano ancora la versione senza Volo)', () => {
     const before: [string, number[]][] = [
       ['2026-12-01', [5, 3, 5, 5]],
       ['2026-12-02', [3, 3, 2, 2, 3]],
@@ -150,6 +150,7 @@ describe('Makoka del giorno con il Volo (dall’8 dicembre 2026)', () => {
       ['2026-12-05', [3, 0, 5, 3]],
       ['2026-12-06', [5, 3, 3, 0, 2, 2]],
       ['2026-12-07', [4, 5, 3, 3]],
+      ['2026-12-08', [4, 4, 4, 5]],
     ];
     for (const [key, o] of before) {
       const p = puzzleFor(key);
@@ -161,7 +162,7 @@ describe('Makoka del giorno con il Volo (dall’8 dicembre 2026)', () => {
 
   it('una settimana di enigmi: vittoria forzata nel numero di mosse, una sola prima mossa giusta, qualcuno vola, al massimo 5 teste', () => {
     for (let d = 0; d < 7; d++) {
-      const key = new Date(Date.UTC(2026, 11, 8 + d)).toISOString().slice(0, 10);
+      const key = new Date(Date.UTC(2026, 11, 9 + d)).toISOString().slice(0, 10);
       const p = puzzleFor(key);
       expect(p.volo, key).toBe(true);
       expect(p.blocks).toBeLessThanOrEqual(5);
