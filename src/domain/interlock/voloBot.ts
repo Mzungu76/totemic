@@ -3,7 +3,8 @@
  * motore del laboratorio, dove la stessa versione («Ufficiale + uccelli in giù») è stata misurata e dove i bot sanno già volare: lo stato
  * dell'app si traduce in quello del laboratorio e la mossa scelta torna indietro. Le mosse sono le stesse nei due motori (verificato nei test).
  */
-import { labApply, labBotMove, labMoves, labSearchMove, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { labApply, labBotMove, labMoves, labSearchMove, labStart, type LabMove, type LabRules, type LabState } from '../../lab/engine';
+import { codeOf, indexOf, solve, type Solution } from '../../lab/solver';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
 
@@ -94,15 +95,47 @@ export function thinkMs(level: number, clockMs = 0): number {
   return clockMs > 0 ? Math.max(100, Math.min(base, Math.floor(clockMs / CLOCK_MOVES))) : base;
 }
 
-export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0): IMove {
+/** Il gioco base (senza Volo e senza Magie), risolto una volta per altezza: 4 teste 1 966 posizioni, 5 → 12 426, 6 → 77 685 (< 1 s). */
+const BASE_RULES: LabRules = { ...VOLO_RULES, magic: 0, shift: 'none' };
+const baseSol = new Map<number, Solution | null>();
+function baseSolution(n: number): Solution | null {
+  if (!baseSol.has(n)) baseSol.set(n, solve(BASE_RULES, n, labStart(BASE_RULES, n, 0), undefined, 2_000_000, 60_000_000));
+  return baseSol.get(n)!;
+}
+/**
+ * Chi vincerebbe da questa posizione se da qui nessuno usasse più Magie né voli (valore esatto del gioco base, per chi muove: 1, −1;
+ * 0 se non si sa)? Le teste che dormono o sono arrabbiate contano come libere.
+ */
+export function baseValue(s: LabState): number {
+  const sol = baseSolution(s.o.length);
+  if (!sol || s.opening) return 0;
+  const plain: LabState = { ...s, tok: undefined, fx: undefined, zz: undefined, aa: undefined, sleeper: -1 };
+  const u = indexOf(sol, codeOf(plain, sol.lay));
+  return u < 0 ? 0 : sol.value[u];
+}
+/**
+ * Giudizio con il gioco base (dall'08/12/2026): prima la mossa dopo cui, senza più Magie né voli, l'avversario perderebbe; a parità, il
+ * giudizio di `judge`. A 4 teste, in posizioni vinte, la ricerca tiene la vittoria nel 90% dei casi invece dell'84%.
+ */
+export function baseJudge(s: LabState): (m: LabMove) => number {
+  const j = judge(s);
+  return (m) => {
+    const t = labApply(VOLO_RULES, s, m);
+    if (t.winner !== -1) return t.winner === s.cur ? 1e6 : -1e6;
+    const v = baseValue(t);
+    return (t.cur === s.cur ? v : -v) * 100 + j(m);
+  };
+}
+
+export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
   if (inOpening(state)) return botSleepMove(state, level, rand);
-  return fromLab(voloLabMove(toLab(state), level, rand, clockMs));
+  return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase));
 }
 
 /** La scelta del bot (dopo l'apertura) sullo stato del laboratorio: la usano l'app e le misure. */
-export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0): LabMove {
+export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true): LabMove {
   const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
-  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, judge(s));
+  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, withBase ? baseJudge(s) : judge(s));
   return instinctMove(s, rand, lv.instinct);
 }
 
