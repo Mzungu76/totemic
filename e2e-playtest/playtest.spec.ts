@@ -231,6 +231,19 @@ async function playIfMyTurn(p: Page): Promise<boolean> {
   return false;
 }
 
+/** Compila il questionario aperto: N.V. alle affermazioni, la prima opzione alle scelte, niente alle aperte; pagina per pagina fino a «Invia». */
+async function fillSurvey(p: Page) {
+  const sheet = p.getByTestId('survey');
+  await expect(sheet).toBeVisible({ timeout: 15_000 });
+  for (let i = 0; i < 12 && (await sheet.count()); i++) {
+    for (const nv of await sheet.locator('[data-testid$="-nv"]').all()) await nv.click();
+    for (const q of await sheet.locator('.pt-q__choices').all()) await q.locator('button').first().click();
+    await p.getByTestId('survey-next').click();
+    await p.waitForTimeout(150);
+  }
+  await expect(sheet).toHaveCount(0);
+}
+
 test('partite fra tester: sessione dall\'admin, coda con le regole della sessione, partita nell\'archivio con le mosse', async ({ browser }) => {
   test.setTimeout(150_000);
   const stamp = Date.now();
@@ -339,6 +352,19 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
   await a.page.getByTestId('resign-yes').click();
   await expect(b.page.getByTestId('winner')).toBeVisible({ timeout: 10_000 });
 
+  // a fine partita ognuno ha il suo questionario rapido; la rivincita parte solo quando l'hanno inviato entrambi
+  for (const p of [a, b]) await expect(p.page.getByTestId('survey')).toHaveAttribute('data-survey', 'rapido', { timeout: 15_000 });
+  await fillSurvey(a.page);
+  await a.page.getByTestId('rematch').click();
+  await expect(a.page.getByTestId('rematch')).toBeDisabled(); // in attesa dell'altro
+  await b.page.getByTestId('survey-later').click();
+  await b.page.getByTestId('rematch').click();
+  await expect(b.page.getByTestId('survey')).toBeVisible(); // il questionario torna, la rivincita no
+  await expect(a.page.getByTestId('rematch')).toBeDisabled();
+  await fillSurvey(b.page);
+  await b.page.getByTestId('rematch').click();
+  for (const p of [a, b]) await expect(p.page.getByTestId('incastro')).toHaveAttribute('data-over', 'false', { timeout: 15_000 });
+
   const admin = await device(browser);
   await admin.page.goto('/admin/');
   await admin.page.getByTestId('tab-games').click();
@@ -371,6 +397,37 @@ test('allenamento contro gli spiriti: la partita finita va nell\'archivio, con l
   }
   await expect(t.page.getByTestId('winner')).toBeVisible();
   expect((await sent).status()).toBe(200);
+
+  // il questionario sullo spirito compare sopra la scheda di fine; la prima volta chiede anche l'esperienza
+  const sheet = t.page.getByTestId('survey');
+  await expect(sheet).toHaveAttribute('data-survey', 'bot-rapido', { timeout: 15_000 });
+  await expect(t.page.getByTestId('q-esperienza')).toBeVisible();
+  await t.page.getByTestId('q-esperienza-c2').click();
+  await t.page.getByTestId('q-g4-text').fill('Non ho capito una mossa della lepre');
+  await t.page.waitForTimeout(800); // la bozza si salva da sola
+  // «Più tardi»: rivincita, Allenati e Cerca un tester riaprono il questionario
+  await t.page.getByTestId('survey-later').click();
+  await expect(sheet).toHaveCount(0);
+  await t.page.getByTestId('rematch').click();
+  await expect(sheet).toBeVisible();
+  // ricaricando, le risposte date ci sono ancora
+  await t.page.reload();
+  await expect(t.page.getByTestId('home').or(t.page.getByTestId('incastro-setup'))).toBeVisible();
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/incastro'));
+  await t.page.getByTestId('incastro-start').click();
+  await expect(sheet).toBeVisible();
+  await expect(t.page.getByTestId('q-esperienza-c2')).toHaveAttribute('aria-checked', 'true');
+  await expect(t.page.getByTestId('q-g4-text')).toHaveValue('Non ho capito una mossa della lepre');
+  await t.page.getByTestId('survey-later').click();
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/online'));
+  await t.page.getByTestId('queue-start').click();
+  await expect(sheet).toBeVisible();
+  await expect(t.page.getByTestId('queue-waiting')).toHaveCount(0);
+  // inviato, si gioca
+  await fillSurvey(t.page);
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/incastro'));
+  await t.page.getByTestId('incastro-start').click();
+  await expect(t.page.getByTestId('incastro')).toBeVisible();
 
   const admin = await device(browser);
   await admin.page.goto('/admin/');

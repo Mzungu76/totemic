@@ -45,6 +45,7 @@ import { TurnStage } from './TurnStage';
 import { TESTER_BUILD } from '../../app/routes';
 import { RuleChips } from '../online/OnlineScreen';
 import { gameFromLog, newClientId, queueGame, flushGames, usePtSessions } from '../../playtest/games';
+import { surveyAfterGame, surveyGate } from '../../playtest/surveyGate';
 import type { PtSession } from '../../playtest/localGame';
 import type { MatchConfig } from '../../online/protocol';
 import { VOID_MOVES } from '../../online/protocol';
@@ -434,7 +435,7 @@ export function IncastroScreen() {
           </div>
         </div>
         <div className="n-train__go">
-          <button type="button" className="n-cta" onClick={() => start(opp)} data-testid="incastro-start">
+          <button type="button" className="n-cta" onClick={TESTER_BUILD ? () => void surveyGate().then((ok) => ok && start(opp)) : () => start(opp)} data-testid="incastro-start">
             <NIcon name="play" size={22} />
             {opp < 4 ? `GIOCA CONTRO ${BOT_CHARS[opp].name.split(' ')[0].toUpperCase()}` : 'GIOCA IN DUE'}
           </button>
@@ -462,10 +463,13 @@ export function IncastroScreen() {
               ...(r.flagged !== undefined ? { flagged: r.flagged } : {}),
             }),
           );
-          void flushGames();
+          // finita (non lasciata a metà): se è scattato un questionario si apre sopra la scheda di fine
+          void flushGames().then(() => (r.state.over ? new Promise((ok) => setTimeout(ok, 1200)).then(() => surveyAfterGame(1)) : undefined));
         }
       : undefined;
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} onRecord={onRecord} />;
+  // playtest: prima di un'altra partita (rivincita, prossima, nuova) il questionario dovuto
+  const gated = (fn: () => void) => (TESTER_BUILD ? void surveyGate().then((ok) => ok && fn()) : fn());
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={() => gated(nextGame)} onRestart={() => gated(() => start(opp))} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} onRecord={onRecord} />;
 }
 
 export interface PlayProps {

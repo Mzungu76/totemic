@@ -15,3 +15,45 @@
 
 .pt-wm { position: fixed; inset: 0; z-index: 9990; pointer-events: none; opacity: 0.055; background-repeat: repeat; }
 .pt-wm__corner { position: fixed; z-index: 9991; right: calc(var(--safe-right) + 8px); bottom: calc(var(--safe-bottom) + 4px); pointer-events: none; font: 900 11px var(--font-body); letter-spacing: 1px; color: #fff; opacity: 0.38; text-shadow: 0 1px 2px #000; }
+
+/* Questionario: foglio dal basso sopra l'app (anche sopra la scheda di fine partita). */
+.pt-survey { position: fixed; inset: 0; z-index: 95; display: flex; align-items: flex-end; justify-content: center; background: rgba(4, 12, 16, 0.6); }
+.pt-survey__sheet {
+  width: min(100%, 520px); max-height: calc(100dvh - var(--safe-top) - 40px); display: flex; flex-direction: column;
+  border-radius: 28px 28px 0 0; padding: 20px 18px calc(var(--safe-bottom) + 14px); color: var(--n-text);
+  background: rgba(10, 26, 32, 0.97); border-top: 1.5px solid rgba(255, 236, 200, 0.16); box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+}
+.pt-survey__body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
+.pt-survey__lbl { font: 800 11px/1.3 var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: rgba(251, 241, 220, 0.64); }
+.pt-survey h2 { margin: 4px 0; font: 400 1.6rem/1.1 var(--font-display); color: var(--n-me); }
+.pt-survey__sub { margin: 0 0 10px; font-weight: 700; font-size: 0.9rem; color: rgba(251, 241, 220, 0.72); }
+.pt-survey__bar { height: 6px; border-radius: 99px; background: rgba(251, 241, 220, 0.1); overflow: hidden; margin: 8px 0 4px; }
+.pt-survey__bar i { display: block; height: 100%; background: var(--n-me); transition: width 0.2s; }
+.pt-survey__count { display: block; margin-bottom: 12px; font-weight: 700; color: rgba(251, 241, 220, 0.55); }
+.pt-survey__btns { display: flex; gap: 8px; margin-top: 10px; }
+.pt-survey__btns .n-cta { flex: 2; }
+.pt-survey__btns .n-btn { flex: 1; }
+.pt-survey__note { margin: 8px 0 0; text-align: center; font-size: 0.78rem; font-weight: 700; color: rgba(251, 241, 220, 0.5); }
+.pt-survey__err { margin: 8px 0; color: #ff9b8a; font-weight: 800; }
+
+.pt-q { margin: 0 0 16px; padding: 2px 0; border-radius: 14px; }
+.pt-q > b { display: block; margin-bottom: 8px; font-weight: 800; line-height: 1.35; }
+.pt-q__opt { font-weight: 700; color: rgba(251, 241, 220, 0.55); }
+.pt-q--missing { outline: 2px solid rgba(255, 155, 138, 0.7); outline-offset: 4px; }
+.pt-q__flag { color: #ff9b8a; font-weight: 800; }
+.pt-q__scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.pt-q__scale button, .pt-q__choices button, .pt-q__nv {
+  min-height: 44px; border-radius: 14px; border: 1.5px solid rgba(255, 236, 200, 0.16); background: rgba(251, 241, 220, 0.06);
+  color: rgba(251, 241, 220, 0.85); cursor: pointer;
+}
+.pt-q__scale button { font: 400 1.2rem var(--font-display); }
+.pt-q__scale button.on, .pt-q__choices button.on, .pt-q__nv.on { background: var(--n-me); color: #1d130d; border-color: #1d130d; }
+.pt-q__ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: 0.75rem; font-weight: 700; color: rgba(251, 241, 220, 0.55); }
+.pt-q__ends span:last-child { text-align: right; }
+.pt-q__nv { width: 100%; margin-top: 6px; min-height: 36px; font: 700 0.8rem var(--font-body); }
+.pt-q__choices { display: flex; flex-wrap: wrap; gap: 7px; }
+.pt-q__choices button { flex: 1 1 auto; padding: 0 12px; font: 800 0.88rem var(--font-body); }
+.pt-q textarea {
+  width: 100%; box-sizing: border-box; border-radius: 14px; border: 1.5px solid rgba(255, 236, 200, 0.16); background: rgba(251, 241, 220, 0.06);
+  color: var(--n-text); font: 700 0.9rem/1.4 var(--font-body); padding: 10px 12px; resize: vertical;
+}

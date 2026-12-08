@@ -21,6 +21,7 @@ import { headToHead, headToHeadText, recordHeadToHead, useOnlineCount } from './
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries, getProgress, useProgress } from '../progress/progressStore';
 import type { PtSession } from '../../playtest/localGame';
+import { surveyAfterGame, surveyGate } from '../../playtest/surveyGate';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const MODE_KEY = 'totem.online.mode.v1';
@@ -198,6 +199,7 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
   };
 
   const create = async () => {
+    if (TESTER_BUILD && !(await surveyGate())) return; // playtest: prima il questionario dovuto
     remember();
     setBusy('create');
     setError(null);
@@ -227,6 +229,13 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
   useEffect(() => stopQueue, [stopQueue]);
 
   const search = () => {
+    if (TESTER_BUILD) {
+      void surveyGate().then((ok) => ok && startSearch()); // playtest: prima il questionario dovuto
+      return;
+    }
+    startSearch();
+  };
+  const startSearch = () => {
     remember();
     const t = Date.now();
     setSince(t);
@@ -423,7 +432,10 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
               className="n-hub__join"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (validCode) goRoom(cleaned);
+                if (validCode) {
+                  if (TESTER_BUILD) void surveyGate().then((ok) => ok && goRoom(cleaned));
+                  else goRoom(cleaned);
+                }
               }}
             >
               <label htmlFor="room-code" className="n-muted">
@@ -628,6 +640,7 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const done = view.series.done && derived !== null && derived.seriesWinner !== -1;
   useEffect(() => {
     if (!done || !derived) return;
+    if (TESTER_BUILD) void surveyAfterGame(); // playtest: la partita la scrive la stanza; se è scattato un questionario si apre
     const won = derived.seriesWinner === 0;
     if (opp) recordHeadToHead(opp.profile.nick, opp.profile.face, won, `${client.room}-${view.series.game}`);
     const before = getProgress().rating.rating;
@@ -683,7 +696,8 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   };
   if (!derived || !first) return null;
   const sr = { fmt: 'single' as const, wins: derived.wins, game: view.series.game, loser: null, done: view.series.done };
-  const ready = () => client.ready();
+  // rivincita: nel playtest prima il questionario dovuto (l'altro tester intanto aspetta)
+  const ready = () => (TESTER_BUILD ? void surveyGate().then((ok) => ok && client.ready()) : client.ready());
   const starter = view.game!.starter;
   return (
     <>
