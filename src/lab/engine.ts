@@ -100,6 +100,12 @@ export interface LabRules {
    * sempre sopra il gufo. Con il gufo che risale la Luna può girare in tondo (patte).
    */
   birdOrder?: boolean;
+  /**
+   * Volo del gufo diverso da quello dell'aquila (prova dell'08/12/2026; l'aquila resta com'è): 'short' il gufo vola di un posto solo;
+   * 'align' il gufo si posa solo dove si allinea (con la testa sotto, con quella sopra o, in fondo, con il Fuoco); 'up' il gufo vola solo in
+   * su (l'aquila resta solo in giù).
+   */
+  owlFly?: 'short' | 'align' | 'up';
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -303,6 +309,14 @@ export function canShiftNow(rules: LabRules, s: LabState): boolean {
   return rules.shift !== 'none' && !s.opening && !isOver(s) && (!!rules.shiftAsleep || wallsOf(s) === 0) && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
 }
 
+/** Regole di volo per la testa in `i`: con `owlFly` il gufo ha le sue. */
+function owlRules(rules: LabRules, perm: readonly number[], i: number, n: number): LabRules {
+  if (!rules.owlFly || perm[i] !== n - 2) return rules;
+  if (rules.owlFly === 'align') return { ...rules, shiftAlign: true };
+  if (rules.owlFly === 'up') return { ...rules, shift: 'up' };
+  return rules;
+}
+
 /** Mosse permesse. */
 export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   if (isOver(s)) return [];
@@ -368,7 +382,8 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
         }
         // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
         if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
-        if (!shiftAllowed(rules, s.o, i, j)) continue;
+        if (!shiftAllowed(owlRules(rules, s.perm, i, n), s.o, i, j)) continue;
+        if (birds && rules.owlFly === 'short' && s.perm[i] === n - 2 && Math.abs(j - i) !== 1) continue;
         if (an) {
           const ids = shiftIds(n, i, j);
           const o2 = ids.map((k) => s.o[k]);

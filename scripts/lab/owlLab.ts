@@ -4,21 +4,58 @@
  * Uso: npx tsx scripts/lab/owlLab.ts exact [teste] [magie]   |   npx tsx scripts/lab/owlLab.ts match <teste> <incontri> [ms]
  */
 import { isOver, labApply, labMoves, labSearchMove, labStart, type LabRules, type LabState } from '../../src/lab/engine';
-import { exactStats, solve } from '../../src/lab/solver';
+import { codeOf, exactStats, indexOf, moveValue, solve, type Solution } from '../../src/lab/solver';
 import { mulberry } from '../../src/lab/stats';
 import { roundStarter } from '../../src/domain/interlock/sleep';
 import { VOLO_RULES } from '../../src/domain/interlock/voloBot';
 
 const mode = process.argv[2] ?? 'exact';
 const N = Number(process.argv[3] ?? 4);
-const VARIANTS: Record<string, { name: string; owlLow?: boolean; birdOrder?: boolean }> = {
+const VARIANTS: Record<string, { name: string; owlLow?: boolean; birdOrder?: boolean; owlFly?: LabRules['owlFly'] }> = {
   base: { name: 'Oggi (gufo sotto l’aquila)' },
   low: { name: 'Gufo al posto del puma', owlLow: true },
   order: { name: 'Uccelli in fila (gufo su e giù)', birdOrder: true },
   orderlow: { name: 'Uccelli in fila, gufo al posto del puma', birdOrder: true, owlLow: true },
+  short: { name: 'Gufo vola corto (un posto)', owlFly: 'short' },
+  align: { name: 'Gufo si posa solo incastrandosi', owlFly: 'align' },
+  up: { name: 'Gufo sale, aquila scende (gufo al posto del puma)', owlFly: 'up', owlLow: true },
 };
 const chosen = (process.env.VARS ?? 'base,low').split(',');
-const rulesOf = (v: string, magic = 3): LabRules => ({ ...VOLO_RULES, magic, owlLow: !!VARIANTS[v].owlLow, birdOrder: !!VARIANTS[v].birdOrder, id: v, name: VARIANTS[v].name });
+const rulesOf = (v: string, magic = 3): LabRules => ({ ...VOLO_RULES, magic, owlLow: !!VARIANTS[v].owlLow, birdOrder: !!VARIANTS[v].birdOrder, owlFly: VARIANTS[v].owlFly, id: v, name: VARIANTS[v].name });
+
+/**
+ * Peso dei voli col gioco perfetto: nelle posizioni vinte (dopo l'apertura) quante mosse vincenti sono voli, e in quante posizioni si vince
+ * SOLO volando (il volo è necessario).
+ */
+function flyStats(r: LabRules, sol: Solution, start: LabState) {
+  const seen = new Set<number>([codeOf(start, sol.lay)]);
+  const stack: LabState[] = [start];
+  let won = 0, winMoves = 0, winFly = 0, onlyFly = 0, anyFly = 0;
+  while (stack.length) {
+    const s = stack.pop()!;
+    const ms = labMoves(r, s);
+    const nexts = ms.map((m) => labApply(r, s, m));
+    if (!s.opening && sol.value[indexOf(sol, codeOf(s, sol.lay))] === 1) {
+      won++;
+      let w = 0, wf = 0;
+      ms.forEach((m, k) => {
+        if (moveValue(sol, s, nexts[k]).value !== 1) return;
+        w++;
+        if (m.k === 'shift') wf++;
+      });
+      winMoves += w;
+      winFly += wf;
+      if (wf > 0) anyFly++;
+      if (wf > 0 && wf === w) onlyFly++;
+    }
+    for (const t of nexts) {
+      if (isOver(t) || t.blocked) continue;
+      const c = codeOf(t, sol.lay);
+      if (!seen.has(c)) { seen.add(c); stack.push(t); }
+    }
+  }
+  return { flyShareOfWinningMoves: +(winFly / winMoves).toFixed(3), wonWithFlyWinning: +(anyFly / won).toFixed(3), wonOnlyByFly: +(onlyFly / won).toFixed(3) };
+}
 
 if (mode === 'exact') {
   const magic = Number(process.argv[4] ?? 3);
@@ -31,7 +68,7 @@ if (mode === 'exact') {
       continue;
     }
     const e = exactStats(r, sol);
-    console.log(JSON.stringify({ name: r.name, n: N, magic, states: e.states, playStates: e.playStates, branchPlay: +e.branchingPlay.toFixed(2), start: e.startValue, perfect: e.perfectLength, first: `${e.firstWinning}/${e.firstMoves}`, precision: +e.precision.toFixed(3), onlyMove: +e.onlyMoveShare.toFixed(3), winShare: +e.winShare.toFixed(3), drawShare: +e.drawShare.toFixed(3), matters: +e.matters.toFixed(3), safe: +e.safeShare.toFixed(3), avgDepth: +e.avgDepth.toFixed(1), maxDepth: e.maxDepth, s: ((Date.now() - t) / 1000).toFixed(0) }));
+    console.log(JSON.stringify({ name: r.name, n: N, magic, states: e.states, playStates: e.playStates, branchPlay: +e.branchingPlay.toFixed(2), start: e.startValue, perfect: e.perfectLength, first: `${e.firstWinning}/${e.firstMoves}`, precision: +e.precision.toFixed(3), onlyMove: +e.onlyMoveShare.toFixed(3), winShare: +e.winShare.toFixed(3), drawShare: +e.drawShare.toFixed(3), matters: +e.matters.toFixed(3), safe: +e.safeShare.toFixed(3), avgDepth: +e.avgDepth.toFixed(1), maxDepth: e.maxDepth, ...(process.env.FLY ? flyStats(r, sol, labStart(r, N, 0)) : {}), s: ((Date.now() - t) / 1000).toFixed(0) }));
   }
 } else {
   const games = Number(process.argv[4] ?? 40);
