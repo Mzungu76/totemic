@@ -131,6 +131,15 @@ describe('partite dell\'app nel D1', () => {
     expect((await rows(s))[0]).toMatchObject({ reason: 'abandon', winner: -1, abandoned: 1 });
   });
 
+  it('persa per tempo (orologio dell\'allenamento): reason «timeout», vince l\'altro; solo a partita non finita', async () => {
+    const s = setup();
+    const { b } = await tester(s);
+    expect((await b.call('/api/pt/games', { body: body({ flagged: 0, clientId: 'flag-0000-0001' }, OFFICIAL, 4) })).status).toBe(200);
+    expect((await rows(s))[0]).toMatchObject({ reason: 'timeout', winner: 1, abandoned: 0 });
+    expect((await b.call('/api/pt/games', { body: body({ flagged: 1, clientId: 'flag-0000-0002' }) })).status).toBe(400);
+    expect((await b.call('/api/pt/games', { body: body({ flagged: 1, abandoned: true, clientId: 'flag-0000-0003' }, OFFICIAL, 4) })).status).toBe(400);
+  });
+
   it('regole: senza sessione solo le ufficiali; con una sessione (anche chiusa nel frattempo) solo le sue', async () => {
     const s = setup();
     const { b } = await tester(s);

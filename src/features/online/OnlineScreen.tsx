@@ -20,6 +20,7 @@ import { gradeOf } from '../../domain/progress/rules';
 import { headToHead, headToHeadText, recordHeadToHead, useOnlineCount } from './presence';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries, getProgress, useProgress } from '../progress/progressStore';
+import type { PtSession } from '../../playtest/localGame';
 
 const HEIGHT_KEY = 'totem.incastro.height.v1';
 const MODE_KEY = 'totem.online.mode.v1';
@@ -54,14 +55,6 @@ export function OnlineScreen() {
 
 // ───────────────────────────── Playtest ─────────────────────────────
 
-/** Una sessione aperta del playtest (GET /api/pt/play). */
-interface PtSession {
-  id: number;
-  name: string;
-  note: string;
-  rules: MatchConfig;
-  endsAt: number | null;
-}
 
 /** Le regole della partita in gettoni: modalità e teste sempre, il resto solo se diverso dalle regole ufficiali. */
 export function RuleChips({ config }: { config: MatchConfig }) {

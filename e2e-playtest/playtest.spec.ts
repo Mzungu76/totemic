@@ -349,3 +349,38 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
   await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
   for (const c of [admin, a, b]) await c.ctx.close();
 });
+
+test('allenamento contro gli spiriti: la partita finita va nell\'archivio, con lo spirito e la versione dell\'app', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const stamp = Date.now();
+  const t = await enterTester(browser, 'Elena Blu', `elena-${stamp}@example.com`, '10.40.0.1');
+  await t.page.getByTestId('play').click();
+  await t.page.getByTestId('play-training').click();
+  await expect(t.page.getByTestId('incastro-setup')).toBeVisible();
+  // le sessioni aperte degli altri test possono esserci: regole ufficiali
+  const official = t.page.getByTestId('train-rules-0');
+  if (await official.count()) await official.click();
+  await t.page.getByTestId('mode-scintilla').click();
+  await t.page.getByTestId('height-4').click();
+  await t.page.getByTestId('opp-0').click();
+  await t.page.getByTestId('incastro-start').click();
+  await expect(t.page.getByTestId('incastro')).toBeVisible();
+  const sent = t.page.waitForResponse((r) => r.url().endsWith('/api/pt/games') && r.request().method() === 'POST', { timeout: 150_000 });
+  for (let i = 0; i < 400 && !(await t.page.getByTestId('winner').count()); i++) {
+    if (!(await playIfMyTurn(t.page))) await t.page.waitForTimeout(150);
+  }
+  await expect(t.page.getByTestId('winner')).toBeVisible();
+  expect((await sent).status()).toBe(200);
+
+  const admin = await device(browser);
+  await admin.page.goto('/admin/');
+  await admin.page.getByTestId('tab-games').click();
+  await admin.page.getByTestId('games-session').selectOption('0');
+  const row = admin.page.getByTestId('game-row').first();
+  await expect(row).toContainText('contro Lepre Veloce');
+  await expect(row).toContainText('Makoka');
+  await row.getByTestId('game-open').click();
+  await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
+  await expect(admin.page.getByTestId('game-detail')).toContainText('App:');
+  for (const c of [admin, t]) await c.ctx.close();
+});

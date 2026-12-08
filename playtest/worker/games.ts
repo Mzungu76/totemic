@@ -4,32 +4,18 @@
  * L'app le manda a fine partita (o dopo, dalla sua coda: possono arrivare più volte, `clientId` le fa scrivere una volta sola).
  * Il server non si fida del risultato: rigioca le mosse con il motore, controlla che ognuna sia legale e calcola chi ha vinto.
  * Le regole: senza sessione solo le ufficiali; con una sessione quelle della sessione (che può essersi chiusa nel frattempo).
- * L'orologio non conta: contro gli spiriti non c'è.
+ * L'orologio delle regole non conta (contro gli spiriti non c'è); quello dell'allenamento sì: `flagged` = chi ha finito il tempo.
  */
 import { cleanConfig, officialConfig, startState } from '../../src/online/match';
 import type { MatchConfig, MoveRec } from '../../src/online/protocol';
+import type { LocalGame } from '../../src/playtest/localGame';
 import { applySleepMove, sleepMoves } from '../../src/domain/interlock/sleep';
 import { isPassMove } from '../../src/domain/interlock/model';
 import { one, run } from './db';
 import { fail, json } from './http';
 import { sessionRules, type SessionRow } from './play';
 
-export interface LocalGame {
-  clientId: string;
-  opponent: 'spirito' | 'locale';
-  bot?: 0 | 1 | 2 | 3;
-  botLabel?: string;
-  botParams?: Record<string, number>;
-  appVersion: string;
-  session: number | null;
-  config: MatchConfig;
-  starter: 0 | 1;
-  moves: MoveRec[];
-  at: number[];
-  startedAt: number;
-  endedAt: number;
-  abandoned: boolean;
-}
+export type { LocalGame };
 
 /** Corpo massimo: una partita lunga sta comodamente sotto (le mosse sono poche decine di byte). */
 export const MAX_GAME_BODY = 200_000;
@@ -74,6 +60,9 @@ export function checkLocalGame(b: Record<string, unknown> | null, now: number): 
   if (!Array.isArray(b.at) || b.at.length !== b.moves.length || !b.at.every((t) => typeof t === 'number' && Number.isFinite(t))) return no('at');
   if (!int(b.startedAt, 0, now + 300_000) || !int(b.endedAt, b.startedAt as number, now + 300_000)) return no('tempi');
   if (typeof b.abandoned !== 'boolean') return no('abandoned');
+  const flagged = b.flagged === undefined || b.flagged === null ? undefined : b.flagged;
+  if (flagged !== undefined && flagged !== 0 && flagged !== 1) return no('flagged');
+  if (flagged !== undefined && b.abandoned) return no('flagged');
 
   const moves: MoveRec[] = [];
   const by: (0 | 1)[] = [];
@@ -93,11 +82,12 @@ export function checkLocalGame(b: Record<string, unknown> | null, now: number): 
     }
     moves.push(mv);
   }
-  if (s.over === b.abandoned) return no(s.over ? 'finita e abbandonata' : 'non finita');
+  // finita sul totem, oppure (a partita aperta) abbandonata o persa per tempo
+  if (s.over ? b.abandoned || flagged !== undefined : !b.abandoned && flagged === undefined) return no(s.over ? 'finita e anche lasciata' : 'non finita');
   return {
     ok: true,
     over: s.over,
-    winner: s.over ? (s.winner as 0 | 1) : -1,
+    winner: s.over ? (s.winner as 0 | 1) : flagged !== undefined ? (flagged === 0 ? 1 : 0) : -1,
     by,
     g: {
       clientId: b.clientId,
@@ -114,6 +104,7 @@ export function checkLocalGame(b: Record<string, unknown> | null, now: number): 
       startedAt: b.startedAt,
       endedAt: b.endedAt,
       abandoned: b.abandoned,
+      ...(flagged !== undefined ? { flagged } : {}),
     },
   };
 }
@@ -145,7 +136,7 @@ export async function saveLocalGame(db: D1Database, tester: number, b: Record<st
     JSON.stringify(g.at),
     g.startedAt,
     g.endedAt,
-    g.abandoned ? 'abandon' : 'makoka',
+    g.abandoned ? 'abandon' : g.flagged !== undefined ? 'timeout' : 'makoka',
     c.winner,
     g.opponent,
     g.bot ?? null,

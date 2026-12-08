@@ -33,7 +33,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -42,6 +42,11 @@ import { EFFECT_SRC } from '../../components/EffectIcon';
 import { Bubble, Dots, FirstTimeCard, QUICK_MESSAGES, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
 import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
+import { TESTER_BUILD } from '../../app/routes';
+import { RuleChips } from '../online/OnlineScreen';
+import { gameFromLog, newClientId, queueGame, flushGames, usePtSessions } from '../../playtest/games';
+import type { PtSession } from '../../playtest/localGame';
+import type { MatchConfig } from '../../online/protocol';
 import { VOID_MOVES } from '../../online/protocol';
 
 /** Avversario: 0–3 = bot (Facile…Maestro), 4 = un'altra persona sullo stesso telefono. */
@@ -146,6 +151,9 @@ type Fmt = 'bo3' | 'single';
 /** Modalità: Tre Lune (la normale, al meglio di tre Lune, l'unica che vale per la classifica) o Scintilla (una Luna sola, allenamento). */
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
+const NO_SESSIONS: PtSession[] = [];
+/** Sessioni aperte del playtest per allenarsi con le loro regole (solo nell'app dei tester: nella build pubblica sparisce). */
+const useTrainingSessions: () => PtSession[] = TESTER_BUILD ? usePtSessions : () => NO_SESSIONS;
 /** Icone del Volo (aquila e gufo in volo). */
 const VOLO_SRC = { eagle: voloEagle, owl: voloOwl } as const;
 /** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
@@ -229,10 +237,20 @@ export function IncastroScreen() {
   const [menu, setMenu] = useState(false);
   const me = PLAYER_FACES[useProfile().face];
   const seriesStamp = useRef(0);
+  // app dei tester: ci si allena anche con le regole di una sessione aperta (0 = regole ufficiali); la partita va nell'archivio del playtest
+  const ptSessions = useTrainingSessions();
+  const [ptSid, setPtSid] = useState(0);
+  const ptSession = TESTER_BUILD ? ptSessions.find((x) => x.id === ptSid) : undefined;
+  const effMode: Mode = ptSession ? ptSession.rules.mode : mode;
+  const effHeight = ptSession ? ptSession.rules.height : gameHeight;
+  /** Regole della serie in corso (fissate a «Gioca»). */
+  const seriesRules = useRef<{ session: number | null; config: MatchConfig }>({ session: null, config: { height: 4, mode: 'scintilla' } });
+  const [recordable, setRecordable] = useState(!!boot); // la partita guidata: Scintilla, 4 teste, regole ufficiali (come `seriesRules` all'inizio)
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
   const mk = (g: IState): IState => (g.o.length > 3 ? withSleep(g, false, true, false, false) : g);
 
   const beginGame = (sr: Series) => {
+    // eslint-disable-next-line react-hooks/purity -- `beginGame` gira nei gestori dei pulsanti, mai durante il render
     const s = testNumber('totem.secretSeed') ?? (Math.random() * 2 ** 32) >>> 0;
     setSeed(s);
     setGameId((n) => n + 1);
@@ -244,15 +262,21 @@ export function IncastroScreen() {
     }
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
-    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : gameHeight, false), seriesMode.current === 'scintilla' ? 1 : 2);
+    const rc = seriesRules.current.config;
+    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
+    setRecordable(!forced);
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
   /** Nuova serie (o partita singola). */
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES('single');
-    seriesMode.current = mode;
+    seriesMode.current = effMode;
+    seriesRules.current = ptSession
+      ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
+      : { session: null, config: { height: gameHeight, mode } };
+    // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
-    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, gameHeight, mode))); // (solo per i test: `totem.secretTimeMs`)
+    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, effHeight, effMode))); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
@@ -304,6 +328,21 @@ export function IncastroScreen() {
               </button>
             </header>
 
+            {TESTER_BUILD && ptSessions.length > 0 && (
+              <div className="n-seg" role="radiogroup" aria-label="Regole">
+                {[{ id: 0, name: 'Regole ufficiali' }, ...ptSessions].map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={x.id === (ptSession?.id ?? 0)} onClick={() => setPtSid(x.id)} data-testid={`train-rules-${x.id}`}>
+                    {x.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {ptSession && (
+              <div className="n-search__chips" data-testid="train-session-rules">
+                <RuleChips config={{ ...ptSession.rules, clockS: undefined, incS: undefined }} />
+              </div>
+            )}
+            {!ptSession && (
             <div className="n-seg" role="radiogroup" aria-label="Modalità">
               {(['lune', 'scintilla'] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} data-testid={`mode-${m}`}>
@@ -317,6 +356,7 @@ export function IncastroScreen() {
                 </button>
               ))}
             </div>
+            )}
 
             <div className="n-bots" role="radiogroup" aria-label="Avversario">
               {BOT_CHARS.map((b, k) => (
@@ -356,7 +396,8 @@ export function IncastroScreen() {
             </div>
 
             <div className="n-opts n-glass">
-              <span className="n-lbl">Teste del totem</span>
+              {!ptSession && <span className="n-lbl">Teste del totem</span>}
+              {!ptSession && (
               <div className="n-seg" role="radiogroup" aria-label="Altezza del totem">
                 {HEIGHTS.filter((h) => h >= (testClassic() ? 3 : 4)).map((h) => (
                   <button key={h} type="button" role="radio" aria-checked={(testClassic() ? height : gameHeight) === h} onClick={() => setHeight(h)} data-testid={`height-${h}`}>
@@ -364,6 +405,7 @@ export function IncastroScreen() {
                   </button>
                 ))}
               </div>
+              )}
               <span className="n-lbl">Orologio</span>
               <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Orologio">
                 {TIME_OPTIONS.map(([t, name]) => (
@@ -374,17 +416,21 @@ export function IncastroScreen() {
               </div>
               {timeLimit > 0 && (
                 <p className="n-set__hint" data-testid="time-hint">
-                  <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, gameHeight, mode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli, si ferma quando muovi. Chi lo finisce perde.
+                  <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, effHeight, effMode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli, si ferma quando muovi. Chi lo finisce perde.
                 </p>
               )}
             </div>
 
+            {!ptSession && (
+            <>
             <p className="n-set__hint n-train__rule" data-testid="rules-hint">
               {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune, vince chi ne prende due. La Luna dopo la comincia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince.'} 3 Magie a testa per tutta la partita{mode === 'lune' ? ', +1 allo spareggio' : ''}.
             </p>
             <p className="n-set__hint n-train__rule" data-testid="volo-hint">
               <b>Volo</b>: dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, volano dove vogliono, ma solo verso il basso; le teste in mezzo salgono di un posto.
             </p>
+            </>
+            )}
           </div>
         </div>
         <div className="n-train__go">
@@ -397,7 +443,29 @@ export function IncastroScreen() {
       </main>
     );
   }
-  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} />;
+  // app dei tester: ogni partita (finita, persa per tempo o lasciata a metà) va nell'archivio del playtest
+  const onRecord =
+    TESTER_BUILD && recordable && !testClassic()
+      ? (r: PlayRecord) => {
+          const bot = opp < 4 ? (opp as 0 | 1 | 2 | 3) : undefined;
+          const { session, config } = seriesRules.current;
+          queueGame(
+            gameFromLog(r.state, {
+              clientId: newClientId(),
+              opponent: bot === undefined ? 'locale' : 'spirito',
+              ...(bot !== undefined ? { bot, botLabel: BOT_CHARS[bot].name, botParams: { depth: BOT_DEPTH[bot] } } : {}),
+              session,
+              config,
+              startedAt: r.startedAt,
+              at: r.at,
+              now: r.now,
+              ...(r.flagged !== undefined ? { flagged: r.flagged } : {}),
+            }),
+          );
+          void flushGames();
+        }
+      : undefined;
+  return <Play key={gameId} game0={game} seed={seed} opp={opp} series={series} onGameOver={onGameOver} onNext={nextGame} onRestart={() => start(opp)} onChange={() => setGame(null)} onHome={() => go('home')} help={help} setHelp={setHelp} menu={menu} setMenu={setMenu} settings={settings} pie={false} limit={seriesTime} award={award} onRecord={onRecord} />;
 }
 
 export interface PlayProps {
@@ -427,6 +495,17 @@ export interface PlayProps {
   limit?: number;
   /** Punti ed Elo di allenamento guadagnati con la serie (si mostrano nella scheda finale). */
   award?: EndAward | null;
+  /** Una volta per partita: finita, persa per tempo o lasciata a metà (si esce, o si chiude la pagina) dopo almeno una mossa. */
+  onRecord?: (r: PlayRecord) => void;
+}
+
+/** La partita per chi la vuole registrare (app dei tester): stato del motore, ora di ogni mossa, inizio, chi ha finito il tempo. */
+export interface PlayRecord {
+  state: IState;
+  at: number[];
+  startedAt: number;
+  now: number;
+  flagged?: 0 | 1;
 }
 
 export interface PuzzleCtx {
@@ -485,7 +564,7 @@ export interface EndAward {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -938,6 +1017,36 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const bankRef = useRef<[number, number]>([limitMs, limitMs]);
   const [bank, setBank] = useState<[number, number]>([limitMs, limitMs]);
   const [flagged, setFlagged] = useState<0 | 1 | null>(null);
+  // registrazione della partita (solo se qualcuno la chiede): ora di ogni mossa, poi una volta alla fine o all'uscita
+  const [startedAt] = useState(() => Date.now());
+  const rec = useRef({ at: [] as number[], sent: false, flagged: null as 0 | 1 | null });
+  useEffect(() => {
+    const r = rec.current;
+    while (r.at.length < game.log.length) r.at.push(Date.now());
+  }, [game.log.length]);
+  const recordRef = useRef(onRecord);
+  useEffect(() => {
+    recordRef.current = onRecord;
+  });
+  const sendRecord = useCallback((state: IState) => {
+    const r = rec.current;
+    if (r.sent || !recordRef.current || !state.log.length) return;
+    r.sent = true;
+    recordRef.current({ state, at: [...r.at], startedAt, now: Date.now(), ...(r.flagged !== null ? { flagged: r.flagged } : {}) });
+  }, [startedAt]);
+  useEffect(() => {
+    rec.current.flagged = flagged;
+    if (game.over) sendRecord(game);
+  }, [game, flagged, sendRecord]);
+  useEffect(() => {
+    if (!onRecord) return;
+    const leave = () => sendRecord(gameRef.current);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      leave(); // si esce dalla partita (cambio avversario, casa, rivincita): se non era finita è lasciata a metà
+    };
+  }, [onRecord ? 1 : 0, sendRecord]); // eslint-disable-line react-hooks/exhaustive-deps
   const flagRef = useRef<(loser: 0 | 1) => void>(() => undefined);
   useEffect(() => {
     flagRef.current = (loser) => {

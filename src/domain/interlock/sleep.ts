@@ -993,7 +993,7 @@ function lossDistance(n: St, cap: number): number {
   return Infinity;
 }
 
-const BOT_DEPTH = [1, 3, 5, 99] as const;
+export const BOT_DEPTH = [1, 3, 5, 99] as const;
 /** Con la Rabbia gli stati sono troppi per il solutore esatto nel browser: il Maestro cerca fino a questa profondità (mezzi turni). */
 export const RAGE_MAESTRO_DEPTH = 9;
 

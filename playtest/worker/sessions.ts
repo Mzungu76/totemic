@@ -70,6 +70,12 @@ interface GameRow {
   winner: number;
   quitter: number | null;
   void: number;
+  opponent: string;
+  bot: number | null;
+  bot_label: string | null;
+  bot_params: string | null;
+  app_version: string | null;
+  abandoned: number;
   /** Numeri dei tester ai due posti (dalla tabella dei tester). */
   num0: number | null;
   num1: number | null;
@@ -98,6 +104,12 @@ function gameOut(g: GameRow, full: boolean) {
     winner: g.winner,
     quitter: g.quitter,
     void: g.void === 1,
+    opponent: g.opponent,
+    bot: g.bot,
+    botLabel: g.bot_label,
+    botParams: g.bot_params ? (JSON.parse(g.bot_params) as Record<string, number>) : null,
+    appVersion: g.app_version,
+    abandoned: g.abandoned === 1,
   };
   if (!full) return base;
   // tempo di riflessione di ogni mossa: dalla mossa prima (o dall'inizio della partita) a questa
