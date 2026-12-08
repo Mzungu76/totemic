@@ -379,3 +379,127 @@ uccello la scavalca, scivola con le altre (`slide`) o non cambia altezza (`still
 Adottata nell'app (07/12/2026): nel Volo gli uccelli volano anche nel Sonno (versione `slide`: l'uccello che dorme non vola, la testa che
 dorme scavalcata sale con le altre e il volo la sveglia) e nella Rabbia (come già prima: il volo non può allineare la testa arrabbiata). Il bot
 del Volo usa `magie-uccelli-sonno`.
+
+## Dove sta il gufo? (08/12/2026)
+
+Due prove sulle regole del Volo di oggi (`VOLO_RULES`), solo nel laboratorio. Script: `VARS=base,low,order,orderlow npx tsx
+scripts/lab/owlLab.ts exact|match …`.
+
+- **Gufo al posto del puma** (`owlLow`): il gufo parte terzo dall'alto, il puma sotto l'aquila. Aquila e gufo partono lontani.
+- **Uccelli in fila** (`birdOrder`): il gufo vola in su o in giù ma resta sempre sotto l'aquila; l'aquila vola solo in giù e resta sempre
+  sopra il gufo. L'aquila non sposta mai il gufo: quando scende si ferma sopra di lui.
+
+Calcolo esatto (gioco perfetto):
+
+| | Posizioni | Mosse a turno | Chi vince | Partita perfetta | Prime vincenti | Posizioni patte |
+|---|---|---|---|---|---|---|
+| 4 teste, 3 Magie — oggi | 2 323 958 | 9,7 | chi inizia | 109 | 3/20 | — |
+| 4 teste, 3 Magie — gufo al posto del puma | 1 479 084 | 9,4 | chi inizia | 103 | 4/20 | — |
+| 4 teste, 3 Magie — uccelli in fila | 1 267 963 | 9,8 | **patta** | — | 0/20 | **43%** |
+| 4 teste, 0 Magie — oggi / gufo giù / in fila / in fila e gufo giù | 14 916 / 9 736 / 8 441 / 8 441 | 9,5 / 9,1 / 9,6 / 9,6 | chi inizia / chi inizia / patta / patta | 73 / 59 / — / — | 3 / 3 / 0 / 0 su 20 | — / — / 36% / 37% |
+| 5 teste, 0 Magie — oggi / gufo giù / in fila / in fila e gufo giù | 152 376 / 113 501 / 82 401 / 82 401 | 12,1 / 11,6 / 12,1 / 12,1 | chi inizia / chi inizia / patta / patta | 109 / 109 / — / — | 2 / 1 / 0 / 0 su 25 | — / — / 43% / 44% |
+
+Tre Lune tra Sciamani (bot del Volo), a 5 teste (30–40 incontri; i numeri «a Luna» sono medie):
+
+| 5 teste | Albero | Mosse a turno | Chi inizia vince la Luna | Voli aquila | Voli gufo | Uccelli allineati (fermi) | Lune patte |
+|---|---|---|---|---|---|---|---|
+| Oggi | 10^84,3 ±3,3 | 11,5 | 46% | 1,12 | 1,17 | 17% | 0 |
+| Gufo al posto del puma | 10^84,4 ±3,1 | 11,5 | 51% | 1,18 | 0,79 | 6% | 0 |
+| Uccelli in fila | 10^82,9 ±3,9 | 11,5 | 40% | 0,56 | 2,07 | 22% | 0 |
+| In fila e gufo giù | 10^87,0 ±3,7 | 11,5 | 47% | 0,66 | 1,76 | 17% | 0 |
+
+A 6 teste (30 incontri): oggi 10^108,2 ±4,5, gufo al posto del puma 10^111,0 ±4,0; voli del gufo 1,22 contro 0,86, uccelli allineati 16% contro 5%.
+
+- **Gufo al posto del puma**: il gioco resta lo stesso. L'albero è uguale (dentro il margine), chi inizia vince ancora col gioco perfetto, con
+  4 prime mosse vincenti su 20 invece di 3. Il gufo vola un terzo di meno (0,8 contro 1,2 voli a Luna) e gli uccelli si bloccano a vicenda
+  molto meno (dal 17% al 6% dei turni). Le posizioni a 4 teste calano di un terzo perché il gufo parte più in basso.
+- **Uccelli in fila**: col gioco perfetto **nessuno può forzare la vittoria**, con o senza Magie. Chi sta perdendo fa salire e scendere il
+  gufo e la Luna gira in tondo; l'aquila può fermarlo solo scendendo subito sopra di lui allineata, e l'avversario intanto muove. I bot non
+  pareggiano perché giocano per vincere; un giocatore che sta perdendo invece cercherebbe la patta. L'aquila vola la metà (0,6 voli a Luna),
+  il gufo il doppio (2,1).
+- **Gufo chiuso in fondo = niente patte** (`scripts/lab/owlDraw.ts`, 4 teste senza Magie): con l'aquila seconda e il gufo primo (il gufo
+  non vola più) le posizioni patte sono 0 su 1 295. Ma nelle posizioni patte la discesa dell'aquila non vince mai: è possibile nel 52% di
+  esse (4 teste; 56% a 5) e lascia la patta o fa perdere chi la gioca (a 4 teste 552 e 763 posizioni, a 5 teste 10 561 e 7 066), mai una
+  vittoria. Gli uccelli li muovono tutti e due: chiudere il gufo decide la Luna, ma non sempre a favore di chi lo fa.
+- La regola in fila andrebbe chiusa contro la patta (per esempio: il gufo sale una volta sola per Luna, o non sale se è appena salito) e poi
+  rimisurata.
+
+## Un volo diverso per il gufo (08/12/2026)
+
+Per distinguere i due uccelli senza dare loro più peso: l'aquila resta come nel Volo di oggi, cambia solo il gufo (`owlFly`, solo nel
+laboratorio). **Corto**: il gufo vola di un posto solo. **Incastro**: il gufo si posa solo dove si allinea (con la testa sotto, con quella
+sopra o, in fondo, con il Fuoco). **Sale**: il gufo parte al posto del puma e vola solo in su; l'aquila solo in giù. Nuova misura del peso
+dei voli col gioco perfetto (`FLY=1`): quante mosse vincenti sono voli e in quante posizioni vinte si vince solo volando.
+
+| Calcolo esatto | Posizioni | Mosse a turno | Chi vince | Partita perfetta | Prime vincenti | Mosse vincenti che sono voli | Si vince solo volando |
+|---|---|---|---|---|---|---|---|
+| **4 teste, 3 Magie** — oggi | 2 323 958 | 9,7 | chi inizia | 109 | 3/20 | 13,7% | 2,5% |
+| gufo al posto del puma | 1 479 084 | 9,4 | chi inizia | 103 | 4/20 | 10,0% | 1,8% |
+| corto | 2 323 939 | 9,5 | chi inizia | 117 | 3/20 | 11,3% | 2,0% |
+| incastro | 2 084 140 | 9,2 | chi inizia | 97 | 2/20 | 8,5% | 1,5% |
+| sale | 1 267 894 | 9,5 | **chi risponde** | 108 | 0/20 | 11,4% | 2,0% |
+| **5 teste, senza Magie** — oggi | 152 376 | 12,1 | chi inizia | 109 | 2/25 | 17,3% | 5,1% |
+| gufo al posto del puma | 113 501 | 11,6 | chi inizia | 109 | 1/25 | 14,2% | 4,0% |
+| corto | 152 376 | 11,5 | **chi risponde** | 126 | 0/25 | 13,1% | 3,6% |
+| incastro | 81 245 | 10,6 | chi inizia | 95 | 1/25 | 10,8% | 2,4% |
+| sale | 66 851 | 11,5 | chi inizia | 107 | 1/25 | 12,9% | 3,5% |
+
+Nessuna patta in nessuna delle tre. Tre Lune tra Sciamani (40 incontri a 5 teste, 30 a 6):
+
+| | Albero 5 t. | Albero 6 t. | Chi inizia vince la Luna (5 / 6 t.) | Voli aquila a Luna (5 t.) | Voli gufo a Luna (5 / 6 t.) | Uccelli allineati (5 / 6 t.) |
+|---|---|---|---|---|---|---|
+| Oggi | 10^84,3 ±3,3 | 10^108,2 ±4,5 | 46% / 56% | 1,12 | 1,17 / 1,22 | 17% / 16% |
+| Gufo al posto del puma | 10^84,4 ±3,1 | 10^111,0 ±4,0 | 51% / 53% | 1,18 | 0,79 / 0,86 | 6% / 5% |
+| Corto | 10^87,7 ±2,6 | 10^108,4 ±5,5 | 50% / 47% | 1,33 | 0,91 / 0,90 | 15% / 13% |
+| Incastro | 10^82,8 ±2,8 | 10^100,3 ±4,0 | 55% / 51% | 1,23 | 0,29 / 0,36 | 18% / 19% |
+| Sale | 10^85,5 ±3,9 | 10^109,6 ±4,2 | 52% / 56% | 1,32 | 0,49 / 0,41 | 9% / 6% |
+
+- **Tutte e tre tolgono peso agli uccelli**: le mosse vincenti che sono voli scendono dal 13,7% all'8,5–11,4% (4 teste, 3 Magie), il gufo
+  vola meno (da 1,2 a 0,3–0,9 voli a Luna) e l'aquila un po' di più (1,2–1,3).
+- **Corto**: cambia poco; il gufo vola un quarto di meno e l'albero resta quello di oggi.
+- **Incastro**: il gufo diventa raro (0,3 voli a Luna) e costruttivo; è la differenza più forte, ma a 6 teste l'albero scende a 10^100 contro
+  10^108 (fuori dal margine) e aquila e gufo restano allineati spesso come oggi (il gufo parte ancora sotto l'aquila).
+- **Sale**: l'albero resta quello di oggi, il gufo vola 0,4–0,5 volte a Luna e gli uccelli si bloccano molto meno (9% e 6%); a 4 teste con
+  3 Magie e col gioco perfetto vince chi risponde (con nessuna prima mossa vincente su 20), a 5 teste senza Magie chi inizia. Tra Sciamani chi
+  inizia vince la Luna come oggi.
+
+## I bot sprecano le Magie (08/12/2026)
+
+Segnalazione: Falco Notturno (Difficile) spende le Magie quasi subito e poi è poco competitivo. Misura con le regole dell'app (Volo, Tre
+Lune, 3 Magie per l'incontro, +1 allo spareggio), 5 teste, 30 incontri per coppia (`scripts/lab/magicSpend.ts`).
+
+| Bot (contro) | Magie a incontro | Nella 1ª / 2ª / 3ª Luna | Entro le prime 12 mezze mosse della Luna | Scelte dal giudizio | Gettoni a inizio 2ª Luna |
+|---|---|---|---|---|---|
+| Falco (Fiume) | 3,1 | 70 / 11 / 12 | 71% | 74% | 0,67 |
+| Falco (Luna Grigia) | 3,0 | 61 / 19 / 11 | 43% | 46% | 0,97 |
+| Luna Grigia (Falco) | 3,0 | 74 / 8 / 9 | 68% | 76% | 0,53 |
+| Luna Grigia (Luna Grigia) | 2,9 | 61–72 / 10–16 / 4–8 | 45–64% | 56–72% | 0,6–1,0 |
+
+**Causa**: quando la ricerca non trova né vittorie né sconfitte decide il giudizio (`judge` in `voloBot.ts`): meno risposte sicure lasciate
+all'avversario è meglio, con un costo di 3 per una Magia. Una Magia toglie quasi sempre più di 3 risposte sicure: in posizioni prese a caso
+la miglior Magia batte la miglior rotazione nel 65% dei casi (di 2 punti in mediana, costo già tolto). In più, tra più mosse vincenti il bot
+ne sceglie una a caso, anche una Magia che non serve, e d'istinto gioca una mossa a caso tra quelle che non perdono, spesso una Magia.
+
+**Correzioni provate** (in tutte: tra le mosse vincenti si preferiscono quelle senza Magia; d'istinto una Magia solo se vince subito).
+Duelli a Tre Lune, Falco corretto contro Falco di oggi, 40 incontri a posti alternati (`scripts/lab/magicDuel.ts`):
+
+| Variante | Vince il corretto | Magie a incontro (corretto / oggi) | Nella 1ª Luna (corretto / oggi) |
+|---|---|---|---|
+| Costo 3 (solo le due correzioni) | 29 su 40 (72%) | 2,5 / 3,1 | 1,7 / 2,6 |
+| Costo 8 | **38 su 40 (95%)** | 2,1 / 3,4 | 1,2 / 2,8 |
+| Magia solo se lascia al più una risposta sicura | 37 su 40 (93%) | 2,2 / 3,3 | 1,2 / 2,8 |
+
+Tenere le Magie per dopo rende il bot molto più forte. **Adottata nell'app** (costo 8, vincere senza Magia, d'istinto niente Magie), su
+tutti i livelli, con più tempo per pensare: il bot usa il tempo del suo livello ma, con l'orologio, al più un quindicesimo di quello che gli
+resta. Scala rimisurata (`scripts/lab/voloLadder.ts`, 5 teste, Tre Lune, posti alternati):
+
+| Livelli (ragiona / tempo) | Risultato |
+|---|---|
+| Fiume (65%, 0,3 s) contro Lepre (30%, 0,15 s) | 31 su 40 (78%) |
+| Falco (93%, 0,6 s) contro Fiume, Luna Grigia (97%, 1,2 s) contro Falco | 35 su 40 (88%), 23 su 40 (57%) |
+| Falco (93%, 3 s) contro Fiume (65%, 0,6 s), Luna Grigia (97%, 6 s) contro Falco | 16 su 20, 12 su 20 (60%) |
+| **Falco (88%, 2,5 s) contro Fiume (65%, 0,6 s)** | **16 su 20 (80%)** |
+| **Luna Grigia (99%, 6 s) contro Falco (88%, 2,5 s)** | **15 su 20 (75%)** |
+
+Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
+nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.

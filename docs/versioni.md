@@ -436,6 +436,9 @@ contro i bot, in due sullo stesso telefono, online e nel tutorial) tornano ad av
 Il «Tempo per turno» (30 s–5 min, allo scadere il turno passava all'avversario) è sostituito da un **orologio di partita a testa**.
 - **Come funziona.** Ognuno ha un tempo per tutta la partita (tutti i giri). Scorre mentre sceglie la mossa e si ferma quando la fa; non scorre durante gli annunci di fine giro, l'introduzione e la revisione. **Chi lo esaurisce perde la partita.** I due orologi sono sempre visibili sotto il banner del turno (quello di chi deve muovere è in evidenza; sotto i 30 s diventa rosso e pulsa, e per il giocatore ci sono i tic sotto i 10 s).
 - **Contro un bot** il suo orologio scorre ma non può farlo perdere (i tempi di calcolo del bot non sono tempo di riflessione).
+  Dall'08/12/2026 i bot del Volo usano l'orologio per dosare quanto pensano: il tempo del loro livello (Lepre 0,15 s, Fiume 0,6 s, Falco
+  2,5 s, Luna Grigia 6 s), ma al più un quindicesimo di quello che resta (`thinkMs` in `voloBot.ts`). Dalla stessa data tengono le Magie per
+  le Lune successive invece di spenderle subito (misure in `docs/laboratorio.md`, «I bot sprecano le Magie»).
 - **Ritmi** (secondi per mossa): Lampo 6, Rapido 12, Normale 25, Comodo 45, oppure Libero. Il tempo a testa è ritmo × mosse tipiche a testa per una partita completa (4 teste: 24, 5: 30, 6: 34; misurate con i bot, circa il 90° percentile, spareggio compreso; Scintilla 45%), arrotondato a 15 s. Esempi per Normale: 4 teste 10:00, 5 teste 12:30, 6 teste 14:15; per Rapido 4 teste 4:45. La schermata di avvio mostra il tempo risultante.
 - **Effetto collaterale utile.** Il vecchio «passo per scadenza» (analisi 01, § 10) era una mossa gratuita a disposizione di chi lascia scadere il tempo, e favoriva chi la scopriva; ora scadere significa perdere, quindi quell'uso scompare.
 - **Codice.** `matchTimeMs`, orologi in `Play` (`bankRef`, `flagRef`), `data-testid` `chess-clock`, `clock-0`, `clock-1`; `passTurn` resta nel motore ma non è più usato dall'orologio. Chiave di memoria `totem.incastro.time.v2` (il vecchio valore non si applica più).
@@ -467,8 +470,9 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   (mai al posto dell'altro uccello); le teste in mezzo salgono di un posto. Si vola anche nel Sonno e nella Rabbia (l'uccello che dorme non
   vola; la testa che dorme, se scavalcata, sale con le altre; il volo non può allineare la testa arrabbiata). Gli uccelli scendono soltanto:
   i voli finiscono da soli, nessuna patta. A ogni Luna il totem torna com'era. Vale contro gli spiriti, in due sullo stesso telefono, online
-  (protocollo 10, stanze con `rules: 'volo'`), nella partita guidata e nel **Makoka del giorno dall'08/12/2026** (i giorni prima restano
-  identici). Non c'è più la scelta «Regole: Ufficiali/Volo». Misure: `docs/laboratorio.md` («Ufficiale + uccelli in giù · si vola nel Sonno»).
+  (protocollo 10, stanze con `rules: 'volo'`), nella partita guidata e nel **Makoka del giorno dal 09/12/2026** (i giorni prima restano
+  identici; doveva essere l'08/12, ma quel giorno molti telefoni avevano ancora la versione di prima e l'enigma senza Volo, quindi l'8 è
+  rimasto quello). Non c'è più la scelta «Regole: Ufficiali/Volo». Misure: `docs/laboratorio.md` («Ufficiale + uccelli in giù · si vola nel Sonno»).
   Codice: `withRounds(g, target, tokens, volo = true)` in `src/domain/interlock/sleep.ts`; `volo = false` resta solo per test e misure del
   gioco di prima.
 - **Makoka del giorno con il Volo.** `VOLO_FROM` in `src/domain/interlock/puzzle.ts`. Gli uccelli possono essere già scesi (posti a caso,

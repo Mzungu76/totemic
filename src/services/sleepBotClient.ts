@@ -40,13 +40,13 @@ function getWorker(): Worker | null {
   }
 }
 
-/** La mossa del bot (livello 0–3) da questo stato; `seed` rende la scelta ripetibile. */
-export function requestSleepBotMove(state: IState, level: number, seed: number): Promise<IMove> {
+/** La mossa del bot (livello 0–3) da questo stato; `seed` rende la scelta ripetibile; `clockMs` = tempo che resta al bot (0 = senza orologio). */
+export function requestSleepBotMove(state: IState, level: number, seed: number, clockMs = 0): Promise<IMove> {
   const local = () =>
     new Promise<IMove>((resolve) =>
       setTimeout(() => {
         const rng = createRng(seed >>> 0);
-        resolve((state.sleep?.volo && state.sleep.rounds ? voloBotMove : botSleepMove)(state, level, () => rng.next()));
+        resolve(state.sleep?.volo && state.sleep.rounds ? voloBotMove(state, level, () => rng.next(), clockMs) : botSleepMove(state, level, () => rng.next()));
       }, 0),
     );
   const w = getWorker();
@@ -54,6 +54,6 @@ export function requestSleepBotMove(state: IState, level: number, seed: number):
   const id = ++seq;
   return new Promise<IMove>((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    w.postMessage({ id, state, level, seed } satisfies SleepBotRequest);
+    w.postMessage({ id, state, level, seed, clockMs } satisfies SleepBotRequest);
   }).catch(() => local());
 }

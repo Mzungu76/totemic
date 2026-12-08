@@ -93,6 +93,19 @@ export interface LabRules {
   shiftRest?: ShiftRest;
   /** Si vola anche mentre una testa dorme (Sonno): la testa che dorme non vola; 'slide' scivola con le altre, 'still' non cambia altezza (come una testa ferma). Assente = niente voli mentre qualcuno dorme. */
   shiftAsleep?: 'slide' | 'still';
+  /** Gufo e puma si scambiano il posto di partenza: il gufo parte terzo dall'alto, lontano dall'aquila (prova dell'08/12/2026). */
+  owlLow?: boolean;
+  /**
+   * Uccelli in fila (prova dell'08/12/2026): il gufo vola in su o in giù ma resta sempre sotto l'aquila; l'aquila vola solo in giù e resta
+   * sempre sopra il gufo. Con il gufo che risale la Luna può girare in tondo (patte).
+   */
+  birdOrder?: boolean;
+  /**
+   * Volo del gufo diverso da quello dell'aquila (prova dell'08/12/2026; l'aquila resta com'è): 'short' il gufo vola di un posto solo;
+   * 'align' il gufo si posa solo dove si allinea (con la testa sotto, con quella sopra o, in fondo, con il Fuoco); 'up' il gufo vola solo in
+   * su (l'aquila resta solo in giù).
+   */
+  owlFly?: 'short' | 'align' | 'up';
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -170,7 +183,9 @@ export function labStart(rules: LabRules, n: number, starter: 0 | 1, seed = 1): 
     }
   }
   const mg = rules.magic ?? 0;
-  return { o, perm: o.map((_, i) => i), opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}), ...(restOf(rules) !== 'none' ? { moved: [-1, -1] as [number, number] } : {}) };
+  const perm = o.map((_, i) => i);
+  if (rules.owlLow && n >= 3) [perm[n - 3], perm[n - 2]] = [perm[n - 2], perm[n - 3]];
+  return { o, perm, opening: rules.opening, cur: starter, ply: 0, winner: -1, draw: false, shifts: [0, 0], last: null, ...(mg > 0 ? { tok: [mg, mg] as [number, number], fx: 0, zz: 0, aa: 0 } : {}), ...(restOf(rules) !== 'none' ? { moved: [-1, -1] as [number, number] } : {}) };
 }
 
 /** Teste che dormono adesso (maschera): la testa spostata che dorme e quelle addormentate dalle Magie. Sono muri. */
@@ -294,6 +309,14 @@ export function canShiftNow(rules: LabRules, s: LabState): boolean {
   return rules.shift !== 'none' && !s.opening && !isOver(s) && (!!rules.shiftAsleep || wallsOf(s) === 0) && (rules.shiftLimit <= 0 || s.shifts[s.cur] < rules.shiftLimit);
 }
 
+/** Regole di volo per la testa in `i`: con `owlFly` il gufo ha le sue. */
+function owlRules(rules: LabRules, perm: readonly number[], i: number, n: number): LabRules {
+  if (!rules.owlFly || perm[i] !== n - 2) return rules;
+  if (rules.owlFly === 'align') return { ...rules, shiftAlign: true };
+  if (rules.owlFly === 'up') return { ...rules, shift: 'up' };
+  return rules;
+}
+
 /** Mosse permesse. */
 export function labMoves(rules: LabRules, s: LabState): LabMove[] {
   if (isOver(s)) return [];
@@ -338,12 +361,29 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
       if (eagleRule === 'fixed' && i === eagleAt) continue;
       if (isWall(walls, i)) continue;
       if (birds && !isBird(s.perm, i)) continue;
+      const order = birds && rules.birdOrder ? { eagle: s.perm.indexOf(n - 1), owl: s.perm.indexOf(n - 2) } : null;
       for (let j = 0; j < n; j++) {
         // un uccello non finisce al posto dell'altro
         if (birds && j !== i && isBird(s.perm, j)) continue;
+        // uccelli in fila: l'aquila scende restando sopra il gufo; il gufo sale o scende restando sotto l'aquila
+        if (order) {
+          if (i === order.eagle && !(j < i && j > order.owl)) continue;
+          if (i === order.owl && !(j !== i && j < order.eagle)) continue;
+          if (i === order.owl && !shiftAllowed({ ...rules, shift: 'any' }, s.o, i, j)) continue;
+          else if (i !== order.owl && !shiftAllowed(rules, s.o, i, j)) continue;
+          if (an) {
+            const ids = shiftIds(n, i, j);
+            const o2 = ids.map((k) => s.o[k]);
+            if (bitsOf(an).some((a) => shiftClosesAngry(s.o, o2, ids, a))) continue;
+          }
+          if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
+          out.push({ k: 'shift', from: i, to: j });
+          continue;
+        }
         // una testa ferma non cambia altezza: né spostata, né fatta scivolare (le teste tra i e j scivolano di un posto)
         if (resting.some((r) => r >= Math.min(i, j) && r <= Math.max(i, j))) continue;
-        if (!shiftAllowed(rules, s.o, i, j)) continue;
+        if (!shiftAllowed(owlRules(rules, s.perm, i, n), s.o, i, j)) continue;
+        if (birds && rules.owlFly === 'short' && s.perm[i] === n - 2 && Math.abs(j - i) !== 1) continue;
         if (an) {
           const ids = shiftIds(n, i, j);
           const o2 = ids.map((k) => s.o[k]);
@@ -483,7 +523,7 @@ const TIMEOUT = new Error('tempo scaduto');
 /**
  * Bot a tempo (come lo Sciamano dell'app): ricerca sempre più profonda finché c'è tempo. Prende la vittoria più rapida che trova; se
  * tutte le mosse perdono alla profondità raggiunta, sceglie tra quelle che resistevano più a lungo; altrimenti una a caso tra quelle che
- * non perdono.
+ * non perdono. Con `tieBreak` il giudizio del bot sceglie tra le mosse dallo stesso esito (anche tra più mosse vincenti).
  */
 export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, rand: () => number, tieBreak?: (m: LabMove) => number): LabMove {
   const ms = labMoves(rules, s);
@@ -504,7 +544,14 @@ export function labSearchMove(rules: LabRules, s: LabState, budgetMs: number, ra
       throw e;
     }
     const top = Math.max(...vals);
-    if (top === 1) return pick(ms.filter((_, i) => vals[i] === 1), rand);
+    if (top === 1) {
+      const wins = ms.filter((_, i) => vals[i] === 1);
+      if (!tieBreak || wins.length < 2) return pick(wins, rand);
+      // più mosse vincenti: decide il giudizio del bot (per esempio, vincere senza spendere una Magia)
+      const ws = wins.map(tieBreak);
+      const whi = Math.max(...ws);
+      return pick(wins.filter((_, i) => ws[i] === whi), rand);
+    }
     if (top === -1) break;
     best = ms.filter((_, i) => vals[i] === 0);
     if (performance.now() > lim.until) break;

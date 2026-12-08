@@ -2,7 +2,7 @@
  * Makoka del giorno: un totem a metà partita in cui TOCCA A TE e hai una vittoria forzata. Ogni giorno (data UTC) è lo stesso
  * per tutti: il totem esce da un generatore con seme e il solutore esatto garantisce che la soluzione ci sia, che la prima
  * mossa vincente sia una sola e che servano esattamente `moves` mosse con il gioco migliore. La difficoltà segue il giorno
- * della settimana: lunedì facile, domenica la più lunga. Dall'8 dicembre 2026 negli enigmi si vola (regola ufficiale del Volo, per
+ * della settimana: lunedì facile, domenica la più lunga. Dal 9 dicembre 2026 negli enigmi si vola (regola ufficiale del Volo, per
  * entrambi): i giorni prima restano identici.
  */
 import { createRng } from '../model/rng';
@@ -32,7 +32,7 @@ export interface Puzzle {
    * mosse; con gli effetti sì, e la prima mossa giusta è una sola. Si deve vincere entro `moves` mosse: oltre, l'enigma non è risolto.
    */
   fx?: PuzzleFx;
-  /** Enigma con il Volo (dall'8 dicembre 2026): aquila e gufo, se non sono allineati, possono scendere (anche quelli del Maestro). */
+  /** Enigma con il Volo (dal 9 dicembre 2026): aquila e gufo, se non sono allineati, possono scendere (anche quelli del Maestro). */
   volo?: boolean;
   /** Con il Volo: l'animale in ogni posto (come a metà partita, gli uccelli possono essere già scesi). */
   perm?: number[];
@@ -97,8 +97,11 @@ export function fxOfDay(dateKey: string): PuzzleFx | null {
   return plan && dateKey >= FX_FROM ? plan[1] : null;
 }
 
-/** Dall'8 dicembre 2026 gli enigmi si giocano con il Volo. Con il Volo il solutore a 6 teste è troppo lento per un telefono: si resta a 4–5. */
-export const VOLO_FROM = '2026-12-08';
+/**
+ * Dal 9 dicembre 2026 gli enigmi si giocano con il Volo. Con il Volo il solutore a 6 teste è troppo lento per un telefono: si resta a 4–5.
+ * (Era l'8 dicembre, ma quel giorno molti telefoni avevano ancora la versione di prima, con l'enigma senza Volo: l'8 resta quello.)
+ */
+export const VOLO_FROM = '2026-12-09';
 
 /** Lo stato di partenza di un enigma: tocca a te; con gli effetti li hai solo tu; con il Volo volano gli uccelli di entrambi. */
 export function puzzleGame(p: Pick<Puzzle, 'o' | 'fx' | 'volo' | 'perm'>): IState {
