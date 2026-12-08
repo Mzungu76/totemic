@@ -7,7 +7,8 @@ import { labApply, labBotMove, labMoves, labSearchMove, labStart, type LabMove, 
 import { codeOf, indexOf, solve, type Solution } from '../../lab/solver';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
-import { exactOpeningMove, voloOpeningMove } from './voloOpening';
+import { exactMove } from './voloExact';
+import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from './voloOpening';
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
@@ -136,19 +137,38 @@ export function baseJudge(s: LabState): (m: LabMove) => number {
 export const OPENING_BOOK = [0, 0.25, 0.9, 1] as const;
 const bookTurn = (level: number, rand: () => number) => rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
 
+/**
+ * Probabilità di giocare dopo l'apertura col gioco esatto (`voloExact.ts`), per livello, se il calcolo finisce nel tempo della mossa
+ * (altrimenti, o se la posizione è persa, il bot ragiona come prima).
+ */
+export const EXACT_PLAY = [0, 0, 0.85, 1] as const;
+
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
   if (inOpening(state)) return (bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
-  return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase));
+  const { ctx, meLeads } = openingCtx(state);
+  // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa
+  const standard = !!state.sleep?.volo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
+  return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null));
 }
 
-/** La scelta del bot (dopo l'apertura) sullo stato del laboratorio: la usano l'app e le misure. */
-export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true): LabMove {
-  const lv = VOLO_LEVELS[Math.max(0, Math.min(3, level))];
-  if (s.opening && s.tok && bookTurn(level, rand)) {
+/**
+ * La scelta del bot sullo stato del laboratorio: la usano l'app e le misure. `match`: dove si gioca nella Tre Lune (null = regole diverse da
+ * quelle delle tabelle: niente calcolo esatto).
+ */
+export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true, match: { ctx: OpeningCtx['kind']; lead: boolean } | null = { ctx: 'luna', lead: false }): LabMove {
+  const L = Math.max(0, Math.min(3, level));
+  const lv = VOLO_LEVELS[L];
+  if (s.opening && s.tok && match && bookTurn(level, rand)) {
     const m = exactOpeningMove(s.o, s.tok[s.cur], s.tok[1 - s.cur], rand);
     if (m) return { k: 'turn', pos: m.pos, steps: m.steps };
   }
-  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, thinkMs(level, clockMs), rand, withBase ? baseJudge(s) : judge(s));
+  let ms = thinkMs(level, clockMs);
+  if (!s.opening && match && rand() < EXACT_PLAY[L]) {
+    const r = exactMove(s, match.ctx, match.lead, ms, rand);
+    if (r?.win) return r.move;
+    if (!r) ms = Math.max(100, ms >> 1); // il tempo è andato nel calcolo: si ragiona con la metà
+  }
+  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, ms, rand, withBase ? baseJudge(s) : judge(s));
   return instinctMove(s, rand, lv.instinct);
 }
 
