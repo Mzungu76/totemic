@@ -120,3 +120,106 @@ export function evalSearchMove(r: LabRules, s: LabState, budgetMs: number, rand:
   const best = chosen.filter((x) => x.v >= top - 1e-9);
   return best[Math.floor(rand() * best.length)].m;
 }
+
+/**
+ * Ricerca ad albero Monte Carlo (UCT) con il risolutore delle foglie vinte/perse: da ogni posizione gioca partite veloci di prova (prende
+ * la vittoria immediata, altrimenti una mossa a caso) e tiene le mosse che vincono più spesso.
+ */
+type MNode = { s: LabState; moves: LabMove[]; kids: (MNode | null)[]; n: number; w: number; proven: number };
+export function mctsMove(r: LabRules, s: LabState, budgetMs: number, rand: () => number, c = 1.2): LabMove {
+  const root = mk(r, s);
+  if (root.moves.length <= 1) return root.moves[0];
+  const until = performance.now() + budgetMs;
+  let it = 0;
+  while ((it++ & 15) !== 0 || performance.now() < until) {
+    iterate(r, root, rand, c);
+    if (root.proven !== 0) break;
+  }
+  // mossa: vittoria dimostrata, altrimenti la più visitata (mai una sconfitta dimostrata se c'è altro)
+  let best = -1, bestScore = -Infinity;
+  root.kids.forEach((k, i) => {
+    if (!k) return;
+    const sign = k.s.cur === s.cur ? 1 : -1;
+    const proven = k.s.winner !== -1 ? (k.s.winner === s.cur ? 1 : -1) : sign * k.proven;
+    const score = proven === 1 ? 1e12 : proven === -1 ? -1e12 + k.n : k.n;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return root.moves[best];
+}
+function mk(r: LabRules, s: LabState): MNode {
+  const moves = s.winner !== -1 || s.draw ? [] : labMoves(r, s);
+  return { s, moves, kids: moves.map(() => null), n: 0, w: 0, proven: s.winner !== -1 ? (s.winner === s.cur ? 1 : -1) : 0 };
+}
+/** Un giro: selezione, espansione, partita di prova, risalita. Restituisce il risultato per chi muove in `node`. */
+function iterate(r: LabRules, node: MNode, rand: () => number, c: number): number {
+  if (node.s.winner !== -1) return node.s.winner === node.s.cur ? 1 : 0;
+  if (node.s.draw || node.moves.length === 0) return 0.5;
+  let res: number;
+  const empty = node.kids.findIndex((k) => k === null);
+  if (empty >= 0) {
+    const t = labApply(r, node.s, node.moves[empty]);
+    const kid = mk(r, t);
+    node.kids[empty] = kid;
+    const out = rollout(r, t, rand);
+    // `out` = 1 se vince chi muove in t
+    const forMe = t.cur === node.s.cur ? out : 1 - out;
+    kid.n++;
+    kid.w += out;
+    res = forMe;
+  } else {
+    // UCT tra i figli (valore per chi muove qui), saltando le sconfitte dimostrate
+    let bi = -1, bv = -Infinity;
+    const ln = Math.log(node.n + 1);
+    for (let i = 0; i < node.kids.length; i++) {
+      const k = node.kids[i]!;
+      const same = k.s.cur === node.s.cur;
+      const pk = k.s.winner !== -1 ? (k.s.winner === node.s.cur ? 1 : -1) : same ? k.proven : -k.proven;
+      if (pk === 1) {
+        node.proven = 1;
+        bi = i;
+        break;
+      }
+      if (pk === -1) continue;
+      const q = same ? k.w / k.n : 1 - k.w / k.n;
+      const v = q + c * Math.sqrt(ln / k.n);
+      if (v > bv) {
+        bv = v;
+        bi = i;
+      }
+    }
+    if (bi < 0) {
+      node.proven = -1;
+      res = 0;
+    } else {
+      const k = node.kids[bi]!;
+      const out = iterate(r, k, rand);
+      k.n++;
+      k.w += out;
+      res = k.s.cur === node.s.cur ? out : 1 - out;
+    }
+  }
+  node.n++;
+  return res;
+}
+/** Partita di prova veloce: 1 se vince chi muove in `s`, 0 se perde, ½ se finisce patta o troppo lunga. */
+function rollout(r: LabRules, s0: LabState, rand: () => number): number {
+  let s = s0;
+  for (let p = 0; p < 80; p++) {
+    if (s.winner !== -1) return s.winner === s0.cur ? 1 : 0;
+    if (s.draw) return 0.5;
+    const ms = labMoves(r, s);
+    let next: LabState | null = null;
+    for (const m of ms) {
+      const t = labApply(r, s, m);
+      if (t.winner === s.cur) {
+        next = t;
+        break;
+      }
+    }
+    s = next ?? labApply(r, s, ms[Math.floor(rand() * ms.length)]);
+  }
+  return 0.5;
+}
