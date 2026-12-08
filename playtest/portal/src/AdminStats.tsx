@@ -220,6 +220,50 @@ function SurveysBox({ s }: { s: Sub }) {
   );
 }
 
+interface AdminNote {
+  id: number;
+  code: string;
+  kind: string;
+  text: string;
+  createdAt: number;
+}
+
+/** Le note libere dei tester (dopo la 20ª partita): evidenza soggettiva, da leggere accanto ai dati. */
+function NotesPanel() {
+  const [notes, setNotes] = useState<AdminNote[] | null>(null);
+  const [kinds, setKinds] = useState<Record<string, string>>({});
+  useEffect(() => {
+    void api<{ notes: AdminNote[]; kinds: Record<string, string> }>('/api/pt/admin/notes').then((r) => {
+      if (r.ok) {
+        setNotes(r.data.notes);
+        setKinds(r.data.kinds);
+      }
+    });
+  }, []);
+  if (!notes) return null;
+  const by = new Map<string, AdminNote[]>();
+  for (const n of notes) by.set(n.code, [...(by.get(n.code) ?? []), n]);
+  return (
+    <Box testid="notes-admin">
+      <h2>Note dei tester</h2>
+      <p className="pt-note">Scritte liberamente da chi ha completato 20 partite. Sono impressioni singole: una proposta non diventa una modifica senza altri riscontri.</p>
+      {notes.length === 0 && <p>Nessuna nota.</p>}
+      {[...by.entries()].map(([code, list]) => (
+        <div key={code}>
+          <h3>{code} ({list.length})</h3>
+          <ul>
+            {list.map((n) => (
+              <li key={n.id}>
+                <b>{kinds[n.kind] ?? n.kind}</b> · {new Date(n.createdAt).toLocaleDateString('it-IT')}: {n.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Box>
+  );
+}
+
 export function StatsPanel() {
   const [block, setBlock] = useState('ufficiali');
   const [data, setData] = useState<Stats | null>(null);
@@ -256,7 +300,7 @@ export function StatsPanel() {
           </select>
         </label>
         <div className="pt-actions">
-          {(['partite', 'mosse', 'risposte', 'segnalazioni', 'citazioni'] as const).map((n) => (
+          {(['partite', 'mosse', 'risposte', 'segnalazioni', 'note', 'citazioni'] as const).map((n) => (
             <a key={n} className="n-btn pt-btn-link" href={`/api/pt/admin/export/${n}.csv`} download data-testid={`csv-${n}`}>
               CSV {n}
             </a>
@@ -270,7 +314,7 @@ export function StatsPanel() {
         data.subs.map((s) => (
           <Box key={s.key} testid={`stats-${s.key}`}>
             <h3>{s.label}</h3>
-            <GamesBox s={s} />
+            {s.key !== 'veterani' && <GamesBox s={s} />}
             {s.key !== 'locale' && <SurveysBox s={s} />}
             {s.reports.length > 0 && (
               <>
@@ -312,6 +356,7 @@ export function StatsPanel() {
           </ul>
         </Box>
       )}
+      <NotesPanel />
     </>
   );
 }

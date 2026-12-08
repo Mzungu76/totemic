@@ -22,6 +22,7 @@ interface Tester {
   creditMode: 'no' | 'name' | 'nick';
   creditText: string;
   games: number;
+  surveyDone: boolean;
   creditMin: number;
 }
 interface TermsRow {
@@ -214,7 +215,7 @@ function Testers({ status, mailEnabled, onLink, onFlash }: { status: Status | nu
             <span>Accordo: <b>v{t.acceptedVersion} · {fmtDate(t.acceptedAt)}</b></span>
             <span data-testid="tester-credit">
               Citazione: <b>{t.creditMode === 'no' ? 'no' : `${t.creditMode === 'name' ? 'nome' : 'nickname'} «${t.creditText}»`}</b>
-              {t.creditMode !== 'no' && <> · {t.games}/{t.creditMin} partite{t.games >= t.creditMin ? ' · idoneo' : ''}</>}
+              {t.creditMode !== 'no' && <> · {t.games}/{t.creditMin} partite · questionario {t.surveyDone ? 'inviato' : 'no'}{t.games >= t.creditMin && t.surveyDone ? ' · idoneo' : ''}</>}
             </span>
             <span>Soprannome: <b>{t.nick ?? '—'}</b></span>
           </div>

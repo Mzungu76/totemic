@@ -4,8 +4,12 @@
  */
 import { one } from './db';
 
-/** Partite completate necessarie per essere citati (stessa definizione dei questionari: non annullate, non lasciate a metà, non in due sullo stesso telefono). */
-export const CREDIT_MIN_GAMES = 10;
+/**
+ * Partite completate necessarie per essere citati (stessa definizione dei questionari: non annullate, non lasciate a metà, non in due sullo stesso
+ * telefono), più il questionario dopo la 30ª partita inviato. Quel questionario esce solo dopo i questionari dovuti dei singoli contesti, quindi
+ * «tutti i questionari fatti» e «questionario dopo la 30ª inviato» coincidono; i questionari saltati perché superati da uno più recente non contano.
+ */
+export const CREDIT_MIN_GAMES = 30;
 export const CREDIT_TEXT_MAX = 40;
 export type CreditMode = 'no' | 'name' | 'nick';
 export interface Credit {
@@ -28,6 +32,13 @@ export function cleanCredit(v: unknown): Credit | null {
   if (t.length < 2 || t.length > CREDIT_TEXT_MAX) return null;
   if (/@|https?:|www\.|\.(it|com|org|net|io)\b/i.test(t)) return null;
   return { mode, text: t };
+}
+
+/** Condizione SQL: il tester ha inviato il questionario dopo la 30ª partita (tester in `?1`). */
+export const VETERAN_DONE_SQL = `EXISTS (SELECT 1 FROM pt_answers a WHERE a.tester_id = ?1 AND a.survey = 'veterano' AND a.status = 'inviato')`;
+
+export async function veteranDone(db: D1Database, testerId: number): Promise<boolean> {
+  return !!(await one<{ n: number }>(db, `SELECT ${VETERAN_DONE_SQL} AS n`, testerId))?.n;
 }
 
 export async function completedGames(db: D1Database, testerId: number): Promise<number> {

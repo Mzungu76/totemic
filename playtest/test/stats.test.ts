@@ -129,6 +129,7 @@ async function fixture() {
   await answer(s, B.id, 'principale', 'ufficiali:tester', 'saltato', {});
   await answer(s, A.id, 'bot-rapido', 'ufficiali:spirito:2', 'inviato', { g1: 'Sì' });
   await answer(s, B.id, 'rapido', 's1:tester', 'inviato', { a1: 1 });
+  await answer(s, A.id, 'veterano', 'tutti', 'inviato', { v1: 4, v2: 'nv', v11: 'Ho imparato a tenere il Fuoco' }, 30);
 
   // segnalazioni: una legata alla partita online (contesto generico), una dello spirito
   await report(s, A.id, k1, 'online:tester', 'regola', 'Il Volo non si capisce');
@@ -181,7 +182,7 @@ describe('statistiche', () => {
       { key: 'ufficiali', label: 'Regole ufficiali' },
       { key: 's1', label: 'Prova' },
     ]);
-    expect(st.subs.map((x) => x.key)).toEqual(['tester', 'spirito:2', 'locale']);
+    expect(st.subs.map((x) => x.key)).toEqual(['tester', 'spirito:2', 'veterani', 'locale']);
     const t = st.subs[0].games;
     expect(t).toMatchObject({
       games: 3,
@@ -205,7 +206,14 @@ describe('statistiche', () => {
     const sp = st.subs[1];
     expect(sp.label).toBe('Contro Falco Notturno');
     expect(sp.games).toMatchObject({ games: 1, testers: 1, thinkSec: { median: 7, n: 2 } });
-    const loc = st.subs[2];
+    const vet = st.subs[2];
+    expect(vet.label).toBe('Dopo trenta partite (tutti i contesti)');
+    expect(vet.games.games).toBe(0);
+    expect(vet.surveys[0]).toMatchObject({ survey: 'veterano', sent: 1 });
+    expect(vet.surveys[0].items.find((i) => i.item === 'v1')).toMatchObject({ n: 1, dist: [0, 0, 0, 1, 0], median: '4' });
+    expect(vet.surveys[0].items.find((i) => i.item === 'v2')).toMatchObject({ n: 0, nv: 1 });
+    expect(vet.open).toEqual([expect.objectContaining({ item: 'v11', context: 'tutti', gamesDone: 30, answer: 'Ho imparato a tenere il Fuoco' })]);
+    const loc = st.subs[3];
     expect(loc.label).toBe('In due sullo stesso telefono');
     expect(loc.games).toMatchObject({ games: 1, completed: 0, abandoned: 1 });
     expect(loc.surveys).toEqual([]);

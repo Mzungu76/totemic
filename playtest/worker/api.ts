@@ -1,10 +1,11 @@
 /** API pubbliche del portale e dell'app dei tester: /api/pt/* (esclusa l'area admin, vedi admin.ts). */
 import { randomToken, sha256Hex } from './crypto';
-import { cleanCredit, completedGames, CREDIT_MIN_GAMES } from './credit';
+import { cleanCredit, completedGames, CREDIT_MIN_GAMES, veteranDone } from './credit';
 import { acceptedVersion, latestTerms, one, pickNumber, run, testerCode, type TesterRow } from './db';
 import type { Deps, PtEnv } from './env';
 import { fail, json } from './http';
 import { mailEnabled, sendMail } from './mail';
+import { notesApi } from './notes';
 import { clearCookieHeader, cookieHeader, createSession, endSession, getSession, type Session } from './session';
 import { cleanEmail, cleanName, readJson, sameOrigin } from './validate';
 
@@ -30,7 +31,7 @@ export async function meView(env: PtEnv, s: Session) {
     acceptedVersion: accepted,
     needsTerms: accepted < terms.version,
     noticeAck: t.notice_ack_at !== null,
-    credit: { mode: t.credit_mode, text: t.credit_text ?? '', games: await completedGames(env.DB, t.id), min: CREDIT_MIN_GAMES },
+    credit: { mode: t.credit_mode, text: t.credit_text ?? '', games: await completedGames(env.DB, t.id), min: CREDIT_MIN_GAMES, surveyDone: await veteranDone(env.DB, t.id) },
   };
 }
 
@@ -157,6 +158,12 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
     if (!credit) return fail(400, 'citazione', 'Scrivi come vuoi essere citato (da 2 a 40 caratteri, senza email né indirizzi web).');
     await run(env.DB, 'UPDATE testers SET credit_mode = ?, credit_text = ?, credit_at = ? WHERE id = ?', credit.mode, credit.mode === 'no' ? null : credit.text, now, session.tester.id);
     return json({ ok: true });
+  }
+
+  if (path.startsWith('/notes')) {
+    if (!session || session.kind !== 'full' || session.tester.status !== 'approved') return fail(401, 'nessuna_sessione');
+    const r = await notesApi(request, env.DB, session.tester.id, now, path);
+    if (r) return r;
   }
 
   if (path === '/profile' && method === 'POST') {

@@ -13,6 +13,7 @@ const SHORT = 6;
 
 /** «Regole ufficiali · contro Lepre Veloce». */
 export function contextLabel(ctx: string): string {
+  if (ctx === 'tutti') return 'Tutte le tue partite';
   const [rules, opp, bot] = ctx.split(':');
   const r = rules === 'ufficiali' ? 'Regole ufficiali' : 'Sessione di prova';
   const o = opp === 'spirito' ? `contro ${BOT_CHARS[Number(bot)]?.name ?? 'uno spirito'}` : 'contro un tester';

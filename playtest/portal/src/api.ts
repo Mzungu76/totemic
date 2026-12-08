@@ -28,7 +28,7 @@ export interface Me {
   acceptedVersion: number;
   needsTerms: boolean;
   noticeAck: boolean;
-  credit: { mode: 'no' | 'name' | 'nick'; text: string; games: number; min: number };
+  credit: { mode: 'no' | 'name' | 'nick'; text: string; games: number; min: number; surveyDone: boolean };
 }
 
 export const fmtDate = (ms: number | null | undefined): string => (ms ? new Date(ms).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—');

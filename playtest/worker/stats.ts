@@ -1,17 +1,18 @@
 /**
  * Fase 3: statistiche descrittive per l'admin ed export CSV. Solo per capire: niente voti totali, niente test statistici.
  *   GET /api/pt/admin/stats?block=ufficiali|s<id>  → { blocks, block, subs }
- *   GET /api/pt/admin/export/{partite,mosse,risposte,segnalazioni}.csv
+ *   GET /api/pt/admin/export/{partite,mosse,risposte,segnalazioni,citazioni,note}.csv  GET /api/pt/admin/notes
  * Un blocco sono le regole (le ufficiali, o una sessione); dentro, un sottoblocco per tipo di avversario: `tester`, `spirito:<n>`, `locale`.
  * Le condizioni non si mescolano. N.V. e risposte mancanti restano fuori dalla mediana, che è quella di una scala ordinale.
  */
 import { startState } from '../../src/online/match';
 import type { MatchConfig, MoveRec } from '../../src/online/protocol';
 import { applySleepMove } from '../../src/domain/interlock/sleep';
-import { SURVEYS, NV, REPORT_KINDS, type Answer, type SurveyId } from '../../src/playtest/surveys';
-import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES } from './credit';
+import { SURVEYS, NV, REPORT_KINDS, VETERAN_CONTEXT, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES, VETERAN_DONE_SQL } from './credit';
 import { many, testerCode } from './db';
 import { fail, json, secure } from './http';
+import { NOTE_KINDS, type NoteRow } from './notes';
 import { csvCell } from './validate';
 
 /** I quattro spiriti, come nell'app (`BOT_CHARS`), per i nomi dei sottoblocchi. */
@@ -71,10 +72,11 @@ export interface Spread {
 const blockOf = (g: Pick<GameRow, 'session_id'>) => (g.session_id ? `s${g.session_id}` : 'ufficiali');
 const subOf = (g: Pick<GameRow, 'opponent' | 'bot'>) => (g.opponent === 'spirito' ? `spirito:${g.bot ?? 0}` : (g.opponent ?? 'tester'));
 const subLabel = (k: string) =>
-  k === 'tester' ? 'Contro un tester' : k === 'locale' ? 'In due sullo stesso telefono' : `Contro ${SPIRITS[Number(k.split(':')[1])] ?? 'uno spirito'}`;
-const subOrder = (k: string) => (k === 'tester' ? 0 : k === 'locale' ? 9 : 1 + Number(k.split(':')[1]));
+  k === 'veterani' ? 'Dopo trenta partite (tutti i contesti)' : k === 'tester' ? 'Contro un tester' : k === 'locale' ? 'In due sullo stesso telefono' : `Contro ${SPIRITS[Number(k.split(':')[1])] ?? 'uno spirito'}`;
+const subOrder = (k: string) => (k === 'tester' ? 0 : k === 'veterani' ? 8 : k === 'locale' ? 9 : 1 + Number(k.split(':')[1]));
 /** Contesto (`ufficiali:tester`, `s3:spirito:2`) → blocco e sottoblocco. */
 const splitContext = (c: string): [string, string] => {
+  if (c === VETERAN_CONTEXT) return ['ufficiali', 'veterani']; // il questionario dopo la 30ª non ha regole né avversario
   const i = c.indexOf(':');
   return i < 0 ? [c, 'tester'] : [c.slice(0, i), c.slice(i + 1)];
 };
@@ -227,6 +229,7 @@ function reportStats(rows: ReportRow[]) {
 
 const GAMES = 'SELECT g.*, t0.num AS num0, t1.num AS num1 FROM pt_games g LEFT JOIN testers t0 ON t0.id = g.tester0 LEFT JOIN testers t1 ON t1.id = g.tester1';
 const ANSWERS = 'SELECT a.*, t.num FROM pt_answers a JOIN testers t ON t.id = a.tester_id';
+const NOTES = "SELECT n.*, t.num FROM pt_notes n JOIN testers t ON t.id = n.tester_id WHERE t.status != 'deleted' ORDER BY n.id";
 const REPORTS = 'SELECT r.*, t.num FROM pt_reports r JOIN testers t ON t.id = r.tester_id';
 
 /** Le segnalazioni stanno nel blocco della loro partita, se registrata; altrimenti in quello del loro contesto. */
@@ -318,13 +321,17 @@ async function exportCsv(db: D1Database, name: string): Promise<Response | null>
     const rows = (await many<ReportRow>(db, `${REPORTS} ORDER BY r.id`)).map((r) => [code(r.num), r.game ?? '', r.move ?? '', r.context ?? '', r.kind, r.text, iso(r.created_at)]);
     return csvResponse('segnalazioni', ['tester', 'partita', 'mossa', 'contesto', 'tipo', 'testo', 'creata'], rows);
   }
+  if (name === 'note') {
+    const rows = (await many<NoteRow & { num: number }>(db, NOTES)).map((n) => [code(n.num), n.kind, n.text, iso(n.created_at), n.updated_at !== n.created_at ? iso(n.updated_at) : '']);
+    return csvResponse('note', ['tester', 'tipo', 'testo', 'creata', 'modificata'], rows);
+  }
   if (name === 'citazioni') {
-    // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia)
-    const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number }>(
+    // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia e questionario dopo la 30ª inviato)
+    const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number; done: number }>(
       db,
-      `SELECT t.num, t.credit_mode, t.credit_text, ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games FROM testers t WHERE t.status != 'deleted' AND t.credit_mode != 'no' ORDER BY t.num`,
+      `SELECT t.num, t.credit_mode, t.credit_text, ${COMPLETED_GAMES_SQL.replaceAll('?1', 't.id')} AS games, ${VETERAN_DONE_SQL.replaceAll('?1', 't.id')} AS done FROM testers t WHERE t.status != 'deleted' AND t.credit_mode != 'no' ORDER BY t.num`,
     );
-    return csvResponse('citazioni', ['tester', 'modo', 'testo', 'partite', 'soglia', 'idoneo'], rows.map((r) => [code(r.num), r.credit_mode, r.credit_text, r.games, CREDIT_MIN_GAMES, r.games >= CREDIT_MIN_GAMES ? 'sì' : 'no']));
+    return csvResponse('citazioni', ['tester', 'modo', 'testo', 'partite', 'soglia', 'questionario_30', 'idoneo'], rows.map((r) => [code(r.num), r.credit_mode, r.credit_text, r.games, CREDIT_MIN_GAMES, r.done ? 'sì' : 'no', r.games >= CREDIT_MIN_GAMES && r.done ? 'sì' : 'no']));
   }
   return null;
 }
@@ -335,6 +342,10 @@ export async function statsAdminApi(db: D1Database, method: string, path: string
   if (path === '/stats') {
     const out = await stats(db, url.searchParams.get('block') ?? 'ufficiali');
     return out ? json(out) : fail(400, 'blocco_non_valido');
+  }
+  if (path === '/notes') {
+    const notes = await many<NoteRow & { num: number }>(db, NOTES);
+    return json({ kinds: NOTE_KINDS, notes: notes.map((n) => ({ id: n.id, code: code(n.num), kind: n.kind, text: n.text, createdAt: n.created_at, updatedAt: n.updated_at })) });
   }
   const m = path.match(/^\/export\/([a-z]+)\.csv$/);
   if (m) return (await exportCsv(db, m[1])) ?? fail(404, 'non_trovato');

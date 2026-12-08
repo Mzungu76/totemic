@@ -11,7 +11,7 @@
  * domande a scelta sono obbligatorie (N.V. vale come risposta); le domande aperte sono facoltative.
  */
 
-export type SurveyId = 'rapido' | 'principale' | 'tenuta' | 'bot-rapido' | 'bot' | 'bot-tenuta';
+export type SurveyId = 'rapido' | 'principale' | 'tenuta' | 'bot-rapido' | 'bot' | 'bot-tenuta' | 'veterano';
 
 export interface Item {
   id: string;
@@ -77,6 +77,15 @@ const F2: Item[] = [
   t('f15', 'spirito', 'Quale aspetto delle partite contro questo spirito cambieresti per primo? Descrivi il problema, non una soluzione.'),
 ];
 
+/** Domande di tenuta che il questionario dopo la 30ª partita ripete con le stesse parole: così si confronta com'erano le impressioni alla 10ª. */
+const C4 = c('c4', 'decisioni', 'Mi è sembrato che una strategia fosse nettamente più efficace delle altre.', FREQ4);
+const C4D = t('c4d', 'decisioni', 'Se è successo, descrivila (senza proporre subito una modifica).');
+const C5 = c('c5', 'decisioni', 'Ho avuto la sensazione che chi inizia avesse un vantaggio.', [...FREQ4, 'Non so']);
+const C5D = t('c5d', 'decisioni', 'In quali partite?');
+const C6 = c('c6', 'ritmo', 'Le partite sono diventate ripetitive.', VOGLIA);
+const C6D = t('c6d', 'ritmo', 'In quali situazioni?');
+const C8 = s('c8', 'gradimento', 'Dopo tutte queste partite, desidero ancora giocare.');
+
 export const SURVEYS: Record<SurveyId, Survey> = {
   rapido: {
     version: 1,
@@ -132,18 +141,50 @@ export const SURVEYS: Record<SurveyId, Survey> = {
       s('c1', 'decisioni', 'Dopo più partite ho continuato a scoprire strategie o approcci diversi.'),
       s('c2', 'decisioni', 'Le decisioni sono rimaste interessanti anche dopo aver imparato le regole.'),
       s('c3', 'decisioni', 'Ho cominciato a prevedere con facilità l’andamento delle partite.'),
-      c('c4', 'decisioni', 'Mi è sembrato che una strategia fosse nettamente più efficace delle altre.', FREQ4),
-      t('c4d', 'decisioni', 'Se è successo, descrivila (senza proporre subito una modifica).'),
-      c('c5', 'decisioni', 'Ho avuto la sensazione che chi inizia avesse un vantaggio.', [...FREQ4, 'Non so']),
-      t('c5d', 'decisioni', 'In quali partite?'),
-      c('c6', 'ritmo', 'Le partite sono diventate ripetitive.', VOGLIA),
-      t('c6d', 'ritmo', 'In quali situazioni?'),
+      C4,
+      C4D,
+      C5,
+      C5D,
+      C6,
+      C6D,
       s('c7', 'decisioni', 'Ho trovato modi per contrastare le strategie dell’avversario.'),
-      s('c8', 'gradimento', 'Dopo tutte queste partite, desidero ancora giocare.'),
+      C8,
       t('c9', 'esperienza', 'Quale nuova strategia o possibilità hai scoperto più di recente?'),
       t('c10', 'esperienza', 'Cosa ti ha fatto perdere interesse, oppure cosa ha continuato a mantenerlo?'),
       t('c11', 'esperienza', 'C’è una situazione in cui il risultato ti è sembrato già deciso prima della fine? Descrivila.'),
       t('c12', 'esperienza', 'Quali aspetti del gioco non hai ancora esplorato?'),
+    ],
+  },
+  // Dopo la 30ª partita (tutti i contesti insieme): per chi conosce bene il gioco. Descrivere, non proporre soluzioni.
+  veterano: {
+    version: 1,
+    title: 'Dopo trenta partite',
+    intro: 'Ormai conosci bene Makoka: ci serve il tuo sguardo da chi ha giocato molto. Descrivi cosa succede, non cosa cambieresti.',
+    items: [
+      s('v1', 'padronanza', 'Con l’esperienza ho notato che le mie scelte miglioravano in modo riconoscibile.'),
+      s('v2', 'padronanza', 'Ho sviluppato un mio modo di giocare, diverso da come giocavo all’inizio.'),
+      s('v3', 'padronanza', 'Quando ho perso, di solito ho capito cosa avrei potuto fare diversamente.'),
+      s('v4', 'padronanza', 'Anche dopo molte partite mi sono capitate situazioni nuove.'),
+      s('v5', 'decisioni', 'Le Magie hanno cambiato in modo significativo le mie decisioni.'),
+      s('v6', 'decisioni', 'Il Volo ha cambiato in modo significativo le mie decisioni.'),
+      s('v7', 'decisioni', 'Le partite contro persone e quelle contro gli spiriti mi hanno dato esperienze diverse.'),
+      C4,
+      C4D,
+      C5,
+      C5D,
+      C6,
+      C6D,
+      s('v8', 'interfaccia', 'Dopo molte partite ho continuato a trovare scomode alcune azioni dell’app.'),
+      t('v8d', 'interfaccia', 'Se è così, quali azioni e in quale momento della partita?'),
+      C8,
+      c('v9', 'gradimento', 'Giochi a Makoka anche quando non devi farlo per il playtest?', FREQ4),
+      c('v10', 'gradimento', 'Consiglieresti Makoka a chi ama i giochi di strategia?', PROB),
+      t('v11', 'padronanza', 'Cosa sai ora di Makoka che alla prima partita non sapevi? Cosa te l’ha fatto capire?'),
+      t('v12', 'padronanza', 'Cosa diresti a una persona che comincia oggi, per farle evitare i tuoi errori iniziali?'),
+      t('v13', 'decisioni', 'Quali parti del gioco usi molto meno di altre? Perché?'),
+      t('v14', 'esperienza', 'Descrivi una partita che ricordi in modo particolare, bella o brutta: cosa è successo?'),
+      t('v15', 'esperienza', 'La tua opinione sul gioco è cambiata col tempo? In che senso?'),
+      t('v16', 'miglioramenti', 'Hai altre osservazioni sul gioco che finora non hai potuto dire? Descrivi il problema o la situazione, non la soluzione.'),
     ],
   },
   'bot-rapido': {
@@ -177,6 +218,11 @@ export const SURVEYS: Record<SurveyId, Survey> = {
     ],
   },
 };
+
+/** Partite completate (in tutti i contesti insieme) dopo cui esce il questionario per chi ha giocato molto. */
+export const VETERAN_AT = 30;
+/** Contesto di quel questionario: non è legato alle regole né all'avversario. */
+export const VETERAN_CONTEXT = 'tutti';
 
 /** Soglie del calendario fisso (partite completate nello stesso contesto). */
 export const THRESHOLDS = [1, 3, 10] as const;

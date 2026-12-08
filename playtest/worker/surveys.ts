@@ -8,7 +8,7 @@
  * Arretrati: si propone solo il questionario della soglia più recente; quelli prima, mai inviati, diventano «saltato».
  * Con un questionario dovuto il server rifiuta coda e stanze (play.ts); le domande e la validazione sono in src/playtest/surveys.ts.
  */
-import { REPORT_KINDS, REPORT_MAX, THRESHOLDS, SURVEYS, invalidAnswer, itemsOf, surveyFor, type Answer, type SurveyId } from '../../src/playtest/surveys';
+import { REPORT_KINDS, REPORT_MAX, THRESHOLDS, SURVEYS, VETERAN_AT, VETERAN_CONTEXT, invalidAnswer, itemsOf, surveyFor, type Answer, type SurveyId } from '../../src/playtest/surveys';
 import { contextOf } from './games';
 import { many, one, run } from './db';
 import { fail, json } from './http';
@@ -79,6 +79,10 @@ export async function dueSurvey(db: D1Database, testerId: number, now: number): 
     if (done.has(`${sid}|${context}`)) continue;
     const cand = { survey: sid, context, afterGame: ids[last - 1], played: ids.length };
     if (!best || order.get(cand.afterGame)! > order.get(best.afterGame)!) best = cand;
+  }
+  // dopo i questionari dei contesti, quello per chi ha giocato molto (una volta, a 30 partite completate in tutto)
+  if (!best && games.length >= VETERAN_AT && !done.has(`veterano|${VETERAN_CONTEXT}`)) {
+    best = { survey: 'veterano', context: VETERAN_CONTEXT, afterGame: games[VETERAN_AT - 1].id, played: games.length };
   }
   if (!best) return null;
   const t = await one<{ experience: string | null }>(db, 'SELECT experience FROM testers WHERE id = ?', testerId);
