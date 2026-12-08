@@ -4,9 +4,9 @@
  * Tutto lo stato è dati JSON semplici, così `snapshot()` / `MatchCore.restore()` bastano a persisterla.
  */
 import { createGameFrom, isPassMove, type IState } from '../domain/interlock/model';
-import { applySleepMove, withRounds } from '../domain/interlock/sleep';
+import { TOKENS, applySleepMove, withRounds } from '../domain/interlock/sleep';
 import { checkNickname } from '../domain/rating/nickname';
-import { ABANDON_MS, CLOCK_INC_MS, FORFEIT_MS, FRIEND_CODE_RE, LAP_GRACE_MS, MOVE_GRACE_MS, NICK_MAX, START_GRACE_MS, VOID_MOVES, WAITING_MS, clockBaseMs, type EndInfo, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
+import { ABANDON_MS, FORFEIT_MS, FRIEND_CODE_RE, LAP_GRACE_MS, MOVE_GRACE_MS, NICK_MAX, START_GRACE_MS, VOID_MOVES, WAITING_MS, clockOf, type EndInfo, type ErrorCode, type MatchConfig, type MatchView, type MoveRec, type Phase, type Profile } from './protocol';
 
 interface SeatData {
   token: string;
@@ -38,6 +38,12 @@ export interface MatchData {
     rules?: 'volo' | 'gettoni' | 'classico' | 'spezza';
     /** Orologio (vedi `ClockView`): tempo rimasto a testa al momento `since`, chi è di turno (−1 = fermo). */
     clock?: { bank: [number, number]; turn: -1 | 0 | 1; since: number };
+    /** Regole diverse dalle ufficiali (sessioni del playtest): Magie a testa e Volo. Assenti = 3 Magie e Volo. */
+    magie?: number;
+    volo?: boolean;
+    /** Ora del server di ogni mossa (ms), per i tempi di riflessione dell'archivio del playtest; `startedAt` = inizio della partita. */
+    at?: number[];
+    startedAt?: number;
   } | null;
   /** Come è finita l'ultima partita. */
   end?: EndInfo | null;
@@ -62,14 +68,33 @@ export function cleanProfile(p: Partial<Profile> | null | undefined): Profile {
   return { nick, face, ...(rating === undefined ? {} : { rating }), ...(code ? { code } : {}) };
 }
 
-/** La configurazione pulita: altezza 4–6 (6 se non valida), modalità Tre Lune salvo Scintilla esplicita. */
-export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchConfig {
+/** La configurazione ufficiale: altezza 4–6 (6 se non valida), modalità Tre Lune salvo Scintilla esplicita; nessuna regola diversa. */
+export function officialConfig(c: Partial<MatchConfig> | null | undefined): MatchConfig {
   const height = Number.isInteger(c?.height) && (c?.height as number) >= 4 && (c?.height as number) <= 6 ? (c?.height as number) : 6;
   return { height, mode: c?.mode === 'scintilla' ? 'scintilla' : 'lune' };
 }
 
+const intIn = (v: unknown, lo: number, hi: number): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined);
+
+/**
+ * La configurazione pulita, con le regole diverse dalle ufficiali se valide (Magie 0–3, Volo, orologio 0 o 30–3600 s, incremento 0–60 s).
+ * La usa la stanza: le regole arrivano solo dal server del playtest. Il server pubblico passa sempre da `officialConfig`.
+ */
+export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchConfig {
+  const out: MatchConfig = officialConfig(c);
+  const magie = intIn(c?.magie, 0, TOKENS);
+  if (magie !== undefined && magie !== TOKENS) out.magie = magie;
+  if (c?.volo === false) out.volo = false;
+  const clockS = intIn(c?.clockS, 0, 3600);
+  if (clockS !== undefined && (clockS === 0 || clockS >= 30)) out.clockS = clockS;
+  const incS = intIn(c?.incS, 0, 60);
+  if (incS !== undefined) out.incS = incS;
+  return out;
+}
+
 /** La partita Tre giri all'inizio (identità del giocatore = numero del posto). */
-export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target'>): IState => withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target);
+export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target' | 'magie' | 'volo'>): IState =>
+  withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target, game.magie ?? TOKENS, game.volo ?? true);
 
 /** Lo stato del motore per una partita, rigiocando le mosse. */
 export function replay(game: NonNullable<MatchData['game']>): IState {
@@ -150,8 +175,21 @@ export class MatchCore {
     d.ready = [false, false];
     const starter: 0 | 1 = d.series.loser === null ? (rand() < 0.5 ? 0 : 1) : d.series.loser;
     d.gameId++;
-    const base = clockBaseMs(d.config.height, d.config.mode);
-    d.game = { starter, blocks: d.config.height, target: d.config.mode === 'scintilla' ? 1 : 2, moves: [], by: [], rules: 'volo', clock: { bank: [base, base], turn: starter, since: now + START_GRACE_MS } };
+    const { base } = clockOf(d.config);
+    d.game = {
+      starter,
+      blocks: d.config.height,
+      target: d.config.mode === 'scintilla' ? 1 : 2,
+      moves: [],
+      by: [],
+      at: [],
+      startedAt: now,
+      rules: 'volo',
+      ...(d.config.magie !== undefined ? { magie: d.config.magie } : {}),
+      ...(d.config.volo === false ? { volo: false } : {}),
+      // senza orologio (`clockS` 0) la partita non ha tempo: niente `clock`
+      ...(base > 0 ? { clock: { bank: [base, base] as [number, number], turn: starter, since: now + START_GRACE_MS } } : {}),
+    };
     d.end = null;
     d.series.done = false;
     d.phase = 'playing';
@@ -225,10 +263,11 @@ export class MatchCore {
     }
     d.game.moves.push({ pos, steps, ...(to !== undefined ? { to } : {}) });
     (d.game.by ??= []).push(seat as 0 | 1);
+    (d.game.at ??= []).push(now);
     const c = d.game.clock;
     if (c && c.turn === seat) {
       // il tempo speso (mai negativo: durante le pause non scorre) più l'incremento
-      c.bank[seat] = c.bank[seat] - Math.max(0, now - c.since) + CLOCK_INC_MS;
+      c.bank[seat] = c.bank[seat] - Math.max(0, now - c.since) + clockOf(d.config).inc;
       const lapEnded = (next.sleep?.rounds?.lap ?? 1) !== (state.sleep?.rounds?.lap ?? 1);
       c.turn = next.over ? -1 : next.current;
       c.since = now + (lapEnded ? LAP_GRACE_MS : MOVE_GRACE_MS);
@@ -323,7 +362,17 @@ export class MatchCore {
       forfeit: d.forfeit,
       end: d.end ?? null,
       clock: c ? { bank: [c.bank[0], c.bank[1]], turn: c.turn, since: c.since, now } : null,
-      game: d.game ? { id: d.gameId, starter: d.game.starter, blocks: d.game.blocks, target: d.game.target, moves: d.game.moves.map((m) => ({ ...m })) } : null,
+      game: d.game
+        ? {
+            id: d.gameId,
+            starter: d.game.starter,
+            blocks: d.game.blocks,
+            target: d.game.target,
+            moves: d.game.moves.map((m) => ({ ...m })),
+            ...(d.game.magie !== undefined ? { magie: d.game.magie } : {}),
+            ...(d.game.volo === false ? { volo: false } : {}),
+          }
+        : null,
       ready: [d.ready[0], d.ready[1]],
     };
   }

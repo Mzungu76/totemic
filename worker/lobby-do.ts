@@ -9,11 +9,11 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { PROTOCOL_VERSION, type Auth, type MatchConfig, type QueueClientMsg, type QueueServerMsg, type StatsResponse } from '../src/online/protocol';
-import { cleanConfig } from '../src/online/match';
+import { officialConfig } from '../src/online/match';
 import { pairAll, pickOpponent, type QueueEntry } from '../src/online/queue';
 import { newCode } from './util';
 
-interface Waiter extends QueueEntry {
+export interface Waiter extends QueueEntry {
   config: MatchConfig;
 }
 
@@ -25,7 +25,7 @@ interface RoomCount {
 const ROOM_TTL = 3 * 60 * 60_000;
 const RETRY_MS = 3000;
 
-const keyOf = (c: MatchConfig) => `${c.height}-${c.mode}`;
+export const keyOf = (c: MatchConfig) => `${c.height}-${c.mode}`;
 
 export class LobbyDO extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
@@ -43,7 +43,7 @@ export class LobbyDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment(null);
+    server.serializeAttachment(this.attachFor(request));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -64,7 +64,7 @@ export class LobbyDO extends DurableObject<Env> {
     return this.ctx
       .getWebSockets()
       .map((ws) => ({ ws, w: ws.deserializeAttachment() as Waiter | null }))
-      .filter((x): x is { ws: WebSocket; w: Waiter } => !!x.w);
+      .filter((x): x is { ws: WebSocket; w: Waiter } => typeof x.w?.key === 'string');
   }
 
   private reply(ws: WebSocket, msg: QueueServerMsg): void {
@@ -73,6 +73,23 @@ export class LobbyDO extends DurableObject<Env> {
     } catch {
       /* già chiusa */
     }
+  }
+
+  /** Punti di aggancio per il playtest (playtest/worker/rooms.ts): cosa sa il Worker di chi si collega, regole, chiave della coda, stanza. */
+  protected attachFor(_request: Request): unknown {
+    return null;
+  }
+  protected configFor(msg: Extract<QueueClientMsg, { t: 'join' }>, _att: unknown): MatchConfig {
+    return officialConfig(msg.config);
+  }
+  protected keyFor(config: MatchConfig, _att: unknown): string {
+    return keyOf(config);
+  }
+  protected roomExtra(_w: Waiter): Record<string, unknown> {
+    return {};
+  }
+  protected async delayFor(msg: Extract<QueueClientMsg, { t: 'join' }>, _att: unknown): Promise<number> {
+    return this.penalty(msg.auth);
   }
 
   /** Attesa in più per chi abbandona spesso (0 se non ha account o se il server dei giocatori non risponde). */
@@ -88,9 +105,9 @@ export class LobbyDO extends DurableObject<Env> {
   }
 
   /** Crea la stanza per due giocatori e li manda lì. */
-  private async match(a: WebSocket, b: WebSocket, config: MatchConfig): Promise<boolean> {
+  private async match(a: WebSocket, b: WebSocket, w: Waiter): Promise<boolean> {
     const room = newCode();
-    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config }) }));
+    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ ...this.roomExtra(w), room, config: w.config }) }));
     if (!res.ok) return false;
     for (const w of [a, b]) {
       this.reply(w, { t: 'matched', room });
@@ -113,14 +130,15 @@ export class LobbyDO extends DurableObject<Env> {
       return ws.close(1000, 'annullato');
     }
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
-    const config: MatchConfig = cleanConfig(msg.config);
+    const att = ws.deserializeAttachment() as Record<string, unknown> | null;
+    const config: MatchConfig = this.configFor(msg, att);
     const r = Number(msg.profile?.rating);
-    const delayMs = await this.penalty(msg.auth);
+    const delayMs = await this.delayFor(msg, att);
     const now = Date.now();
-    const me: Waiter = { key: keyOf(config), config, rating: Number.isFinite(r) ? Math.max(400, Math.min(3000, Math.round(r))) : 1000, at: now + delayMs };
+    const me: Waiter = { ...att, key: this.keyFor(config, att), config, rating: Number.isFinite(r) ? Math.max(400, Math.min(3000, Math.round(r))) : 1000, at: now + delayMs };
     const others = this.waiters().filter((x) => x.ws !== ws);
     const k = pickOpponent(me, others.map((x) => x.w), now);
-    if (k >= 0 && (await this.match(ws, others[k].ws, config))) return;
+    if (k >= 0 && (await this.match(ws, others[k].ws, me))) return;
     ws.serializeAttachment(me);
     this.reply(ws, delayMs ? { t: 'waiting', delayMs } : { t: 'waiting' });
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + RETRY_MS);
@@ -133,7 +151,7 @@ export class LobbyDO extends DurableObject<Env> {
       if (list.length) await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
       return;
     }
-    for (const [i, j] of pairAll(list.map((x) => x.w), Date.now())) await this.match(list[i].ws, list[j].ws, list[i].w.config);
+    for (const [i, j] of pairAll(list.map((x) => x.w), Date.now())) await this.match(list[i].ws, list[j].ws, list[i].w);
     if (this.waiters().length) await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
   }
 

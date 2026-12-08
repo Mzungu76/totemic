@@ -19,8 +19,8 @@ Sintesi per chi riprende il lavoro in una nuova sessione. La storia completa del
 
 ## Lavori aperti
 - **Playtest fra persone** (portale separato, iscrizioni, partite fra tester, questionari, statistiche): programma completo in
-  `docs/playtest-piano.md`. **Fase 1 fatta** (portale, iscrizioni, admin, accesso, versione playtest dell'app; guida in
-  `docs/playtest-guida.md`); restano la Fase 2 (sessioni e partite fra tester) e la Fase 3 (questionari, segnalazioni, statistiche).
+  `docs/playtest-piano.md`. **Fasi 1 e 2 fatte** (portale, iscrizioni, admin, accesso, versione playtest dell'app, sessioni con regole
+  proprie, partite fra tester con archivio; guida in `docs/playtest-guida.md`); resta la Fase 3 (questionari, segnalazioni, statistiche).
 
 ## Il gioco oggi
 Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca», le 6 schede del tutorial (`src/features/learn/tutorialScreens.tsx`, generato dal mockup), e nel regolamento ufficiale illustrato (`public/regolamento/index.html`, aperto dall'app e servito anche in `/gioca/regolamento/`).

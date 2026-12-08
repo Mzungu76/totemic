@@ -4,7 +4,7 @@
  * La bravura cambia solo qui, con i risultati che le stanze (MatchDO) mandano a fine partita Tre Lune: il browser non la decide.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { cleanConfig, cleanProfile, publicNick } from '../src/online/match';
+import { cleanProfile, officialConfig, publicNick } from '../src/online/match';
 import { acceptDays, newFriendCode, QUIT_WINDOW, queueDelayMs, rateMatch, seasonRange, seasonScore, signupBravura } from '../src/online/players';
 import { FRIEND_CODE_RE, INVITE_MS, ONLINE_MS, ROOM_CODE_RE, type Auth, type BoardResponse, type BoardRow, type FriendInfo, type FriendsRequest, type InviteInfo, type InviteRequest, type MeRequest, type MeResponse } from '../src/online/protocol';
 import type { Bravura } from '../src/domain/progress/score';
@@ -125,7 +125,7 @@ export class PlayersDO extends DurableObject<Env> {
         id,
       )
       .toArray()
-      .map((r) => ({ from: { code: r.code, nick: publicNick(r.nick), face: r.face }, room: r.room, config: cleanConfig(JSON.parse(r.config)), at: r.at }));
+      .map((r) => ({ from: { code: r.code, nick: publicNick(r.nick), face: r.face }, room: r.room, config: officialConfig(JSON.parse(r.config)), at: r.at }));
   }
 
   private meResponse(p: PlayerRow, secret?: string): MeResponse {
@@ -192,7 +192,7 @@ export class PlayersDO extends DurableObject<Env> {
     const friend = this.sql.exec('SELECT 1 FROM friends WHERE a = ? AND b = ?', me.id, to.id).toArray().length > 0;
     if (!friend) return fail(403, 'Puoi sfidare solo i tuoi amici.');
     if (typeof req.room !== 'string' || !ROOM_CODE_RE.test(req.room)) return fail(400, 'Stanza non valida.');
-    this.sql.exec('INSERT OR REPLACE INTO invites (to_id, from_id, room, config, at) VALUES (?, ?, ?, ?, ?)', to.id, me.id, req.room, JSON.stringify(cleanConfig(req.config)), Date.now());
+    this.sql.exec('INSERT OR REPLACE INTO invites (to_id, from_id, room, config, at) VALUES (?, ?, ?, ?, ?)', to.id, me.id, req.room, JSON.stringify(officialConfig(req.config)), Date.now());
     return new Response(null, { status: 204 });
   }
 

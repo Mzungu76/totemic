@@ -4,6 +4,7 @@
  *   /admin/           area dell'autore (Cloudflare Access + controllo del gettone)
  *   /gioca/           app dei tester: solo con sessione valida, tester approvato e ultima versione delle condizioni accettata
  *   /api/pt/...       API del portale; /api/pt/admin/... solo admin
+ *   /api/rooms, /api/queue/ws, /api/stats, /api/pt/play   partite fra tester (play.ts), solo tester entrati
  * I dati sono nel D1 «makoka-playtest»; i dati di produzione (Worker «totemic») non si toccano.
  */
 import { checkAdmin } from './access';
@@ -12,6 +13,7 @@ import { publicApi } from './api';
 import { acceptedVersion, ensureSchema, latestTerms } from './db';
 import { defaultDeps, type Deps, type PtEnv } from './env';
 import { fail, json, page, secure } from './http';
+import { PLAY_PATHS, playApi } from './play';
 import { getSession } from './session';
 
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
@@ -45,6 +47,11 @@ export async function handle(request: Request, env: PtEnv, deps: Deps = defaultD
       return secure(await env.ASSETS.fetch(request), { 'Cache-Control': 'no-store' });
     }
 
+    if (PLAY_PATHS.test(path)) {
+      await ensureSchema(env.DB, deps.now());
+      return await playApi(request, env, deps.now(), path);
+    }
+
     if (path.startsWith('/api/pt/')) {
       await ensureSchema(env.DB, deps.now());
       return await publicApi(request, env, deps, path.slice('/api/pt'.length));
@@ -70,7 +77,3 @@ export async function handle(request: Request, env: PtEnv, deps: Deps = defaultD
     return path.startsWith('/api/') ? fail(500, 'errore_del_server', 'Errore del server.') : page('Errore', 'Qualcosa non ha funzionato: riprova fra poco.', undefined, 500);
   }
 }
-
-export default {
-  fetch: (request, env) => handle(request, env),
-} satisfies ExportedHandler<PtEnv>;

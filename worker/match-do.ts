@@ -11,16 +11,18 @@ import { PROTOCOL_VERSION, QUICK_MESSAGES, ROOM_CODE_RE, SAY_GAP_MS, type Auth, 
 import type { MatchResult } from './players-do';
 import { randomToken, randomUnit } from './util';
 
-interface Attachment {
+export interface Attachment {
   seat?: number;
+  /** Chi ha aperto il collegamento, se il Worker lo sa (playtest: id del tester). La stanza pubblica non lo usa. */
+  who?: string;
   /** Ultimo messaggio rapido (ms): niente raffiche. */
   said?: number;
 }
 
 export class MatchDO extends DurableObject<Env> {
-  private core: MatchCore | null = null;
+  protected core: MatchCore | null = null;
 
-  private async load(): Promise<MatchCore | null> {
+  protected async load(): Promise<MatchCore | null> {
     if (this.core) return this.core;
     const data = await this.ctx.storage.get<MatchData>('match');
     if (!data) return null;
@@ -36,7 +38,7 @@ export class MatchDO extends DurableObject<Env> {
   }
 
   /** Dice al lobby quanti giocatori sono collegati a questo tavolo (per il conteggio «chi c'è»). */
-  private async report(): Promise<void> {
+  protected async report(): Promise<void> {
     if (!this.core) return;
     const v = this.core.view();
     const n = v.phase === 'closed' ? 0 : v.seats.filter((s) => s?.connected).length;
@@ -52,7 +54,7 @@ export class MatchDO extends DurableObject<Env> {
    * la partita è annullata); in ogni modalità conta chi ha abbandonato. Le credenziali dei posti restano nella stanza (mai nello stato
    * che vedono i client).
    */
-  private async rate(): Promise<void> {
+  protected async rate(): Promise<void> {
     const v = this.core?.view();
     if (!v || !v.series.done || !v.end) return;
     const ranked = v.config.mode === 'lune' && v.seriesWinner >= 0;
@@ -97,6 +99,7 @@ export class MatchDO extends DurableObject<Env> {
       const body = (await request.json()) as { room: string; config: MatchConfig };
       if (!ROOM_CODE_RE.test(body.room)) return new Response('Codice non valido', { status: 400 });
       this.core = new MatchCore(body.room, body.config, Date.now());
+      await this.created(body);
       await this.save();
       return Response.json({ room: body.room });
     }
@@ -106,11 +109,18 @@ export class MatchDO extends DurableObject<Env> {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({} satisfies Attachment);
+      server.serializeAttachment(this.attachFor(request));
       return new Response(null, { status: 101, webSocket: client });
     }
     return new Response('Not found', { status: 404 });
   }
+
+  /** Punti di aggancio per il playtest (playtest/worker/rooms.ts); nella stanza pubblica non fanno nulla. */
+  protected async created(_body: Record<string, unknown>): Promise<void> {}
+  protected attachFor(_request: Request): Attachment {
+    return {};
+  }
+  protected async seated(_seat: number, _who: string | undefined): Promise<void> {}
 
   private reply(ws: WebSocket, msg: ServerMsg): void {
     ws.send(JSON.stringify(msg));
@@ -141,7 +151,8 @@ export class MatchDO extends DurableObject<Env> {
           other.close(1000, 'sostituito');
         }
       }
-      ws.serializeAttachment({ seat: r.seat } satisfies Attachment);
+      ws.serializeAttachment({ ...(att.who ? { who: att.who } : {}), seat: r.seat } satisfies Attachment);
+      await this.seated(r.seat, att.who);
       const a = msg.auth;
       if (a && typeof a.id === 'string' && typeof a.secret === 'string' && a.id.length <= 64 && a.secret.length <= 64) {
         const auth = (await this.ctx.storage.get<(Auth | null)[]>('auth')) ?? [null, null];

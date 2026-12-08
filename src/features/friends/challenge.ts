@@ -1,11 +1,11 @@
 /** Sfida a un amico: si crea una stanza con le scelte online salvate, si manda l'invito e si entra ad aspettarlo. */
-import { cleanConfig } from '../../online/match';
+import { officialConfig } from '../../online/match';
 import type { CreateRoomResponse, MatchConfig } from '../../online/protocol';
 import { inviteFriend } from '../../services/account';
 import { readJSON } from '../../services/localStorage';
 
 /** Le ultime scelte fatte nell'atrio online (Tre Lune, 6 teste se mai scelte). */
-export const lastOnlineConfig = (): MatchConfig => cleanConfig({ height: readJSON<number>('totem.incastro.height.v1', 6), mode: readJSON<string>('totem.online.mode.v1', 'lune') === 'scintilla' ? 'scintilla' : 'lune' });
+export const lastOnlineConfig = (): MatchConfig => officialConfig({ height: readJSON<number>('totem.incastro.height.v1', 6), mode: readJSON<string>('totem.online.mode.v1', 'lune') === 'scintilla' ? 'scintilla' : 'lune' });
 
 export async function challenge(code: string): Promise<{ ok: true; room: string } | { ok: false; error: string }> {
   const config = lastOnlineConfig();

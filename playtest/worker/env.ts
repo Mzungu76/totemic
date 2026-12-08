@@ -2,6 +2,9 @@
 export interface PtEnv {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Stanze (PtMatchDO) e coda (PtLobbyDO) delle partite fra tester: vedi rooms.ts. */
+  ROOMS: DurableObjectNamespace;
+  LOBBY: DurableObjectNamespace;
   /** Secret: chiave Resend. Senza, l'invio delle email è spento e l'accesso passa dal link personale. */
   RESEND_API_KEY?: string;
   /** Mittente verificato su Resend (es. `Makoka <playtest@dominio.it>`): l'invio si attiva solo se ci sono chiave e mittente. */

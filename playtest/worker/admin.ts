@@ -4,6 +4,7 @@ import { latestTerms, many, one, run, testerCode, type TesterRow, type TesterSta
 import type { Deps, PtEnv } from './env';
 import { fail, json, secure } from './http';
 import { mailEnabled, sendMail } from './mail';
+import { sessionAdminApi } from './sessions';
 import { endAllSessions } from './session';
 import { csvCell, readJson, sameOrigin } from './validate';
 
@@ -127,6 +128,9 @@ export async function adminApi(request: Request, env: PtEnv, deps: Deps, path: s
     await run(env.DB, 'INSERT INTO terms (version, text, created_at) VALUES (?, ?, ?)', cur.version + 1, text, now);
     return json({ ok: true, version: cur.version + 1 });
   }
+
+  const ses = await sessionAdminApi(request, env, now, path);
+  if (ses) return ses;
 
   if (path === '/acceptances' && method === 'GET') {
     return json({ acceptances: await acceptanceRows(env) });

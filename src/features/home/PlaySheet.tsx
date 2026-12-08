@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
-import { ONLINE_AVAILABLE } from '../../app/routes';
+import { ONLINE_AVAILABLE, TESTER_BUILD } from '../../app/routes';
 import { NIcon, Sheet, SheetOption } from '../../components/night';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
@@ -28,7 +28,7 @@ function VsArt({ me, opp, oppClass }: { me: string; opp: ReactNode; oppClass?: s
 
 export function PlaySheet({ onClose }: { onClose: () => void }) {
   const { go } = useApp();
-  const online = useOnlineCount(ONLINE_AVAILABLE);
+  const online = useOnlineCount(ONLINE_AVAILABLE || TESTER_BUILD);
   const profile = useProfile();
   const { me } = useAccount();
   const mine = PLAYER_FACES[profile.face].src;
@@ -42,6 +42,17 @@ export function PlaySheet({ onClose }: { onClose: () => void }) {
           color="var(--n-opp)"
           title="Contro una persona"
           sub="Ti troviamo un avversario della tua bravura · conta per la classifica"
+          onClick={() => go('online')}
+          testid="home-online"
+          extra={<OnlineChip n={online} />}
+        />
+      )}
+      {TESTER_BUILD && (
+        <SheetOption
+          art={<VsArt me={mine} opp={<span className="n-vs-unknown">?</span>} />}
+          color="var(--n-opp)"
+          title="Contro un tester"
+          sub="Con le regole della sessione di prova · in coda o con un codice"
           onClick={() => go('online')}
           testid="home-online"
           extra={<OnlineChip n={online} />}

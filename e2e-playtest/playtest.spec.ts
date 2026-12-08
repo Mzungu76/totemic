@@ -2,8 +2,9 @@ import { devices, expect, test, type Browser, type Page } from '@playwright/test
 
 const BASE = 'http://localhost:4180';
 /** Un dispositivo nuovo (cookie propri): il tester su un telefono, l'admin su un altro. */
-async function device(browser: Browser) {
-  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL: BASE });
+async function device(browser: Browser, ip?: string) {
+  // `ip`: indirizzo finto per il limite di iscrizioni per indirizzo (wrangler dev in locale lo prende dall'intestazione)
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL: BASE, ...(ip ? { extraHTTPHeaders: { 'CF-Connecting-IP': ip } } : {}) });
   return { ctx, page: await ctx.newPage() };
 }
 
@@ -87,7 +88,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await phone.ctx.close();
 });
 
-test("l'app dei tester non ha coda pubblica, classifica, amici né laboratorio e non parla con le API pubbliche", async ({ browser }) => {
+test("l'app dei tester non ha classifica, amici né laboratorio; gioca online solo fra tester e i bot restano", async ({ browser }) => {
   const email = `luca-${Date.now()}@example.com`;
   const t = await device(browser);
   await signup(t.page, 'Luca Bianchi', email);
@@ -113,17 +114,18 @@ test("l'app dei tester non ha coda pubblica, classifica, amici né laboratorio e
   await phone.page.getByTestId('play').click();
   await expect(phone.page.getByTestId('play-sheet')).toBeVisible();
   await expect(phone.page.getByTestId('play-training')).toBeVisible();
-  await expect(phone.page.getByTestId('home-online')).toHaveCount(0);
+  await expect(phone.page.getByTestId('home-online')).toContainText('Contro un tester');
   await expect(phone.page.getByTestId('play-friend')).toHaveCount(0);
   await phone.page.keyboard.press('Escape');
   await expect(phone.page.getByTestId('home-board')).toHaveCount(0);
   await expect(phone.page.getByTestId('home-friends')).toHaveCount(0);
-  for (const hidden of ['board', 'friends', 'online', 'lab']) {
+  for (const hidden of ['board', 'friends', 'lab']) {
     await phone.page.goto(`/gioca/#/${hidden}`);
     await expect(phone.page.getByTestId('home')).toBeVisible();
   }
   await phone.page.waitForTimeout(1500);
-  expect([...new Set(calls)].filter((p) => !p.startsWith('/api/pt/'))).toEqual([]);
+  // solo le API del playtest (portale, sessioni, conteggio dei tester collegati): niente account né classifica
+  expect([...new Set(calls)].filter((p) => !p.startsWith('/api/pt/') && p !== '/api/stats')).toEqual([]);
   await phone.ctx.close();
   await t.ctx.close();
 });
@@ -187,4 +189,118 @@ test('una pagina senza accesso non rivela nulla e non si indicizza', async ({ re
   const portal = await request.get('/');
   expect(portal.headers()['x-robots-tag']).toBe('noindex, nofollow');
   expect(await portal.text()).toContain('noindex');
+});
+
+/** Un tester approvato, entrato nell'app (promemoria confermato), con le animazioni spente. */
+async function enterTester(browser: Browser, name: string, email: string, ip: string) {
+  const t = await device(browser, ip);
+  await signup(t.page, name, email);
+  const admin = await device(browser);
+  await admin.page.goto('/admin/');
+  await admin.page.locator('[data-testid^="tester-"]', { hasText: email }).getByTestId('approve').click();
+  const link = (await approvedLink(admin.page)).trim();
+  await admin.ctx.close();
+  await t.ctx.close();
+  const phone = await device(browser);
+  await phone.page.addInitScript(() => {
+    localStorage.setItem('makoka.intro.v1', 'true');
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+  });
+  await phone.page.goto(link);
+  await phone.page.getByTestId('open-game').click();
+  await phone.page.getByTestId('pt-notice-ok').click();
+  await expect(phone.page.getByTestId('home')).toBeVisible();
+  return phone;
+}
+
+/** Se tocca a questo giocatore, ruota un gruppo qualsiasi di uno scatto (come negli e2e dell'app). */
+async function playIfMyTurn(p: Page): Promise<boolean> {
+  if (!((await p.getByTestId('turn-label').textContent()) ?? '').includes('tocca a te')) return false;
+  for (let pos = 1; pos <= 6; pos++) {
+    if (!(await p.getByTestId(`hit-${pos}`).count())) break;
+    await p.getByTestId(`hit-${pos}`).click({ force: true, timeout: 1500 }).catch(() => undefined);
+    if (await p.getByTestId('ring').count()) {
+      if ((await p.getByTestId('ring').getAttribute('data-steps')) === '') {
+        await p.getByTestId('stone-0').click({ force: true });
+        continue;
+      }
+      await p.getByTestId('stone-1').click({ force: true });
+      return true;
+    }
+  }
+  return false;
+}
+
+test('partite fra tester: sessione dall\'admin, coda con le regole della sessione, partita nell\'archivio con le mosse', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const stamp = Date.now();
+  // l'autore crea e attiva una sessione: 4 teste, Scintilla, 1 Magia, senza Volo né orologio
+  const admin = await device(browser);
+  await admin.page.goto('/admin/');
+  await admin.page.getByTestId('tab-sessions').click();
+  await admin.page.getByTestId('session-new').click();
+  await admin.page.getByTestId('s-name').fill(`Prova ${stamp}`);
+  await admin.page.getByTestId('s-mode').selectOption('scintilla');
+  await admin.page.getByTestId('s-height').selectOption('4');
+  await admin.page.getByTestId('s-magie').selectOption('1');
+  await admin.page.getByTestId('s-volo').uncheck();
+  await admin.page.getByTestId('s-clock').selectOption('none');
+  await admin.page.getByTestId('s-active').check();
+  await admin.page.getByTestId('s-save').click();
+  const card = admin.page.locator('[data-testid^="session-"]', { hasText: `Prova ${stamp}` });
+  await expect(card.getByTestId('session-rules')).toHaveText('Scintilla · 4 teste · 1 Magia · senza Volo · senza orologio');
+  await expect(card).toContainText('Aperta');
+  if (process.env.SHOTS) await admin.page.screenshot({ path: 'test-results/pt-sessions.png', fullPage: true });
+
+  const a = await enterTester(browser, 'Anna Neri', `anna-${stamp}@example.com`, '10.20.0.1');
+  const b = await enterTester(browser, 'Bruno Gialli', `bruno-${stamp}@example.com`, '10.20.0.2');
+  for (const p of [a, b]) {
+    await p.page.getByTestId('play').click();
+    await p.page.getByTestId('home-online').click();
+    const rules = p.page.getByTestId('pt-rules');
+    await expect(rules).toContainText('Scintilla');
+    await expect(rules).toContainText('1 Magia');
+    await expect(rules).toContainText('Senza Volo');
+    await expect(rules).toContainText('Senza orologio');
+  }
+  if (process.env.SHOTS) await a.page.screenshot({ path: 'test-results/pt-hub.png' });
+  // le sessioni attive degli altri test possono esserci: si sceglie questa
+  const sid = await a.page.getByTestId('pt-rules').getAttribute('data-session');
+  for (const p of [a, b]) {
+    const pick = p.page.getByTestId(`pt-session-${sid}`);
+    if (await pick.count()) await pick.click();
+  }
+  await a.page.getByTestId('queue-start').click();
+  await expect(a.page.getByTestId('queue-waiting')).toContainText('tester');
+  if (process.env.SHOTS) await a.page.screenshot({ path: 'test-results/pt-queue.png' });
+  await b.page.getByTestId('queue-start').click();
+  for (const p of [a, b]) await expect(p.page.getByTestId('incastro')).toBeVisible({ timeout: 20_000 });
+  // senza orologio: niente tempi
+  for (const p of [a, b]) await expect(p.page.getByTestId('clock-0')).toHaveCount(0);
+
+  // qualche mossa a testa, poi Anna abbandona
+  let moves = 0;
+  for (let i = 0; i < 60 && moves < 6; i++) {
+    if (await playIfMyTurn(a.page)) moves++;
+    if (await playIfMyTurn(b.page)) moves++;
+    await a.page.waitForTimeout(150);
+  }
+  expect(moves).toBeGreaterThanOrEqual(4);
+  await a.page.getByTestId('match-menu-btn').click();
+  await a.page.getByTestId('resign').click();
+  await a.page.getByTestId('resign-yes').click();
+  await expect(b.page.getByTestId('winner')).toBeVisible({ timeout: 10_000 });
+
+  // la partita è nell'archivio, con tutte le mosse
+  await admin.page.getByTestId('tab-sessions').click();
+  await admin.page.locator('[data-testid^="session-"]', { hasText: `Prova ${stamp}` }).getByTestId('session-games').click();
+  const row = admin.page.getByTestId('game-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Abbandona');
+  await row.getByTestId('game-open').click();
+  await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste · 1 Magia');
+  expect(await admin.page.getByTestId('game-moves').locator('tbody tr').count()).toBeGreaterThanOrEqual(moves);
+  await expect(admin.page.getByTestId('game-moves')).toContainText('Ruota la testa');
+  if (process.env.SHOTS) await admin.page.screenshot({ path: 'test-results/pt-game.png', fullPage: true });
+  for (const c of [admin, a, b]) await c.ctx.close();
 });

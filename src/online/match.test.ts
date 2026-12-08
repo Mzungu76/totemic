@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PASS_STEPS } from '../domain/interlock/model';
 import { sleepMoves } from '../domain/interlock/sleep';
 import { derive } from './derive';
-import { cleanConfig, MatchCore, replay, type MatchData } from './match';
+import { cleanConfig, MatchCore, officialConfig, replay, type MatchData } from './match';
 import { ABANDON_MS, CLOCK_INC_MS, clockBaseMs, FORFEIT_MS, WAITING_MS } from './protocol';
 
 let n = 0;
@@ -68,6 +68,35 @@ describe('MatchCore (Tre giri)', () => {
     expect(cleanConfig({ height: 3, mode: 'scintilla' })).toEqual({ height: 6, mode: 'scintilla' });
     expect(cleanConfig({ height: 5 })).toEqual({ height: 5, mode: 'lune' });
     expect(cleanConfig(null)).toEqual({ height: 6, mode: 'lune' });
+  });
+
+  it('regole di sessione (playtest): Magie, Volo e orologio dalla configurazione, valori fuori misura scartati', () => {
+    expect(cleanConfig({ height: 5, mode: 'lune', magie: 1, volo: false, clockS: 120, incS: 2 })).toEqual({ height: 5, mode: 'lune', magie: 1, volo: false, clockS: 120, incS: 2 });
+    expect(cleanConfig({ height: 5, magie: 3, volo: true, clockS: 10, incS: 99 })).toEqual({ height: 5, mode: 'lune' });
+    expect(cleanConfig({ height: 5, magie: 7, clockS: 0 })).toEqual({ height: 5, mode: 'lune', clockS: 0 });
+    expect(officialConfig({ height: 5, mode: 'lune', magie: 1, volo: false, clockS: 0 })).toEqual({ height: 5, mode: 'lune' });
+  });
+
+  it('una stanza con regole di sessione le applica alla partita e senza orologio non ha tempo', () => {
+    const m = new MatchCore('ABCDE', { height: 4, mode: 'lune', magie: 1, volo: false, clockS: 0 }, 0);
+    m.join(null, { nick: 'Anna' }, 0, tok, seeded(0.1));
+    m.join(null, { nick: 'Bruno' }, 0, tok, seeded(0.1));
+    expect(m.data.game).toMatchObject({ magie: 1, volo: false, at: [], startedAt: 0 });
+    expect(m.data.game!.clock).toBeUndefined();
+    expect(m.view().game).toMatchObject({ magie: 1, volo: false });
+    expect(m.view().clock).toBeNull();
+    const s = replay(m.data.game!);
+    expect(s.sleep!.tok).toEqual([1, 1]);
+    expect(s.sleep!.volo).toBeUndefined();
+    playMoves(m, 3, 5000);
+    expect(m.data.game!.at).toEqual([5000, 5000, 5000]);
+  });
+
+  it('orologio di sessione: base e incremento dalla configurazione', () => {
+    const m = new MatchCore('ABCDE', { height: 4, mode: 'lune', clockS: 60, incS: 0 }, 0);
+    m.join(null, { nick: 'Anna' }, 0, tok, seeded(0.1));
+    m.join(null, { nick: 'Bruno' }, 0, tok, seeded(0.1));
+    expect(m.data.game!.clock!.bank).toEqual([60000, 60000]);
   });
 
   it('un gettone riporta lo stesso giocatore al suo posto', () => {
