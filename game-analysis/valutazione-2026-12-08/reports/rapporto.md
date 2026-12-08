@@ -48,7 +48,8 @@ solutore esatto, dieci tipi di giocatori artificiali e i tornei. Tutte le cifre 
    quante l'avversario; la seconda Luna la vince chi la inizia solo con **più** Magie (classe A a 4 teste, B a 5 e 6: tabelle identiche).
 6. **La scala di abilità è ampia**: tra agenti di forza crescente i risultati vanno da 1–10% a 90–99% (classe C). Ogni mezzo turno di
    calcolo in più rende fino alla profondità massima provata (9 mezzi turni: 65–90% di vittorie contro il livello sotto, §9). I bot dell'app
-   rispettano la gerarchia dei livelli (§7.11).
+   rispettano la gerarchia dei livelli (§7.11). Le posizioni sono poche (circa un milione per Luna a 4 teste, meno di $10^{10}$ a 6), ma
+   l'albero di una partita tra programmi forti è grande come quello di Othello o di Hex ($10^{68}$–$10^{97}$, §5.5).
 7. **Difetti trovati**: una contraddizione tra regolamento e codice (uccello che «vede» una testa addormentata, §3.4), documentazione
    interna non aggiornata in testa a `docs/versioni.md`, nessun dato di gioco umano.
 
@@ -212,9 +213,66 @@ fa crescere di più lo spazio del gioco.
 | Posizioni di partita con una Magia possibile | 23,9% | 19,6% |
 
 ## 5.3 Complessità dell'albero di gioco
-Stimata come in Allis (1994): $\log_{10}$ del prodotto del numero di mosse legali lungo le Lune effettivamente giocate (valore per Luna,
-partite tra agenti, 4 teste). Valori in §7.6. La lunghezza di una Luna perfetta è di 73–109 mezzi turni a 4 teste e 159 a 5 teste
-(Scintilla).
+Stimata come in Allis (1994): $\log_{10}$ del prodotto del numero di mosse legali lungo le partite effettivamente giocate. Il programma
+`technical/engine/tree` rigioca le 23.400 partite archiviate tra copie dello stesso agente, controlla che ogni mossa sia legale e che il
+vincitore di ogni Luna sia quello registrato (nessuna partita scartata) e somma il logaritmo delle mosse legali a ogni mezzo turno, per
+Luna e per partita intera. Le partite gemelle del disegno appaiato sono contate una volta. Classe C (misura su partite di agenti).
+
+| Modalità | Teste | Partite di | Partite | Mezzi turni per partita | Mosse legali medie | log10 per Luna (media) | log10 partita (media) | mediana | 90° percentile |
+|---|---|---|---|---|---|---|---|---|---|
+| Tre Lune | 4 | Casuale | 400 | 49 | 10,7 | 18 | 47 | 46 | 62 |
+| Tre Lune | 4 | Greedy | 400 | 73 | 10,0 | 27 | 68 | 68 | 90 |
+| Tre Lune | 4 | Tattico (AB3) | 400 | 51 | 10,3 | 19 | 47 | 46 | 65 |
+| Tre Lune | 4 | MCTS 1000 | 200 | 52 | 9,7 | 19 | 47 | 46 | 66 |
+| Tre Lune | 4 | MCTS 5000 | 100 | 58 | 9,4 | 21 | 52 | 51 | 69 |
+| Tre Lune | 4 | AB4 | 400 | 82 | 10,1 | 31 | 76 | 74 | 103 |
+| Tre Lune | 4 | AB6 | 200 | 80 | 10,3 | 30 | 75 | 76 | 101 |
+| Tre Lune | 4 | AB8 | 100 | 78 | 10,0 | 29 | 73 | 73 | 93 |
+| Tre Lune | 4 | Perfetto ε=20% | 200 | 75 | 11,4 | 30 | 75 | 75 | 101 |
+| Tre Lune | 4 | Perfetto ε=5% | 200 | 116 | 12,2 | 49 | 119 | 116 | 165 |
+| Tre Lune | 4 | Perfetto | 200 | 181 | 13,0 | 83 | 190 | 173 | 274 |
+| Tre Lune | 5 | Casuale | 400 | 56 | 12,7 | 23 | 57 | 56 | 75 |
+| Tre Lune | 5 | Greedy | 400 | 79 | 11,8 | 33 | 78 | 76 | 106 |
+| Tre Lune | 5 | Tattico (AB3) | 400 | 56 | 12,6 | 24 | 57 | 54 | 78 |
+| Tre Lune | 5 | MCTS 1000 | 200 | 59 | 11,6 | 24 | 57 | 57 | 76 |
+| Tre Lune | 5 | MCTS 5000 | 100 | 65 | 11,4 | 25 | 62 | 62 | 87 |
+| Tre Lune | 5 | AB4 | 400 | 88 | 11,9 | 37 | 88 | 83 | 121 |
+| Tre Lune | 5 | AB6 | 200 | 84 | 12,1 | 35 | 84 | 82 | 114 |
+| Tre Lune | 5 | AB8 | 100 | 74 | 11,5 | 31 | 73 | 69 | 100 |
+| Tre Lune | 6 | Casuale | 400 | 63 | 14,7 | 27 | 68 | 67 | 87 |
+| Tre Lune | 6 | Greedy | 400 | 84 | 13,9 | 39 | 88 | 84 | 119 |
+| Tre Lune | 6 | Tattico (AB3) | 400 | 60 | 14,7 | 28 | 65 | 63 | 87 |
+| Tre Lune | 6 | MCTS 1000 | 200 | 70 | 13,5 | 29 | 71 | 70 | 93 |
+| Tre Lune | 6 | MCTS 5000 | 100 | 75 | 12,8 | 30 | 75 | 74 | 99 |
+| Tre Lune | 6 | AB4 | 400 | 92 | 13,7 | 43 | 97 | 92 | 133 |
+| Tre Lune | 6 | AB6 | 200 | 88 | 13,9 | 43 | 93 | 90 | 123 |
+| Tre Lune | 6 | AB8 | 100 | 82 | 13,2 | 37 | 84 | 81 | 109 |
+| Scintilla | 4 | Casuale | 400 | 22 | 10,8 | 21 | 21 | 21 | 26 |
+| Scintilla | 4 | Greedy | 400 | 38 | 9,6 | 35 | 35 | 35 | 45 |
+| Scintilla | 4 | AB4 | 400 | 43 | 9,8 | 40 | 40 | 39 | 52 |
+| Scintilla | 4 | AB6 | 200 | 41 | 9,8 | 38 | 38 | 37 | 49 |
+| Scintilla | 4 | Perfetto ε=5% | 200 | 67 | 12,4 | 70 | 70 | 73 | 100 |
+| Scintilla | 4 | Perfetto | 100 | 114 | 12,7 | 120 | 120 | 120 | 126 |
+| Scintilla | 5 | Casuale | 400 | 26 | 12,9 | 27 | 27 | 27 | 34 |
+| Scintilla | 5 | Greedy | 400 | 45 | 11,4 | 45 | 45 | 44 | 56 |
+| Scintilla | 5 | AB4 | 400 | 51 | 11,6 | 51 | 51 | 51 | 66 |
+| Scintilla | 5 | AB6 | 200 | 52 | 11,6 | 52 | 52 | 52 | 64 |
+| Scintilla | 6 | Casuale | 400 | 32 | 14,9 | 35 | 35 | 34 | 44 |
+| Scintilla | 6 | Greedy | 400 | 51 | 13,3 | 54 | 54 | 54 | 69 |
+| Scintilla | 6 | AB4 | 400 | 59 | 13,4 | 62 | 62 | 61 | 78 |
+| Scintilla | 6 | AB6 | 200 | 56 | 13,5 | 60 | 60 | 60 | 73 |
+
+
+**Lettura.**
+
+- Tra programmi forti (Greedy, AB4–AB8) una **partita Tre Lune** vale circa $10^{68}$–$10^{76}$ a 4 teste, $10^{73}$–$10^{88}$ a 5 e
+  $10^{84}$–$10^{97}$ a 6: ogni testa in più aggiunge circa 9 ordini di grandezza, perché le mosse legali salgono da circa 10 a circa 14
+  per mezzo turno.
+- Il valore **dipende da chi gioca**: più i giocatori sono forti, più le Lune si allungano. Con gioco perfetto, misurabile solo a 4 teste,
+  la partita vale in media $10^{190}$ (mediana $10^{173}$; 181 mezzi turni). AB8 a 5–6 teste chiude prima di AB6, quindi il suo albero è
+  più piccolo.
+- A 4 teste il valore per Luna coincide con la misura indipendente del §7.10 (AB6: 30,0 contro 30,2).
+- La lunghezza di una Luna perfetta è di 73–109 mezzi turni a 4 teste e 159 a 5 teste (Scintilla).
 
 ## 5.4 Classificazione rispetto alla risoluzione (Allis 1994)
 | Modalità | 4 teste | 5 teste | 6 teste |
@@ -225,6 +283,42 @@ partite tra agenti, 4 teste). Valori in §7.6. La lunghezza di una Luna perfetta
 Le soluzioni sono state ottenute con un motore indipendente e controllate contro il solutore dell'app (3000 posizioni, 0 differenze);
 per questo i risultati a 4 teste sono classe A. A 5 e 6 teste la verifica incrociata non è stata ripetuta (il solutore dell'app è
 troppo lento): classe B.
+
+## 5.5 Confronto con giochi astratti noti
+Valori dei giochi classici dalla letteratura (Allis 1994 e lavori successivi). Sono stati controllati solo attraverso motori di ricerca,
+perché da questo ambiente non erano raggiungibili i testi originali: dove le fonti non concordano è indicato. Classe E per i classici,
+A/C per MAKOKA.
+
+| Gioco | Posizioni ($\log_{10}$) | Albero di gioco ($\log_{10}$) | Stato | Nota |
+|---|---|---|---|---|
+| **MAKOKA 4 teste** | **6,1** (1.267.894 per Luna); **7,2** per la partita (15,8 milioni di voci: posizione + punteggio) | **68–76** Tre Lune tra programmi forti; **190** con gioco perfetto | fortemente risolto, in circa 30 s (A) | §5.1, §5.3 |
+| **MAKOKA 5 teste** | **7,5** (Scintilla); ≥ 7,8 per la partita (calcolo rapido) | **73–88** | Scintilla fortemente risolta; Tre Lune debolmente (A/B) | §5.1, §5.3 |
+| **MAKOKA 6 teste** | ≥ 8,8 per la partita (calcolo rapido); ≤ 10,0 per Luna (limite superiore) | **84–97** | debolmente risolto, in 26 minuti (B) | §5.1, §5.3 |
+| Mulino | ≈ 10–11 | ≈ 50 | risolto, patta (Gasser 1996) | le fonti danno $10^{10}$ o $10^{11}$ posizioni; albero non verificato |
+| Quixo | ≤ 12 ($3^{25}$, limite della codifica) | — | risolto, patta (Tanaka et al. 2020) | conteggio esatto non trovato |
+| Awari | ≈ 12 | ≈ 32 | risolto | |
+| Forza Quattro | ≈ 12,7 ($4{,}5 \cdot 10^{12}$) | ≈ 21 | risolto, vince chi inizia | altre fonti danno $10^{13}$–$10^{14}$ posizioni |
+| Pentago | 15,5 ($3{,}0 \cdot 10^{15}$) | — | risolto, vince chi inizia (Irving 2014) | |
+| Dama inglese | 20,7 ($5 \cdot 10^{20}$) | ≈ 31 | risolta, patta (Schaeffer et al. 2007) | |
+| Othello | ≈ 28 | ≈ 58 | — | |
+| Hex 11×11 | ≈ 57 | ≈ 98 | — | |
+| Scacchi | ≈ 44–47 | ≈ 123 | — | posizioni: le stime variano |
+| Go 19×19 | 170,3 ($2{,}08 \cdot 10^{170}$, Tromp 2016) | ≈ 360 o più | — | albero non verificato |
+
+**Lettura.**
+
+- **Per numero di posizioni MAKOKA è un gioco piccolo**: a 4 teste ha circa un milione di posizioni per Luna, un milione di volte meno di
+  Forza Quattro; a 6 teste resta sotto $10^{10}$, la taglia del mulino. Nella classificazione di Allis è un gioco risolvibile per
+  enumerazione, come Awari, il mulino e Forza Quattro, ed è infatti stato risolto su un normale computer a 4 core.
+- **Per albero di gioco è un gioco grande**: una partita Tre Lune tra programmi forti sta tra Othello ($10^{58}$) e Hex ($10^{98}$), e a
+  6 teste è vicina a Hex. Il confronto più corretto è questo, perché Allis misura i classici su partite tra buoni giocatori; il valore del
+  gioco perfetto ($10^{190}$ a 4 teste) supera quello degli scacchi solo perché la linea vincente è lunghissima.
+- **La distanza tra le due misure è insolita**: nella partita a 4 teste l'albero supera le posizioni di circa 60–70 ordini di grandezza, contro
+  circa 10 della dama inglese, perché le stesse poche posizioni si ripresentano per strade diverse. Per un programma con memoria il gioco
+  è quindi facile (B1); per una persona, che non può ricordare milioni di posizioni, resta profondo, come mostrano gli errori decisivi
+  degli agenti (§7.9) e le posizioni con una sola mossa giusta (§9).
+- **Limiti**: i valori di MAKOKA dipendono da chi gioca; a 5 e 6 teste manca il gioco perfetto; per i classici non sono stati consultati
+  i testi originali.
 
 # 6. Metodologie
 
@@ -715,9 +809,9 @@ partite gemelle del disegno appaiato sono contate una volta sola.
    delle posizioni vinte ce n'è **una sola**. Nelle partite tra agenti imperfetti le posizioni vinte hanno più margine (4,5–5,3 mosse
    vincenti, una sola nel 28–35%).
 5. **Complessità dell'albero**: circa $10^{82}$ (media) per una Luna giocata in modo perfetto a 4 teste, $10^{30}$ per una Luna tra AB6
-   (più breve). Per confronto, i valori riportati da Allis (1994) per l'intera partita sono circa $10^{31}$ per la dama inglese e $10^{123}$ per gli scacchi
-   (Shannon 1950 stimava $10^{120}$).
-   La cifra di MAKOKA è per Luna e cresce con l'altezza.
+   (più breve). Per la partita Tre Lune intera tra programmi forti: $10^{68}$–$10^{76}$ a 4 teste, $10^{73}$–$10^{88}$ a 5, $10^{84}$–$10^{97}$ a 6;
+   con gioco perfetto a 4 teste $10^{190}$ (§5.3). Per confronto, i valori riportati da Allis (1994) per l'intera partita sono circa
+   $10^{31}$ per la dama inglese, $10^{58}$ per Othello e $10^{123}$ per gli scacchi (Shannon 1950 stimava $10^{120}$); confronto completo in §5.5.
 6. **Tutti i componenti servono al gioco perfetto** (restricted play esatto, A).
 
 **Limiti.** La profondità misurata con agenti non dice quanto le persone la percepiscano; con un gioco risolto a 4 teste, chi studia il
@@ -912,6 +1006,7 @@ salvo dove indicato.
 | Interazione | ogni mossa cambia le possibilità dell'altro; Magie e Volo colpiscono l'avversario | Dots and Boxes | ≈ |
 | Pianificazione tra round | le Magie passano da una Luna all'altra e decidono le Lune successive (A) | Santorini (no), Onitama (no) | ↑ |
 | Complessità decisionale | 10–12 mosse legali, spesso 1–3 davvero vincenti (A) | Pentago (decine) | ≈ |
+| Dimensione del gioco | posizioni poche ($10^{6}$–$10^{10}$, risolto al computer); albero di una partita tra programmi forti $10^{68}$–$10^{97}$ (§5.5, A/C) | Pentago ($10^{15}$ posizioni, risolto), Quixo (risolto), Othello ($10^{58}$), Hex ($10^{98}$) | ≈ per il gioco tra persone; ↓ per la classifica online (gioco risolvibile) |
 
 # 15. Vantaggi competitivi
 
@@ -1192,6 +1287,11 @@ opaco, la parte da semplificare è il Sonno, non il Volo.
 - E. R. Berlekamp, *The Dots and Boxes Game: Sophisticated Child's Play*, A K Peters, 2000.
 - G. Irving, «Pentago is a First Player Win: Strongly Solving a Game Using Parallel In-Core Retrograde Analysis», arXiv:1404.0743, 2014.
 - L. Kocsis, C. Szepesvári, «Bandit Based Monte-Carlo Planning», *ECML 2006*, LNCS 4212, 282–293 (UCT, usato per l'agente MCTS).
+- H. J. van den Herik, J. W. H. M. Uiterwijk, J. van Rijswijck, «Games Solved: Now and in the Future», *Artificial Intelligence* 134(1–2), 277–311, 2002.
+- R. Gasser, «Solving Nine Men's Morris», *Computational Intelligence* 12(1), 1996.
+- S. Edelkamp, P. Kissmann, conteggio delle posizioni di Forza Quattro (2008), citato tramite fonte secondaria (`sources/fonti.md`).
+- J. Tromp, conteggio delle posizioni legali del Go 19×19, 2016.
+- S. Tanaka, F. Bonnet, S. Tixeuil, Y. Tamura, «Quixo Is Solved», arXiv:2007.15895, 2020.
 - Giochi comparabili e pagine consultate: elenco con URL in `sources/fonti.md`.
 
 

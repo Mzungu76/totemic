@@ -30,6 +30,25 @@ direttamente: voti, classifiche e durate BGG **non** sono usati.
 
 | L. Kocsis, C. Szepesvári, «Bandit Based Monte-Carlo Planning», *ECML 2006*, LNCS 4212, 282–293. | riferimento standard per UCT; citato senza riconsultarlo |
 
+## 2b. Complessità dei giochi classici (§5.5)
+Verificate **solo tramite i risultati del motore di ricerca**: da questo ambiente non erano raggiungibili Wikipedia, arXiv e la tesi di
+Allis (errore di rete). I valori sono quindi classe E e le discordanze tra fonti sono riportate nel rapporto.
+
+| Dato | Fonte vista nei risultati di ricerca |
+|---|---|
+| Othello $10^{28}$ / $10^{58}$, Awari $10^{12}$ / $10^{32}$ (da Allis) | tabella di https://en.wikipedia.org/wiki/Game_complexity (via https://www.wikiwand.com/en/Game_complexity) e https://en.wikipedia.org/wiki/Talk:Game_complexity |
+| Forza Quattro: $4{,}5 \cdot 10^{12}$ posizioni (Edelkamp e Kissmann 2008), albero $10^{21}$ (Allis) | https://markusthill.github.io/blog/2026/connect-4-introduction-and-tree-search-algorithms/ |
+| Dama inglese: $5 \cdot 10^{20}$ posizioni, patta | https://spectrum.ieee.org/checkers-solved ; Schaeffer et al. 2007 (sopra) |
+| Dama inglese albero $10^{31}$, Hex 11×11 $10^{57}$ / $10^{98}$, scacchi albero $10^{123}$ e posizioni $10^{44}$–$10^{47}$ | https://arxiv.org/pdf/2111.01630 ; https://arxiv.org/pdf/2610.17391 ; https://arxiv.org/pdf/1710.07360 |
+| Go 19×19: $2{,}08 \cdot 10^{170}$ posizioni legali (Tromp) | https://groups.google.com/d/msg/computer-go-archive/jlVCk9IRGEY/us3LHpTPCgAJ ; https://www.usgo-archive.org/files/pdf/TROMPFINAL5-6-16.pdf |
+| Mulino: $10^{10}$–$10^{11}$ posizioni, patta (Gasser) | https://library.slmath.org/books/Book29/files/schaeffer.pdf ; https://en.wikipedia.org/wiki/Solved_game |
+| Pentago: 3.009.081.623.421.558 posizioni, vince chi inizia | https://arxiv.org/abs/1404.0743 |
+| Quixo: patta, codifica su $3^{25}$ stati | https://arxiv.org/abs/2007.15895 |
+| van den Herik et al. 2002 (classificazione per posizioni e albero) | https://katalog.lib.cas.cz/KNAV/EdsRecord/edo,ejs2396657 (scheda bibliografica; testo non consultato) |
+
+Non riverificati e quindi non usati come dati: albero del mulino ($10^{50}$) e del Go ($10^{360}$), riportati solo come ordine di grandezza
+corrente.
+
 ## 3. Giochi comparabili
 - **Nim**: https://en.wikipedia.org/wiki/Nim ; Bouton (sopra).
 - **Dots and Boxes**: https://en.wikipedia.org/wiki/Dots_and_boxes ; https://math.berkeley.edu/~berlek/research_interests/games/dots_and_boxes.html

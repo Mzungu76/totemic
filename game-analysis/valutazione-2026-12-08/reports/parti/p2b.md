@@ -132,9 +132,9 @@ partite gemelle del disegno appaiato sono contate una volta sola.
    delle posizioni vinte ce n'è **una sola**. Nelle partite tra agenti imperfetti le posizioni vinte hanno più margine (4,5–5,3 mosse
    vincenti, una sola nel 28–35%).
 5. **Complessità dell'albero**: circa $10^{82}$ (media) per una Luna giocata in modo perfetto a 4 teste, $10^{30}$ per una Luna tra AB6
-   (più breve). Per confronto, i valori riportati da Allis (1994) per l'intera partita sono circa $10^{31}$ per la dama inglese e $10^{123}$ per gli scacchi
-   (Shannon 1950 stimava $10^{120}$).
-   La cifra di MAKOKA è per Luna e cresce con l'altezza.
+   (più breve). Per la partita Tre Lune intera tra programmi forti: $10^{68}$–$10^{76}$ a 4 teste, $10^{73}$–$10^{88}$ a 5, $10^{84}$–$10^{97}$ a 6;
+   con gioco perfetto a 4 teste $10^{190}$ (§5.3). Per confronto, i valori riportati da Allis (1994) per l'intera partita sono circa
+   $10^{31}$ per la dama inglese, $10^{58}$ per Othello e $10^{123}$ per gli scacchi (Shannon 1950 stimava $10^{120}$); confronto completo in §5.5.
 6. **Tutti i componenti servono al gioco perfetto** (restricted play esatto, A).
 
 **Limiti.** La profondità misurata con agenti non dice quanto le persone la percepiscano; con un gioco risolto a 4 teste, chi studia il

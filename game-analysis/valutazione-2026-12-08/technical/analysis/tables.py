@@ -105,6 +105,15 @@ G["o"] = G.agent.map(order_key); G = G.sort_values("o")
 rows = [[LAB.get(r.agent, r.agent), int(r.lunas), num(r.plies_mean, 0), num(r.branching_mean, 1), num(r.log10_tree_mean, 0), num(r.log10_tree_median, 0), num(r.log10_tree_p90, 0)] for _, r in G.iterrows()]
 w("tab_albero.md", md(rows, ["Lune giocate da", "Lune", "Mezzi turni per Luna", "Mosse legali medie", "log10 albero (media)", "mediana", "90° percentile"]))
 
+# albero di gioco per partita intera (tree.cpp sulle partite archiviate)
+f = os.path.join(SIM, "albero_di_gioco_riassunto.csv")
+if os.path.exists(f):
+    A = pd.read_csv(f); A["o"] = A.agente.map(order_key)
+    MOD = {"tre_lune": "Tre Lune", "scintilla": "Scintilla"}
+    A["m"] = A.modalita.map({"tre_lune": 0, "scintilla": 1}); A = A.sort_values(["m", "n", "o"])
+    rows = [[MOD[r.modalita], r.n, LAB.get(r.agente, r.agente), int(r.partite), num(r.mezzi_turni, 0), num(r.mosse_legali_medie, 1), num(r.log10_luna_media, 0), num(r.log10_partita_media, 0), num(r.log10_partita_mediana, 0), num(r.log10_partita_p90, 0)] for _, r in A.iterrows()]
+    w("tab_albero_partita.md", md(rows, ["Modalità", "Teste", "Partite di", "Partite", "Mezzi turni per partita", "Mosse legali medie", "log10 per Luna (media)", "log10 partita (media)", "mediana", "90° percentile"]))
+
 # aperture
 EN = pd.read_csv(os.path.join(SIM, "aperture_entropia.csv")); EN["o"] = EN.agent.map(order_key); EN = EN.sort_values(["n", "o"])
 rows = [[r.n, LAB.get(r.agent, r.agent), int(r.games), int(r.distinct_first), num(r.H_first_bits, 2), num(np.log2(20 if r.n == 4 else 25 if r.n == 5 else 30), 2), int(r.distinct_first2), num(r.H_first2_bits, 2), f"{r.top_first} ({pc(r.top_first_share, 0)}%)"] for _, r in EN.iterrows()]

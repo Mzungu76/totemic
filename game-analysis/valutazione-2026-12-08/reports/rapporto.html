@@ -82,6 +82,9 @@ gioco</a></li>
 <li><a href="#classificazione-rispetto-alla-risoluzione-allis-1994"
 id="toc-classificazione-rispetto-alla-risoluzione-allis-1994">5.4
 Classificazione rispetto alla risoluzione (Allis 1994)</a></li>
+<li><a href="#confronto-con-giochi-astratti-noti"
+id="toc-confronto-con-giochi-astratti-noti">5.5 Confronto con giochi
+astratti noti</a></li>
 </ul></li>
 <li><a href="#metodologie" id="toc-metodologie">6. Metodologie</a>
 <ul>
@@ -292,7 +295,13 @@ e 6: tabelle identiche).</li>
 crescente i risultati vanno da 1–10% a 90–99% (classe C). Ogni mezzo
 turno di calcolo in più rende fino alla profondità massima provata (9
 mezzi turni: 65–90% di vittorie contro il livello sotto, §9). I bot
-dell’app rispettano la gerarchia dei livelli (§7.11).</li>
+dell’app rispettano la gerarchia dei livelli (§7.11). Le posizioni sono
+poche (circa un milione per Luna a 4 teste, meno di
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>10</mn></msup><annotation encoding="application/x-tex">10^{10}</annotation></semantics></math>
+a 6), ma l’albero di una partita tra programmi forti è grande come
+quello di Othello o di Hex
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>68</mn></msup><annotation encoding="application/x-tex">10^{68}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>97</mn></msup><annotation encoding="application/x-tex">10^{97}</annotation></semantics></math>,
+§5.5).</li>
 <li><strong>Difetti trovati</strong>: una contraddizione tra regolamento
 e codice (uccello che «vede» una testa addormentata, §3.4),
 documentazione interna non aggiornata in testa a
@@ -773,10 +782,560 @@ Scintilla)</td>
 gioco</h2>
 <p>Stimata come in Allis (1994):
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>log</mo><mn>10</mn></msub><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math>
-del prodotto del numero di mosse legali lungo le Lune effettivamente
-giocate (valore per Luna, partite tra agenti, 4 teste). Valori in §7.6.
-La lunghezza di una Luna perfetta è di 73–109 mezzi turni a 4 teste e
-159 a 5 teste (Scintilla).</p>
+del prodotto del numero di mosse legali lungo le partite effettivamente
+giocate. Il programma <code>technical/engine/tree</code> rigioca le
+23.400 partite archiviate tra copie dello stesso agente, controlla che
+ogni mossa sia legale e che il vincitore di ogni Luna sia quello
+registrato (nessuna partita scartata) e somma il logaritmo delle mosse
+legali a ogni mezzo turno, per Luna e per partita intera. Le partite
+gemelle del disegno appaiato sono contate una volta. Classe C (misura su
+partite di agenti).</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Modalità</th>
+<th>Teste</th>
+<th>Partite di</th>
+<th>Partite</th>
+<th>Mezzi turni per partita</th>
+<th>Mosse legali medie</th>
+<th>log10 per Luna (media)</th>
+<th>log10 partita (media)</th>
+<th>mediana</th>
+<th>90° percentile</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>49</td>
+<td>10,7</td>
+<td>18</td>
+<td>47</td>
+<td>46</td>
+<td>62</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>73</td>
+<td>10,0</td>
+<td>27</td>
+<td>68</td>
+<td>68</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>51</td>
+<td>10,3</td>
+<td>19</td>
+<td>47</td>
+<td>46</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>52</td>
+<td>9,7</td>
+<td>19</td>
+<td>47</td>
+<td>46</td>
+<td>66</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>58</td>
+<td>9,4</td>
+<td>21</td>
+<td>52</td>
+<td>51</td>
+<td>69</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>82</td>
+<td>10,1</td>
+<td>31</td>
+<td>76</td>
+<td>74</td>
+<td>103</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>80</td>
+<td>10,3</td>
+<td>30</td>
+<td>75</td>
+<td>76</td>
+<td>101</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB8</td>
+<td>100</td>
+<td>78</td>
+<td>10,0</td>
+<td>29</td>
+<td>73</td>
+<td>73</td>
+<td>93</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>75</td>
+<td>11,4</td>
+<td>30</td>
+<td>75</td>
+<td>75</td>
+<td>101</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>116</td>
+<td>12,2</td>
+<td>49</td>
+<td>119</td>
+<td>116</td>
+<td>165</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto</td>
+<td>200</td>
+<td>181</td>
+<td>13,0</td>
+<td>83</td>
+<td>190</td>
+<td>173</td>
+<td>274</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>56</td>
+<td>12,7</td>
+<td>23</td>
+<td>57</td>
+<td>56</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>79</td>
+<td>11,8</td>
+<td>33</td>
+<td>78</td>
+<td>76</td>
+<td>106</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>56</td>
+<td>12,6</td>
+<td>24</td>
+<td>57</td>
+<td>54</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>59</td>
+<td>11,6</td>
+<td>24</td>
+<td>57</td>
+<td>57</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>65</td>
+<td>11,4</td>
+<td>25</td>
+<td>62</td>
+<td>62</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>88</td>
+<td>11,9</td>
+<td>37</td>
+<td>88</td>
+<td>83</td>
+<td>121</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>84</td>
+<td>12,1</td>
+<td>35</td>
+<td>84</td>
+<td>82</td>
+<td>114</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB8</td>
+<td>100</td>
+<td>74</td>
+<td>11,5</td>
+<td>31</td>
+<td>73</td>
+<td>69</td>
+<td>100</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>63</td>
+<td>14,7</td>
+<td>27</td>
+<td>68</td>
+<td>67</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>84</td>
+<td>13,9</td>
+<td>39</td>
+<td>88</td>
+<td>84</td>
+<td>119</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>60</td>
+<td>14,7</td>
+<td>28</td>
+<td>65</td>
+<td>63</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>70</td>
+<td>13,5</td>
+<td>29</td>
+<td>71</td>
+<td>70</td>
+<td>93</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>75</td>
+<td>12,8</td>
+<td>30</td>
+<td>75</td>
+<td>74</td>
+<td>99</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>92</td>
+<td>13,7</td>
+<td>43</td>
+<td>97</td>
+<td>92</td>
+<td>133</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>88</td>
+<td>13,9</td>
+<td>43</td>
+<td>93</td>
+<td>90</td>
+<td>123</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>82</td>
+<td>13,2</td>
+<td>37</td>
+<td>84</td>
+<td>81</td>
+<td>109</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>22</td>
+<td>10,8</td>
+<td>21</td>
+<td>21</td>
+<td>21</td>
+<td>26</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>38</td>
+<td>9,6</td>
+<td>35</td>
+<td>35</td>
+<td>35</td>
+<td>45</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>43</td>
+<td>9,8</td>
+<td>40</td>
+<td>40</td>
+<td>39</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>41</td>
+<td>9,8</td>
+<td>38</td>
+<td>38</td>
+<td>37</td>
+<td>49</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>67</td>
+<td>12,4</td>
+<td>70</td>
+<td>70</td>
+<td>73</td>
+<td>100</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>Perfetto</td>
+<td>100</td>
+<td>114</td>
+<td>12,7</td>
+<td>120</td>
+<td>120</td>
+<td>120</td>
+<td>126</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>26</td>
+<td>12,9</td>
+<td>27</td>
+<td>27</td>
+<td>27</td>
+<td>34</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>45</td>
+<td>11,4</td>
+<td>45</td>
+<td>45</td>
+<td>44</td>
+<td>56</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>51</td>
+<td>11,6</td>
+<td>51</td>
+<td>51</td>
+<td>51</td>
+<td>66</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>52</td>
+<td>11,6</td>
+<td>52</td>
+<td>52</td>
+<td>52</td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>32</td>
+<td>14,9</td>
+<td>35</td>
+<td>35</td>
+<td>34</td>
+<td>44</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>51</td>
+<td>13,3</td>
+<td>54</td>
+<td>54</td>
+<td>54</td>
+<td>69</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>59</td>
+<td>13,4</td>
+<td>62</td>
+<td>62</td>
+<td>61</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>56</td>
+<td>13,5</td>
+<td>60</td>
+<td>60</td>
+<td>60</td>
+<td>73</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Lettura.</strong></p>
+<ul>
+<li>Tra programmi forti (Greedy, AB4–AB8) una <strong>partita Tre
+Lune</strong> vale circa
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>68</mn></msup><annotation encoding="application/x-tex">10^{68}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>76</mn></msup><annotation encoding="application/x-tex">10^{76}</annotation></semantics></math>
+a 4 teste,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>73</mn></msup><annotation encoding="application/x-tex">10^{73}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>88</mn></msup><annotation encoding="application/x-tex">10^{88}</annotation></semantics></math>
+a 5 e
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>84</mn></msup><annotation encoding="application/x-tex">10^{84}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>97</mn></msup><annotation encoding="application/x-tex">10^{97}</annotation></semantics></math>
+a 6: ogni testa in più aggiunge circa 9 ordini di grandezza, perché le
+mosse legali salgono da circa 10 a circa 14 per mezzo turno.</li>
+<li>Il valore <strong>dipende da chi gioca</strong>: più i giocatori
+sono forti, più le Lune si allungano. Con gioco perfetto, misurabile
+solo a 4 teste, la partita vale in media
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>190</mn></msup><annotation encoding="application/x-tex">10^{190}</annotation></semantics></math>
+(mediana
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>173</mn></msup><annotation encoding="application/x-tex">10^{173}</annotation></semantics></math>;
+181 mezzi turni). AB8 a 5–6 teste chiude prima di AB6, quindi il suo
+albero è più piccolo.</li>
+<li>A 4 teste il valore per Luna coincide con la misura indipendente del
+§7.10 (AB6: 30,0 contro 30,2).</li>
+<li>La lunghezza di una Luna perfetta è di 73–109 mezzi turni a 4 teste
+e 159 a 5 teste (Scintilla).</li>
+</ul>
 <h2 id="classificazione-rispetto-alla-risoluzione-allis-1994">5.4
 Classificazione rispetto alla risoluzione (Allis 1994)</h2>
 <table>
@@ -817,6 +1376,175 @@ controllate contro il solutore dell’app (3000 posizioni, 0 differenze);
 per questo i risultati a 4 teste sono classe A. A 5 e 6 teste la
 verifica incrociata non è stata ripetuta (il solutore dell’app è troppo
 lento): classe B.</p>
+<h2 id="confronto-con-giochi-astratti-noti">5.5 Confronto con giochi
+astratti noti</h2>
+<p>Valori dei giochi classici dalla letteratura (Allis 1994 e lavori
+successivi). Sono stati controllati solo attraverso motori di ricerca,
+perché da questo ambiente non erano raggiungibili i testi originali:
+dove le fonti non concordano è indicato. Classe E per i classici, A/C
+per MAKOKA.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Gioco</th>
+<th>Posizioni
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>log</mo><mn>10</mn></msub><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math>)</th>
+<th>Albero di gioco
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>log</mo><mn>10</mn></msub><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math>)</th>
+<th>Stato</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MAKOKA 4 teste</strong></td>
+<td><strong>6,1</strong> (1.267.894 per Luna); <strong>7,2</strong> per
+la partita (15,8 milioni di voci: posizione + punteggio)</td>
+<td><strong>68–76</strong> Tre Lune tra programmi forti;
+<strong>190</strong> con gioco perfetto</td>
+<td>fortemente risolto, in circa 30 s (A)</td>
+<td>§5.1, §5.3</td>
+</tr>
+<tr class="even">
+<td><strong>MAKOKA 5 teste</strong></td>
+<td><strong>7,5</strong> (Scintilla); ≥ 7,8 per la partita (calcolo
+rapido)</td>
+<td><strong>73–88</strong></td>
+<td>Scintilla fortemente risolta; Tre Lune debolmente (A/B)</td>
+<td>§5.1, §5.3</td>
+</tr>
+<tr class="odd">
+<td><strong>MAKOKA 6 teste</strong></td>
+<td>≥ 8,8 per la partita (calcolo rapido); ≤ 10,0 per Luna (limite
+superiore)</td>
+<td><strong>84–97</strong></td>
+<td>debolmente risolto, in 26 minuti (B)</td>
+<td>§5.1, §5.3</td>
+</tr>
+<tr class="even">
+<td>Mulino</td>
+<td>≈ 10–11</td>
+<td>≈ 50</td>
+<td>risolto, patta (Gasser 1996)</td>
+<td>le fonti danno
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>10</mn></msup><annotation encoding="application/x-tex">10^{10}</annotation></semantics></math>
+o
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>11</mn></msup><annotation encoding="application/x-tex">10^{11}</annotation></semantics></math>
+posizioni; albero non verificato</td>
+</tr>
+<tr class="odd">
+<td>Quixo</td>
+<td>≤ 12
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>3</mn><mn>25</mn></msup><annotation encoding="application/x-tex">3^{25}</annotation></semantics></math>,
+limite della codifica)</td>
+<td>—</td>
+<td>risolto, patta (Tanaka et al. 2020)</td>
+<td>conteggio esatto non trovato</td>
+</tr>
+<tr class="even">
+<td>Awari</td>
+<td>≈ 12</td>
+<td>≈ 32</td>
+<td>risolto</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Forza Quattro</td>
+<td>≈ 12,7
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>,</mo><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mn>12</mn></msup></mrow><annotation encoding="application/x-tex">4{,}5 \cdot 10^{12}</annotation></semantics></math>)</td>
+<td>≈ 21</td>
+<td>risolto, vince chi inizia</td>
+<td>altre fonti danno
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>13</mn></msup><annotation encoding="application/x-tex">10^{13}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>14</mn></msup><annotation encoding="application/x-tex">10^{14}</annotation></semantics></math>
+posizioni</td>
+</tr>
+<tr class="even">
+<td>Pentago</td>
+<td>15,5
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>,</mo><mn>0</mn><mo>⋅</mo><msup><mn>10</mn><mn>15</mn></msup></mrow><annotation encoding="application/x-tex">3{,}0 \cdot 10^{15}</annotation></semantics></math>)</td>
+<td>—</td>
+<td>risolto, vince chi inizia (Irving 2014)</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Dama inglese</td>
+<td>20,7
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mn>20</mn></msup></mrow><annotation encoding="application/x-tex">5 \cdot 10^{20}</annotation></semantics></math>)</td>
+<td>≈ 31</td>
+<td>risolta, patta (Schaeffer et al. 2007)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Othello</td>
+<td>≈ 28</td>
+<td>≈ 58</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Hex 11×11</td>
+<td>≈ 57</td>
+<td>≈ 98</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Scacchi</td>
+<td>≈ 44–47</td>
+<td>≈ 123</td>
+<td>—</td>
+<td>posizioni: le stime variano</td>
+</tr>
+<tr class="odd">
+<td>Go 19×19</td>
+<td>170,3
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>,</mo><mn>08</mn><mo>⋅</mo><msup><mn>10</mn><mn>170</mn></msup></mrow><annotation encoding="application/x-tex">2{,}08 \cdot 10^{170}</annotation></semantics></math>,
+Tromp 2016)</td>
+<td>≈ 360 o più</td>
+<td>—</td>
+<td>albero non verificato</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Lettura.</strong></p>
+<ul>
+<li><strong>Per numero di posizioni MAKOKA è un gioco piccolo</strong>:
+a 4 teste ha circa un milione di posizioni per Luna, un milione di volte
+meno di Forza Quattro; a 6 teste resta sotto
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>10</mn></msup><annotation encoding="application/x-tex">10^{10}</annotation></semantics></math>,
+la taglia del mulino. Nella classificazione di Allis è un gioco
+risolvibile per enumerazione, come Awari, il mulino e Forza Quattro, ed
+è infatti stato risolto su un normale computer a 4 core.</li>
+<li><strong>Per albero di gioco è un gioco grande</strong>: una partita
+Tre Lune tra programmi forti sta tra Othello
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>58</mn></msup><annotation encoding="application/x-tex">10^{58}</annotation></semantics></math>)
+e Hex
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>98</mn></msup><annotation encoding="application/x-tex">10^{98}</annotation></semantics></math>),
+e a 6 teste è vicina a Hex. Il confronto più corretto è questo, perché
+Allis misura i classici su partite tra buoni giocatori; il valore del
+gioco perfetto
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>190</mn></msup><annotation encoding="application/x-tex">10^{190}</annotation></semantics></math>
+a 4 teste) supera quello degli scacchi solo perché la linea vincente è
+lunghissima.</li>
+<li><strong>La distanza tra le due misure è insolita</strong>: nella
+partita a 4 teste l’albero supera le posizioni di circa 60–70 ordini di
+grandezza, contro circa 10 della dama inglese, perché le stesse poche
+posizioni si ripresentano per strade diverse. Per un programma con
+memoria il gioco è quindi facile (B1); per una persona, che non può
+ricordare milioni di posizioni, resta profondo, come mostrano gli errori
+decisivi degli agenti (§7.9) e le posizioni con una sola mossa giusta
+(§9).</li>
+<li><strong>Limiti</strong>: i valori di MAKOKA dipendono da chi gioca;
+a 5 e 6 teste manca il gioco perfetto; per i classici non sono stati
+consultati i testi originali.</li>
+</ul>
 <h1 id="metodologie">6. Metodologie</h1>
 <h2 id="simulatore">6.1 Simulatore</h2>
 <p>Motore C++17 scritto da zero
@@ -3492,14 +4220,25 @@ Nelle partite tra agenti imperfetti le posizioni vinte hanno più margine
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>82</mn></msup><annotation encoding="application/x-tex">10^{82}</annotation></semantics></math>
 (media) per una Luna giocata in modo perfetto a 4 teste,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>30</mn></msup><annotation encoding="application/x-tex">10^{30}</annotation></semantics></math>
-per una Luna tra AB6 (più breve). Per confronto, i valori riportati da
-Allis (1994) per l’intera partita sono circa
+per una Luna tra AB6 (più breve). Per la partita Tre Lune intera tra
+programmi forti:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>68</mn></msup><annotation encoding="application/x-tex">10^{68}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>76</mn></msup><annotation encoding="application/x-tex">10^{76}</annotation></semantics></math>
+a 4 teste,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>73</mn></msup><annotation encoding="application/x-tex">10^{73}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>88</mn></msup><annotation encoding="application/x-tex">10^{88}</annotation></semantics></math>
+a 5,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>84</mn></msup><annotation encoding="application/x-tex">10^{84}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>97</mn></msup><annotation encoding="application/x-tex">10^{97}</annotation></semantics></math>
+a 6; con gioco perfetto a 4 teste
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>190</mn></msup><annotation encoding="application/x-tex">10^{190}</annotation></semantics></math>
+(§5.3). Per confronto, i valori riportati da Allis (1994) per l’intera
+partita sono circa
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>31</mn></msup><annotation encoding="application/x-tex">10^{31}</annotation></semantics></math>
-per la dama inglese e
+per la dama inglese,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>58</mn></msup><annotation encoding="application/x-tex">10^{58}</annotation></semantics></math>
+per Othello e
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>123</mn></msup><annotation encoding="application/x-tex">10^{123}</annotation></semantics></math>
 per gli scacchi (Shannon 1950 stimava
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>120</mn></msup><annotation encoding="application/x-tex">10^{120}</annotation></semantics></math>).
-La cifra di MAKOKA è per Luna e cresce con l’altezza.</li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>120</mn></msup><annotation encoding="application/x-tex">10^{120}</annotation></semantics></math>);
+confronto completo in §5.5.</li>
 <li><strong>Tutti i componenti servono al gioco perfetto</strong>
 (restricted play esatto, A).</li>
 </ol>
@@ -4625,6 +5364,22 @@ l’avversario</td>
 <td>Pentago (decine)</td>
 <td>≈</td>
 </tr>
+<tr class="even">
+<td>Dimensione del gioco</td>
+<td>posizioni poche
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>6</mn></msup><annotation encoding="application/x-tex">10^{6}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>10</mn></msup><annotation encoding="application/x-tex">10^{10}</annotation></semantics></math>,
+risolto al computer); albero di una partita tra programmi forti
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>68</mn></msup><annotation encoding="application/x-tex">10^{68}</annotation></semantics></math>–<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>97</mn></msup><annotation encoding="application/x-tex">10^{97}</annotation></semantics></math>
+(§5.5, A/C)</td>
+<td>Pentago
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>15</mn></msup><annotation encoding="application/x-tex">10^{15}</annotation></semantics></math>
+posizioni, risolto), Quixo (risolto), Othello
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>58</mn></msup><annotation encoding="application/x-tex">10^{58}</annotation></semantics></math>),
+Hex
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>98</mn></msup><annotation encoding="application/x-tex">10^{98}</annotation></semantics></math>)</td>
+<td>≈ per il gioco tra persone; ↓ per la classifica online (gioco
+risolvibile)</td>
+</tr>
 </tbody>
 </table>
 <h1 id="vantaggi-competitivi">15. Vantaggi competitivi</h1>
@@ -5104,6 +5859,17 @@ Using Parallel In-Core Retrograde Analysis», arXiv:1404.0743, 2014.</li>
 <li>L. Kocsis, C. Szepesvári, «Bandit Based Monte-Carlo Planning»,
 <em>ECML 2006</em>, LNCS 4212, 282–293 (UCT, usato per l’agente
 MCTS).</li>
+<li>H. J. van den Herik, J. W. H. M. Uiterwijk, J. van Rijswijck, «Games
+Solved: Now and in the Future», <em>Artificial Intelligence</em>
+134(1–2), 277–311, 2002.</li>
+<li>R. Gasser, «Solving Nine Men’s Morris», <em>Computational
+Intelligence</em> 12(1), 1996.</li>
+<li>S. Edelkamp, P. Kissmann, conteggio delle posizioni di Forza Quattro
+(2008), citato tramite fonte secondaria
+(<code>sources/fonti.md</code>).</li>
+<li>J. Tromp, conteggio delle posizioni legali del Go 19×19, 2016.</li>
+<li>S. Tanaka, F. Bonnet, S. Tixeuil, Y. Tamura, «Quixo Is Solved»,
+arXiv:2007.15895, 2020.</li>
 <li>Giochi comparabili e pagine consultate: elenco con URL in
 <code>sources/fonti.md</code>.</li>
 </ul>
