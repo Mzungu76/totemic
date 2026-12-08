@@ -278,7 +278,7 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
         </Box>
       ) : list.length === 0 ? (
         <Box testid="sessions-empty">
-          <p>Nessuna sessione. Creane una: i tester giocano fra loro solo nelle sessioni attive, con le regole della sessione.</p>
+          <p>Nessuna sessione. Senza sessioni i tester giocano fra loro con le regole ufficiali; crea una sessione per provare regole diverse.</p>
         </Box>
       ) : (
         list.map((s) => (
@@ -334,7 +334,7 @@ export function Games({ session, onSession }: { session: number | null; onSessio
   }, []);
   useEffect(() => {
     let alive = true;
-    void api<{ games: GameRow[] }>(`/api/pt/admin/games${session ? `?session=${session}` : ''}`).then((r) => alive && r.ok && setRows(r.data.games));
+    void api<{ games: GameRow[] }>(`/api/pt/admin/games${session !== null ? `?session=${session}` : ''}`).then((r) => alive && r.ok && setRows(r.data.games));
     return () => {
       alive = false;
     };
@@ -343,7 +343,7 @@ export function Games({ session, onSession }: { session: number | null; onSessio
     const r = await api<{ game: GameFull }>(`/api/pt/admin/games/${id}`);
     if (r.ok) setOpen(r.data.game);
   };
-  const name = (id: number | null) => sessions.find((s) => s.id === id)?.name ?? (id ? `#${id}` : '—');
+  const name = (id: number | null) => sessions.find((s) => s.id === id)?.name ?? (id ? `#${id}` : 'Regole ufficiali');
 
   if (open) {
     const total = open.think.reduce((a, b) => a + b, 0);
@@ -410,6 +410,7 @@ export function Games({ session, onSession }: { session: number | null; onSessio
         <span>Sessione</span>
         <select value={session ?? ''} onChange={(e) => onSession(e.target.value ? Number(e.target.value) : null)} data-testid="games-session">
           <option value="">Tutte</option>
+          <option value="0">Regole ufficiali</option>
           {sessions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

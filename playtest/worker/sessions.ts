@@ -138,7 +138,10 @@ export async function sessionAdminApi(request: Request, env: PtEnv, now: number,
 
   if (path === '/games' && method === 'GET') {
     const s = new URL(request.url).searchParams.get('session');
-    const rows = s
+    // session=0: le partite con le regole ufficiali (senza sessione)
+    const rows = s === '0'
+      ? await many<GameRow>(env.DB, `${GAMES} WHERE g.session_id IS NULL ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`)
+      : s
       ? await many<GameRow>(env.DB, `${GAMES} WHERE g.session_id = ? ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`, Number(s))
       : await many<GameRow>(env.DB, `${GAMES} ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`);
     return json({ games: rows.map((g) => gameOut(g, false)) });

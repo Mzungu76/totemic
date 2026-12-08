@@ -1,7 +1,7 @@
 /**
  * Makoka online: atrio (stanza privata con codice, «Trova avversario»), sala d'attesa e partita.
  * Il gioco vero è lo stesso della partita locale (`Play`): qui arriva solo lo stato dal server.
- * Nella versione per i tester l'atrio mostra le sessioni aperte del playtest al posto delle scelte (le regole le decide la sessione).
+ * Nella versione per i tester l'atrio propone le regole ufficiali (teste e modalità a scelta) e le sessioni aperte del playtest (le regole le decide la sessione).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../../app/AppContext';
@@ -84,7 +84,7 @@ export function RuleChips({ config }: { config: MatchConfig }) {
   );
 }
 
-/** Atrio dei tester: carica le sessioni aperte e poi è l'atrio normale, con le regole della sessione scelta. */
+/** Atrio dei tester: carica le sessioni aperte e poi è l'atrio normale, con le regole ufficiali o quelle della sessione scelta. */
 function TesterHub() {
   const { go } = useApp();
   const [data, setData] = useState<PtSession[] | null>(null);
@@ -99,7 +99,7 @@ function TesterHub() {
       alive = false;
     };
   }, []);
-  if (data && data.length) return <Hub sessions={data} />;
+  if (data) return <Hub sessions={data} />;
   return (
     <main className="mscreen" data-testid="online">
       <CampStage />
@@ -122,7 +122,7 @@ function TesterHub() {
             ) : (
               <>
                 <p className="n-muted" style={{ textAlign: 'center', margin: 0 }} data-testid="pt-none">
-                  {error ? 'Non riesco a leggere le sessioni di prova. Controlla la connessione e riprova.' : 'In questo momento non c’è una sessione di prova aperta. Intanto puoi allenarti contro gli spiriti.'}
+                  Non riesco a collegarmi al playtest. Controlla la connessione e riprova. Intanto puoi allenarti contro gli spiriti.
                 </p>
                 <button type="button" className="n-cta" onClick={() => go('incastro')} data-testid="pt-training">
                   ALLENATI
@@ -165,9 +165,11 @@ export function OnlineChip({ n }: { n: number | null }) {
 
 function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
   const { go } = useApp();
+  // 0 = regole ufficiali; se c'è una sessione aperta si parte da quella (è lì che l'autore vuole partite)
   const [sid, setSid] = useState(() => sessions?.[0]?.id ?? 0);
   // solo nella build dei tester: altrimenti il ramo del playtest sparisce dalla build pubblica
-  const session = TESTER_BUILD ? (sessions?.find((x) => x.id === sid) ?? sessions?.[0]) : undefined;
+  const tester = TESTER_BUILD && !!sessions;
+  const session = TESTER_BUILD ? sessions?.find((x) => x.id === sid) : undefined;
   const profile = useProfile();
   const pr = useProgress();
   const rating = pr.rating.rating;
@@ -275,7 +277,7 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
       <Face src={PLAYER_FACES[profile.face].src} size={52} />
       <span>
         <b className="n-d">{profile.nick}</b>
-        <small className="n-muted">{session ? grade.name : `${grade.name} · ${fmt(rating)}`}</small>
+        <small className="n-muted">{tester ? grade.name : `${grade.name} · ${fmt(rating)}`}</small>
       </span>
     </span>
   );
@@ -312,6 +314,8 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
               <>
                 Cerco un altro tester della sessione <b>{session.name}</b>.
               </>
+            ) : tester ? (
+              'Cerco un altro tester con le tue stesse scelte.'
             ) : mode === 'lune' ? (
               <>
                 Cerco qualcuno tra <b>{fmt(Math.max(400, rating - w))}</b> e <b>{fmt(rating + w)}</b>. Se l’attesa si allunga, allargo un po’.
@@ -331,12 +335,12 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
           )}
           {slow && holdUntil <= now && (
             <p className="n-search__slow" data-testid="queue-slow">
-              {session ? 'Per ora non c’è un altro tester in coda. Puoi creare una stanza e mandare il codice a un altro tester.' : 'Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.'}
+              {tester ? 'Per ora non c’è un altro tester in coda. Puoi creare una stanza e mandare il codice a un altro tester.' : 'Per ora non c’è nessuno con le tue scelte. Invita un amico: crea una stanza e mandagli il link.'}
             </p>
           )}
           <div className="n-search__btns">
             <button type="button" className="n-btn" onClick={() => (stopQueue(), void create())} data-testid="queue-invite">
-              <NIcon name="link" size={18} /> {session ? 'Crea una stanza' : 'Invita un amico'}
+              <NIcon name="link" size={18} /> {tester ? 'Crea una stanza' : 'Invita un amico'}
             </button>
             <button type="button" className="n-btn" onClick={() => (stopQueue(), go('puzzle'))} data-testid="queue-daily">
               <NIcon name="calendar" size={18} /> Del giorno
@@ -358,27 +362,26 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
               <BackIcon />
             </button>
             <div>
-              <h1 className="n-d">{session ? 'Contro un tester' : 'Gioca online'}</h1>
-              <p className="n-muted">{session ? 'Con le regole della sessione di prova. Le partite restano nell’archivio del playtest.' : 'Contro un altro sciamano. Le Tre Lune contano per la classifica.'}</p>
+              <h1 className="n-d">{tester ? 'Contro un tester' : 'Gioca online'}</h1>
+              <p className="n-muted">{tester ? 'Le partite restano nell’archivio del playtest.' : 'Contro un altro sciamano. Le Tre Lune contano per la classifica.'}</p>
             </div>
             <OnlineChip n={online} />
           </header>
 
           <section className="n-card n-glass n-glass--hi">
             {me}
+            {tester && sessions!.length > 0 && (
+              <div className="n-seg" role="radiogroup" aria-label="Regole">
+                {[{ id: 0, name: 'Regole ufficiali' }, ...sessions!].map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={x.id === (session?.id ?? 0)} onClick={() => setSid(x.id)} data-testid={`pt-session-${x.id}`} disabled={busy !== null}>
+                    {x.name}
+                  </button>
+                ))}
+              </div>
+            )}
             {session ? (
               <>
-                {sessions!.length > 1 && (
-                  <div className="n-seg" role="radiogroup" aria-label="Sessione">
-                    {sessions!.map((x) => (
-                      <button key={x.id} type="button" role="radio" aria-checked={x.id === session.id} onClick={() => setSid(x.id)} data-testid={`pt-session-${x.id}`} disabled={busy !== null}>
-                        {x.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <div className="n-search__chips" data-testid="pt-rules" data-session={session.id}>
-                  {sessions!.length === 1 && <span className="n-chip">{session.name}</span>}
                   <RuleChips config={session.rules} />
                 </div>
                 {session.note && <p className="n-set__hint" style={{ textAlign: 'center' }}>{session.note}</p>}
@@ -409,19 +412,19 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
             )}
             <button type="button" className="n-cta" onClick={search} disabled={busy !== null} data-testid="queue-start">
               <NIcon name="globe" size={24} />
-              {session ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
+              {tester ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
             </button>
             {!session && (
               <p className="n-set__hint" style={{ textAlign: 'center' }}>
-                {mode === 'lune' ? 'Al meglio di tre Lune, con qualcuno della tua bravura.' : 'Una Luna sola, senza punti.'}
+                {mode === 'lune' ? (tester ? 'Al meglio di tre Lune.' : 'Al meglio di tre Lune, con qualcuno della tua bravura.') : 'Una Luna sola, senza punti.'}
               </p>
             )}
           </section>
 
-          <span className="n-lbl">{session ? 'Sfida un tester' : 'Sfida un amico'}</span>
+          <span className="n-lbl">{tester ? 'Sfida un tester' : 'Sfida un amico'}</span>
           <section className="n-card n-glass">
             <button type="button" className="n-btn n-hub__create" onClick={create} disabled={busy !== null} data-testid="room-create">
-              <NIcon name="link" size={20} /> {session ? 'Crea una stanza e manda il codice' : 'Crea una stanza e manda il link'}
+              <NIcon name="link" size={20} /> {tester ? 'Crea una stanza e manda il codice' : 'Crea una stanza e manda il link'}
             </button>
             <form
               className="n-hub__join"
