@@ -48,8 +48,8 @@ export function fromLab(m: LabMove): IMove {
 export const VOLO_LEVELS = [
   { smart: 0.3, ms: 150 },
   { smart: 0.65, ms: 300 },
-  { smart: 0.93, ms: 600 },
-  { smart: 0.97, ms: 1200 },
+  { smart: 0.93, ms: 1000 },
+  { smart: 0.97, ms: 2500 },
 ] as const;
 /**
  * Quanto costa spendere una Magia o un volo quando non cambia l'esito trovato: valgono di più tenuti per dopo. Le Magie sono 3 per tutto
