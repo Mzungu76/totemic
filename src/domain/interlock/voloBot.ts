@@ -152,11 +152,33 @@ const bookTurn = (level: number, rand: () => number) => voloLab.book && rand() <
 export const EXACT_PLAY = [0, 0, 0.85, 1] as const;
 
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
-  if (inOpening(state)) return (bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
   const { ctx, meLeads } = openingCtx(state);
   // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa
   const standard = !!state.sleep?.volo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
+  if (inOpening(state)) {
+    const m = (bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
+    if (standard && voloLab.exact && EXACT_PLAY[Math.max(0, Math.min(3, level))] > 0) ponderClosings(state, m, ctx.kind, meLeads, thinkMs(level, clockMs), rand);
+    return m;
+  }
   return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null));
+}
+
+/**
+ * In apertura la mossa è subito pronta: il tempo del livello si usa per risolvere in anticipo i totem con cui l'avversario può chiudere
+ * l'apertura subito dopo, così la prima mossa del gioco (quella in cui il calcolo esatto non finiva quasi mai a 6 teste) è già calcolata.
+ */
+function ponderClosings(state: IState, m: IMove, ctx: OpeningCtx['kind'], meLeads: boolean, ms: number, rand: () => number): void {
+  const open = state.sleep!.open!.map((u, i) => (i === m.pos ? u + m.steps : u));
+  if (open.every((u) => u > 0)) return; // la chiude il bot: muove l'avversario
+  const zeros = open.flatMap((u, i) => (u === 0 ? [i] : []));
+  if (zeros.length !== 1) return; // l'avversario non può ancora chiudere
+  const me = state.current;
+  const base = toLab(state);
+  const deadline = Date.now() + ms;
+  for (let k = 1; k <= 5 && Date.now() < deadline; k++) {
+    const o = open.map((u, i) => (i === zeros[0] ? k : u));
+    exactMove({ ...base, o, opening: false, cur: me }, ctx, meLeads, deadline - Date.now(), rand);
+  }
 }
 
 /**
