@@ -15,9 +15,9 @@ export function cleanName(v: unknown, max: number): string | null {
   return n.length >= 1 && n.length <= max ? n : null;
 }
 
-export async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+export async function readJson(request: Request, max = MAX_BODY): Promise<Record<string, unknown> | null> {
   const text = await request.text().catch(() => '');
-  if (text.length > MAX_BODY) return null;
+  if (text.length > max) return null;
   try {
     const v = JSON.parse(text || '{}') as unknown;
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;

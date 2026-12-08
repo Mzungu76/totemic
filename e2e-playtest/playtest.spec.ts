@@ -231,6 +231,19 @@ async function playIfMyTurn(p: Page): Promise<boolean> {
   return false;
 }
 
+/** Compila il questionario aperto: N.V. alle affermazioni, la prima opzione alle scelte, niente alle aperte; pagina per pagina fino a «Invia». */
+async function fillSurvey(p: Page) {
+  const sheet = p.getByTestId('survey');
+  await expect(sheet).toBeVisible({ timeout: 15_000 });
+  for (let i = 0; i < 12 && (await sheet.count()); i++) {
+    for (const nv of await sheet.locator('[data-testid$="-nv"]').all()) await nv.click();
+    for (const q of await sheet.locator('.pt-q__choices').all()) await q.locator('button').first().click();
+    await p.getByTestId('survey-next').click();
+    await p.waitForTimeout(150);
+  }
+  await expect(sheet).toHaveCount(0);
+}
+
 test('partite fra tester: sessione dall\'admin, coda con le regole della sessione, partita nell\'archivio con le mosse', async ({ browser }) => {
   test.setTimeout(150_000);
   const stamp = Date.now();
@@ -334,10 +347,32 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
     await a.page.waitForTimeout(150);
   }
   expect(moves).toBeGreaterThanOrEqual(2);
+  // «Segnala» dal menu della partita: tipo, una frase, conferma
+  await a.page.getByTestId('match-menu-btn').click();
+  await a.page.getByTestId('report-open').click();
+  await expect(a.page.getByTestId('report-send')).toBeDisabled();
+  await a.page.getByTestId('report-kind-effetto').click();
+  await a.page.getByTestId('report-text').fill('Non ho capito perché la testa si è fermata');
+  await a.page.getByTestId('report-send').click();
+  await expect(a.page.getByTestId('report-sent')).toBeVisible();
+  await a.page.getByTestId('report-close').click();
   await a.page.getByTestId('match-menu-btn').click();
   await a.page.getByTestId('resign').click();
   await a.page.getByTestId('resign-yes').click();
   await expect(b.page.getByTestId('winner')).toBeVisible({ timeout: 10_000 });
+
+  // a fine partita ognuno ha il suo questionario rapido; la rivincita parte solo quando l'hanno inviato entrambi
+  for (const p of [a, b]) await expect(p.page.getByTestId('survey')).toHaveAttribute('data-survey', 'rapido', { timeout: 15_000 });
+  await fillSurvey(a.page);
+  await a.page.getByTestId('rematch').click();
+  await expect(a.page.getByTestId('rematch')).toBeDisabled(); // in attesa dell'altro
+  await b.page.getByTestId('survey-later').click();
+  await b.page.getByTestId('rematch').click();
+  await expect(b.page.getByTestId('survey')).toBeVisible(); // il questionario torna, la rivincita no
+  await expect(a.page.getByTestId('rematch')).toBeDisabled();
+  await fillSurvey(b.page);
+  await b.page.getByTestId('rematch').click();
+  for (const p of [a, b]) await expect(p.page.getByTestId('incastro')).toHaveAttribute('data-over', 'false', { timeout: 15_000 });
 
   const admin = await device(browser);
   await admin.page.goto('/admin/');
@@ -348,4 +383,81 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
   await row.getByTestId('game-open').click();
   await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
   for (const c of [admin, a, b]) await c.ctx.close();
+});
+
+test('allenamento contro gli spiriti: la partita finita va nell\'archivio, con lo spirito e la versione dell\'app', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const stamp = Date.now();
+  const t = await enterTester(browser, 'Elena Blu', `elena-${stamp}@example.com`, '10.40.0.1');
+  await t.page.getByTestId('play').click();
+  await t.page.getByTestId('play-training').click();
+  await expect(t.page.getByTestId('incastro-setup')).toBeVisible();
+  // le sessioni aperte degli altri test possono esserci: regole ufficiali
+  const official = t.page.getByTestId('train-rules-0');
+  if (await official.count()) await official.click();
+  await t.page.getByTestId('mode-scintilla').click();
+  await t.page.getByTestId('height-4').click();
+  await t.page.getByTestId('opp-0').click();
+  await t.page.getByTestId('incastro-start').click();
+  await expect(t.page.getByTestId('incastro')).toBeVisible();
+  const sent = t.page.waitForResponse((r) => r.url().endsWith('/api/pt/games') && r.request().method() === 'POST', { timeout: 150_000 });
+  for (let i = 0; i < 400 && !(await t.page.getByTestId('winner').count()); i++) {
+    if (!(await playIfMyTurn(t.page))) await t.page.waitForTimeout(150);
+  }
+  await expect(t.page.getByTestId('winner')).toBeVisible();
+  expect((await sent).status()).toBe(200);
+
+  // il questionario sullo spirito compare sopra la scheda di fine; la prima volta chiede anche l'esperienza
+  const sheet = t.page.getByTestId('survey');
+  await expect(sheet).toHaveAttribute('data-survey', 'bot-rapido', { timeout: 15_000 });
+  await expect(t.page.getByTestId('q-esperienza')).toBeVisible();
+  await t.page.getByTestId('q-esperienza-c2').click();
+  await t.page.getByTestId('q-g4-text').fill('Non ho capito una mossa della lepre');
+  await t.page.waitForTimeout(800); // la bozza si salva da sola
+  // «Più tardi»: rivincita, Allenati e Cerca un tester riaprono il questionario
+  await t.page.getByTestId('survey-later').click();
+  await expect(sheet).toHaveCount(0);
+  await t.page.getByTestId('rematch').click();
+  await expect(sheet).toBeVisible();
+  // ricaricando, le risposte date ci sono ancora
+  await t.page.reload();
+  await expect(t.page.getByTestId('home').or(t.page.getByTestId('incastro-setup'))).toBeVisible();
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/incastro'));
+  await t.page.getByTestId('incastro-start').click();
+  await expect(sheet).toBeVisible();
+  await expect(t.page.getByTestId('q-esperienza-c2')).toHaveAttribute('aria-checked', 'true');
+  await expect(t.page.getByTestId('q-g4-text')).toHaveValue('Non ho capito una mossa della lepre');
+  await t.page.getByTestId('survey-later').click();
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/online'));
+  await t.page.getByTestId('queue-start').click();
+  await expect(sheet).toBeVisible();
+  await expect(t.page.getByTestId('queue-waiting')).toHaveCount(0);
+  // inviato, si gioca
+  await fillSurvey(t.page);
+  await t.page.goto(t.page.url().replace(/#.*$/, '#/incastro'));
+  await t.page.getByTestId('incastro-start').click();
+  await expect(t.page.getByTestId('incastro')).toBeVisible();
+
+  const admin = await device(browser);
+  await admin.page.goto('/admin/');
+  await admin.page.getByTestId('tab-games').click();
+  await admin.page.getByTestId('games-session').selectOption('0');
+  const row = admin.page.getByTestId('game-row').first();
+  await expect(row).toContainText('contro Lepre Veloce');
+  await expect(row).toContainText('Makoka');
+  await row.getByTestId('game-open').click();
+  await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
+  await expect(admin.page.getByTestId('game-detail')).toContainText('App:');
+  // statistiche: un riquadro per lo spirito, il questionario con le risposte aperte, i CSV
+  await admin.page.getByTestId('tab-stats').click();
+  await expect(admin.page.getByTestId('stats-note')).toContainText('I numeri descrivono, non dimostrano');
+  const spirit = admin.page.getByTestId('stats-spirito:0');
+  await expect(spirit).toContainText('Contro Lepre Veloce');
+  await expect(spirit.getByTestId('stats-survey-bot-rapido')).toBeVisible();
+  await expect(spirit.getByTestId('stats-open')).toContainText('Non ho capito una mossa della lepre');
+  await expect(admin.page.getByTestId('stats-lab')).toContainText('laboratorio');
+  const csv = await admin.page.request.get('/api/pt/admin/export/mosse.csv');
+  expect(csv.status()).toBe(200);
+  expect((await csv.text()).replace(/^\uFEFF/, '').split('\r\n')[0]).toBe('partita;n;posto;tester;pos;steps;to;tipo;ora;riflessione_ms');
+  for (const c of [admin, t]) await c.ctx.close();
 });

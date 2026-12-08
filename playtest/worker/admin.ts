@@ -5,6 +5,7 @@ import type { Deps, PtEnv } from './env';
 import { fail, json, secure } from './http';
 import { mailEnabled, sendMail } from './mail';
 import { sessionAdminApi } from './sessions';
+import { statsAdminApi } from './stats';
 import { endAllSessions } from './session';
 import { csvCell, readJson, sameOrigin } from './validate';
 
@@ -131,6 +132,9 @@ export async function adminApi(request: Request, env: PtEnv, deps: Deps, path: s
 
   const ses = await sessionAdminApi(request, env, now, path);
   if (ses) return ses;
+
+  const st = await statsAdminApi(env.DB, method, path, url);
+  if (st) return st;
 
   if (path === '/acceptances' && method === 'GET') {
     return json({ acceptances: await acceptanceRows(env) });

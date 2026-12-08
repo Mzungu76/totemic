@@ -187,20 +187,20 @@ Schema iniziale (migrazioni in `playtest/migrations/`):
 - **Accettazione**: due tester nella stessa sessione si trovano in coda e giocano con le regole della sessione; la partita compare
   nell'archivio con tutte le mosse; test di `MatchCore` con le nuove opzioni; e2e con due browser.
 
-### Fase 3: questionari, segnalazioni, statistiche
-- Questionario: dopo ogni N partite completate nella sessione (N della sessione; 0 = solo a richiesta dell'admin), a fine partita compare
-  il questionario della sessione (si può rimandare una volta). Domande base proposte: divertimento, chiarezza delle regole, equilibrio,
-  durata (1–5) e un commento libero; l'admin può cambiarle.
-- Pulsante «Segnala» sempre disponibile in partita (testo breve, legato alla mossa corrente).
-- Dashboard admin, per sessione e per variante:
-  - partite, tester attivi, durata media (mosse e minuti), Lune per partita, abbandoni, tempi scaduti e partite annullate;
-  - quanto vince chi inizia, uso delle Magie e dei voli, tempi di riflessione;
-  - medie e distribuzione dei voti, commenti e segnalazioni;
-  - per tester: partite, vittorie, risposte date.
-  - Confronto con le misure del laboratorio (`docs/laboratorio.md`), per esempio durata e vittorie di chi inizia.
-- Export CSV di partite, mosse, risposte e segnalazioni.
-- **Accettazione**: dopo N partite il questionario compare e la risposta finisce nel D1; la dashboard mostra i numeri di una sessione di
-  prova; gli export si aprono in un foglio di calcolo.
+### Fase 3: tutte le partite, questionari, segnalazioni, statistiche — **fatta (08/12/2026)**
+Progetto: `docs/superpowers/specs/2026-12-08-playtest-fase3-design.md`; piano: `docs/superpowers/plans/2026-12-08-playtest-fase3.md`.
+- Codice del tester con un numero casuale da 1 a 999, all'iscrizione, mai riusato. Partite fra tester anche con le regole ufficiali (senza
+  sessione): le sessioni sono l'eccezione.
+- Tutte le partite registrate: contro i tester (stanza), contro gli spiriti e in due sullo stesso telefono (dall'app, rigiocate dal
+  server; `POST /api/pt/games`, chiave unica `client_id`).
+- Questionari obbligatori a 1, 3 e 10 partite completate per contesto (tester contro tester: rapido, principale, tenuta; contro uno
+  spirito: controllo rapido, questionario sul bot, tenuta), domande fisse e versionate nel codice, bozza salvata, server che rifiuta coda e
+  stanze finché non sono inviati. Il campo «Questionario ogni N partite» delle sessioni non si usa più.
+- «Segnala» nel menu della partita.
+- Scheda «Statistiche» (descrittive, per regole e tipo di avversario) ed export CSV di partite, mosse, risposte, segnalazioni.
+- Dati: migrazioni `0003_numero`, `0004_fase3` (`pt_games` con avversario, spirito, versione dell'app, `client_id`, `abandoned`;
+  `testers.experience`; `pt_answers`; `pt_reports`).
+- Non fatto, di proposito: questionari modificabili dall'admin, voti totali, test statistici, tornei fra bot nell'admin.
 
 ## Cosa deve fare l'autore (da guidare passo passo)
 1. Creare l'account Resend e la chiave; inserirla come secret del Worker (`RESEND_API_KEY`) dalla dashboard di Cloudflare. Con un dominio:

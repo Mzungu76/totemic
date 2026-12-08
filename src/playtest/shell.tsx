@@ -8,6 +8,9 @@ import { useEffect, useState } from 'react';
 import { App } from '../app/App';
 import { getProfile, hasSavedProfile, saveProfile, useProfile } from '../features/profile/profile';
 import './playtest.css';
+import { startGamesSync } from './games';
+import { SurveySheet } from './Survey';
+import { refreshSurvey } from './surveyGate';
 
 interface TesterMe {
   code: string;
@@ -43,6 +46,8 @@ export function PlaytestRoot() {
   useEffect(() => {
     let alive = true;
     void loadMe().then((p) => alive && setPhase(p));
+    startGamesSync(); // partite rimaste nel telefono (giocate senza rete): partono adesso o quando torna la rete
+    void refreshSurvey(); // un questionario rimasto da compilare si ripropone al prossimo tentativo di gioco
     return () => {
       alive = false;
     };
@@ -64,6 +69,7 @@ export function PlaytestRoot() {
   return (
     <>
       <App />
+      <SurveySheet />
       <ProfileSync me={phase.me} />
       <Watermark code={phase.me.code} />
       <Band code={phase.me.code} />

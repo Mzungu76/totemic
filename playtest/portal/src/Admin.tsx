@@ -1,6 +1,7 @@
 /** Area dell'autore: richieste dei tester, link personali, condizioni e accettazioni, sessioni di gioco e archivio delle partite. Protetta da Cloudflare Access (vedi worker/access.ts). */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Games, Sessions } from './AdminPlay';
+import { StatsPanel } from './AdminStats';
 import { api, fmtDate } from './api';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'blocked';
@@ -50,7 +51,7 @@ async function copy(text: string): Promise<boolean> {
 }
 
 const LABEL: Record<Status, string> = { pending: 'In attesa', approved: 'Approvati', rejected: 'Rifiutati', blocked: 'Bloccati' };
-type Tab = Status | 'all' | 'terms' | 'acceptances' | 'sessions' | 'games';
+type Tab = Status | 'all' | 'terms' | 'acceptances' | 'sessions' | 'games' | 'stats';
 
 export function Admin() {
   const [tab, setTab] = useState<Tab>('pending');
@@ -79,7 +80,7 @@ export function Admin() {
       </div>
     );
   if (!who) return <div className="pt"><p>Caricamento…</p></div>;
-  const tabs: [Tab, string][] = [...(['pending', 'approved', 'rejected', 'blocked'] as Status[]).map((s): [Tab, string] => [s, LABEL[s]]), ['all', 'Tutti'], ['terms', 'Condizioni'], ['acceptances', 'Accettazioni'], ['sessions', 'Sessioni'], ['games', 'Partite']];
+  const tabs: [Tab, string][] = [...(['pending', 'approved', 'rejected', 'blocked'] as Status[]).map((s): [Tab, string] => [s, LABEL[s]]), ['all', 'Tutti'], ['terms', 'Condizioni'], ['acceptances', 'Accettazioni'], ['sessions', 'Sessioni'], ['games', 'Partite'], ['stats', 'Statistiche']];
   return (
     <div className="pt pt--wide" data-testid="admin">
       <header className="pt-brand">
@@ -128,6 +129,8 @@ export function Admin() {
         />
       ) : tab === 'games' ? (
         <Games session={gamesOf} onSession={setGamesOf} />
+      ) : tab === 'stats' ? (
+        <StatsPanel />
       ) : tab === 'terms' ? (
         <Terms />
       ) : tab === 'acceptances' ? (

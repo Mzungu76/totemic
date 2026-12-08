@@ -1,4 +1,4 @@
-/** Area admin, fase 2: sessioni di gioco (regole, date, questionario, attesa per chi abbandona) e archivio delle partite fra tester. */
+/** Area admin, fase 2: sessioni di gioco (regole, date, attesa per chi abbandona; i questionari hanno un calendario fisso, fase 3) e archivio delle partite fra tester. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, fmtDate } from './api';
 
@@ -35,11 +35,21 @@ interface GameRow {
   moveCount: number;
   startedAt: number;
   endedAt: number;
-  reason: 'makoka' | 'timeout' | 'resign' | 'forfeit';
+  reason: 'makoka' | 'timeout' | 'resign' | 'forfeit' | 'abandon';
   winner: number;
   quitter: number | null;
   void: boolean;
+  /** `tester` (stanza o coda), `spirito` o `locale` (stesso telefono): queste ultime le manda l'app. */
+  opponent: 'tester' | 'spirito' | 'locale';
+  botLabel: string | null;
+  botParams: Record<string, number> | null;
+  appVersion: string | null;
+  abandoned: boolean;
 }
+
+/** Chi sedeva al posto `i`: il tester, lo spirito o l'Ospite dello stesso telefono. */
+const seatName = (g: GameRow, i: number): string => g.testers[i] ?? (i === 1 && g.opponent === 'spirito' ? (g.botLabel ?? 'Spirito') : i === 1 && g.opponent === 'locale' ? 'Ospite (stesso telefono)' : '—');
+const playersText = (g: GameRow): string => (g.opponent === 'tester' ? `${seatName(g, 0)} – ${seatName(g, 1)}` : `${seatName(g, 0)} contro ${seatName(g, 1)}`);
 interface GameFull extends GameRow {
   moves: { pos: number; steps: number; to?: number }[];
   by: number[];
@@ -63,7 +73,7 @@ export function rulesText(r: Rules): string {
   return out.join(' · ');
 }
 
-const REASON: Record<GameRow['reason'], string> = { makoka: 'Makoka', timeout: 'Tempo finito', resign: 'Abbandona', forfeit: 'Assente' };
+const REASON: Record<GameRow['reason'], string> = { makoka: 'Makoka', timeout: 'Tempo finito', resign: 'Abbandona', forfeit: 'Assente', abandon: 'Lasciata a metà' };
 
 function moveText(m: { pos: number; steps: number; to?: number }): string {
   const h = `testa ${m.pos + 1}`;
@@ -245,10 +255,6 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
               <span>Fine (facoltativa)</span>
               <input type="datetime-local" value={draft.ends} onChange={(e) => set('ends', e.target.value)} data-testid="s-ends" />
             </label>
-            <label className="pt-field">
-              <span>Questionario ogni N partite (0 = mai)</span>
-              <input type="text" inputMode="numeric" value={draft.surveyEvery} onChange={(e) => set('surveyEvery', Math.min(100, Number(e.target.value.replace(/\D/g, '')) || 0))} data-testid="s-survey" />
-            </label>
           </div>
           <label className="pt-check">
             <input type="checkbox" checked={draft.quitPenalty} onChange={(e) => set('quitPenalty', e.target.checked)} data-testid="s-penalty" />
@@ -292,9 +298,6 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
             <div className="pt-meta">
               <span>
                 Dal <b>{fmtDate(s.startsAt)}</b> al <b>{fmtDate(s.endsAt)}</b>
-              </span>
-              <span>
-                Questionario: <b>{s.surveyEvery ? `ogni ${s.surveyEvery} partite` : 'solo a richiesta'}</b>
               </span>
               <span>
                 Attesa per chi abbandona: <b>{s.quitPenalty ? 'sì' : 'no'}</b>
@@ -358,8 +361,14 @@ export function Games({ session, onSession }: { session: number | null; onSessio
         <p>{rulesText(open.config)}</p>
         <div className="pt-meta">
           <span>
-            Posto 1: <b>{open.testers[0] ?? '—'}</b> · posto 2: <b>{open.testers[1] ?? '—'}</b>
+            Posto 1: <b>{seatName(open, 0)}</b> · posto 2: <b>{seatName(open, 1)}</b>
           </span>
+          {open.appVersion && <span>App: <b>{open.appVersion}</b></span>}
+          {open.botParams && (
+            <span>
+              Parametri dello spirito: <b>{Object.entries(open.botParams).map(([k, v]) => `${k} ${v}`).join(', ')}</b>
+            </span>
+          )}
           <span>
             Inizia: <b>posto {open.starter + 1}</b>
           </span>
@@ -441,14 +450,12 @@ export function Games({ session, onSession }: { session: number | null; onSessio
                 <tr key={g.id} data-testid="game-row">
                   <td>{fmtDate(g.endedAt)}</td>
                   <td>{name(g.session)}</td>
-                  <td>
-                    {g.testers[0] ?? '—'} – {g.testers[1] ?? '—'}
-                  </td>
+                  <td>{playersText(g)}</td>
                   <td>{g.moveCount}</td>
                   <td>{mmss(g.endedAt - g.startedAt)}</td>
                   <td>
                     {REASON[g.reason]}
-                    {g.void ? ' (annullata)' : g.winner >= 0 ? ` · vince ${g.testers[g.winner] ?? `posto ${g.winner + 1}`}` : ''}
+                    {g.void ? ' (annullata)' : g.winner >= 0 ? ` · vince ${seatName(g, g.winner)}` : ''}
                   </td>
                   <td>
                     <button type="button" className="n-btn" onClick={() => void show(g.id)} data-testid="game-open">
