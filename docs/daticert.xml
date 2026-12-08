@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<postacert tipo="accettazione" errore="nessuno">
+    <intestazione>
+        <mittente>dariomansetti@pec.it</mittente>
+        <destinatari tipo="certificato">dariomansetti@pec.it</destinatari>
+        <risposte>dariomansetti@pec.it</risposte>
+        <oggetto>Makoka - deposito di data certa dei materiali - 08/12/2026</oggetto>
+    </intestazione>
+    <dati>
+        <gestore-emittente>ARUBA PEC S.p.A.</gestore-emittente>
+        <data zona="+0100">
+            <giorno>08/12/2026</giorno>
+            <ora>21:20:06</ora>
+        </data>
+        <identificativo>jpec13219.20261208212006.90343.4002.1.1@pec.aruba.it</identificativo>
+        <msgid>&lt;TPQTTG$08C425512FA5C93D52B12C0B4CD8CDB4@pec.it&gt;</msgid>
+    </dati>
+</postacert>
+
