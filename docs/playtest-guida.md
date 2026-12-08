@@ -56,6 +56,11 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    aggiunge padronanza (scelte migliorate, modo di giocare proprio, capire perché si perde, situazioni nuove), peso di Magie e Volo, differenza fra persone e
    spiriti, scomodità residue dell'app, gioco fuori dal playtest, e domande aperte che chiedono di descrivere, non di proporre soluzioni. Nelle Statistiche
    compare nelle ufficiali come riquadro «Dopo trenta partite (tutti i contesti)».
+8. **Note dei tester** (`worker/notes.ts`, tabella `pt_notes`, migrazione `0006_note`): dopo 20 partite completate il tester trova nella sua area uno spazio
+   libero e volontario (non è un questionario: niente scale, nessun obbligo). Ogni nota ha un tipo (osservazione, proposta, domanda) e fino a 1500 caratteri;
+   al massimo 5 al giorno; il tester le vede, modifica e cancella. L'admin le legge nella scheda Statistiche, raggruppate per codice, e le scarica in CSV
+   (`note`). Sono impressioni singole: una proposta non diventa una modifica delle regole senza altri riscontri (decide l'autore). Cancellare un tester
+   cancella anche le sue note.
 
 ### Sessioni e partite fra tester
 1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,

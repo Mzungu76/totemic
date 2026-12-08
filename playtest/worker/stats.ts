@@ -1,7 +1,7 @@
 /**
  * Fase 3: statistiche descrittive per l'admin ed export CSV. Solo per capire: niente voti totali, niente test statistici.
  *   GET /api/pt/admin/stats?block=ufficiali|s<id>  → { blocks, block, subs }
- *   GET /api/pt/admin/export/{partite,mosse,risposte,segnalazioni}.csv
+ *   GET /api/pt/admin/export/{partite,mosse,risposte,segnalazioni,citazioni,note}.csv  GET /api/pt/admin/notes
  * Un blocco sono le regole (le ufficiali, o una sessione); dentro, un sottoblocco per tipo di avversario: `tester`, `spirito:<n>`, `locale`.
  * Le condizioni non si mescolano. N.V. e risposte mancanti restano fuori dalla mediana, che è quella di una scala ordinale.
  */
@@ -12,6 +12,7 @@ import { SURVEYS, NV, REPORT_KINDS, VETERAN_CONTEXT, type Answer, type SurveyId 
 import { COMPLETED_GAMES_SQL, CREDIT_MIN_GAMES, VETERAN_DONE_SQL } from './credit';
 import { many, testerCode } from './db';
 import { fail, json, secure } from './http';
+import { NOTE_KINDS, type NoteRow } from './notes';
 import { csvCell } from './validate';
 
 /** I quattro spiriti, come nell'app (`BOT_CHARS`), per i nomi dei sottoblocchi. */
@@ -228,6 +229,7 @@ function reportStats(rows: ReportRow[]) {
 
 const GAMES = 'SELECT g.*, t0.num AS num0, t1.num AS num1 FROM pt_games g LEFT JOIN testers t0 ON t0.id = g.tester0 LEFT JOIN testers t1 ON t1.id = g.tester1';
 const ANSWERS = 'SELECT a.*, t.num FROM pt_answers a JOIN testers t ON t.id = a.tester_id';
+const NOTES = "SELECT n.*, t.num FROM pt_notes n JOIN testers t ON t.id = n.tester_id WHERE t.status != 'deleted' ORDER BY n.id";
 const REPORTS = 'SELECT r.*, t.num FROM pt_reports r JOIN testers t ON t.id = r.tester_id';
 
 /** Le segnalazioni stanno nel blocco della loro partita, se registrata; altrimenti in quello del loro contesto. */
@@ -319,6 +321,10 @@ async function exportCsv(db: D1Database, name: string): Promise<Response | null>
     const rows = (await many<ReportRow>(db, `${REPORTS} ORDER BY r.id`)).map((r) => [code(r.num), r.game ?? '', r.move ?? '', r.context ?? '', r.kind, r.text, iso(r.created_at)]);
     return csvResponse('segnalazioni', ['tester', 'partita', 'mossa', 'contesto', 'tipo', 'testo', 'creata'], rows);
   }
+  if (name === 'note') {
+    const rows = (await many<NoteRow & { num: number }>(db, NOTES)).map((n) => [code(n.num), n.kind, n.text, iso(n.created_at), n.updated_at !== n.created_at ? iso(n.updated_at) : '']);
+    return csvResponse('note', ['tester', 'tipo', 'testo', 'creata', 'modificata'], rows);
+  }
   if (name === 'citazioni') {
     // solo chi ha chiesto di essere citato; l'elenco da usare è quello degli idonei (partite ≥ soglia e questionario dopo la 30ª inviato)
     const rows = await many<{ num: number; credit_mode: string; credit_text: string; games: number; done: number }>(
@@ -336,6 +342,10 @@ export async function statsAdminApi(db: D1Database, method: string, path: string
   if (path === '/stats') {
     const out = await stats(db, url.searchParams.get('block') ?? 'ufficiali');
     return out ? json(out) : fail(400, 'blocco_non_valido');
+  }
+  if (path === '/notes') {
+    const notes = await many<NoteRow & { num: number }>(db, NOTES);
+    return json({ kinds: NOTE_KINDS, notes: notes.map((n) => ({ id: n.id, code: code(n.num), kind: n.kind, text: n.text, createdAt: n.created_at, updatedAt: n.updated_at })) });
   }
   const m = path.match(/^\/export\/([a-z]+)\.csv$/);
   if (m) return (await exportCsv(db, m[1])) ?? fail(404, 'non_trovato');

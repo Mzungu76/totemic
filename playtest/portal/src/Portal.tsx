@@ -431,6 +431,111 @@ function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
   );
 }
 
+interface NoteView {
+  id: number;
+  kind: string;
+  text: string;
+}
+interface NotesState {
+  open: boolean;
+  games: number;
+  min: number;
+  max: number;
+  perDay: number;
+  kinds: Record<string, string>;
+  notes: NoteView[];
+}
+
+/** Note libere: si aprono dopo la 20ª partita completata. Volontarie, non sono un questionario. */
+function NotesCard() {
+  const [st, setSt] = useState<NotesState | null>(null);
+  const [kind, setKind] = useState('osservazione');
+  const [text, setText] = useState('');
+  const [editing, setEditing] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+  const load = useCallback(async () => {
+    const r = await api<NotesState>('/api/pt/notes');
+    if (r.ok) setSt(r.data);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    void api<NotesState>('/api/pt/notes').then((r) => {
+      if (alive && r.ok) setSt(r.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!st) return null;
+  const save = async () => {
+    const r = editing === null ? await api('/api/pt/notes', { kind, text }) : await api(`/api/pt/notes/${editing}`, { kind, text });
+    if (r.ok) {
+      setText('');
+      setEditing(null);
+      setMsg('Nota salvata.');
+      await load();
+    } else setMsg(r.message);
+  };
+  const remove = async (id: number) => {
+    await api(`/api/pt/notes/${id}`, undefined, 'DELETE');
+    if (editing === id) {
+      setEditing(null);
+      setText('');
+    }
+    await load();
+  };
+  if (!st.open)
+    return (
+      <Card testid="notes-card">
+        <h2>Le tue note</h2>
+        <p data-testid="notes-locked">
+          Dopo la {st.min}ª partita completata si apre uno spazio tutto tuo per scrivere osservazioni, proposte e domande. Non è obbligatorio. Partite completate: <b>{st.games}</b> su <b>{st.min}</b>.
+        </p>
+      </Card>
+    );
+  return (
+    <Card testid="notes-card">
+      <h2>Le tue note</h2>
+      <p>
+        Uno spazio libero e volontario: scrivi quello che ti viene in mente su Makoka, quando vuoi. Racconta cosa è successo e cosa hai pensato: le note sono per l’autore e si leggono come
+        indizi da verificare, non come richieste da eseguire. Come da accordo, i suggerimenti possono essere usati liberamente. Fino a {st.perDay} note al giorno.
+      </p>
+      <label className="pt-field">
+        <span>Tipo</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} data-testid="note-kind">
+          {Object.entries(st.kinds).map(([k, l]) => (
+            <option key={k} value={k}>{l}</option>
+          ))}
+        </select>
+      </label>
+      <label className="pt-field">
+        <span>Nota ({text.length}/{st.max})</span>
+        <textarea value={text} maxLength={st.max} onChange={(e) => { setText(e.target.value); setMsg(''); }} data-testid="note-text" />
+      </label>
+      {msg && <p className={msg === 'Nota salvata.' ? 'pt-ok' : 'pt-err'} role="status" data-testid="note-msg">{msg}</p>}
+      <div className="pt-actions">
+        <button type="button" className="n-btn" onClick={() => void save()} disabled={!text.trim()} data-testid="note-save">
+          {editing === null ? 'Salva la nota' : 'Salva la modifica'}
+        </button>
+        {editing !== null && (
+          <button type="button" className="n-btn" onClick={() => { setEditing(null); setText(''); }}>Annulla</button>
+        )}
+      </div>
+      {st.notes.length > 0 && (
+        <ul className="pt-list" data-testid="note-list">
+          {st.notes.map((n) => (
+            <li key={n.id}>
+              <b>{st.kinds[n.kind] ?? n.kind}</b>: {n.text}{' '}
+              <button type="button" className="n-btn" onClick={() => { setEditing(n.id); setKind(n.kind); setText(n.text); setMsg(''); }}>Modifica</button>{' '}
+              <button type="button" className="n-btn" onClick={() => void remove(n.id)}>Cancella</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const { me, reload } = s;
   const terms = useTerms();
@@ -485,6 +590,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
           Apri il gioco
         </a>
       </Card>
+      <NotesCard />
       <CreditCard me={me} reload={reload} />
       <Card>
         <h2>Sessioni di prova</h2>
@@ -513,7 +619,7 @@ function Privacy() {
         <li>Nome ed email, che ci dai iscrivendoti.</li>
         <li>Data, indirizzo IP e browser al momento dell’accettazione dell’accordo di riservatezza.</li>
         <li>Soprannome e volto scelti nel gioco.</li>
-        <li>Le partite che giochi (mosse, tempi, risultato), le risposte ai questionari e le segnalazioni.</li>
+        <li>Le partite che giochi (mosse, tempi, risultato), le risposte ai questionari, le segnalazioni e le note libere che scegli di scrivere dopo 20 partite.</li>
         <li>Solo se lo scegli: il nome o nickname con cui vuoi essere citato, se Makoka sarà pubblicato.</li>
       </ul>
       <h2>A che scopo</h2>

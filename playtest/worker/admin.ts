@@ -121,6 +121,7 @@ export async function adminApi(request: Request, env: PtEnv, deps: Deps, path: s
     await endAllSessions(env.DB, id);
     await run(env.DB, 'DELETE FROM access_tokens WHERE tester_id = ?', id);
     await run(env.DB, 'DELETE FROM acceptances WHERE tester_id = ?', id);
+    await run(env.DB, 'DELETE FROM pt_notes WHERE tester_id = ?', id);
     await run(env.DB, "UPDATE testers SET email = ?, name = '', nick = NULL, face = NULL, admin_note = '', credit_mode = 'no', credit_text = NULL, credit_at = NULL, status = 'deleted' WHERE id = ?", `cancellato-${id}@invalid`, id);
     return json({ ok: true });
   }

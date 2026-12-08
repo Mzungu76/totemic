@@ -71,6 +71,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   const code = (await phone.page.getByTestId('tester-code').textContent())!;
   // citazione: la scelta dell'iscrizione c'è, i progressi sono sulla soglia, si può cambiare e togliere
   await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 30');
+  await expect(phone.page.getByTestId('notes-locked')).toContainText('0');
   await expect(phone.page.getByTestId('credit-mode-nick')).toBeChecked();
   await expect(phone.page.getByTestId('credit-text')).toHaveValue('Falco Grigio');
   await phone.page.getByTestId('credit-mode-name').check();
