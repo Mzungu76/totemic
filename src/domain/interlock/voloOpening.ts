@@ -26,6 +26,13 @@ function table(n: number): Uint8Array | null {
 /** Quale incontro si gioca: `luna` = conta solo la Luna (Scintilla o terza Luna); `first` = prima Luna della Tre Lune; `second` = seconda. */
 export type OpeningCtx = { kind: 'luna' } | { kind: 'first' } | { kind: 'second' };
 
+/** Solo per il laboratorio: cosa conta prima nella Tre Lune, la Luna (come gioca l'app) o l'incontro. */
+let order: 'luna' | 'match' = 'luna';
+export const setOpeningOrder = (o: 'luna' | 'match'): void => {
+  order = o;
+  memo.clear();
+};
+
 const cap = (k: number) => Math.max(0, Math.min(3, k));
 const bit = (t: Uint8Array, block: number, len: number, c: number) => {
   const i = block * len + c;
@@ -45,7 +52,8 @@ export function closingValue(n: number, tM: number, tO: number, open: readonly n
   const hasMatch = t.length * 8 >= 49 * len;
   if (ctx.kind === 'luna' || !hasMatch) return 3 * luna;
   const block = ctx.kind === 'first' ? 16 : 17 + (meLeads ? 16 : 0) + cap(tM) * 4 + cap(tO);
-  return 2 * luna + bit(t, block, len, c);
+  const match = bit(t, block, len, c);
+  return order === 'luna' ? 2 * luna + match : 2 * match + luna;
 }
 /** Solo la Luna: chi muove dopo la chiusura la vince? */
 export const closingWins = (n: number, tM: number, tO: number, open: readonly number[]): boolean | null => {
@@ -118,7 +126,8 @@ export function openingCtx(state: IState): { ctx: OpeningCtx; meLeads: boolean }
   const r = state.sleep?.rounds;
   if (!r || (r.target ?? 2) !== 2) return { ctx: { kind: 'luna' }, meLeads: false };
   const [p0, p1] = r.pts;
-  if (p0 + p1 === 0) return { ctx: { kind: 'first' }, meLeads: false };
+  // le tabelle della Tre Lune valgono per l'incontro con 3 Magie a testa
+  if (p0 + p1 === 0) return { ctx: { kind: state.sleep!.tok?.every((k) => k === 3) ? 'first' : 'luna' }, meLeads: false };
   if (p0 + p1 === 1) { const leader = p0 > p1 ? 0 : 1; return { ctx: { kind: 'second' }, meLeads: state.current === leader }; }
   return { ctx: { kind: 'luna' }, meLeads: false };
 }
@@ -126,7 +135,8 @@ export function openingCtx(state: IState): { ctx: OpeningCtx; meLeads: boolean }
 /** Per l'app: la mossa d'apertura esatta nello stato del Volo (null se non si applica). */
 export function voloOpeningMove(state: IState, rand: () => number): IMove | null {
   const sl = state.sleep;
-  if (!sl?.open || !sl.tok) return null;
+  // le tabelle sono del Volo, con al più 3 Magie a testa
+  if (!sl?.open || !sl.tok || !sl.volo || sl.tok.some((k) => k > 3)) return null;
   const me = state.current;
   const { ctx, meLeads } = openingCtx(state);
   return exactOpeningMove(sl.open, sl.tok[me], sl.tok[me === 0 ? 1 : 0], rand, ctx, meLeads);
