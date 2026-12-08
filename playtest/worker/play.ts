@@ -1,15 +1,15 @@
 /**
  * Fase 2 del playtest: sessioni di gioco e partite fra tester.
  *   GET  /api/pt/play          sessioni in cui si può giocare adesso, con le regole (solo tester entrati)
- *   POST /api/rooms            stanza privata con le regole di una sessione → { room }
+ *   POST /api/rooms            stanza privata con le regole di una sessione, o senza sessione con le regole ufficiali → { room }
  *   GET  /api/rooms/:code/ws   WebSocket verso la stanza
- *   GET  /api/queue/ws?session coda della sessione
+ *   GET  /api/queue/ws[?session] coda della sessione, o senza sessione la coda con le regole ufficiali (per teste e modalità)
  *   GET  /api/stats            quanti tester sono collegati
  * Le stanze e la coda sono i Durable Object dell'app (worker/match-do.ts, worker/lobby-do.ts) con i ganci del playtest (rooms.ts):
  * il Worker dice chi si collega (intestazioni `x-pt-*`, che il client non può impostare: il Worker le riscrive sempre).
  * Qui solo codice che gira anche nei test (niente `cloudflare:workers`).
  */
-import { cleanConfig } from '../../src/online/match';
+import { cleanConfig, officialConfig } from '../../src/online/match';
 import { ROOM_CODE_RE, type EndInfo, type MatchConfig, type MoveRec } from '../../src/online/protocol';
 import { QUIT_WINDOW, queueDelayMs } from '../../src/online/players';
 import { newCode } from '../../worker/util';
@@ -61,6 +61,12 @@ async function openSession(db: D1Database, id: unknown, now: number): Promise<Se
   return s && isOpen(s, now) ? s : null;
 }
 
+/** Senza sessione (`session` assente, null o 0) si gioca con le regole ufficiali. */
+const noSession = (v: unknown): boolean => v === undefined || v === null || v === '' || v === 0 || v === '0';
+
+/** Chiave della coda: per sessione, oppure (regole ufficiali) per teste e modalità, come nell'app. */
+export const queueKey = (session: number, config: MatchConfig): string => (session > 0 ? `s${session}` : `ufficiali-${config.height}-${config.mode}`);
+
 /** Chi gioca: sessione completa, tester approvato e ultime condizioni accettate (come per entrare in /gioca/). */
 async function player(env: PtEnv, request: Request, now: number): Promise<TesterRow | Response> {
   const s = await getSession(env.DB, request, now);
@@ -87,17 +93,24 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
 
   if (path === '/api/pt/play' && request.method === 'GET') {
     const sessions = (await openSessions(env.DB, now)).map((s) => ({ id: s.id, name: s.name, note: s.note, rules: sessionRules(s), endsAt: s.ends_at }));
-    return json({ code: testerCode(p.id), sessions });
+    return json({ code: testerCode(p.num), sessions });
   }
 
   if (path === '/api/rooms' && request.method === 'POST') {
     const b = await readJson(request);
-    const s = await openSession(env.DB, b?.session, now);
-    if (!s) return fail(409, 'sessione_chiusa', 'Questa sessione non è aperta.');
+    let config: MatchConfig;
+    let session: number | null = null;
+    if (noSession(b?.session)) config = officialConfig(b?.config as Partial<MatchConfig> | null | undefined);
+    else {
+      const s = await openSession(env.DB, b?.session, now);
+      if (!s) return fail(409, 'sessione_chiusa', 'Questa sessione non è aperta.');
+      config = sessionRules(s);
+      session = s.id;
+    }
     for (let i = 0; i < 5; i++) {
       const room = newCode();
       const res = await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(
-        new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config: sessionRules(s), session: s.id, origin: 'room' }) }),
+        new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ room, config, session, origin: 'room' }) }),
       );
       if (res.ok) return json({ room });
       if (res.status !== 409) break;
@@ -113,7 +126,10 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
   }
 
   if (path === '/api/queue/ws') {
-    const s = await openSession(env.DB, new URL(request.url).searchParams.get('session'), now);
+    const sid = new URL(request.url).searchParams.get('session');
+    // regole ufficiali: le sceglie il client nel messaggio `join` e la coda le passa da `officialConfig`; attesa per chi abbandona come nell'app
+    if (noSession(sid)) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(forward(request, 'https://lobby/ws', { [H_TESTER]: me, [H_PENALTY]: '1' }));
+    const s = await openSession(env.DB, sid, now);
     if (!s) return fail(409, 'sessione_chiusa', 'Questa sessione non è aperta.');
     return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(
       forward(request, 'https://lobby/ws', { [H_TESTER]: me, [H_SESSION]: String(s.id), [H_CONFIG]: JSON.stringify(sessionRules(s)), [H_PENALTY]: s.quit_penalty ? '1' : '0' }),

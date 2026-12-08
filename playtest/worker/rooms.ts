@@ -5,12 +5,12 @@
  *    spenta se la sessione lo dice.
  * Le regole di gioco, gli abbandoni e l'orologio sono quelli di `MatchCore`, come nell'app.
  */
-import { cleanConfig } from '../../src/online/match';
+import { cleanConfig, officialConfig } from '../../src/online/match';
 import type { MatchConfig, QueueClientMsg } from '../../src/online/protocol';
 import { LobbyDO, type Waiter } from '../../worker/lobby-do';
 import { MatchDO, type Attachment } from '../../worker/match-do';
 import type { PtEnv } from './env';
-import { H_CONFIG, H_PENALTY, H_SESSION, H_TESTER, quitDelayMs, recordGame } from './play';
+import { H_CONFIG, H_PENALTY, H_SESSION, H_TESTER, queueKey, quitDelayMs, recordGame } from './play';
 
 interface RoomInfo {
   session: number | null;
@@ -74,6 +74,7 @@ export class PtMatchDO extends MatchDO {
 
 interface QueueAtt {
   who: string;
+  /** 0 = nessuna sessione: regole ufficiali scelte dal client. */
   session: number;
   ptConfig: MatchConfig;
   penalty: boolean;
@@ -82,8 +83,8 @@ interface QueueAtt {
 export class PtLobbyDO extends LobbyDO {
   protected attachFor(request: Request): QueueAtt | null {
     const who = request.headers.get(H_TESTER);
-    const session = Number(request.headers.get(H_SESSION));
-    if (!who || !Number.isInteger(session)) return null;
+    const session = Number(request.headers.get(H_SESSION) ?? 0);
+    if (!who || !Number.isInteger(session) || session < 0) return null;
     let ptConfig: MatchConfig;
     try {
       ptConfig = cleanConfig(JSON.parse(request.headers.get(H_CONFIG) ?? 'null') as Partial<MatchConfig>);
@@ -93,16 +94,18 @@ export class PtLobbyDO extends LobbyDO {
     return { who, session, ptConfig, penalty: request.headers.get(H_PENALTY) === '1' };
   }
 
-  protected configFor(_msg: Extract<QueueClientMsg, { t: 'join' }>, att: unknown): MatchConfig {
-    return cleanConfig((att as QueueAtt | null)?.ptConfig ?? null);
+  protected configFor(msg: Extract<QueueClientMsg, { t: 'join' }>, att: unknown): MatchConfig {
+    const a = att as QueueAtt | null;
+    return a && a.session > 0 ? cleanConfig(a.ptConfig) : officialConfig(msg.config);
   }
 
-  protected keyFor(_config: MatchConfig, att: unknown): string {
-    return `s${(att as QueueAtt | null)?.session ?? 0}`;
+  protected keyFor(config: MatchConfig, att: unknown): string {
+    return queueKey((att as QueueAtt | null)?.session ?? 0, config);
   }
 
   protected roomExtra(w: Waiter): Record<string, unknown> {
-    return { session: (w as Waiter & Partial<QueueAtt>).session, origin: 'queue' };
+    const s = (w as Waiter & Partial<QueueAtt>).session;
+    return { session: s && s > 0 ? s : null, origin: 'queue' };
   }
 
   protected async delayFor(_msg: Extract<QueueClientMsg, { t: 'join' }>, att: unknown): Promise<number> {

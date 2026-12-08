@@ -70,9 +70,14 @@ interface GameRow {
   winner: number;
   quitter: number | null;
   void: number;
+  /** Numeri dei tester ai due posti (dalla tabella dei tester). */
+  num0: number | null;
+  num1: number | null;
 }
 
-const code = (id: number | null) => (id === null ? null : testerCode(id));
+const code = (num: number | null) => (num === null ? null : testerCode(num));
+/** Le partite con i numeri dei tester (il codice visibile è il numero, non l'id). */
+const GAMES = 'SELECT g.*, t0.num AS num0, t1.num AS num1 FROM pt_games g LEFT JOIN testers t0 ON t0.id = g.tester0 LEFT JOIN testers t1 ON t1.id = g.tester1';
 
 function gameOut(g: GameRow, full: boolean) {
   const moves = JSON.parse(g.moves) as unknown[];
@@ -83,7 +88,7 @@ function gameOut(g: GameRow, full: boolean) {
     room: g.room,
     game: g.game,
     origin: g.origin,
-    testers: [code(g.tester0), code(g.tester1)],
+    testers: [code(g.num0), code(g.num1)],
     config: JSON.parse(g.config) as MatchConfig,
     starter: g.starter,
     moveCount: moves.length,
@@ -133,14 +138,17 @@ export async function sessionAdminApi(request: Request, env: PtEnv, now: number,
 
   if (path === '/games' && method === 'GET') {
     const s = new URL(request.url).searchParams.get('session');
-    const rows = s
-      ? await many<GameRow>(env.DB, 'SELECT * FROM pt_games WHERE session_id = ? ORDER BY ended_at DESC, id DESC LIMIT 500', Number(s))
-      : await many<GameRow>(env.DB, 'SELECT * FROM pt_games ORDER BY ended_at DESC, id DESC LIMIT 500');
+    // session=0: le partite con le regole ufficiali (senza sessione)
+    const rows = s === '0'
+      ? await many<GameRow>(env.DB, `${GAMES} WHERE g.session_id IS NULL ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`)
+      : s
+      ? await many<GameRow>(env.DB, `${GAMES} WHERE g.session_id = ? ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`, Number(s))
+      : await many<GameRow>(env.DB, `${GAMES} ORDER BY g.ended_at DESC, g.id DESC LIMIT 500`);
     return json({ games: rows.map((g) => gameOut(g, false)) });
   }
   const gm = path.match(/^\/games\/(\d+)$/);
   if (gm && method === 'GET') {
-    const g = await one<GameRow>(env.DB, 'SELECT * FROM pt_games WHERE id = ?', Number(gm[1]));
+    const g = await one<GameRow>(env.DB, `${GAMES} WHERE g.id = ?`, Number(gm[1]));
     return g ? json({ game: gameOut(g, true) }) : fail(404, 'non_trovato', 'Partita non trovata.');
   }
   return null;

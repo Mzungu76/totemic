@@ -23,7 +23,14 @@ export interface PtEnv {
 /** Dipendenze sostituibili nei test. */
 export interface Deps {
   now: () => number;
+  /** Numero casuale in [0, 1): per il numero dei tester. */
+  rand: () => number;
   fetch: typeof fetch;
 }
 
-export const defaultDeps: Deps = { now: () => Date.now(), fetch: (...a) => fetch(...a) };
+export const defaultDeps: Deps = { now: () => Date.now(), rand: cryptoRand, fetch: (...a) => fetch(...a) };
+
+/** Casuale da crypto (non prevedibile da chi si iscrive). */
+export function cryptoRand(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}

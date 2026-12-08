@@ -30,7 +30,7 @@ async function listTesters(env: PtEnv, status: string | null) {
   );
   return rows.map((t) => ({
     id: t.id,
-    code: testerCode(t.id),
+    code: testerCode(t.num),
     email: t.email,
     name: t.name,
     nick: t.nick,
@@ -145,6 +145,6 @@ export async function adminApi(request: Request, env: PtEnv, deps: Deps, path: s
 }
 
 async function acceptanceRows(env: PtEnv) {
-  const rows = await many<{ tester_id: number; version: number; accepted_at: number; ip: string | null; user_agent: string | null }>(env.DB, 'SELECT tester_id, version, accepted_at, ip, user_agent FROM acceptances ORDER BY accepted_at DESC, id DESC');
-  return rows.map((r) => ({ code: testerCode(r.tester_id), version: r.version, acceptedAt: r.accepted_at, ip: r.ip, userAgent: r.user_agent }));
+  const rows = await many<{ num: number; version: number; accepted_at: number; ip: string | null; user_agent: string | null }>(env.DB, 'SELECT t.num, a.version, a.accepted_at, a.ip, a.user_agent FROM acceptances a JOIN testers t ON t.id = a.tester_id ORDER BY a.accepted_at DESC, a.id DESC');
+  return rows.map((r) => ({ code: testerCode(r.num), version: r.version, acceptedAt: r.accepted_at, ip: r.ip, userAgent: r.user_agent }));
 }

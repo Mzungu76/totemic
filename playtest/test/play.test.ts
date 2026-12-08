@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quitDelayMs, recordGame, type GameRecord } from '../worker/play';
+import { queueKey, quitDelayMs, recordGame, type GameRecord } from '../worker/play';
 import { ensureSchema } from '../worker/db';
 import { setup, SIGNUP, tokenOf } from './setup';
 
@@ -89,6 +89,41 @@ describe('partite fra tester', () => {
   });
 });
 
+describe('partite fra tester con le regole ufficiali (senza sessione)', () => {
+  it('anche senza sessioni aperte il tester ha il suo codice e una lista vuota', async () => {
+    const s = setup();
+    const { b } = await tester(s);
+    expect(await (await b.call('/api/pt/play')).json()).toEqual({ code: 'T-001', sessions: [] });
+  });
+
+  it('stanza senza sessione: regole ufficiali scelte dal client, le opzioni extra tolte', async () => {
+    const s = setup();
+    const { b } = await tester(s);
+    const r = await b.call('/api/rooms', { body: { config: { height: 4, mode: 'scintilla', magie: 1, volo: false, clockS: 60 } } });
+    expect(r.status).toBe(200);
+    const { room } = (await r.json()) as { room: string };
+    expect(JSON.parse(s.rooms[0].body)).toEqual({ room, config: { height: 4, mode: 'scintilla' }, session: null, origin: 'room' });
+    expect((await b.call('/api/rooms', { body: { session: 0, config: null } })).status).toBe(200);
+    expect(JSON.parse(s.rooms[1].body).config).toEqual({ height: 6, mode: 'lune' });
+  });
+
+  it('coda senza sessione: nessuna sessione né regole dal Worker, intestazioni del client tolte; attesa per chi abbandona accesa', async () => {
+    const s = setup();
+    const { id: me, b } = await tester(s);
+    await b.call('/api/queue/ws', { headers: { upgrade: 'websocket', 'x-pt-session': '7', 'x-pt-config': '{"magie":1}', 'x-pt-penalty': '0' } });
+    const h = s.lobby.at(-1)!.headers;
+    expect(h).toMatchObject({ 'x-pt-tester': String(me), 'x-pt-penalty': '1' });
+    expect(h['x-pt-session']).toBeUndefined();
+    expect(h['x-pt-config']).toBeUndefined();
+  });
+
+  it('la coda ufficiale si divide per teste e modalità, quella di una sessione no', () => {
+    expect(queueKey(0, { height: 5, mode: 'scintilla' })).toBe('ufficiali-5-scintilla');
+    expect(queueKey(0, { height: 6, mode: 'lune' })).toBe('ufficiali-6-lune');
+    expect(queueKey(3, { height: 6, mode: 'lune' })).toBe('s3');
+  });
+});
+
 describe('archivio', () => {
   const game = (key: string, over: Partial<GameRecord> = {}): GameRecord => ({
     key,
@@ -127,6 +162,19 @@ describe('archivio', () => {
     expect((await a.get('/games/99')).status).toBe(404);
   });
 
+  it('archivio: con `session=0` solo le partite con le regole ufficiali (senza sessione)', async () => {
+    const s = setup();
+    await tester(s);
+    await newSession(s);
+    await recordGame(s.env.DB, game('S-1'));
+    await recordGame(s.env.DB, game('U-1', { session: null, config: { height: 6, mode: 'lune' } }));
+    const a = s.admin();
+    const list = (await (await a.get('/games?session=0')).json()) as { games: { session: number | null }[] };
+    expect(list.games).toHaveLength(1);
+    expect(list.games[0].session).toBeNull();
+    expect(((await (await a.get('/games')).json()) as { games: unknown[] }).games).toHaveLength(2);
+  });
+
   it('attesa in coda per chi abbandona spesso: stesse soglie dell\'app, sulle ultime partite del playtest', async () => {
     const s = setup();
     await ensureSchema(s.env.DB, 0);
@@ -141,5 +189,54 @@ describe('archivio', () => {
     // dieci partite regolari dopo: gli abbandoni escono dalla finestra
     for (let i = 0; i < 10; i++) await recordGame(s.env.DB, game(`B-${i}`, { session: null, endedAt: 100 + i }));
     expect(await quitDelayMs(s.env.DB, 1)).toBe(0);
+  });
+});
+
+describe('numero del tester', () => {
+  const me = async (b: ReturnType<ReturnType<typeof setup>['browser']>) => ((await (await b.call('/api/pt/me')).json()) as { code: string }).code;
+
+  it('all\'iscrizione: casuale fra 1 e 999, a tre cifre, mai doppio', async () => {
+    const s = setup({}, { rand: Math.random });
+    const codes = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      const b = s.browser();
+      await b.call('/api/pt/signup', { body: { ...SIGNUP, email: `t${i}@example.com` }, headers: { 'CF-Connecting-IP': `10.0.${i}.1` } });
+      const c = await me(b);
+      expect(c).toMatch(/^T-\d{3}$/);
+      const n = Number(c.slice(2));
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(999);
+      codes.add(c);
+    }
+    expect(codes.size).toBe(50);
+  });
+
+  it('se il numero estratto è già usato prende il successivo libero', async () => {
+    const s = setup({}, { rand: () => 0.5 }); // 1 + floor(0.5 * 999) = 500
+    const a = s.browser();
+    await a.call('/api/pt/signup', { body: SIGNUP });
+    expect(await me(a)).toBe('T-500');
+    const b = s.browser();
+    await b.call('/api/pt/signup', { body: { ...SIGNUP, email: 'b@example.com' } });
+    expect(await me(b)).toBe('T-501');
+  });
+
+  it('con tutti i numeri usati l\'iscrizione si ferma con un messaggio', async () => {
+    const s = setup();
+    await ensureSchema(s.env.DB, 0);
+    for (let n = 1; n <= 999; n++) await s.env.DB.prepare("INSERT INTO testers (email, name, status, privacy_at, created_at, num) VALUES (?, 'x', 'pending', 0, 0, ?)").bind(`n${n}@example.com`, n).run();
+    const r = await s.browser().call('/api/pt/signup', { body: { ...SIGNUP, email: 'ultimo@example.com' } });
+    expect(r.status).toBe(503);
+    expect(((await r.json()) as { error: string }).error).toBe('numeri_esauriti');
+  });
+
+  it('i tester iscritti prima ricevono un numero; un tester cancellato tiene il suo', async () => {
+    const s = setup({}, { rand: () => 0 });
+    const { id } = await tester(s);
+    expect((await s.env.DB.prepare('SELECT num FROM testers WHERE id = ?').bind(id).first<{ num: number }>())!.num).toBe(1);
+    await s.admin().del(`/testers/${id}`);
+    const b = s.browser();
+    await b.call('/api/pt/signup', { body: { ...SIGNUP, email: 'dopo@example.com' } });
+    expect(await me(b)).toBe('T-002');
   });
 });

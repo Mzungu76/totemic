@@ -34,7 +34,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   const email = `giulia-${Date.now()}@example.com`;
   const tester = await device(browser);
   await signup(tester.page, 'Giulia Rossi', email);
-  await expect(tester.page.getByTestId('status')).toContainText('T-0');
+  await expect(tester.page.getByTestId('status')).toContainText(/T-\d{3}/); // numero casuale 1–999
 
   // un non approvato non entra
   const closed = await tester.page.goto('/gioca/');
@@ -302,5 +302,50 @@ test('partite fra tester: sessione dall\'admin, coda con le regole della session
   expect(await admin.page.getByTestId('game-moves').locator('tbody tr').count()).toBeGreaterThanOrEqual(moves);
   await expect(admin.page.getByTestId('game-moves')).toContainText('Ruota la testa');
   if (process.env.SHOTS) await admin.page.screenshot({ path: 'test-results/pt-game.png', fullPage: true });
+  for (const c of [admin, a, b]) await c.ctx.close();
+});
+
+test('partite fra tester con le regole ufficiali: senza sessione si scelgono teste e modalità, la partita va nell\'archivio', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const stamp = Date.now();
+  const a = await enterTester(browser, 'Carla Verdi', `carla-${stamp}@example.com`, '10.30.0.1');
+  const b = await enterTester(browser, 'Dario Rossi', `dario-${stamp}@example.com`, '10.30.0.2');
+  for (const p of [a, b]) {
+    await p.page.getByTestId('play').click();
+    await p.page.getByTestId('home-online').click();
+    await expect(p.page.getByTestId('queue-start')).toBeVisible(); // atrio caricato
+    // le sessioni aperte dagli altri test possono esserci: si scelgono le regole ufficiali
+    const official = p.page.getByTestId('pt-session-0');
+    if (await official.count()) await official.click();
+    await expect(p.page.getByTestId('pt-rules')).toHaveCount(0);
+    await p.page.getByTestId('o-mode-scintilla').click();
+    await p.page.getByTestId('o-height-4').click();
+  }
+  if (process.env.SHOTS) await a.page.screenshot({ path: 'test-results/pt-hub-ufficiali.png' });
+  await a.page.getByTestId('queue-start').click();
+  await expect(a.page.getByTestId('queue-waiting')).toContainText('tester');
+  await b.page.getByTestId('queue-start').click();
+  for (const p of [a, b]) await expect(p.page.getByTestId('incastro')).toBeVisible({ timeout: 20_000 });
+
+  let moves = 0;
+  for (let i = 0; i < 60 && moves < 4; i++) {
+    if (await playIfMyTurn(a.page)) moves++;
+    if (await playIfMyTurn(b.page)) moves++;
+    await a.page.waitForTimeout(150);
+  }
+  expect(moves).toBeGreaterThanOrEqual(2);
+  await a.page.getByTestId('match-menu-btn').click();
+  await a.page.getByTestId('resign').click();
+  await a.page.getByTestId('resign-yes').click();
+  await expect(b.page.getByTestId('winner')).toBeVisible({ timeout: 10_000 });
+
+  const admin = await device(browser);
+  await admin.page.goto('/admin/');
+  await admin.page.getByTestId('tab-games').click();
+  await admin.page.getByTestId('games-session').selectOption('0');
+  const row = admin.page.getByTestId('game-row').first();
+  await expect(row).toContainText('Regole ufficiali');
+  await row.getByTestId('game-open').click();
+  await expect(admin.page.getByTestId('game-detail')).toContainText('Scintilla · 4 teste');
   for (const c of [admin, a, b]) await c.ctx.close();
 });
