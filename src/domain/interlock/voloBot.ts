@@ -170,13 +170,13 @@ export function voloLabMove(s: LabState, level: number, rand: () => number, cloc
     const m = exactOpeningMove(s.o, s.tok[s.cur], s.tok[1 - s.cur], rand);
     if (m) return { k: 'turn', pos: m.pos, steps: m.steps };
   }
-  let ms = thinkMs(level, clockMs);
+  const ms = thinkMs(level, clockMs);
   lastExactResult = 'none';
   if (!s.opening && match && voloLab.exact && rand() < EXACT_PLAY[L]) {
     const r = exactMove(s, match.ctx, match.lead, ms, rand);
     lastExactResult = !r ? 'timeout' : r.win ? 'win' : 'lost';
     if (r?.win) return r.move;
-    if (!r) ms = Math.max(100, ms >> 1); // il tempo è andato nel calcolo: si ragiona con la metà
+    // se il calcolo non finisce si ragiona come prima, con tutto il tempo del livello (la mossa dura al più il doppio)
   }
   if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, ms, rand, withBase ? baseJudge(s) : judge(s));
   return instinctMove(s, rand, lv.instinct);
