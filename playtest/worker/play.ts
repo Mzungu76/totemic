@@ -6,6 +6,7 @@
  *   GET  /api/queue/ws[?session] coda della sessione, o senza sessione la coda con le regole ufficiali (per teste e modalità)
  *   GET  /api/stats            quanti tester sono collegati
  *   POST /api/pt/games         partita giocata nell'app (spiriti o stesso telefono): games.ts
+ *   /api/pt/survey             questionario dovuto, bozza, invio: surveys.ts (con un questionario dovuto niente coda né stanze)
  * Le stanze e la coda sono i Durable Object dell'app (worker/match-do.ts, worker/lobby-do.ts) con i ganci del playtest (rooms.ts):
  * il Worker dice chi si collega (intestazioni `x-pt-*`, che il client non può impostare: il Worker le riscrive sempre).
  * Qui solo codice che gira anche nei test (niente `cloudflare:workers`).
@@ -20,6 +21,7 @@ import { fail, json } from './http';
 import { getSession } from './session';
 import { readJson, sameOrigin } from './validate';
 import { MAX_GAME_BODY, saveLocalGame } from './games';
+import { dueSurvey, surveyApi } from './surveys';
 
 export interface SessionRow {
   id: number;
@@ -86,7 +88,7 @@ function forward(request: Request, url: string, extra: Record<string, string>): 
   return new Request(url, { method: request.method, headers: h });
 }
 
-export const PLAY_PATHS = /^\/api\/(rooms(\/[A-Za-z0-9]{5}\/ws)?|queue\/ws|stats|pt\/play|pt\/games)$/;
+export const PLAY_PATHS = /^\/api\/(rooms(\/[A-Za-z0-9]{5}\/ws)?|queue\/ws|stats|pt\/play|pt\/games|pt\/survey)$/;
 
 export async function playApi(request: Request, env: PtEnv, now: number, path: string): Promise<Response> {
   const p = await player(env, request, now);
@@ -103,7 +105,17 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
     return saveLocalGame(env.DB, p.id, await readJson(request, MAX_GAME_BODY), now);
   }
 
+  if (path === '/api/pt/survey') {
+    if (request.method !== 'GET' && !sameOrigin(request)) return fail(403, 'origine', 'Richiesta da un altro sito.');
+    return surveyApi(request, env.DB, p.id, now);
+  }
+
+  // questionario dovuto: prima si compila, poi si gioca (le partite dell'app, già giocate, si mandano lo stesso)
+  const blocked = async () => ((await dueSurvey(env.DB, p.id, now)) ? fail(409, 'questionario', 'Prima di giocare ancora compila il questionario.') : null);
+
   if (path === '/api/rooms' && request.method === 'POST') {
+    const no = await blocked();
+    if (no) return no;
     const b = await readJson(request);
     let config: MatchConfig;
     let session: number | null = null;
@@ -133,6 +145,8 @@ export async function playApi(request: Request, env: PtEnv, now: number, path: s
   }
 
   if (path === '/api/queue/ws') {
+    const no = await blocked();
+    if (no) return no;
     const sid = new URL(request.url).searchParams.get('session');
     // regole ufficiali: le sceglie il client nel messaggio `join` e la coda le passa da `officialConfig`; attesa per chi abbandona come nell'app
     if (noSession(sid)) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(forward(request, 'https://lobby/ws', { [H_TESTER]: me, [H_PENALTY]: '1' }));
