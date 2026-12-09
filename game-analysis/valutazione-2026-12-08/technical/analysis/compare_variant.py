@@ -46,8 +46,8 @@ def panels(rows, get, title, xlabel, fname, xlim):
         ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[1] for r in rows]); ax.invert_yaxis()
     axs[1].set_xlabel(xlabel)
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=min(len(SETS), 2 if len(SETS) == 4 else 3), frameon=False, bbox_to_anchor=(0.5, 1.0))
-    fig.suptitle(title, y=1.07, fontweight="bold", fontsize=11, color=TXT)
+    fig.legend(h, l, loc="upper center", ncol=min(len(SETS), 2 if len(SETS) == 4 else 3), frameon=False, bbox_to_anchor=(0.5, 1.04 if len(SETS) == 4 else 1.0))
+    fig.suptitle(title, y=1.11 if len(SETS) == 4 else 1.07, fontweight="bold", fontsize=11, color=TXT)
     fig.tight_layout(); fig.savefig(os.path.join(FIG, fname), bbox_inches="tight"); plt.close(fig)
 
 

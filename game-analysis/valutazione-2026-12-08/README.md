@@ -76,3 +76,24 @@ for f in simulations/variante_terra_magie/games/{selfplay,scintilla}_*.txt; do M
 python3 technical/analysis/tree_summary.py && python3 technical/analysis/tables.py
 MAKOKA_CMP=terramagie python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
 ```
+
+## Variante «una volta a partita» (9/12/2026)
+Ogni giocatore può addormentare oppure arrabbiare ciascun animale di terra una sola volta per partita; niente Magie né ricarica.
+Misurata su richiesta dell'autore, **non implementata nell'app**. Motore: `MAKOKA_VAR=terrapartita`; analisi:
+`MAKOKA_SET=variante_terra_partita`. La Tre Lune esatta a 6 teste usa il modo `matchlazy` (tabelle tra le Lune calcolate su richiesta).
+
+| Percorso | Contenuto |
+|---|---|
+| `reports/variante_terra_partita/confronto.pdf` (e `.md`, `.html`) | confronto tra i quattro regolamenti |
+| `technical/results/variante_terra_partita/` | calcoli esatti (`technical/engine/run_terrapartita_exact.sh`, poi `solve 6 matchlazy`) |
+| `simulations/variante_terra_partita/` | partite, riassunti e albero di gioco (`technical/engine/run_terrapartita_sims.sh`) |
+| `reports/variante_terra_partita/parti/`, `figures/` | tabelle e grafici; `confronto_*.png` da `MAKOKA_CMP=terrapartita technical/analysis/compare_variant.py` |
+
+```bash
+cd technical/engine && ./run_terrapartita_exact.sh && ./run_terrapartita_sims.sh
+MAKOKA_VAR=terrapartita ./solve 6 matchlazy > ../results/variante_terra_partita/esatto_n6_match.txt
+cd ../.. && export MAKOKA_SET=variante_terra_partita && python3 technical/analysis/analyze.py && python3 technical/analysis/tables.py
+for f in simulations/variante_terra_partita/games/{selfplay,scintilla}_*.txt; do MAKOKA_VAR=terrapartita technical/engine/tree $f simulations/variante_terra_partita/albero_di_gioco_partite.csv; done
+python3 technical/analysis/tree_summary.py && python3 technical/analysis/tables.py
+MAKOKA_CMP=terrapartita python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
+```
