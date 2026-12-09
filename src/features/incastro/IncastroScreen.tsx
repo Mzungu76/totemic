@@ -516,6 +516,20 @@ export interface PlayProps {
   onRecord?: (r: PlayRecord) => void;
   /** App dei tester: «Segnala» nel menu, per questa partita. */
   report?: ReportTarget;
+  /**
+   * «Come si gioca»: lo stesso totem e gli stessi gesti della partita, ma senza avversario, orologio e barre. Il turno resta sempre
+   * a chi tocca il totem; la scheda riceve ogni mossa fatta (`onMove`) e ogni testa toccata (`onTap`).
+   */
+  tutorial?: TutorialMode;
+}
+
+export interface TutorialMode {
+  onMove?: (state: IState) => void;
+  onTap?: (pos: number) => void;
+  /** Mostra la barra in basso (serve per i medaglioni delle Magie). */
+  bar?: boolean;
+  /** Testa da toccare adesso: si evidenzia come nella partita guidata. */
+  hint?: number | null;
 }
 
 /** La partita per chi la vuole registrare (app dei tester): stato del motore, ora di ogni mossa, inizio, chi ha finito il tempo. */
@@ -583,7 +597,7 @@ export interface EndAward {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord, report }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord, report, tutorial }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -599,7 +613,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // partita guidata: le prime mosse sono spiegate da Luna Grigia
   const { updateSettings } = useApp();
   const [tutDone, setTutDone] = useState(false);
-  const coachOn = !remote && !puzzle && !settings.tutorialSeen && !tutDone;
+  const coachOn = !remote && !puzzle && !tutorial && !settings.tutorialSeen && !tutDone;
   const finishTutorial = () => {
     setTutDone(true);
     updateSettings({ tutorialSeen: true });
@@ -683,7 +697,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return false;
     }
   };
-  const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle ? 'done' : 'drop');
+  const [phase, setPhase] = useState<'drop' | 'spin' | 'done'>(reduced || puzzle || tutorial ? 'done' : 'drop');
   const intro = phase !== 'done';
   // memorizzato: un array nuovo a ogni disegno farebbe ripartire l'animazione all'infinito (ridisegni continui, l'interfaccia non risponde più)
   const shown = useMemo(() => (phase === 'drop' ? view.o.map((x) => (x + 2) % 6) : closing ? view.o.map(() => 0) : rageO && view === game ? rageO : view.o), [phase, view, closing, rageO, game]);
@@ -717,7 +731,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       /* senza archiviazione il suggerimento ricompare */
     }
   }, []);
-  const botTurn = !remote && !game.over && !human2 && game.current === 1 ? true : false;
+  const botTurn = !remote && !tutorial && !game.over && !human2 && game.current === 1 ? true : false;
   /** Makoka del giorno: l'enigma è finito (si avvisa una volta sola, qualunque sia la mossa che lo chiude). */
   const puzzleDone = useRef(false);
   /** Mix: chi chiude il primo giro vince il Sonno; il popup compare a rotazione finita e ferma il gioco finché non si chiude. */
@@ -750,7 +764,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const [notice, setNotice] = useState<string | null>(null);
   const [resignAsk, setResignAsk] = useState(false);
   /** Fine partita: prima l'animazione di vittoria, poi compare il risultato. */
-  const [showEnd, setShowEnd] = useState(false);
+  const [showEndRaw, setShowEnd] = useState(false);
+  const showEnd = showEndRaw && !tutorial; // nelle schede non compare la scheda di fine partita
   /** La festa di vittoria parte quando l'ultima rotazione è finita. */
   const [celebrate, setCelebrate] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -998,11 +1013,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const commit = useCallback(
     (state: IState, m: IMove) => {
-      const next = applyAny(state, m);
+      const done = applyAny(state, m);
+      const next = tutorial && !done.over ? { ...done, current: 0 as const } : done; // nelle schede muove sempre chi tocca
       announce(state, next);
       setGame(next);
+      tutorial?.onMove?.(next);
     },
-    [announce],
+    [announce, tutorial],
   );
 
   // partita online: gli stati arrivano dal server (le mie mosse tornano indietro come quelle dell'avversario)
@@ -1227,6 +1244,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
+    tutorial?.onTap?.(pos);
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
@@ -1350,8 +1368,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const rectOf = blockRectRef.current;
     const box = mainRef.current?.getBoundingClientRect();
     if (!rectOf || !box) return null;
-    const lx = x - box.left;
-    const ly = y - box.top;
+    const sc = mainRef.current && mainRef.current.offsetWidth > 0 ? box.width / mainRef.current.offsetWidth : 1; // «Come si gioca» scala il riquadro
+    const lx = (x - box.left) / sc;
+    const ly = (y - box.top) / sc;
     let best: number | null = null;
     let bestD = Infinity;
     for (let pos = 0; pos < game.o.length; pos++) {
@@ -1517,7 +1536,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${tutorial ? ` n-match--tut${tutorial.bar ? ' n-match--tutbar' : ''}` : ''}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1528,8 +1547,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         locked={locked}
         provisional={provisional}
         sealed={sealed}
-        insetTop={vk === 'land' ? safe.top + 14 : (vk === 'short' ? safe.top + 106 : safe.top + 124) + (coachOn ? COACH_SPACE : 0)}
-        insetBottom={vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 72 + 40 : safe.bottom + BAR_SPACE + DOCK_SPACE}
+        insetTop={tutorial ? 12 : vk === 'land' ? safe.top + 14 : (vk === 'short' ? safe.top + 106 : safe.top + 124) + (coachOn ? COACH_SPACE : 0)}
+        insetBottom={tutorial ? (tutorial.bar ? BAR_SPACE + DOCK_SPACE : 84) : vk === 'land' ? safe.bottom + 14 : vk === 'short' ? safe.bottom + 72 + 40 : safe.bottom + BAR_SPACE + DOCK_SPACE}
         center
         effects={fx}
         intro={phase === 'drop' ? k : 0}
@@ -1639,8 +1658,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             }
           }
           let spot = null;
-          if (coachStep === 'tap') {
-            const mv = (game.sleep ? sleepMoves(game) : movesFor(game)).find((m) => m.steps > 0); // nei Tre giri anche in apertura
+          const hintPos = tutorial?.hint != null && sel === null && !ui.fearing && ui.sleepPick === null ? tutorial.hint : null;
+          if (coachStep === 'tap' || hintPos !== null) {
+            const mv = hintPos !== null ? { pos: hintPos } : (game.sleep ? sleepMoves(game) : movesFor(game)).find((m) => m.steps > 0); // nei Tre giri anche in apertura
             if (mv) {
               const r = api.blockRect(mv.pos);
               const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
@@ -1657,6 +1677,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         }}
       />
 
+      {!tutorial && (
+      <>
       <PlayerBar side="top" seat={seatInfos[1]} index={1} active={showTurn && game.current === 1} moons={moonsOf(1)} clock={clockOf(1)} online={remote ? remote.oppConnected : null} open={effHelp.open} tag={showTurn && game.current === 1 && !game.over ? turnTag : undefined} />
       <div className="n-mrow">
         <button type="button" className="n-round n-mrow__btn" aria-label="Menu partita" onClick={() => setMenu(true)} data-testid="match-menu-btn">
@@ -1724,8 +1746,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* tu: la tua barra in basso, con i medaglioni delle Magie */}
+      {(!tutorial || tutorial.bar) && (
       <div data-testid="turn-label" style={{ display: 'contents' }}>
         <span className="sr-only">
           {seatInfos[1].name} {seatInfos[1].sub}
@@ -1741,6 +1766,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           )}
         </PlayerBar>
       </div>
+      )}
 
       {/* sopra la tua barra: di chi è il turno, la scelta degli scatti, la Magia trascinata */}
       <div className="n-dock" data-testid="turn-dock">
@@ -1903,7 +1929,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         </div>
       )}
 
-      {dragHint && !intro && !game.over && !coachOn && (
+      {dragHint && !intro && !game.over && !coachOn && !tutorial && (
         <div className="mdraghint" data-testid="drag-hint" aria-hidden>
           <span>⟵</span> Trascina per ruotare il totem <span>⟶</span>
         </div>
