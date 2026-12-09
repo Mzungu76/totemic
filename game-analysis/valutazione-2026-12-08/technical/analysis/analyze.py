@@ -15,9 +15,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RAW = os.path.join(BASE, "simulations", "raw")
-SIM = os.path.join(BASE, "simulations")
-FIG = os.path.join(BASE, "reports", "figures")
+# MAKOKA_SET=variante_terra: stessa analisi sui dati di una variante (simulations/<set>/, reports/<set>/figures/)
+SET = os.environ.get("MAKOKA_SET", "")
+SIM = os.path.join(BASE, "simulations", SET) if SET else os.path.join(BASE, "simulations")
+RAW = os.path.join(SIM, "raw")
+FIG = os.path.join(BASE, "reports", SET, "figures") if SET else os.path.join(BASE, "reports", "figures")
+os.makedirs(FIG, exist_ok=True)
 os.makedirs(FIG, exist_ok=True)
 
 # palette (istanza di riferimento, modo chiaro): slot 1 blu, 2 arancio, 3 acqua; testi grigi

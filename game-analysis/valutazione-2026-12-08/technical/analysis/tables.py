@@ -5,7 +5,9 @@ import numpy as np
 import pandas as pd
 
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SIM = os.path.join(BASE, "simulations"); RAW = os.path.join(SIM, "raw"); OUT = os.path.join(BASE, "reports", "parti")
+SET = os.environ.get("MAKOKA_SET", "")  # variante: simulations/<set>/ e reports/<set>/parti/
+SIM = os.path.join(BASE, "simulations", SET) if SET else os.path.join(BASE, "simulations"); RAW = os.path.join(SIM, "raw")
+OUT = os.path.join(BASE, "reports", SET, "parti") if SET else os.path.join(BASE, "reports", "parti"); os.makedirs(OUT, exist_ok=True)
 LAB = {"rand": "Casuale", "greedy": "Greedy", "tact": "Tattico (AB3)", "ab1": "AB1", "ab2": "AB2", "ab3": "AB3", "ab4": "AB4", "ab5": "AB5",
        "ab6": "AB6", "ab7": "AB7", "ab8": "AB8", "ab9": "AB9", "mcts1000": "MCTS 1000", "mcts5000": "MCTS 5000", "eps20": "Perfetto ε=20%",
        "eps5": "Perfetto ε=5%", "perf": "Perfetto", "ab6-nofly": "AB6 senza Volo", "ab6-nomagic": "AB6 senza Magie", "ab6-nosleep": "AB6 senza Sonno",

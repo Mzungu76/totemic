@@ -5,7 +5,7 @@ import os
 import numpy as np
 import pandas as pd
 
-SIM = os.path.join(os.path.dirname(__file__), "..", "..", "simulations")
+SIM = os.path.join(os.path.dirname(__file__), "..", "..", "simulations", os.environ.get("MAKOKA_SET", ""))
 d = pd.read_csv(os.path.join(SIM, "albero_di_gioco_partite.csv"))
 d = d[d.game % 2 == 0].copy()
 d["modalita"] = np.where(d.target == 2, "tre_lune", "scintilla")

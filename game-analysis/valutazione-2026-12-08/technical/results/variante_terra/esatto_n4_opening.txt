@@ -1,0 +1,6 @@
+== MAKOKA esatto: 4 teste, modo opening, Volo sì ==
+Magie 3 a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 548 = 87.7%
+Magie 2 a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 548 = 87.7%
+Magie 1 a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 548 = 87.7%
+Magie 0 a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 548 = 87.7%
+0.2 s

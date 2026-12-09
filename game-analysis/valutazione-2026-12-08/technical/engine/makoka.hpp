@@ -56,6 +56,13 @@ inline bool flyBlocked(const uint8_t* o, int n, int i, int sl) {
   if (!book || sl < 0) return alignedAt(o, n, i);
   return (i > 0 && i - 1 != sl && o[i - 1] == o[i]) || (i < n - 1 && i + 1 != sl && o[i + 1] == o[i]) || (i == 0 && o[0] == 0);
 }
+// Variante «animali di terra» (MAKOKA_VAR=terra): niente Magie dei giocatori; Sonno e Rabbia sono capacità degli animali di terra (tutti
+// tranne Gufo e Aquila), ciascuno usabile una sola volta per Luna da chiunque arrivi prima; effetti identici; nessun limite per giocatore,
+// nessuna ricarica allo spareggio. Senza la variabile d'ambiente valgono le regole del 07/12/2026.
+inline bool terra() {
+  static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "terra"; }();
+  return t;
+}
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -123,9 +130,12 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   if (s.sl >= 0) { if (s.sl > 0) scan(0, s.sl, true); if (s.sl < n - 1) scan(s.sl + 1, n, false); }
   else scan(0, n, true);
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
-  if (s.sl < 0 && s.an < 0 && s.tM > 0 && !(R && R->noMagic)) {
-    if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((s.fx >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
-    if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((s.fx >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
+  // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
+  const bool T = terra();
+  if (s.sl < 0 && s.an < 0 && (T || s.tM > 0) && !(R && R->noMagic)) {
+    const uint8_t no = (uint8_t)(s.fx | (T ? s.birds : 0));
+    if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
+    if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
   }
   // Volo: un uccello sveglio e non allineato scende; mai al posto dell'altro uccello
   if (s.volo && !(R && R->noFly)) {
@@ -170,10 +180,10 @@ inline Next apply(const St& s, const Mv& m) {
       t.sl = -1; t.an = -1;
       break;
     }
-    case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = 1; break;
+    case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1; break;
     case RAG: {
       if (alignedAt(s.o, n, m.a)) t.o[m.a] = (uint8_t)mod6(t.o[m.a] + 1);
-      t.an = (int8_t)m.a; t.sl = -1; t.fx |= (uint8_t)(1 << m.a); spent = 1;
+      t.an = (int8_t)m.a; t.sl = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1;
       break;
     }
     case FLY: {
@@ -217,15 +227,15 @@ inline std::string mvStr(const Mv& m) {
 inline uint64_t key(const St& s, uint64_t extra = 0) {
   uint64_t c = 0;
   for (int i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
-  uint64_t fx = (s.tM | s.tO) ? s.fx : 0;
+  const bool T = terra();
+  uint64_t fx = (T || (s.tM | s.tO)) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
   uint64_t k = c;                    // < 6^6 = 46656 < 2^16
   k |= (uint64_t)s.open << 16;
   k |= (uint64_t)s.birds << 17;
   k |= fx << 23;
   k |= (uint64_t)(s.sl + 1) << 29;
   k |= (uint64_t)(s.an + 1) << 32;
-  k |= (uint64_t)s.tM << 35;
-  k |= (uint64_t)s.tO << 37;
+  if (!T) { k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 37; }
   k |= (uint64_t)s.n << 39;
   k |= extra << 42;
   return k;
