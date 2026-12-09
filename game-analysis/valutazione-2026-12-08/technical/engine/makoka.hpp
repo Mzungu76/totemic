@@ -77,11 +77,20 @@ inline bool perPartita() {
   static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "terrapartita"; }();
   return t;
 }
+// Variante «una volta per giocatore» (MAKOKA_VAR=terragiocatore): variante «terra» (niente Magie, solo animali di terra, effetti identici)
+// senza il limite condiviso «una volta per animale e per Luna»: in ogni Luna ciascun giocatore può addormentare OPPURE arrabbiare ciascun
+// animale di terra una volta (quindi al massimo 2 usi per animale e per Luna). Ogni Luna riparte con tutti gli animali. tM/tO sono maschere
+// come in terrapartita, rimesse piene alla fine di ogni Luna.
+inline bool perGiocatore() {
+  static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "terragiocatore"; }();
+  return t;
+}
+inline bool maskTok() { return perPartita() || perGiocatore(); }
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
-inline int tokFull(int n) { return perPartita() ? (1 << (n - 2)) - 1 : 3; }
-inline int tokRange(int n) { return perPartita() ? (1 << (n - 2)) : 4; }
-inline int tokCount(int t) { return perPartita() ? __builtin_popcount((unsigned)t) : t; }
-inline int tokRecharge(int t) { return perPartita() ? t : std::min(3, t + 1); }
+inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : 3; }
+inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : 4; }
+inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : t; }
+inline int tokRecharge(int t) { return maskTok() ? t : std::min(3, t + 1); }
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -150,9 +159,9 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   else scan(0, n, true);
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
-  const bool T = terra(), P = perPartita();
+  const bool T = terra(), P = maskTok();
   if (s.sl < 0 && s.an < 0 && (T || s.tM > 0) && !(R && R->noMagic)) {
-    uint8_t no = (uint8_t)(s.fx | ((T || terraMagie() || P) ? s.birds : 0));
+    uint8_t no = (uint8_t)((perGiocatore() ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
     if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
@@ -180,7 +189,7 @@ inline bool hasMoves(const St& s) { static thread_local std::vector<Mv> v; gen(s
 // again: l'avversario non aveva mosse e ha saltato il turno, quindi `s` è di nuovo dal punto di vista di chi ha appena mosso.
 struct Next { St s; int8_t res = 0; bool again = false; bool skip = false; bool stuck = false; uint8_t kMover = 0, kOther = 0; };  // kMover/kOther: Magie dopo la mossa
 
-inline Next apply(const St& s, const Mv& m) {
+inline Next applyRaw(const St& s, const Mv& m) {
   Next nx; St t = s; const int n = s.n;
   int spent = 0;
   switch (m.k) {
@@ -220,7 +229,7 @@ inline Next apply(const St& s, const Mv& m) {
   }
   // passa la mano: punto di vista dell'avversario
   uint8_t tm = (uint8_t)(s.tM - spent);
-  if (perPartita() && isMagic(m)) tm = (uint8_t)(s.tM & ~(1 << __builtin_popcount(~s.birds & ((1u << m.a) - 1))));  // l'animale usato non torna
+  if (maskTok() && isMagic(m)) tm = (uint8_t)(s.tM & ~(1 << __builtin_popcount(~s.birds & ((1u << m.a) - 1))));  // l'animale usato non torna
   nx.kMover = tm; nx.kOther = s.tO;
   t.tM = s.tO; t.tO = tm;
   if (hasMoves(t)) { nx.s = t; return nx; }
@@ -244,19 +253,26 @@ inline std::string mvStr(const Mv& m) {
   return b;
 }
 
+// Variante «una volta per giocatore»: a fine Luna ogni giocatore ritrova tutti i suoi animali.
+inline Next apply(const St& s, const Mv& m) {
+  Next nx = applyRaw(s, m);
+  if (perGiocatore() && nx.res) { nx.kMover = nx.kOther = (uint8_t)tokFull(s.n); }
+  return nx;
+}
+
 // Chiave compatta (n ≤ 6). Con nessuna Magia in mano a nessuno, la maschera fx non conta più.
 inline uint64_t key(const St& s, uint64_t extra = 0) {
   uint64_t c = 0;
   for (int i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
   const bool T = terra();
-  uint64_t fx = (T || (s.tM | s.tO)) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
+  uint64_t fx = perGiocatore() ? 0 : (T || (s.tM | s.tO)) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
   uint64_t k = c;                    // < 6^6 = 46656 < 2^16
   k |= (uint64_t)s.open << 16;
   k |= (uint64_t)s.birds << 17;
   k |= fx << 23;
   k |= (uint64_t)(s.sl + 1) << 29;
   k |= (uint64_t)(s.an + 1) << 32;
-  if (perPartita()) {  // maschere di 4 bit
+  if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;
   }

@@ -35,7 +35,7 @@ static void rootReport(Solver& S, const St& s0, bool A, const char* tag) {
 
 // Nome di un valore della risorsa: numero di Magie, oppure (variante terrapartita) iniziali degli animali di terra ancora usabili.
 static std::string tokName(int n, int t) {
-  if (!perPartita()) return std::to_string(t);
+  if (!maskTok()) return std::to_string(t);
   const char* nm = "OBLP"; std::string r;
   for (int k = 0; k < n - 2; k++) if ((t >> k) & 1) r += nm[6 - n + k];
   return r.empty() ? "-" : r;
@@ -48,6 +48,7 @@ int main(int argc, char** argv) {
   printf("== MAKOKA esatto: %d teste, modo %s, Volo %s ==\n", n, mode, volo ? "sì" : "no");
   auto t0 = clk::now();
   const int NT = tokRange(n);  // valori della risorsa: Magie 0..3, oppure maschere degli animali di terra (variante terrapartita)
+  if (perGiocatore()) printf("(variante terragiocatore: a, b = animali di terra ancora usabili in questa Luna da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)\n");
   if (perPartita()) printf("(variante terrapartita: a, b = animali di terra ancora usabili da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)\n");
   if (!strcmp(mode, "scint") || !strcmp(mode, "scintfast")) {
     Solver S; S.ctx = LUNA; S.fast = !strcmp(mode, "scintfast"); S.collect = !S.fast;
@@ -61,7 +62,7 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "opening")) {
     // Chi chiude l'apertura: per ogni totem che chiude l'apertura (ogni testa a 1..5 scatti), muove l'avversario di chi l'ha chiusa.
     Solver S; S.ctx = LUNA; S.collect = false;
-    for (int t : perPartita() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 2, 1, 0}) {
+    for (int t : maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 2, 1, 0}) {
       long tot = 0, moverWins = 0; int o[6];
       int total = 1; for (int i = 0; i < n; i++) total *= 5;
       for (int c = 0; c < total; c++) {
@@ -102,10 +103,10 @@ int main(int argc, char** argv) {
     for (int a = 0; a < NT; a++) for (int b = 0; b < NT; b++) S2.V2[a][b] = S2.solve(lunaStart(n, a, b, volo), false).win;  // chi muove = chi è indietro (A = in vantaggio)
     printf("V2 calcolata (%.1f s, %zu posizioni)\n", secs(t0), S2.memo.size()); fflush(stdout);
     printf("V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):\n");
-    if (perPartita()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
+    if (maskTok()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
     for (int a = 0; a < NT; a++) { for (int b = 0; b < NT; b++) printf(" %s", S2.V2[a][b] ? "S" : "-"); printf("   a=%s\n", tokName(n, a).c_str()); }
     printf("V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):\n");
-    if (perPartita()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
+    if (maskTok()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
     for (int a = 0; a < NT; a++) { for (int b = 0; b < NT; b++) printf(" %s", S3.V3[a][b] ? "S" : "-"); printf("   a=%s\n", tokName(n, a).c_str()); }
     size_t m2 = S2.memo.size(); if (F) S2.memo = HashMap(10);
     Solver S1; S1.ctx = L1; S1.fast = F; S1.collect = !F; memcpy(S1.V3, S3.V3, sizeof S3.V3); memcpy(S1.V2, S2.V2, sizeof S2.V2);
@@ -152,7 +153,7 @@ int main(int argc, char** argv) {
     { Restrict r; r.noFly = true; r.noMagic = true; rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
-    for (int tk : perPartita() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0}) {
+    for (int tk : maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0}) {
       printf("-- Luna con %s Magie a testa --\n", tokName(n, tk).c_str());
       Solver base; base.ctx = LUNA;
       auto b0 = base.solve(lunaStart(n, tk, tk, volo), false);
