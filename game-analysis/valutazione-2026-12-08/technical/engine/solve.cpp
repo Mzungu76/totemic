@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "luna")) {
     Solver S; S.ctx = LUNA;
     printf("Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):\n    ");
-    for (int b = 0; b < NT; b++) printf(" b=%d", b); printf("\n");
+    for (int b = 0; b < NT; b++) printf(" b=%s", tokName(n, b).c_str()); printf("\n");
     for (int a = 0; a < NT; a++) {
       printf("a=%s ", tokName(n, a).c_str());
       for (int b = 0; b < NT; b++) { auto v = S.solve(lunaStart(n, a, b, volo), false); printf("  %s ", v.win ? "S" : "-"); fflush(stdout); }
