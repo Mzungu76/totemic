@@ -195,7 +195,7 @@ function iterate(r: LabRules, node: MNode, rand: () => number, c: number): numbe
       res = 0;
     } else {
       const k = node.kids[bi]!;
-      const out = iterate(r, k, rand);
+      const out = iterate(r, k, rand, c);
       k.n++;
       k.w += out;
       res = k.s.cur === node.s.cur ? out : 1 - out;

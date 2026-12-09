@@ -6,8 +6,8 @@ import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, v
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 import { closingWins, exactOpeningMove, openingCtx, openingWins } from '../interlock/voloOpening';
 import { exactMove } from '../interlock/voloExact';
-import { quietBirdBlocks, quietFxBlocks, quietMove, quietWins } from '../interlock/voloQuiet';
-import { apply, gen, keyOf, type St } from '../interlock/voloFast';
+import { quietBirdBlocks, quietFxBlocks, quietLunaBlocks, quietMove, quietWins, specialMove } from '../interlock/voloQuiet';
+import { apply, gen, keyOf, kindOf, ROT, type St } from '../interlock/voloFast';
 import { payoff } from '../interlock/voloPayoff';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
@@ -231,6 +231,46 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       if (o.every((v) => v === 0)) continue;
       const s: St = { n: 4, o, birds: b.birds, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
       expect(quietWins(s, 'first', false)).toBe(wins(s, false));
+    }
+  });
+
+  it('Luna sola con uccelli volati o una figura fissata, e mosse vincenti fuori dalle posizioni quiete: uguali al gioco esatto (4 teste)', () => {
+    const memo = new Map<string, boolean>();
+    const res = (ctx: 'luna' | 'first', s: St, m: number): boolean => {
+      const nx = apply(s, m);
+      return nx.res ? payoff(ctx, nx.res > 0, nx.kM, nx.kO, false) : nx.again ? wins(ctx, nx.s) : !wins(ctx, nx.s);
+    };
+    // lead resta false: nella Luna sola non conta, e nella prima Luna della Tre Lune nessuno è ancora in vantaggio
+    const wins = (ctx: 'luna' | 'first', s: St): boolean => {
+      const k = `${ctx}${keyOf(s)}`;
+      if (memo.has(k)) return memo.get(k)!;
+      const w = gen(s).some((m) => res(ctx, s, m));
+      memo.set(k, w);
+      return w;
+    };
+    const rand = mulberry(9);
+    const fams: ['luna' | 'first', { birds?: number; fx: number; tM: number; tO: number }[]][] = [
+      ['luna', quietLunaBlocks(4)],
+      ['first', quietFxBlocks(4)],
+      ['first', quietBirdBlocks(4)],
+    ];
+    expect(fams[0][1].length).toBe(464);
+    for (const [ctx, blocks] of fams) {
+      let special = 0;
+      for (let k = 0; k < 3000 && special < 15; k++) {
+        const b = blocks[Math.floor(rand() * blocks.length)];
+        const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+        if (o.every((v) => v === 0)) continue;
+        const s: St = { n: 4, o, birds: b.birds ?? 0b1100, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+        const w = wins(ctx, s);
+        if (k < 150) expect(quietWins(s, ctx, false)).toBe(w);
+        if (!w || ctx === 'luna' || gen(s).some((m) => kindOf(m) === ROT && res(ctx, s, m))) continue;
+        // vinta senza rotazione vincente: la tabella dà una Magia o un volo che vince
+        const sp = specialMove(s, ctx, false);
+        expect(sp !== null && gen(s).includes(sp) && res(ctx, s, sp)).toBe(true);
+        special++;
+      }
+      if (ctx === 'first') expect(special).toBeGreaterThan(0);
     }
   });
 

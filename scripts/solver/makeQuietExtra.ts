@@ -12,8 +12,9 @@ import { QUIET_FX_TABLES } from '../../src/domain/interlock/voloQuietFxTables';
 
 const dir = process.argv[2];
 const FAMS = ['luna', 'fx', 'bird'] as const;
+const top = (n: number) => (1 << (n - 1)) | (1 << (n - 2));
 const lunaOut: string[] = [];
-const movesOut: Record<string, string[]> = { luna: [], fx: [], bird: [] };
+const movesOut: Record<string, string[]> = { fx: [], bird: [] };
 let note = '';
 for (const n of [4, 5, 6]) {
   const len = 6 ** n;
@@ -43,27 +44,52 @@ for (const n of [4, 5, 6]) {
         }
       if (diff) throw new Error(`n=${n} famiglia ${fam}: ${diff} valori diversi dalla tabella esistente`);
     } else {
+      // un byte per blocco: 0 tutte perse, 1 tutte vinte (tranne c = 0), 2 bit, 3 perse tranne le eccezioni, 4 vinte tranne le eccezioni,
+      // 5 non incluso; poi per i blocchi 2 i 6^n bit, per i blocchi 3 e 4 il numero di eccezioni e le eccezioni (Uint16, crescenti)
       const kinds = new Uint8Array(total);
-      const mixed: string[] = [];
+      const body: Buffer[] = [];
+      let skipped = 0;
       for (let b = 0; b < total; b++) {
         const bits = vals.get(b)!;
+        const bl = quietLunaBlocks(n)[b];
         const ones = bits.split('1').length - 1;
-        kinds[b] = ones === 0 ? 0 : ones === len - 1 && bits[0] === '0' ? 1 : 2;
-        if (kinds[b] === 2) mixed.push(bits);
+        if (ones === 0) { kinds[b] = 0; continue; }
+        if (ones === len - 1 && bits[0] === '0') { kinds[b] = 1; continue; }
+        // a 6 teste, uccelli volati e una figura fissata con Magie in numero pari: troppi blocchi misti (665 KB compressi), esclusi
+        if (n === 6 && bl.fx && bl.birds !== top(n) && (bl.tM + bl.tO) % 2 === 0) { kinds[b] = 5; skipped++; continue; }
+        const lose: number[] = [], win: number[] = [];
+        for (let c = 1; c < len; c++) (bits[c] === '1' ? win : lose).push(c);
+        const exc = win.length <= lose.length ? win : lose;
+        if (exc.length * 2 + 2 < len / 8) {
+          kinds[b] = exc === win ? 3 : 4;
+          const buf = Buffer.alloc(2 + exc.length * 2);
+          buf.writeUInt16LE(exc.length, 0);
+          exc.forEach((c, i) => buf.writeUInt16LE(c, 2 + i * 2));
+          body.push(buf);
+        } else {
+          kinds[b] = 2;
+          const buf = Buffer.alloc(len / 8);
+          for (let c = 0; c < len; c++) if (bits[c] === '1') buf[c >> 3] |= 1 << (c & 7);
+          body.push(buf);
+        }
       }
-      const packed = new Uint8Array(Math.ceil((mixed.length * len) / 8));
-      mixed.forEach((bits, m) => {
-        for (let c = 0; c < len; c++) if (bits[c] === '1') { const i = m * len + c; packed[i >> 3] |= 1 << (i & 7); }
-      });
-      lunaOut.push(`  ${n}: '${Buffer.concat([kinds, packed]).toString('base64')}',`);
-      note += ` Luna sola ${n} teste: ${mixed.length} blocchi misti su ${total}.`;
+      lunaOut.push(`  ${n}: '${Buffer.concat([Buffer.from(kinds), ...body]).toString('base64')}',`);
+      note += ` Luna sola ${n} teste: ${total} blocchi${skipped ? `, ${skipped} esclusi` : ''}.`;
+      continue; // le mosse della Luna sola non servono: con i valori il calcolo esatto le trova subito
     }
     moves.sort((x, y) => x[0] - y[0]);
-    const buf = Buffer.alloc(moves.length * 6);
-    moves.forEach(([key, m], i) => {
-      buf.writeUInt32LE(key, i * 4);
-      buf.writeUInt16LE(m, moves.length * 4 + i * 2);
-    });
+    // N (Uint32), poi le differenze tra indici successivi (varint), poi N mosse (tipo − 2) · 64 + a · 8 + b
+    const deltas: number[] = [];
+    let prev = 0;
+    for (const [key] of moves) {
+      let d = key - prev;
+      prev = key;
+      while (d >= 128) { deltas.push((d & 127) | 128); d = Math.floor(d / 128); }
+      deltas.push(d);
+    }
+    const head = Buffer.alloc(4);
+    head.writeUInt32LE(moves.length, 0);
+    const buf = Buffer.concat([head, Buffer.from(deltas), Buffer.from(moves.map(([, m]) => m - 128))]);
     movesOut[FAMS[fam]].push(`    ${n}: '${buf.toString('base64')}',`);
     note += ` Mosse ${FAMS[fam]} ${n} teste: ${moves.length}.`;
   }
@@ -72,17 +98,19 @@ writeFileSync('src/domain/interlock/voloQuietExtra.ts', `/**
  * Generato da \`scripts/solver/makeQuietExtra.ts\`: non modificare a mano. Calcolato col motore della valutazione del 08/12/2026
  * (\`scripts/solver/quietExtra.cpp\`, 09/12/2026).
  * - \`QUIET_LUNA_TABLES\`: valore esatto delle posizioni della Luna sola (o terza Luna) con gli uccelli volati o una figura fissata, blocchi di
- *   \`quietLunaBlocks\`: un byte per blocco (0 tutte perse, 1 tutte vinte tranne c = 0, 2 miste), poi 6^n bit per ogni blocco misto.
- * - \`QUIET_EXTRA_MOVES\`: mossa vincente (Magia o volo) delle posizioni vinte in cui nessuna rotazione vince, per famiglia: N indici
- *   blocco · 6^n + c crescenti (Uint32 little-endian), poi N mosse tipo · 64 + a · 8 + b (Uint16).
+ *   \`quietLunaBlocks\`: un byte per blocco (0 tutte perse, 1 tutte vinte tranne c = 0, 2 bit, 3 perse tranne le eccezioni, 4 vinte tranne
+ *   le eccezioni, 5 non incluso), poi per ogni blocco 2 i 6^n bit e per ogni blocco 3 o 4 il numero di eccezioni e le eccezioni (Uint16).
+ * - \`QUIET_EXTRA_MOVES\`: mossa vincente (Magia o volo) delle posizioni vinte in cui nessuna rotazione vince (prima Luna della Tre Lune,
+ *   figure fissate e uccelli volati): N (Uint32 little-endian), N differenze tra indici blocco · 6^n + c successivi (varint), N mosse
+ *   (tipo − 2) · 64 + a · 8 + b.
  *${note}
  */
 export const QUIET_LUNA_TABLES: Record<number, string> = {
 ${lunaOut.join('\n')}
 };
 
-export const QUIET_EXTRA_MOVES: Record<'luna' | 'fx' | 'bird', Record<number, string>> = {
-${FAMS.map((f) => `  ${f}: {\n${movesOut[f].join('\n')}\n  },`).join('\n')}
+export const QUIET_EXTRA_MOVES: Record<'fx' | 'bird', Record<number, string>> = {
+${(['fx', 'bird'] as const).map((f) => `  ${f}: {\n${movesOut[f].join('\n')}\n  },`).join('\n')}
 };
 `);
 console.log(note.trim());

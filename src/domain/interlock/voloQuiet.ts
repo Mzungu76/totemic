@@ -88,24 +88,61 @@ function lunaBlock(n: number, birds: number, fx: number, tM: number, tO: number)
   return lunaIndex.get(n)!.get(((birds * 64 + fx) * 4 + tM) * 4 + tO) ?? -1;
 }
 /**
- * Tabella della Luna sola compatta: un byte per blocco (0 tutte perse, 1 tutte vinte tranne c = 0, 2 miste), poi i bit dei soli blocchi
- * misti. Restituisce il valore o null.
+ * Tabella della Luna sola (`voloQuietExtra.ts`): un byte per blocco (0 tutte perse, 1 tutte vinte tranne c = 0, 2 bit, 3 perse tranne le
+ * eccezioni, 4 vinte tranne le eccezioni, 5 non incluso), poi i dati dei blocchi 2, 3 e 4 in ordine. Valore o null.
  */
-const lunaMixed = new Map<number, Int32Array>();
+const lunaAt = new Map<number, Int32Array>();
 function lunaValue(n: number, block: number, c: number): boolean | null {
   const t = decode(QUIET_LUNA_TABLES, 'l', n);
   if (!t) return null;
   const blocks = quietLunaBlocks(n).length;
-  if (!lunaMixed.has(n)) {
-    const pos = new Int32Array(blocks);
-    for (let i = 0, k = 0; i < blocks; i++) pos[i] = t[i] === 2 ? k++ : -1;
-    lunaMixed.set(n, pos);
+  const len = 6 ** n;
+  if (!lunaAt.has(n)) {
+    const at = new Int32Array(blocks).fill(-1);
+    for (let i = 0, p = blocks; i < blocks; i++) {
+      if (t[i] === 2) { at[i] = p; p += len / 8; }
+      else if (t[i] === 3 || t[i] === 4) { at[i] = p; p += 2 + 2 * (t[p] | (t[p + 1] << 8)); }
+    }
+    lunaAt.set(n, at);
   }
   const kind = t[block];
-  if (kind !== 2) return kind === 1 && c > 0;
-  const i = lunaMixed.get(n)![block] * 6 ** n + c;
-  return ((t[blocks + (i >> 3)] >> (i & 7)) & 1) === 1;
+  if (kind === 0 || kind === 1) return kind === 1 && c > 0;
+  if (kind === 5) return null;
+  const p = lunaAt.get(n)![block];
+  if (kind === 2) return ((t[p + (c >> 3)] >> (c & 7)) & 1) === 1;
+  // eccezioni crescenti: ricerca binaria
+  let lo = 0, hi = (t[p] | (t[p + 1] << 8)) - 1, found = false;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const x = t[p + 2 + mid * 2] | (t[p + 3 + mid * 2] << 8);
+    if (x === c) { found = true; break; }
+    if (x < c) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return c > 0 && (kind === 3 ? found : !found);
 }
+
+/** Mosse vincenti delle famiglie `fx` e `bird` (`voloQuietExtra.ts`), decodificate: indici blocco · 6^n + c crescenti e mosse. */
+const extraMoves = new Map<string, { keys: Float64Array; moves: Uint8Array }>();
+function extraMovesOf(fam: 'fx' | 'bird', n: number): { keys: Float64Array; moves: Uint8Array } | null {
+  const id = `${fam}${n}`;
+  if (!extraMoves.has(id)) {
+    const t = decode(QUIET_EXTRA_MOVES[fam], `x${fam}`, n);
+    if (!t) return null;
+    const count = t[0] | (t[1] << 8) | (t[2] << 16) | (t[3] << 24);
+    const keys = new Float64Array(count);
+    let p = 4, prev = 0;
+    for (let i = 0; i < count; i++) {
+      let d = 0, mul = 1;
+      for (;;) { const b = t[p++]; d += (b & 127) * mul; mul *= 128; if (b < 128) break; }
+      prev += d;
+      keys[i] = prev;
+    }
+    extraMoves.set(id, { keys, moves: t.subarray(p, p + count) });
+  }
+  return extraMoves.get(id)!;
+}
+
 function birdBlock(n: number, birds: number, fx: number, tM: number, tO: number): number {
   if (!birdIndex.has(n)) birdIndex.set(n, new Map(quietBirdBlocks(n).map((b, i) => [((b.birds * 64 + b.fx) * 4 + b.tM) * 4 + b.tO, i])));
   return birdIndex.get(n)!.get(((birds * 64 + fx) * 4 + tM) * 4 + tO) ?? -1;
@@ -167,46 +204,39 @@ function quietIndex(s: St, ctx: OpeningCtx['kind'], lead: boolean): { fam: Fam; 
   return win === null ? null : { fam, block, c, win };
 }
 
-/** Ricerca binaria di `key` in `count` voci Uint32 little-endian di `v` (dopo `key` = Math.floor(voce / div)); indice o -1. */
-function bsearch(v: DataView, count: number, key: number, div: number): number {
-  let lo = 0, hi = count - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const k = Math.floor(v.getUint32(mid * 4, true) / div);
-    if (k === key) return mid;
-    if (k < key) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return -1;
-}
-
 /**
- * La mossa vincente (una Magia o un volo) delle posizioni quiete vinte in cui nessuna rotazione vince; null se la posizione non c'è. Posizioni
- * quiete (`voloQuietMoves.ts`): voci (blocco · 6^n + c) · 512 + tipo · 64 + a · 8 + b in ordine crescente. Le altre famiglie
- * (`voloQuietExtra.ts`): N indici blocco · 6^n + c crescenti (Uint32), poi N mosse tipo · 64 + a · 8 + b (Uint16).
+ * La mossa vincente (una Magia o un volo) delle posizioni vinte in cui nessuna rotazione vince; null se la posizione non c'è. Posizioni
+ * quiete (`voloQuietMoves.ts`): voci (blocco · 6^n + c) · 512 + tipo · 64 + a · 8 + b in ordine crescente. Prima Luna della Tre Lune con
+ * figure fissate o uccelli volati: `voloQuietExtra.ts`. Luna sola: nessuna tabella (con i valori il calcolo esatto la trova subito).
  */
 export function specialMove(s: St, ctx: OpeningCtx['kind'], lead: boolean): number | null {
   const at = quietIndex(s, ctx, lead);
-  if (!at?.win) return null;
+  if (!at?.win || at.fam === 'luna') return null;
   const key = at.block * 6 ** s.n + at.c;
-  let e: number;
+  let lo: number, hi: number;
   if (at.fam === 'main') {
     const t = decode(QUIET_MOVES, 'm', s.n);
     if (!t) return null;
     const v = new DataView(t.buffer, t.byteOffset, t.byteLength);
-    const i = bsearch(v, t.byteLength / 4, key, 512);
-    if (i < 0) return null;
-    e = v.getUint32(i * 4, true) & 511;
-  } else {
-    const t = decode(QUIET_EXTRA_MOVES[at.fam], `x${at.fam}`, s.n);
-    if (!t) return null;
-    const v = new DataView(t.buffer, t.byteOffset, t.byteLength);
-    const count = t.byteLength / 6;
-    const i = bsearch(v, count, key, 1);
-    if (i < 0) return null;
-    e = v.getUint16(count * 4 + i * 2, true);
+    for (lo = 0, hi = t.byteLength / 4 - 1; lo <= hi; ) {
+      const mid = (lo + hi) >> 1;
+      const e = v.getUint32(mid * 4, true);
+      const k = Math.floor(e / 512);
+      if (k === key) return mv((e >> 6) & 7, (e >> 3) & 7, e & 7);
+      if (k < key) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return null;
   }
-  return mv((e >> 6) & 7, (e >> 3) & 7, e & 7);
+  const x = extraMovesOf(at.fam, s.n);
+  if (!x) return null;
+  for (lo = 0, hi = x.keys.length - 1; lo <= hi; ) {
+    const mid = (lo + hi) >> 1;
+    if (x.keys[mid] === key) { const e = x.moves[mid] + 128; return mv((e >> 6) & 7, (e >> 3) & 7, e & 7); }
+    if (x.keys[mid] < key) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return null;
 }
 
 /** Il valore della tabella per lo stato del laboratorio (null se non è nelle tabelle). */
