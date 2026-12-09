@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
     }
     lunas.pop_back();
     const int target = (int)recW.size() == 1 ? 1 : 2;  // la Scintilla ha una sola Luna; nelle Tre Lune ce ne sono almeno due
-    int tk[2] = {3, 3}, pts[2] = {0, 0}, lunaStarter = starter; bool good = true;
+    int tk[2] = {tokFull(n), tokFull(n)}, pts[2] = {0, 0}, lunaStarter = starter; bool good = true;
     std::ostringstream ppl, lpl; double total = 0; long plies = 0, legalSum = 0;
     for (size_t L = 0; L < lunas.size() && good; L++) {
       int cur = lunaStarter; St s = lunaStart(n, tk[cur], tk[1 - cur]); int w = -1; double lg = 0; int pl = 0;
@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
       if (!good || w < 0 || (w == starter ? 0 : 1) != recW[L]) { good = false; break; }
       pts[w]++; total += lg; plies += pl;
       ppl << (L ? ";" : "") << pl; lpl << (L ? ";" : "") << lg;
-      if (target == 2 && pts[0] == 1 && pts[1] == 1) { tk[0] = std::min(3, tk[0] + 1); tk[1] = std::min(3, tk[1] + 1); }
+      if (target == 2 && pts[0] == 1 && pts[1] == 1) { tk[0] = tokRecharge(tk[0]); tk[1] = tokRecharge(tk[1]); }
       lunaStarter = 1 - w;
     }
     if (!good) { bad++; continue; }

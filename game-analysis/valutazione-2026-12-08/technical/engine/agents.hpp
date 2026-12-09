@@ -61,10 +61,10 @@ struct ABAgent : Agent {
   struct TT { int depth; double v; int flag; };
   std::unordered_map<uint64_t, TT> tt;
   ABAgent(int d, double w = 30.0) : depth(d), wTok(w) { name = "ab" + std::to_string(d); }
-  double term(bool moverWins, int kM, int kO, int ply) const { return (moverWins ? 1000.0 - ply : -1000.0 + ply) + wTok * (kM - kO); }
+  double term(bool moverWins, int kM, int kO, int ply) const { return (moverWins ? 1000.0 - ply : -1000.0 + ply) + wTok * (tokCount(kM) - tokCount(kO)); }
   double search(const St& s, int d, double a, double b, int ply, bool mine) {
     nodes++;
-    if (d <= 0) return wTok * (s.tM - s.tO);
+    if (d <= 0) return wTok * (tokCount(s.tM) - tokCount(s.tO));
     uint64_t k = key(s, mine ? 1 : 0);
     auto it = tt.find(k);
     if (it != tt.end() && it->second.depth >= d) {
@@ -121,7 +121,7 @@ struct MCTSAgent : Agent {
       const Mv& m = pickOne(v, rng);
       Next nx = apply(s, m);
       if (nx.res) {
-        double r = (nx.res > 0 ? 1.0 : 0.0) + 0.03 * ((int)nx.kMover - (int)nx.kOther);
+        double r = (nx.res > 0 ? 1.0 : 0.0) + 0.03 * (tokCount(nx.kMover) - tokCount(nx.kOther));
         r = std::min(1.0, std::max(0.0, r));
         return flip ? 1.0 - r : r;
       }
@@ -145,7 +145,7 @@ struct MCTSAgent : Agent {
           Mv m = nd.mv[nd.ch.size()];
           Next nx = apply(nd.s, m);
           Node child; child.s = nx.s; child.again = nx.again;
-          if (nx.res) { child.term = true; double r = (nx.res > 0 ? 1.0 : 0.0) + 0.03 * ((int)nx.kMover - (int)nx.kOther); child.termR = std::min(1.0, std::max(0.0, r)); }
+          if (nx.res) { child.term = true; double r = (nx.res > 0 ? 1.0 : 0.0) + 0.03 * (tokCount(nx.kMover) - tokCount(nx.kOther)); child.termR = std::min(1.0, std::max(0.0, r)); }
           else gen(child.s, child.mv);
           T.push_back(child); int id = (int)T.size() - 1; T[cur].ch.push_back(id); path.push_back(id); cur = id; break;
         }
@@ -182,11 +182,11 @@ struct Oracle {
   explicit Oracle(int nn) : n(nn) {}
   void build() {
     S3.ctx = LUNA; S3.collect = false;
-    for (int a = 0; a <= 3; a++) for (int b = 0; b <= 3; b++) S3.V3[a][b] = S3.solve(lunaStart(n, a, b), false).win;
+    for (int a = 0; a < tokRange(n); a++) for (int b = 0; b < tokRange(n); b++) S3.V3[a][b] = S3.solve(lunaStart(n, a, b), false).win;
     S2.ctx = L2; S2.collect = false; memcpy(S2.V3, S3.V3, sizeof S3.V3);
-    for (int a = 0; a <= 3; a++) for (int b = 0; b <= 3; b++) S2.V2[a][b] = S2.solve(lunaStart(n, a, b), false).win;
+    for (int a = 0; a < tokRange(n); a++) for (int b = 0; b < tokRange(n); b++) S2.V2[a][b] = S2.solve(lunaStart(n, a, b), false).win;
     S1.ctx = L1; S1.collect = false; memcpy(S1.V3, S3.V3, sizeof S3.V3); memcpy(S1.V2, S2.V2, sizeof S2.V2);
-    S1.solve(lunaStart(n, 3, 3), true);
+    S1.solve(lunaStart(n, tokFull(n), tokFull(n)), true);
     S1.frozen = S2.frozen = S3.frozen = true;
     ready = true;
   }

@@ -32,15 +32,25 @@ static void rootReport(Solver& S, const St& s0, bool A, const char* tag) {
   printf("[%s] prime mosse: %zu, vincenti per chi inizia: %d  %s\n", tag, mv.size(), nw, wins.c_str());
 }
 
+// Nome di un valore della risorsa: numero di Magie, oppure (variante terrapartita) iniziali degli animali di terra ancora usabili.
+static std::string tokName(int n, int t) {
+  if (!perPartita()) return std::to_string(t);
+  const char* nm = "OBLP"; std::string r;
+  for (int k = 0; k < n - 2; k++) if ((t >> k) & 1) r += nm[6 - n + k];
+  return r.empty() ? "-" : r;
+}
+
 int main(int argc, char** argv) {
   int n = atoi(argv[1]);
   const char* mode = argv[2];
   bool volo = argc > 3 ? atoi(argv[3]) != 0 : true;
   printf("== MAKOKA esatto: %d teste, modo %s, Volo %s ==\n", n, mode, volo ? "sì" : "no");
   auto t0 = clk::now();
+  const int NT = tokRange(n);  // valori della risorsa: Magie 0..3, oppure maschere degli animali di terra (variante terrapartita)
+  if (perPartita()) printf("(variante terrapartita: a, b = animali di terra ancora usabili da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)\n");
   if (!strcmp(mode, "scint") || !strcmp(mode, "scintfast")) {
     Solver S; S.ctx = LUNA; S.fast = !strcmp(mode, "scintfast"); S.collect = !S.fast;
-    St s0 = lunaStart(n, 3, 3, volo);
+    St s0 = lunaStart(n, tokFull(n), tokFull(n), volo);
     auto v = S.solve(s0, false);
     printf("SCINTILLA (3 Magie a testa): vince %s%s\n", v.win ? "CHI INIZIA" : "IL SECONDO", S.fast ? "" : (" in " + std::to_string(v.plies) + " mezzi turni").c_str());
     if (!S.fast) { rootReport(S, s0, false, "scintilla"); printStats("scintilla", S.st); }
@@ -50,7 +60,7 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "opening")) {
     // Chi chiude l'apertura: per ogni totem che chiude l'apertura (ogni testa a 1..5 scatti), muove l'avversario di chi l'ha chiusa.
     Solver S; S.ctx = LUNA; S.collect = false;
-    for (int t : {3, 2, 1, 0}) {
+    for (int t : perPartita() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 2, 1, 0}) {
       long tot = 0, moverWins = 0; int o[6];
       int total = 1; for (int i = 0; i < n; i++) total *= 5;
       for (int c = 0; c < total; c++) {
@@ -58,7 +68,7 @@ int main(int argc, char** argv) {
         St s = lunaStart(n, t, t, volo); s.open = false; for (int i = 0; i < n; i++) s.o[i] = o[i];
         auto v = S.solve(s, false); tot++; moverWins += v.win;
       }
-      printf("Magie %d a testa: totem che chiudono l'apertura %ld, vinti da chi muove dopo (l'avversario di chi chiude) %ld = %.1f%%\n", t, tot, moverWins, 100.0 * moverWins / tot);
+      printf("Magie %s a testa: totem che chiudono l'apertura %ld, vinti da chi muove dopo (l'avversario di chi chiude) %ld = %.1f%%\n", tokName(n, t).c_str(), tot, moverWins, 100.0 * moverWins / tot);
       fflush(stdout);
     }
     printf("%.1f s\n", secs(t0));
@@ -66,15 +76,16 @@ int main(int argc, char** argv) {
   }
   if (!strcmp(mode, "luna")) {
     Solver S; S.ctx = LUNA;
-    printf("Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):\n     b=0 b=1 b=2 b=3\n");
-    for (int a = 0; a <= 3; a++) {
-      printf("a=%d ", a);
-      for (int b = 0; b <= 3; b++) { auto v = S.solve(lunaStart(n, a, b, volo), false); printf("  %s ", v.win ? "S" : "-"); fflush(stdout); }
+    printf("Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):\n    ");
+    for (int b = 0; b < NT; b++) printf(" b=%d", b); printf("\n");
+    for (int a = 0; a < NT; a++) {
+      printf("a=%s ", tokName(n, a).c_str());
+      for (int b = 0; b < NT; b++) { auto v = S.solve(lunaStart(n, a, b, volo), false); printf("  %s ", v.win ? "S" : "-"); fflush(stdout); }
       printf("\n");
     }
     printf("(S = vince chi inizia)\n");
-    for (int a = 0; a <= 3; a++) for (int b = 0; b <= 3; b++) { auto v = S.solve(lunaStart(n, a, b, volo), false); printf("luna %d %d %d %d\n", a, b, v.win, v.plies); }
-    St s0 = lunaStart(n, 3, 3, volo);
+    for (int a = 0; a < NT; a++) for (int b = 0; b < NT; b++) { auto v = S.solve(lunaStart(n, a, b, volo), false); printf("luna %s %s %d %d\n", tokName(n, a).c_str(), tokName(n, b).c_str(), v.win, v.plies); }
+    St s0 = lunaStart(n, tokFull(n), tokFull(n), volo);
     auto v = S.solve(s0, false);
     printf("SCINTILLA (3 Magie a testa): vince %s in %d mezzi turni di gioco perfetto\n", v.win ? "CHI INIZIA" : "IL SECONDO", v.plies);
     rootReport(S, s0, false, "scintilla");
@@ -83,19 +94,21 @@ int main(int argc, char** argv) {
   } else if (!strcmp(mode, "match") || !strcmp(mode, "matchfast")) {
     bool F = !strcmp(mode, "matchfast");
     Solver S3; S3.ctx = LUNA; S3.fast = F; S3.collect = !F;
-    for (int a = 0; a <= 3; a++) for (int b = 0; b <= 3; b++) S3.V3[a][b] = S3.solve(lunaStart(n, a, b, volo), false).win;
+    for (int a = 0; a < NT; a++) for (int b = 0; b < NT; b++) S3.V3[a][b] = S3.solve(lunaStart(n, a, b, volo), false).win;
     printf("V3 calcolata (%.1f s, %zu posizioni)\n", secs(t0), S3.memo.size()); fflush(stdout);
     size_t m3 = S3.memo.size(); if (F) S3.memo = HashMap(10);
     Solver S2; S2.ctx = L2; S2.fast = F; S2.collect = !F; memcpy(S2.V3, S3.V3, sizeof S3.V3);
-    for (int a = 0; a <= 3; a++) for (int b = 0; b <= 3; b++) S2.V2[a][b] = S2.solve(lunaStart(n, a, b, volo), false).win;  // chi muove = chi è indietro (A = in vantaggio)
+    for (int a = 0; a < NT; a++) for (int b = 0; b < NT; b++) S2.V2[a][b] = S2.solve(lunaStart(n, a, b, volo), false).win;  // chi muove = chi è indietro (A = in vantaggio)
     printf("V2 calcolata (%.1f s, %zu posizioni)\n", secs(t0), S2.memo.size()); fflush(stdout);
     printf("V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):\n");
-    for (int a = 0; a <= 3; a++) { for (int b = 0; b <= 3; b++) printf(" %s", S2.V2[a][b] ? "S" : "-"); printf("   a=%d\n", a); }
+    if (perPartita()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
+    for (int a = 0; a < NT; a++) { for (int b = 0; b < NT; b++) printf(" %s", S2.V2[a][b] ? "S" : "-"); printf("   a=%s\n", tokName(n, a).c_str()); }
     printf("V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):\n");
-    for (int a = 0; a <= 3; a++) { for (int b = 0; b <= 3; b++) printf(" %s", S3.V3[a][b] ? "S" : "-"); printf("   a=%d\n", a); }
+    if (perPartita()) { printf("   b:"); for (int b = 0; b < NT; b++) printf(" %s", tokName(n, b).c_str()); printf("\n"); }
+    for (int a = 0; a < NT; a++) { for (int b = 0; b < NT; b++) printf(" %s", S3.V3[a][b] ? "S" : "-"); printf("   a=%s\n", tokName(n, a).c_str()); }
     size_t m2 = S2.memo.size(); if (F) S2.memo = HashMap(10);
     Solver S1; S1.ctx = L1; S1.fast = F; S1.collect = !F; memcpy(S1.V3, S3.V3, sizeof S3.V3); memcpy(S1.V2, S2.V2, sizeof S2.V2);
-    St s0 = lunaStart(n, 3, 3, volo);
+    St s0 = lunaStart(n, tokFull(n), tokFull(n), volo);
     auto v = S1.solve(s0, true);
     printf("TRE LUNE: con gioco perfetto vince %s (prima Luna: %d mezzi turni)\n", v.win ? "CHI INIZIA" : "IL SECONDO", v.plies);
     if (!F) rootReport(S1, s0, true, "tre lune");
@@ -117,8 +130,8 @@ int main(int argc, char** argv) {
     { Restrict r; r.noFly = true; r.noMagic = true; rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
-    for (int tk : {3, 1, 0}) {
-      printf("-- Luna con %d Magie a testa --\n", tk);
+    for (int tk : perPartita() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0}) {
+      printf("-- Luna con %s Magie a testa --\n", tokName(n, tk).c_str());
       Solver base; base.ctx = LUNA;
       auto b0 = base.solve(lunaStart(n, tk, tk, volo), false);
       printf("nessuna restrizione: vince %s\n", b0.win ? "chi inizia" : "il secondo");

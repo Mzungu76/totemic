@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
       std::mt19937_64 rng(seed * 1000003ULL + (uint64_t)(g / 2) * 7919ULL);
       int starter = g % 2;  // agente che inizia la partita: A nelle partite pari, B nelle dispari
       R.starter = starter;
-      int tok[2] = {3, 3}, pts[2] = {0, 0}; int lunaStarter = starter, lap = 1;
+      int tok[2] = {tokFull(n), tokFull(n)}, pts[2] = {0, 0}; int lunaStarter = starter, lap = 1;
       std::ostringstream os;
       while (true) {
         int cur = lunaStarter; St s = lunaStart(n, tok[cur], tok[1 - cur]);
@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
         pts[w]++; R.lunas += char('0' + (w == starter ? 0 : 1));  // 0 = vince chi ha iniziato la partita
         os << "|" << (w == starter ? 0 : 1) << ' ';
         if (pts[w] >= target) { R.winner = w; break; }
-        if (target == 2 && pts[0] == 1 && pts[1] == 1) { tok[0] = std::min(3, tok[0] + 1); tok[1] = std::min(3, tok[1] + 1); }
+        if (target == 2 && pts[0] == 1 && pts[1] == 1) { tok[0] = tokRecharge(tok[0]); tok[1] = tokRecharge(tok[1]); }
         lunaStarter = 1 - w; lap++;
       }
       R.record = os.str();

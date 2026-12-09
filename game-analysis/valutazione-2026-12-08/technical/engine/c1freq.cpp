@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
   std::unique_ptr<Agent> A; if (ag == "rand") A.reset(new RandomAgent()); else A.reset(new ABAgent(4));
   long pos = 0, sleepPos = 0, hit = 0, lunaHit = 0;
   for (int l = 0; l < L; l++) {
-    St s = lunaStart(n, 3, 3); bool any = false;
+    St s = lunaStart(n, tokFull(n), tokFull(n)); bool any = false;
     for (int ply = 0; ply < 2000; ply++) {
       if (!s.open) { pos++; if (s.sl >= 0) sleepPos++; if (c1(s)) { hit++; any = true; } }
       MatchInfo mi{1, 0, 0, 1};

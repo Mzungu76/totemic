@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
   else ag = std::make_unique<RandomAgent>();
   for (int g = 0; g < games; g++) {
     std::mt19937_64 rng(seed * 7777 + g);
-    int tok[2] = {3, 3}, pts[2] = {0, 0}, starter = 0, lap = 1;
+    int tok[2] = {tokFull(n), tokFull(n)}, pts[2] = {0, 0}, starter = 0, lap = 1;
     while (true) {
       int cur = starter; St s = lunaStart(n, tok[cur], tok[1 - cur]); int w = -1;
       for (int ply = 0; ply < 2000; ply++) {
@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
       }
       pts[w]++;
       if (pts[w] >= 2) break;
-      if (pts[0] == 1 && pts[1] == 1) { tok[0] = std::min(3, tok[0] + 1); tok[1] = std::min(3, tok[1] + 1); }
+      if (pts[0] == 1 && pts[1] == 1) { tok[0] = tokRecharge(tok[0]); tok[1] = tokRecharge(tok[1]); }
       starter = 1 - w; lap++;
     }
   }

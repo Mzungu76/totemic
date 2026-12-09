@@ -1,6 +1,7 @@
 """Figure di confronto tra regole attuali e varianti (dati già riassunti da analyze.py in ciascun insieme).
 Senza argomenti: regole attuali contro variante «animali di terra», uscite in reports/variante_terra/figures/.
-Con MAKOKA_CMP=terramagie: tre regolamenti (attuali, «terra», «terra con Magie»), uscite in reports/variante_terra_magie/figures/."""
+Con MAKOKA_CMP=terramagie: tre regolamenti (attuali, «terra», «terra con Magie»), uscite in reports/variante_terra_magie/figures/.
+Con MAKOKA_CMP=terrapartita: quattro regolamenti (in più «una volta a partita»), uscite in reports/variante_terra_partita/figures/."""
 import os
 import pandas as pd
 import matplotlib
@@ -9,12 +10,16 @@ import matplotlib.pyplot as plt
 
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SIM = os.path.join(BASE, "simulations")
-TRE = os.environ.get("MAKOKA_CMP") == "terramagie"
+CMP = os.environ.get("MAKOKA_CMP", "")
+TRE = CMP in ("terramagie", "terrapartita")
 # (etichetta, colore = slot categoriale in ordine fisso, cartella dei dati, simbolo: secondo canale oltre al colore)
 SETS = [("Regole attuali", "#257de0", SIM, "o"), ("Variante «terra»", "#f47230", os.path.join(SIM, "variante_terra"), "s")]
 if TRE:
     SETS.append(("Via intermedia «terra con Magie»", "#00b894", os.path.join(SIM, "variante_terra_magie"), "D"))
-FIG = os.path.join(BASE, "reports", "variante_terra_magie" if TRE else "variante_terra", "figures"); os.makedirs(FIG, exist_ok=True)
+if CMP == "terrapartita":
+    SETS.append(("«Una volta a partita»", "#f2a600", os.path.join(SIM, "variante_terra_partita"), "^"))
+OUT = {"terramagie": "variante_terra_magie", "terrapartita": "variante_terra_partita"}.get(CMP, "variante_terra")
+FIG = os.path.join(BASE, "reports", OUT, "figures"); os.makedirs(FIG, exist_ok=True)
 TXT, TXT2, GRID = "#191919", "#666666", "#e5e5e5"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.edgecolor": "#bbbbbb", "axes.labelcolor": TXT, "xtick.color": TXT2,
                      "ytick.color": TXT2, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.spines.top": False,
@@ -25,8 +30,8 @@ ORDER = list(LAB)
 
 
 def panels(rows, get, title, xlabel, fname, xlim):
-    fig, axs = plt.subplots(1, 3, figsize=(10.5, (0.56 if TRE else 0.42) * len(rows) + 1.9), sharey=True)
-    offs = (-0.25, 0, 0.25) if TRE else (-0.17, 0.17)
+    fig, axs = plt.subplots(1, 3, figsize=(10.5, {2: 0.42, 3: 0.56, 4: 0.7}[len(SETS)] * len(rows) + 1.9), sharey=True)
+    offs = {2: (-0.17, 0.17), 3: (-0.25, 0, 0.25), 4: (-0.3, -0.1, 0.1, 0.3)}[len(SETS)]
     for ax, n in zip(axs, (4, 5, 6)):
         for off, src, (lab, col, _, mk) in zip(offs, range(len(SETS)), SETS):
             for i, r in enumerate(rows):
@@ -41,7 +46,7 @@ def panels(rows, get, title, xlabel, fname, xlim):
         ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[1] for r in rows]); ax.invert_yaxis()
     axs[1].set_xlabel(xlabel)
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=len(SETS), frameon=False, bbox_to_anchor=(0.5, 1.0))
+    fig.legend(h, l, loc="upper center", ncol=min(len(SETS), 2 if len(SETS) == 4 else 3), frameon=False, bbox_to_anchor=(0.5, 1.0))
     fig.suptitle(title, y=1.07, fontweight="bold", fontsize=11, color=TXT)
     fig.tight_layout(); fig.savefig(os.path.join(FIG, fname), bbox_inches="tight"); plt.close(fig)
 

@@ -50,7 +50,7 @@ struct Solver {
   Restrict RA, RB; bool restrictA = false, restrictB = false;
   // tabelle per i contesti L2 / L1: V3[a][b] = chi inizia la terza Luna (con a Magie, l'altro b) vince; V2[a][b] = chi inizia la seconda
   // Luna (ha perso la prima, a Magie) vince la partita contro chi è in vantaggio (b Magie).
-  bool V3[4][4] = {}, V2[4][4] = {};
+  bool V3[16][16] = {}, V2[16][16] = {};  // 4×4 con le regole attuali; fino a 16×16 maschere nella variante terrapartita
   HashMap memo{22};
   Stats st;
   bool collect = true;
@@ -63,7 +63,7 @@ struct Solver {
       bool leaderWins = (moverWinsLuna == A);
       if (leaderWins) return A;
       int kL = A ? kM : kO, kT = A ? kO : kM;
-      bool starterLeaderWins = V3[std::min(3, kL + 1)][std::min(3, kT + 1)];
+      bool starterLeaderWins = V3[tokRecharge(kL)][tokRecharge(kT)];
       return A ? starterLeaderWins : !starterLeaderWins;
     }
     // L1: chi vince la Luna va in vantaggio; la seconda Luna la inizia chi ha perso

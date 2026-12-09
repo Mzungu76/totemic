@@ -15,9 +15,9 @@ int main(int argc, char** argv) {
     is >> t >> la >> lb >> st >> wn >> msA >> msB >> mvs;
     std::vector<Mv> seq; std::stringstream ss(mvs); std::string tok;
     while (std::getline(ss, tok, ';')) { int k, a, b; sscanf(tok.c_str(), "%d,%d,%d", &k, &a, &b); seq.push_back({(uint8_t)k, (uint8_t)a, (uint8_t)b}); }
-    int tokn[2] = {3, 3}, pts[2] = {0, 0}, cur = st, lap = 1, mv[2] = {0, 0}, err[2] = {0, 0}, eo[2] = {0, 0}, wp[2] = {0, 0}, fl[2] = {0, 0}, mg[2] = {0, 0};
+    int tokn[2] = {tokFull(n), tokFull(n)}, pts[2] = {0, 0}, cur = st, lap = 1, mv[2] = {0, 0}, err[2] = {0, 0}, eo[2] = {0, 0}, wp[2] = {0, 0}, fl[2] = {0, 0}, mg[2] = {0, 0};
     std::string lunas;
-    St s = lunaStart(n, 3, 3); size_t i = 0; int winner = -1;
+    St s = lunaStart(n, tokFull(n), tokFull(n)); size_t i = 0; int winner = -1;
     while (i < seq.size()) {
       MatchInfo mi{lap, pts[cur], pts[1 - cur], 2};
       Mv m = seq[i++];
@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
       if (nx.res) {
         int w = nx.res > 0 ? cur : 1 - cur; tokn[cur] = nx.kMover; tokn[1 - cur] = nx.kOther; pts[w]++; lunas += char('0' + w);
         if (pts[w] >= 2) { winner = w; break; }
-        if (pts[0] == 1 && pts[1] == 1) { tokn[0] = std::min(3, tokn[0] + 1); tokn[1] = std::min(3, tokn[1] + 1); }
+        if (pts[0] == 1 && pts[1] == 1) { tokn[0] = tokRecharge(tokn[0]); tokn[1] = tokRecharge(tokn[1]); }
         cur = 1 - w; lap++; s = lunaStart(n, tokn[cur], tokn[1 - cur]); continue;
       }
       if (!nx.again) cur = 1 - cur;
