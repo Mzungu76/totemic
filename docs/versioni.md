@@ -439,6 +439,9 @@ Il «Tempo per turno» (30 s–5 min, allo scadere il turno passava all'avversar
   Dall'08/12/2026 i bot del Volo usano l'orologio per dosare quanto pensano: il tempo del loro livello (Lepre 0,15 s, Fiume 0,6 s, Falco
   2,5 s, Luna Grigia 6 s), ma al più un quindicesimo di quello che resta (`thinkMs` in `voloBot.ts`). Dalla stessa data tengono le Magie per
   le Lune successive invece di spenderle subito (misure in `docs/laboratorio.md`, «I bot sprecano le Magie»).
+  Dall'08/12/2026 (sera) Falco e Luna Grigia giocano l'apertura e, quando il calcolo finisce nel tempo della mossa, il resto della Luna col
+  gioco esatto, usando i dati della valutazione indipendente: a 4 teste Luna Grigia non sbaglia più (misure in `docs/laboratorio.md`, «I bot
+  con i dati della valutazione indipendente»).
 - **Ritmi** (secondi per mossa): Lampo 6, Rapido 12, Normale 25, Comodo 45, oppure Libero. Il tempo a testa è ritmo × mosse tipiche a testa per una partita completa (4 teste: 24, 5: 30, 6: 34; misurate con i bot, circa il 90° percentile, spareggio compreso; Scintilla 45%), arrotondato a 15 s. Esempi per Normale: 4 teste 10:00, 5 teste 12:30, 6 teste 14:15; per Rapido 4 teste 4:45. La schermata di avvio mostra il tempo risultante.
 - **Effetto collaterale utile.** Il vecchio «passo per scadenza» (analisi 01, § 10) era una mossa gratuita a disposizione di chi lascia scadere il tempo, e favoriva chi la scopriva; ora scadere significa perdere, quindi quell'uso scompare.
 - **Codice.** `matchTimeMs`, orologi in `Play` (`bankRef`, `flagRef`), `data-testid` `chess-clock`, `clock-0`, `clock-1`; `passTurn` resta nel motore ma non è più usato dall'orologio. Chiave di memoria `totem.incastro.time.v2` (il vecchio valore non si applica più).

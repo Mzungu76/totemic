@@ -4,7 +4,6 @@
  */
 import type { IMove, IState } from '../domain/interlock/model';
 import { botSleepMove } from '../domain/interlock/sleep';
-import { voloBotMove } from '../domain/interlock/voloBot';
 import { createRng } from '../domain/model/rng';
 import type { SleepBotRequest, SleepBotResponse } from '../workers/sleepBot.worker';
 
@@ -42,13 +41,15 @@ function getWorker(): Worker | null {
 
 /** La mossa del bot (livello 0–3) da questo stato; `seed` rende la scelta ripetibile; `clockMs` = tempo che resta al bot (0 = senza orologio). */
 export function requestSleepBotMove(state: IState, level: number, seed: number, clockMs = 0): Promise<IMove> {
-  const local = () =>
-    new Promise<IMove>((resolve) =>
-      setTimeout(() => {
-        const rng = createRng(seed >>> 0);
-        resolve(state.sleep?.volo && state.sleep.rounds ? voloBotMove(state, level, () => rng.next(), clockMs) : botSleepMove(state, level, () => rng.next()));
-      }, 0),
-    );
+  // senza worker: il bot del Volo (con le tabelle dell'apertura) si carica solo se serve
+  const local = async (): Promise<IMove> => {
+    const rng = createRng(seed >>> 0);
+    if (state.sleep?.volo && state.sleep.rounds) {
+      const { voloBotMove } = await import('../domain/interlock/voloBot');
+      return voloBotMove(state, level, () => rng.next(), clockMs);
+    }
+    return new Promise<IMove>((resolve) => setTimeout(() => resolve(botSleepMove(state, level, () => rng.next())), 0));
+  };
   const w = getWorker();
   if (!w) return local();
   const id = ++seq;
