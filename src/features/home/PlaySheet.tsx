@@ -8,7 +8,7 @@ import { ONLINE_AVAILABLE, TESTER_BUILD } from '../../app/routes';
 import { NIcon, Sheet, SheetOption } from '../../components/night';
 import { HelpModal } from '../incastro/IncastroScreen';
 import { requestTutorial } from '../incastro/tutorial';
-import type { ScreenId } from '../learn/tutorialScreens';
+import type { ScreenId } from '../learn/tutorialOrder';
 import { BOT_CHARS, Face, PLAYER_FACES, useProfile } from '../profile/profile';
 import { useAccount } from '../../services/account';
 import { OnlineChip } from '../online/OnlineScreen';
