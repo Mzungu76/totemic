@@ -1,0 +1,6 @@
+== MAKOKA esatto: 6 teste, modo matchlazy, Volo sì ==
+(variante terragiocatore: a, b = animali di terra ancora usabili in questa Luna da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)
+V3 OBLP OBLP S (136077939 posizioni, 364 s)
+V2 OBLP OBLP - (26270397 posizioni, 426 s)
+TRE LUNE: con gioco perfetto vince CHI INIZIA (caselle calcolate: V3 1, V2 1; prima Luna 136077939 posizioni)
+791.8 s
