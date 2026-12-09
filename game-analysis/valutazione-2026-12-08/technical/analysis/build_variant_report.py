@@ -6,7 +6,8 @@ import pandas as pd
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SET = os.environ.get("MAKOKA_SET", "variante_terra")
 NOME = {"variante_terra": "variante «animali di terra», 9/12/2026", "variante_terra_magie": "via intermedia «terra con Magie», 9/12/2026",
-        "variante_terra_partita": "variante «una volta a partita», 9/12/2026"}[SET]
+        "variante_terra_partita": "variante «una volta a partita», 9/12/2026",
+        "variante_terra_giocatore": "variante «una volta per giocatore», 9/12/2026"}[SET]
 REP = os.path.join(BASE, "reports", SET); PARTI = os.path.join(REP, "parti")
 RAW = os.path.join(BASE, "simulations", SET, "raw")
 src = open(os.path.join(REP, "confronto.md")).read()

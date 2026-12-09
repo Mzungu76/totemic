@@ -1,7 +1,9 @@
 """Figure di confronto tra regole attuali e varianti (dati già riassunti da analyze.py in ciascun insieme).
 Senza argomenti: regole attuali contro variante «animali di terra», uscite in reports/variante_terra/figures/.
 Con MAKOKA_CMP=terramagie: tre regolamenti (attuali, «terra», «terra con Magie»), uscite in reports/variante_terra_magie/figures/.
-Con MAKOKA_CMP=terrapartita: quattro regolamenti (in più «una volta a partita»), uscite in reports/variante_terra_partita/figures/."""
+Con MAKOKA_CMP=terrapartita: quattro regolamenti (in più «una volta a partita»), uscite in reports/variante_terra_partita/figures/.
+Con MAKOKA_CMP=terragiocatore: attuali, «terra», «una volta a partita», «una volta per giocatore»; uscite in
+reports/variante_terra_giocatore/figures/ (la via intermedia resta nelle tabelle del confronto, non nei grafici: quattro serie al massimo)."""
 import os
 import pandas as pd
 import matplotlib
@@ -11,14 +13,17 @@ import matplotlib.pyplot as plt
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SIM = os.path.join(BASE, "simulations")
 CMP = os.environ.get("MAKOKA_CMP", "")
-TRE = CMP in ("terramagie", "terrapartita")
+TRE = CMP in ("terramagie", "terrapartita")  # (terragiocatore: insieme proprio, sotto)
 # (etichetta, colore = slot categoriale in ordine fisso, cartella dei dati, simbolo: secondo canale oltre al colore)
 SETS = [("Regole attuali", "#257de0", SIM, "o"), ("Variante «terra»", "#f47230", os.path.join(SIM, "variante_terra"), "s")]
 if TRE:
     SETS.append(("Via intermedia «terra con Magie»", "#00b894", os.path.join(SIM, "variante_terra_magie"), "D"))
 if CMP == "terrapartita":
     SETS.append(("«Una volta a partita»", "#f2a600", os.path.join(SIM, "variante_terra_partita"), "^"))
-OUT = {"terramagie": "variante_terra_magie", "terrapartita": "variante_terra_partita"}.get(CMP, "variante_terra")
+if CMP == "terragiocatore":
+    SETS += [("«Una volta a partita»", "#f2a600", os.path.join(SIM, "variante_terra_partita"), "^"),
+             ("«Una volta per giocatore»", "#00b894", os.path.join(SIM, "variante_terra_giocatore"), "D")]
+OUT = {"terramagie": "variante_terra_magie", "terrapartita": "variante_terra_partita", "terragiocatore": "variante_terra_giocatore"}.get(CMP, "variante_terra")
 FIG = os.path.join(BASE, "reports", OUT, "figures"); os.makedirs(FIG, exist_ok=True)
 TXT, TXT2, GRID = "#191919", "#666666", "#e5e5e5"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.edgecolor": "#bbbbbb", "axes.labelcolor": TXT, "xtick.color": TXT2,
