@@ -649,5 +649,17 @@ successiva non è più quieta, il calcolo non finisce e la ricerca sbaglia. Camp
   tabella dice «vinta» ma non c'è rotazione vincente ha fino a 5 volte il tempo (con l'orologio al più un quarto di quello che resta).
 
 A 6 teste, nuovo contro quello di prima: **11 su 12** sugli stessi incontri di prima (700–711) e **10 su 12** su incontri nuovi (720–731),
-in tutto 21 su 24 (88%). Le due sconfitte nuove partono da posizioni vinte che richiedono 45–60 s di calcolo: una prima Luna con uccelli
-volati e figura fissata (la tabella sa che è vinta ma non dà la mossa) e una terza Luna giocata da sola, che le tabelle non coprono.
+in tutto 21 su 24 (88%). Le due sconfitte partivano da posizioni vinte che richiedono 45–60 s di calcolo: una prima Luna con uccelli volati
+e figura fissata (la tabella sa che è vinta ma non dà la mossa) e una terza Luna giocata da sola, che le tabelle non coprivano.
+
+**Ultime tabelle** (`scripts/solver/quietExtra.cpp`, `makeQuietExtra.ts` → `voloQuietExtra.ts`, 09/12/2026): valori della Luna sola (o terza
+Luna) con uccelli volati o una figura fissata (Magie 0–3 a testa) e mosse vincenti della prima Luna con figure fissate o uccelli volati.
+Formato compatto: per i blocchi quasi tutti vinti o persi solo le eccezioni, per le mosse le differenze tra posizioni successive. Le mosse
+della Luna sola non servono (oltre 6 MB): con i valori il calcolo esatto le trova in millisecondi. A 6 teste sono esclusi i blocchi con
+uccelli volati, figura fissata e Magie in numero pari (665 KB compressi da soli). Peso: 1,5 MB di sorgente, 518 KB compresso; il worker del
+bot arriva a 4,5 MB (854 KB compresso, sotto il limite di 5 MB della cache della PWA) e la sua copia per i browser senza worker non va più
+nella cache dell'installazione. Controlli: a 4 teste valori e mosse uguali al gioco esatto (test), e tutte le tabelle confrontate con le
+uscite del calcolo.
+
+Con queste, a 6 teste, sugli stessi 24 incontri: **24 su 24**. In ogni incontro il nuovo perde la prima Luna e vince le altre due, come
+dice il valore esatto dell'apertura (incontro vinto, prima Luna persa per chi inizia).
