@@ -1,0 +1,23 @@
+== MAKOKA esatto: 6 teste, modo match, Volo sì ==
+V3 calcolata (243.7 s, 45441378 posizioni)
+V2 calcolata (769.2 s, 90882693 posizioni)
+V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):
+ - - - -   a=0
+ - - - -   a=1
+ - - - -   a=2
+ - - - -   a=3
+V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):
+ S S S S   a=0
+ S S S S   a=1
+ S S S S   a=2
+ S S S S   a=3
+TRE LUNE: con gioco perfetto vince CHI INIZIA (prima Luna: 217 mezzi turni)
+[tre lune] prime mosse: 30, vincenti per chi inizia: 4  0+4(217) 3+1(225) 4+5(219) 5+5(221) 
+[prima luna] posizioni raggiungibili: 45441378 (apertura 31031, gioco 45410347)
+[prima luna] mosse medie per posizione: apertura 16.51, gioco 15.14
+[prima luna] posizioni di gioco con almeno un volo possibile: 78.1%, con una Magia possibile: 23.1%
+[prima luna] posizioni di gioco vinte da chi muove: 38303917 (84.4%)
+[prima luna] nelle posizioni vinte: una rotazione vince 90.6%, un volo vince 33.8%, una Magia vince 10.7%
+[prima luna] vincono SOLO rotazioni 58.2%, SOLO voli 6.7%, SOLO Magie 2.1%, serve un volo o una Magia (nessuna rotazione vince) 9.4%
+[prima luna] posizioni vinte con UNA sola mossa vincente: 36.7%
+memoria totale: 181765449 posizioni, 1005.1 s
