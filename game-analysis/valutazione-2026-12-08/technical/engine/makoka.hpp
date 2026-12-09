@@ -51,7 +51,22 @@ inline bool alignedAt(const uint8_t* o, int n, int i) {
 }
 // Variante «come nel regolamento» per l'incongruenza C1: la testa che dorme non conta neanche per il Volo.
 // Attiva con la variabile d'ambiente MAKOKA_C1=regolamento (solo per l'esperimento del §3.4; il gioco dell'app usa alignedAt).
+// Esperimento «regole superflue» (strumento superflue.cpp, oppure MAKOKA_SENZA=<somma dei codici>): toglie una clausola del regolamento
+// del 07/12/2026 per vedere se cambia qualcosa. Senza la variabile e con maschera 0 valgono le regole complete.
+enum Clausola {
+  SENZA_RISVEGLIO = 1,        // chi completa il totem mentre una testa dorme perde («vittoria al risveglio»)
+  SENZA_BLOCCO = 2,           // chi resta senza mosse per la Rabbia perde la Luna (invece di saltare il turno)
+  SENZA_STACCO = 4,           // la Rabbia stacca di uno scatto la testa allineata
+  SENZA_VIETO_RABBIA = 8,     // non si può arrabbiare una testa che, staccandosi, si allineerebbe a un'altra
+  SENZA_UCCELLO_FERMO = 16,   // l'uccello allineato non può volare
+  SENZA_LIMITE_LUNA = 32,     // ogni animale riceve al massimo una Magia per Luna
+  SENZA_RICARICA = 64,        // sull'1-1 ognuno riceve +1 Magia (fino a 3)
+  SENZA_UCCELLO_DORME = 128   // un uccello che dorme non vola
+};
+inline int& senzaMask() { static int m = [] { const char* e = std::getenv("MAKOKA_SENZA"); return e ? atoi(e) : 0; }(); return m; }
+inline bool senza(int c) { return (senzaMask() & c) != 0; }
 inline bool flyBlocked(const uint8_t* o, int n, int i, int sl) {
+  if (senza(SENZA_UCCELLO_FERMO)) return false;
   static const bool book = [] { const char* e = std::getenv("MAKOKA_C1"); return e && std::string(e) == "regolamento"; }();
   if (!book || sl < 0) return alignedAt(o, n, i);
   return (i > 0 && i - 1 != sl && o[i - 1] == o[i]) || (i < n - 1 && i + 1 != sl && o[i + 1] == o[i]) || (i == 0 && o[0] == 0);
@@ -90,7 +105,7 @@ inline bool maskTok() { return perPartita() || perGiocatore(); }
 inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : 3; }
 inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : 4; }
 inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : t; }
-inline int tokRecharge(int t) { return maskTok() ? t : std::min(3, t + 1); }
+inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : std::min(3, t + 1); }
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -161,15 +176,15 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra(), P = maskTok();
   if (s.sl < 0 && s.an < 0 && (T || s.tM > 0) && !(R && R->noMagic)) {
-    uint8_t no = (uint8_t)((perGiocatore() ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
+    uint8_t no = (uint8_t)(((perGiocatore() || senza(SENZA_LIMITE_LUNA)) ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
-    if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
+    if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && (senza(SENZA_VIETO_RABBIA) || senza(SENZA_STACCO) || !detachAligns(s.o, n, i))) out.push_back({RAG, (uint8_t)i, 0});
   }
   // Volo: un uccello sveglio e non allineato scende; mai al posto dell'altro uccello
   if (s.volo && !(R && R->noFly)) {
     for (int i = 0; i < n; i++) {
-      if (!((s.birds >> i) & 1) || i == s.sl || flyBlocked(s.o, n, i, s.sl)) continue;
+      if (!((s.birds >> i) & 1) || (i == s.sl && !senza(SENZA_UCCELLO_DORME)) || flyBlocked(s.o, n, i, s.sl)) continue;
       for (int j = 0; j < i; j++) {
         if ((s.birds >> j) & 1) continue;
         int ids[6]; shiftIds(n, i, j, ids);
@@ -205,13 +220,13 @@ inline Next applyRaw(const St& s, const Mv& m) {
       int b = (s.sl >= 0 && lo < s.sl) ? s.sl : n;  // il gruppo non attraversa chi dorme
       while (hi + 1 < b && s.o[hi + 1] == v) hi++;
       for (int j = lo; j <= hi; j++) t.o[j] = (uint8_t)mod6(t.o[j] + m.b);
-      if (allZero(t)) { nx.s = t; nx.res = (s.sl >= 0) ? -1 : +1; nx.kMover = s.tM; nx.kOther = s.tO; return nx; }
+      if (allZero(t)) { nx.s = t; nx.res = (s.sl >= 0 && !senza(SENZA_RISVEGLIO)) ? -1 : +1; nx.kMover = s.tM; nx.kOther = s.tO; return nx; }
       t.sl = -1; t.an = -1;
       break;
     }
     case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1; break;
     case RAG: {
-      if (alignedAt(s.o, n, m.a)) t.o[m.a] = (uint8_t)mod6(t.o[m.a] + 1);
+      if (alignedAt(s.o, n, m.a) && !senza(SENZA_STACCO)) t.o[m.a] = (uint8_t)mod6(t.o[m.a] + 1);
       t.an = (int8_t)m.a; t.sl = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1;
       break;
     }
@@ -233,7 +248,7 @@ inline Next applyRaw(const St& s, const Mv& m) {
   nx.kMover = tm; nx.kOther = s.tO;
   t.tM = s.tO; t.tO = tm;
   if (hasMoves(t)) { nx.s = t; return nx; }
-  if (t.an >= 0) { nx.s = t; nx.res = +1; nx.stuck = true; return nx; }  // Rabbia: l'avversario resta senza mosse e perde
+  if (t.an >= 0 && !senza(SENZA_BLOCCO)) { nx.s = t; nx.res = +1; nx.stuck = true; return nx; }  // Rabbia: l'avversario resta senza mosse e perde
   // l'avversario salta il turno: chi dormiva si sveglia e muove di nuovo chi ha appena mosso
   St u = t; u.sl = -1; u.an = -1; u.tM = t.tO; u.tO = t.tM;
   nx.skip = true;

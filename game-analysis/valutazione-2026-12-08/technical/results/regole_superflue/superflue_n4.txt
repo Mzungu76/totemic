@@ -1,0 +1,8 @@
+== Regole superflue: 4 teste, Lune con 0–3 Magie a testa, 4848027 posizioni raggiungibili ==
+regole complete (Luna con 3 Magie a testa): vince chi inizia, prime mosse vincenti 3 su 20
+senza «vittoria al risveglio» (codice 1): attiva in 42600 posizioni (0.88%), cambia il vincitore in 26289 (0.54%); dalla partenza vince chi inizia, prime mosse vincenti 3
+senza «chi resta bloccato dalla Rabbia perde» (codice 2): attiva in 858 posizioni (0.02%), cambia il vincitore in 0 (0.00%); dalla partenza vince chi inizia, prime mosse vincenti 3
+senza «la Rabbia stacca la testa allineata» (codice 4): attiva in 781222 posizioni (16.11%), cambia il vincitore in 315043 (6.50%); dalla partenza vince chi inizia, prime mosse vincenti 2
+senza «Rabbia vietata se la testa si allineerebbe» (codice 8): attiva in 540316 posizioni (11.15%), cambia il vincitore in 228751 (4.72%); dalla partenza vince chi inizia, prime mosse vincenti 4
+senza «l'uccello allineato non vola» (codice 16): attiva in 715368 posizioni (14.76%), cambia il vincitore in 246415 (5.08%); dalla partenza vince chi inizia, prime mosse vincenti 3
+senza «una Magia per animale per Luna» (codice 32): attiva in 971211 posizioni (20.03%), cambia il vincitore in 486483 (10.03%); dalla partenza vince chi inizia, prime mosse vincenti 2
