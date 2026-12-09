@@ -1,0 +1,11 @@
+== MAKOKA esatto: 4 teste, modo scint, Volo sì ==
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 91 mezzi turni
+[scintilla] prime mosse: 20, vincenti per chi inizia: 4  0+3(91) 1+5(91) 2+5(95) 3+5(91) 
+[scintilla] posizioni raggiungibili: 134652 (apertura 671, gioco 133981)
+[scintilla] mosse medie per posizione: apertura 11.86, gioco 9.91
+[scintilla] posizioni di gioco con almeno un volo possibile: 68.2%, con una Magia possibile: 29.0%
+[scintilla] posizioni di gioco vinte da chi muove: 109932 (82.1%)
+[scintilla] nelle posizioni vinte: una rotazione vince 93.0%, un volo vince 23.9%, una Magia vince 11.2%
+[scintilla] vincono SOLO rotazioni 66.9%, SOLO voli 4.4%, SOLO Magie 2.2%, serve un volo o una Magia (nessuna rotazione vince) 7.0%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 46.0%
+memoria: 134652 posizioni, 0.3 s

@@ -63,6 +63,12 @@ inline bool terra() {
   static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "terra"; }();
   return t;
 }
+// Via intermedia «terra con Magie» (MAKOKA_VAR=terramagie): regole del 07/12/2026 (3 Magie per partita, +1 sull'1-1, una volta per animale
+// e per Luna) con il solo vincolo che Sonno e Rabbia si usano sugli animali di terra (non su Gufo e Aquila).
+inline bool terraMagie() {
+  static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "terramagie"; }();
+  return t;
+}
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -133,7 +139,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra();
   if (s.sl < 0 && s.an < 0 && (T || s.tM > 0) && !(R && R->noMagic)) {
-    const uint8_t no = (uint8_t)(s.fx | (T ? s.birds : 0));
+    const uint8_t no = (uint8_t)(s.fx | ((T || terraMagie()) ? s.birds : 0));
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
     if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && !detachAligns(s.o, n, i)) out.push_back({RAG, (uint8_t)i, 0});
   }
