@@ -1,67 +1,65 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /** Le schermate di «Come si gioca» in ordine, dalla prima scheda fino a «Iniziamo!». */
-const WALK = ['Scheda1-Intro', 'Scheda1-Totem', 'Scheda1-Direzioni', 'Scheda2-Scopo', 'Scheda2-Scopo-Makoka', 'Scheda3-Gira', 'Scheda3-Gira-Fatto', 'Scheda3-Gruppi', 'Scheda3-Base', 'Scheda4-Regole', 'Scheda4-Volo', 'Scheda4-Volo-Dove', 'Scheda4-Volo-Dopo', 'Scheda5-Lune', 'Scheda5-Fasi', 'Scheda5-Fasi-Partita', 'Scheda5-Fasi-Lune', 'Scheda6-Magie', 'Scheda6-Regole', 'Scheda6-Magie-Sonno', 'Scheda6-Magie-Dorme', 'Scheda6-Magie-Rabbia', 'Riepilogo'];
+const WALK = ['Scheda1-Intro', 'Scheda1-Totem', 'Scheda1-Direzioni', 'Scheda2-Scopo', 'Scheda3-Gira', 'Scheda3-Gruppi', 'Scheda3-Base', 'Scheda4-Regole', 'Scheda4-Volo', 'Scheda5-Lune', 'Scheda5-Fasi', 'Scheda5-Fasi-Partita', 'Scheda5-Fasi-Lune', 'Scheda6-Magie', 'Scheda6-Regole', 'Scheda6-Magie-Sonno', 'Scheda6-Magie-Rabbia', 'Riepilogo'];
 
 type Tut = ReturnType<Page['getByTestId']>;
-const spot = (t: Tut, n: string) => t.locator(`[data-spot="${n}"]`);
 const choice = (t: Tut, n: string) => t.locator(`[data-choice="${n}"]`);
 
-/** Quello che l'utente deve fare in ogni scheda interattiva per poter andare avanti («Avanti» resta spento finché non lo fa). */
-const quiz = (answers: string[]) => async (t: Tut) => {
-  for (const a of answers) {
-    await choice(t, a).click();
-    await choice(t, 'continua').click();
-  }
+/** Il totem vero: si tocca la testa (`hit-N`, N = posto dal basso, da 1) e si sceglie la pietra, come in partita. */
+const rotate = async (t: Tut, hit: number, k: number) => {
+  await t.getByTestId(`hit-${hit}`).click();
+  await t.getByTestId(`stone-${k}`).click({ force: true }); // le pietre pulsano: mai ferme per Playwright
+  await t.page().waitForTimeout(250); // sceglie la pietra; se non basta, la seconda pressione gira
+  await t.getByTestId(`stone-${k}`).click({ force: true, timeout: 1500 }).catch(() => undefined); // seconda pressione: gira
 };
-const ACT: Record<string, (t: Tut) => Promise<void>> = {
+const magic = async (t: Tut, stone: 'stone-zz' | 'stone-rage') => {
+  await t.getByTestId('hit-3').click();
+  await t.getByTestId(stone).click({ force: true });
+  await expect(t.getByTestId(stone)).toContainText('Conferma');
+  await t.getByTestId(stone).click({ force: true });
+};
+
+/** Quello che l'utente deve fare in ogni scheda interattiva per poter andare avanti («Avanti» resta spento finché non lo fa). */
+const ACT: Record<string, (t: Tut, page: Page) => Promise<void>> = {
   'Scheda1-Direzioni': async (t) => {
     for (let i = 0; i < 4; i++) await choice(t, 'scatto').click();
   },
-  'Scheda2-Scopo': async (t) => void (await spot(t, 'Ruota il Puma').click()),
-  'Scheda3-Gira': async (t) => {
-    await spot(t, 'Puma').click();
-    await spot(t, 'stone-4').click();
-    await choice(t, 'ruota-4').click();
+  'Scheda2-Scopo': (t) => rotate(t, 5, 2),
+  'Scheda3-Gira': (t) => rotate(t, 3, 1),
+  'Scheda3-Gruppi': (t) => rotate(t, 3, 1),
+  'Scheda3-Base': async (t, page) => {
+    for (const hit of [2, 1]) {
+      await t.getByTestId(`hit-${hit}`).click();
+      await page.getByRole('button', { name: 'Ok' }).click(); // «Questo gruppo è allineato al Fuoco: non si muove più»
+    }
   },
-  'Scheda3-Gruppi': async (t) => {
-    await spot(t, 'Puma').click();
-    await spot(t, 'stone-4').click();
+  'Scheda4-Volo': async (t) => {
+    await t.getByTestId('hit-5').click();
+    await t.getByTestId('volo-5').click({ force: true });
+    await t.getByTestId('hit-3').click({ force: true });
+    await t.getByTestId('volo-confirm').click({ force: true });
   },
-  'Scheda3-Base': async (t) => {
-    await spot(t, 'lupo').click();
-    await spot(t, 'bisonte').click();
-  },
-  'Scheda4-Regole': quiz(['si', 'no', 'no', 'si']),
   'Scheda5-Fasi': async (t) => {
-    for (const h of ['Aquila', 'Gufo', 'Puma', 'Lupo', 'Bisonte']) await choice(t, h).click();
+    for (const hit of [5, 4, 3, 2, 1]) await rotate(t, hit, 1);
   },
-  'Scheda5-Fasi-Partita': async (t) => void (await choice(t, 'Ruota').click()),
+  'Scheda5-Fasi-Partita': (t) => rotate(t, 3, 1),
   'Scheda5-Fasi-Lune': async (t) => {
     await choice(t, 'vinco').click();
     await choice(t, 'vinco').click();
   },
-  'Scheda6-Regole': quiz(['si', 'no', 'no', 'no']),
-  'Scheda6-Magie-Sonno': async (t) => {
-    await spot(t, 'medal-sleep').click();
-    await spot(t, 'puma').click();
-  },
-  'Scheda6-Magie-Rabbia': async (t) => {
-    await spot(t, 'medal-rage').click();
-    await spot(t, 'puma').click();
-  },
+  'Scheda6-Magie-Sonno': (t) => magic(t, 'stone-zz'),
+  'Scheda6-Magie-Rabbia': (t) => magic(t, 'stone-rage'),
 };
-/** Schede in cui l'azione stessa porta alla schermata successiva. */
-const AUTO = new Set(['Scheda2-Scopo', 'Scheda3-Gira', 'Scheda6-Magie-Sonno']);
 
 /** Scorre tutto il tutorial facendo quello che chiede ogni scheda, poi «Iniziamo!». */
 async function walkTutorial(page: Page) {
   const tut = page.getByTestId('tutorial');
   for (let i = 0; i < WALK.length; i++) {
     await expect(tut).toHaveAttribute('data-screen', WALK[i]);
-    await ACT[WALK[i]]?.(tut);
+    await ACT[WALK[i]]?.(tut, page);
     if (i === WALK.length - 1) await tut.locator('[data-go="__start"]').click();
-    else if (!AUTO.has(WALK[i])) await tut.locator(`[data-go="${WALK[i + 1]}"]`).last().click();
+    else await tut.locator(`[data-go="${WALK[i + 1]}"]`).last().click();
   }
 }
 
@@ -210,23 +208,18 @@ test('«Come si gioca»: «Avanti» si accende solo dopo che l\'utente ha fatto 
   await expect(tut.locator('[data-locked="true"]')).toBeVisible();
   await choice(tut, 'scatto').click();
   await expect(tut.locator('[data-locked="true"]')).toHaveCount(0);
-  await expect(tut.locator('[data-go="Scheda2-Scopo"]')).toBeVisible();
-  // una domanda sbagliata spiega il perché e si può riprovare
-  await page.getByTestId('tutorial').locator('[data-go="Scheda2-Scopo"]').click();
-  await tut.locator('[data-go="__close"]').click();
-  await page.getByTestId('profile-help').click();
-  await tut.locator('[data-go="Scheda4-Regole"]').click();
-  await choice(tut, 'no').click();
-  await expect(page.getByTestId('tf-toast')).toContainText('Non proprio');
-  await choice(tut, 'si').click();
-  await expect(page.getByTestId('tf-toast')).toContainText('Giusto');
-  // le pietre sbagliate dicono perché non vanno bene
-  await tut.locator('[data-go="__close"]').click();
-  await page.getByTestId('profile-help').click();
-  await tut.locator('[data-go="Scheda3-Gira"]').click();
-  await spot(tut, 'Puma').click();
-  await spot(tut, 'stone-2').click();
-  await expect(page.getByTestId('tf-toast')).toContainText('non si allinea ancora');
+  await tut.locator('[data-go="Scheda2-Scopo"]').click();
+  // lo scopo sul totem vero: un solo scatto non basta, il secondo fa MAKOKA
+  await expect(tut.locator('[data-locked="true"]')).toBeVisible();
+  await rotate(tut, 5, 1);
+  await expect(page.getByTestId('tf-toast')).toContainText('Ancora uno scatto');
+  await expect(tut.locator('[data-locked="true"]')).toBeVisible();
+  await rotate(tut, 5, 1);
+  await expect(page.getByTestId('tf-toast')).toContainText('MAKOKA');
+  await expect(tut.locator('[data-locked="true"]')).toHaveCount(0);
+  // «Rivedi» rimette il totem com'era
+  await choice(tut, 'rivedi').click();
+  await expect(tut.locator('[data-locked="true"]')).toBeVisible();
 });
 
 test('«Come si gioca»: il medaglione trascinato fuori dal totem annulla la Magia, sul Puma la usa', async ({ page }) => {
@@ -237,24 +230,22 @@ test('«Come si gioca»: il medaglione trascinato fuori dal totem annulla la Mag
   const tut = page.getByTestId('tutorial');
   await tut.locator('[data-go="Scheda6-Magie"]').click();
   await tut.locator('[data-go="Scheda6-Regole"]').click();
-  await quiz(['si', 'no', 'no', 'no'])(tut);
   await tut.locator('[data-go="Scheda6-Magie-Sonno"]').click();
-  const medal = spot(tut, 'medal-sleep');
-  const stage = (await tut.locator('[data-frame]').boundingBox())!;
-  const sc = stage.width / 390;
-  const mb = (await medal.boundingBox())!;
-  const at = (x: number, y: number) => [stage.x + x * sc, stage.y + y * sc] as const;
-  await page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(...at(40, 560), { steps: 6 });
-  await page.mouse.up();
-  await expect(page.getByTestId('tf-toast')).toContainText('annullata');
+  const medal = tut.getByTestId('medal-sleep');
+  const drag = async (to: { x: number; y: number }) => {
+    const mb = (await medal.boundingBox())!;
+    await page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const frame = (await tut.locator('[data-frame]').boundingBox())!;
+  await drag({ x: frame.x + 30, y: frame.y + frame.height * 0.45 }); // fuori dal totem
+  await expect(tut.locator('[data-locked="true"]')).toBeVisible();
   await expect(medal).toBeVisible();
-  // di nuovo, stavolta sul Puma: la Magia è usata e si vede il Puma che dorme
-  const mb2 = (await medal.boundingBox())!;
-  await page.mouse.move(mb2.x + mb2.width / 2, mb2.y + mb2.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(...at(195, 385), { steps: 6 });
-  await page.mouse.up();
-  await expect(tut).toHaveAttribute('data-screen', 'Scheda6-Magie-Dorme');
+  // sul Puma: la Magia è usata e il Puma dorme
+  const puma = (await tut.getByTestId('hit-3').boundingBox())!;
+  await drag({ x: puma.x + puma.width / 2, y: puma.y + puma.height / 2 });
+  await expect(page.getByTestId('tf-toast')).toContainText('dorme');
+  await expect(tut.locator('[data-locked="true"]')).toHaveCount(0);
 });

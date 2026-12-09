@@ -1,5 +1,5 @@
 /**
- * «Come si gioca»: il regolamento in 6 schede e un riepilogo (24 schermate) sopra le immagini vere del gioco; in quasi tutte si prova la mossa.
+ * «Come si gioca»: il regolamento in 6 schede e un riepilogo (18 schermate) sul totem vero del gioco; nella maggior parte si prova la mossa.
  * Si apre dall'indice (`Main`) o direttamente da una scheda; ogni schermata è disegnata su 390×844 e scalata per stare tutta
  * nello schermo. Dall'indice si apre anche il regolamento completo.
  */
@@ -7,8 +7,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { NIcon } from '../../components/night';
 import { Rulebook } from './Rulebook';
 import { TutorialNav } from './TutorialGo';
-import { IMG } from './tutorialImages';
-import { SCREEN_IDS, SCREENS, type ScreenId } from './tutorialMap';
+import { SCREENS } from './tutorialScreens';
+import { SCREEN_IDS, type ScreenId } from './tutorialOrder';
 
 const W = 390;
 const H = 844;
@@ -19,14 +19,6 @@ export function Tutorial({ start = 'Main', onClose, onStart }: { start?: ScreenI
   const [scale, setScale] = useState(1);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-
-  // le immagini delle schede si caricano subito, così passando da una schermata all'altra non si vede il vuoto
-  useEffect(() => {
-    for (const src of Object.values(IMG)) {
-      const im = new Image();
-      im.src = src;
-    }
-  }, []);
 
   useLayoutEffect(() => {
     const el = box.current;

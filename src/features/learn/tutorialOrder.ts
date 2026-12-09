@@ -1,5 +1,5 @@
 /**
- * L'ordine delle schermate di «Come si gioca»: 6 schede più il riepilogo, allineate ai capitoli del regolamento ufficiale
+ * L'ordine delle schermate di «Come si gioca»: 6 schede più il riepilogo (18 schermate), allineate ai capitoli del regolamento ufficiale
  * (Introduzione, Scopo del gioco, Ruotare gli animali, Il Volo, Fasi di gioco, Le Magie, Riepilogo).
  */
 export const ORDER = [
@@ -7,15 +7,11 @@ export const ORDER = [
   'Scheda1-Totem',
   'Scheda1-Direzioni',
   'Scheda2-Scopo',
-  'Scheda2-Scopo-Makoka',
   'Scheda3-Gira',
-  'Scheda3-Gira-Fatto',
   'Scheda3-Gruppi',
   'Scheda3-Base',
   'Scheda4-Regole',
   'Scheda4-Volo',
-  'Scheda4-Volo-Dove',
-  'Scheda4-Volo-Dopo',
   'Scheda5-Lune',
   'Scheda5-Fasi',
   'Scheda5-Fasi-Partita',
@@ -23,7 +19,6 @@ export const ORDER = [
   'Scheda6-Magie',
   'Scheda6-Regole',
   'Scheda6-Magie-Sonno',
-  'Scheda6-Magie-Dorme',
   'Scheda6-Magie-Rabbia',
   'Riepilogo',
 ] as const;
