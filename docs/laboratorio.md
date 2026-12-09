@@ -605,3 +605,21 @@ Luna Grigia batte Falco 14 incontri su 20. A 5 teste (`scripts/lab/voloLadder.ts
 Falco batte Fiume 14 su 16. Le Magie ora si spendono soprattutto nella prima Luna (circa 2,5 a testa a 5 teste) quando il calcolo esatto,
 che conosce la Tre Lune, dice che conviene. A 4 teste Luna Grigia gioca in pratica perfetto: chi inizia una Luna con almeno le sue Magie
 può batterla solo senza sbagliare mai.
+
+
+**A 5 e 6 teste** (09/12/2026). Bot di adesso contro quello di prima (stesso codice senza apertura e gioco esatti), Luna Grigia contro Luna
+Grigia, tempi dell'app, Tre Lune, posti e chi inizia alternati (`scripts/lab/newVsOld.ts`, che registra anche quando il calcolo esatto
+finisce nel tempo della mossa); scala a 6 teste con `scripts/lab/voloLadder.ts`.
+
+| | 5 teste | 6 teste |
+|---|---|---|
+| Nuovo contro quello di prima | **14 su 16** | 31 su 54 (57%; 14 su 24 dopo le correzioni sotto) |
+| Calcolo esatto finito nelle prime 10 mosse dopo l'apertura | 93% | 80–85% (mai nella prima: un totem appena chiuso a 6 teste chiede ben più di 15 s) |
+| … dalla decima mossa in poi | 100% | 100% |
+| Scala | Luna Grigia–Falco 14 su 20, Falco–Fiume 14 su 16 | Luna Grigia–Falco 6 su 10, Falco–Fiume 7 su 10 |
+
+A 6 teste la partita si decide nelle prime 2–4 mosse dopo l'apertura, proprio dove il calcolo esatto non arriva: chi esce dall'apertura con
+la Luna vinta di solito la tiene anche con il bot di prima. Correzioni adottate dopo queste misure: se il calcolo non finisce, la ricerca ha
+tutto il tempo del livello (prima la metà); la memoria non si svuota più tutta quando è piena (perdeva l'albero della Luna in corso: due
+incontri persi dopo una vittoria trovata). Provata e tolta: risolvere in anticipo, durante l'apertura, i totem con cui si può chiuderla (a 6
+teste il calcolo non finisce lo stesso; 5 su 12).
