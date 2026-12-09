@@ -1,0 +1,5 @@
+== MAKOKA esatto: 4 teste, modo opening, Volo sì ==
+(variante terrapartita: a, b = animali di terra ancora usabili da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)
+Magie LP a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 548 = 87.7%
+Magie - a testa: totem che chiudono l'apertura 625, vinti da chi muove dopo (l'avversario di chi chiude) 542 = 86.7%
+0.4 s

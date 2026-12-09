@@ -1,0 +1,12 @@
+== MAKOKA esatto: 5 teste, modo scint, Volo sì ==
+(variante terrapartita: a, b = animali di terra ancora usabili da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 155 mezzi turni
+[scintilla] prime mosse: 25, vincenti per chi inizia: 1  3+1(155) 
+[scintilla] posizioni raggiungibili: 5322420 (apertura 4651, gioco 5317769)
+[scintilla] mosse medie per posizione: apertura 14.18, gioco 12.51
+[scintilla] posizioni di gioco con almeno un volo possibile: 74.5%, con una Magia possibile: 27.8%
+[scintilla] posizioni di gioco vinte da chi muove: 4475947 (84.2%)
+[scintilla] nelle posizioni vinte: una rotazione vince 92.0%, un volo vince 30.1%, una Magia vince 10.0%
+[scintilla] vincono SOLO rotazioni 62.2%, SOLO voli 5.7%, SOLO Magie 1.8%, serve un volo o una Magia (nessuna rotazione vince) 8.0%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 39.3%
+memoria: 5322420 posizioni, 24.0 s
