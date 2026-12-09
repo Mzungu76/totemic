@@ -8,7 +8,7 @@ import { codeOf, indexOf, solve, type Solution } from '../../lab/solver';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
 import { exactMove } from './voloExact';
-import { quietMove } from './voloQuiet';
+import { quietMove, quietValue } from './voloQuiet';
 import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from './voloOpening';
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
@@ -180,7 +180,9 @@ export function voloLabMove(s: LabState, level: number, rand: () => number, cloc
       lastExactResult = 'win';
       return q;
     }
-    const r = exactMove(s, match.ctx, match.lead, ms, rand);
+    // vinta per le tabelle ma senza una rotazione che vince (serve una Magia o un volo): vale la pena pensarci di più
+    const known = quietValue(s, match.ctx, match.lead) === true;
+    const r = exactMove(s, match.ctx, match.lead, known ? ms * 3 : ms, rand);
     lastExactResult = !r ? 'timeout' : r.win ? 'win' : 'lost';
     if (r?.win) return r.move;
     // se il calcolo non finisce si ragiona come prima, con tutto il tempo del livello (la mossa dura al più il doppio)

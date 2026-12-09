@@ -66,6 +66,8 @@ export function quietWins(s: St, ctx: OpeningCtx['kind'], lead: boolean): boolea
   const len = 6 ** s.n;
   let t: Uint8Array | null, block: number;
   if (s.fx === 0) {
+    // la prima Luna della Tre Lune ha un solo blocco: quello con 3 Magie a testa
+    if (ctx === 'first' && (s.tM !== 3 || s.tO !== 3)) return null;
     t = table(s.n);
     block = ctx === 'luna' ? s.tM * 4 + s.tO : ctx === 'first' ? 16 : 17 + (lead ? 16 : 0) + s.tM * 4 + s.tO;
   } else {
@@ -78,6 +80,11 @@ export function quietWins(s: St, ctx: OpeningCtx['kind'], lead: boolean): boolea
   for (let i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
   const i = block * len + c;
   return ((t[i >> 3] >> (i & 7)) & 1) === 1;
+}
+
+/** Il valore della tabella per lo stato del laboratorio (null se non è nelle tabelle). */
+export function quietValue(s: LabState, ctx: OpeningCtx['kind'], lead: boolean): boolean | null {
+  return s.opening || s.winner !== -1 || s.draw ? null : quietWins(toSt(s), ctx, lead);
 }
 
 /** Una rotazione che tiene la vittoria da una posizione quieta (a caso tra quelle), null se non si sa o non c'è. */
