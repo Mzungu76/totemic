@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <map>
 using namespace mk;
 using clk = std::chrono::steady_clock;
 static double secs(clk::time_point t) { return std::chrono::duration<double>(clk::now() - t).count(); }
@@ -119,6 +120,27 @@ int main(int argc, char** argv) {
     }
     if (!F) printStats("prima luna", S1.st);
     printf("memoria totale: %zu posizioni, %.1f s\n", S1.memo.size() + m2 + m3, secs(t0));
+  } else if (!strcmp(mode, "matchlazy")) {
+    // Tre Lune, solo l'esito: le caselle di V3 e V2 si calcolano quando servono, ognuna con una memoria propria liberata alla fine.
+    std::map<int, bool> c3, c2;
+    std::function<bool(int, int)> V3f = [&](int a, int b) {
+      auto it = c3.find(a * 16 + b); if (it != c3.end()) return it->second;
+      Solver S; S.ctx = LUNA; S.fast = true; S.collect = false; S.memo = HashMap(24);
+      bool r = S.solve(lunaStart(n, a, b, volo), false).win; c3[a * 16 + b] = r;
+      printf("V3 %s %s %s (%zu posizioni, %.0f s)\n", tokName(n, a).c_str(), tokName(n, b).c_str(), r ? "S" : "-", S.memo.size(), secs(t0)); fflush(stdout);
+      return r;
+    };
+    std::function<bool(int, int)> V2f = [&](int a, int b) {
+      auto it = c2.find(a * 16 + b); if (it != c2.end()) return it->second;
+      Solver S; S.ctx = L2; S.fast = true; S.collect = false; S.v3f = V3f; S.memo = HashMap(24);
+      bool r = S.solve(lunaStart(n, a, b, volo), false).win; c2[a * 16 + b] = r;
+      printf("V2 %s %s %s (%zu posizioni, %.0f s)\n", tokName(n, a).c_str(), tokName(n, b).c_str(), r ? "S" : "-", S.memo.size(), secs(t0)); fflush(stdout);
+      return r;
+    };
+    Solver S1; S1.ctx = L1; S1.fast = true; S1.collect = false; S1.v3f = V3f; S1.v2f = V2f; S1.memo = HashMap(24);
+    auto v = S1.solve(lunaStart(n, tokFull(n), tokFull(n), volo), true);
+    printf("TRE LUNE: con gioco perfetto vince %s (caselle calcolate: V3 %zu, V2 %zu; prima Luna %zu posizioni)\n", v.win ? "CHI INIZIA" : "IL SECONDO", c3.size(), c2.size(), S1.memo.size());
+    printf("%.1f s\n", secs(t0));
   } else if (!strcmp(mode, "restrict")) {
     // restricted play esatto (Jaffe et al. 2012): un giocatore rinuncia a una componente, l'altro no. Si misura chi vince la Luna (3,3).
     struct R { const char* name; Restrict r; };

@@ -50,7 +50,11 @@ struct Solver {
   Restrict RA, RB; bool restrictA = false, restrictB = false;
   // tabelle per i contesti L2 / L1: V3[a][b] = chi inizia la terza Luna (con a Magie, l'altro b) vince; V2[a][b] = chi inizia la seconda
   // Luna (ha perso la prima, a Magie) vince la partita contro chi è in vantaggio (b Magie).
-  bool V3[16][16] = {}, V2[16][16] = {};  // 4×4 con le regole attuali; fino a 16×16 maschere nella variante terrapartita
+  bool V3[16][16] = {}, V2[16][16] = {};
+  // In alternativa alle tabelle: calcolo su richiesta (modo matchlazy, per la Tre Lune a 6 teste quando le tabelle intere non entrano in memoria).
+  std::function<bool(int, int)> v3f, v2f;
+  bool getV3(int a, int b) const { return v3f ? v3f(a, b) : V3[a][b]; }
+  bool getV2(int a, int b) const { return v2f ? v2f(a, b) : V2[a][b]; }  // 4×4 con le regole attuali; fino a 16×16 maschere nella variante terrapartita
   HashMap memo{22};
   Stats st;
   bool collect = true;
@@ -63,12 +67,12 @@ struct Solver {
       bool leaderWins = (moverWinsLuna == A);
       if (leaderWins) return A;
       int kL = A ? kM : kO, kT = A ? kO : kM;
-      bool starterLeaderWins = V3[tokRecharge(kL)][tokRecharge(kT)];
+      bool starterLeaderWins = getV3(tokRecharge(kL), tokRecharge(kT));
       return A ? starterLeaderWins : !starterLeaderWins;
     }
     // L1: chi vince la Luna va in vantaggio; la seconda Luna la inizia chi ha perso
-    if (moverWinsLuna) return !V2[kO][kM];
-    return V2[kM][kO];
+    if (moverWinsLuna) return !getV2(kO, kM);
+    return getV2(kM, kO);
   }
 
   std::vector<Mv> moves(const St& s, bool A) const {

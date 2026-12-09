@@ -1,0 +1,26 @@
+== MAKOKA esatto: 5 teste, modo matchfast, Volo sì ==
+(variante terrapartita: a, b = animali di terra ancora usabili da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)
+V3 calcolata (42.6 s, 16580399 posizioni)
+V2 calcolata (98.0 s, 25079010 posizioni)
+V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):
+   b: - B L BL P BP LP BLP
+ - - - - - - - -   a=-
+ S - - - - - - -   a=B
+ S - - - - - - -   a=L
+ S S - - - - - -   a=BL
+ S - - - - - - -   a=P
+ S S - - - - - -   a=BP
+ S S S - - - - -   a=LP
+ S S S S S S - -   a=BLP
+V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):
+   b: - B L BL P BP LP BLP
+ S - - - - - - -   a=-
+ S S - - - - - -   a=B
+ S S S - - - - -   a=L
+ S S S S S S - -   a=BL
+ S S S - - - - -   a=P
+ S S S S S S - -   a=BP
+ S S S S S S S -   a=LP
+ S S S S S S S S   a=BLP
+TRE LUNE: con gioco perfetto vince CHI INIZIA (prima Luna: 1 mezzi turni)
+memoria totale: 43776616 posizioni, 102.0 s
