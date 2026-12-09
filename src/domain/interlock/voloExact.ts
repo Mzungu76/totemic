@@ -19,7 +19,7 @@ const cap3 = (k: number) => Math.min(3, k);
 
 type Ctx = OpeningCtx['kind'];
 /** Esito per chi ha mosso, dato chi vince la Luna e le Magie dopo la mossa (`lead`: chi ha mosso è avanti 1-0, nella seconda Luna). */
-function payoff(ctx: Ctx, moverWinsLuna: boolean, kM: number, kO: number, lead: boolean): boolean {
+export function payoff(ctx: Ctx, moverWinsLuna: boolean, kM: number, kO: number, lead: boolean): boolean {
   if (ctx === 'luna') return moverWinsLuna;
   if (ctx === 'second') {
     if (moverWinsLuna === lead) return lead; // vince la Luna chi è avanti: incontro finito

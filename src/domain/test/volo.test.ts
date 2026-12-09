@@ -5,6 +5,8 @@ import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 import { closingWins, exactOpeningMove, openingWins } from '../interlock/voloOpening';
+import { exactMove } from '../interlock/voloExact';
+import { quietMove } from '../interlock/voloQuiet';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
 const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
@@ -191,5 +193,22 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       expect(openingWins(g.sleep!.open!.map((u, i) => (i === b.pos ? u + b.steps : u)), 3, 3)).toBe(false);
     }
   });
+
+  it('posizioni quiete: la rotazione della tabella tiene la vittoria (verifica col gioco esatto, 4 teste, Luna)', () => {
+    const rand = mulberry(21);
+    let found = 0;
+    for (let k = 0; k < 40 && found < 6; k++) {
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s = { ...labStart(VOLO_RULES, 4, 0), o, opening: false };
+      const m = quietMove(s, 'luna', false, rand);
+      if (!m) continue;
+      found++;
+      const t = labApply(VOLO_RULES, s, m);
+      if (t.winner !== -1) expect(t.winner).toBe(0);
+      else expect(exactMove(t, 'luna', false, 60_000, rand)).toEqual(t.cur === 0 ? expect.objectContaining({ win: true }) : { win: false });
+    }
+    expect(found).toBeGreaterThan(0);
+  }, 120_000);
 });
 
