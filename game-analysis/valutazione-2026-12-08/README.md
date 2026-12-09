@@ -38,3 +38,22 @@ e poi `technical/engine/validate file <target>`; analogamente `solvecheck.ts` + 
 - Totale: 46.400 partite simulate dal motore indipendente più 150 partite tra i bot dell'app (4 teste), giudicate mossa per mossa.
 - Gli eseguibili non sono nel repository (compilati con `-march=native`): si rigenerano con `build.sh`.
 - Non ci sono dati di giocatori umani (database di playtest vuoto all'8/12/2026).
+
+## Variante «animali di terra» (9/12/2026)
+Misurata su richiesta dell'autore, **non implementata nell'app**. Il motore la gioca con `MAKOKA_VAR=terra`; gli script di analisi
+lavorano sui suoi dati con `MAKOKA_SET=variante_terra`.
+
+| Percorso | Contenuto |
+|---|---|
+| `reports/variante_terra/confronto.pdf` (e `.md`, `.html`) | confronto completo con le regole attuali |
+| `technical/results/variante_terra/` | calcoli esatti a 4, 5 e 6 teste (`technical/engine/run_terra_exact.sh`) |
+| `simulations/variante_terra/` | partite, riassunti e albero di gioco (`technical/engine/run_terra_sims.sh`) |
+| `reports/variante_terra/parti/`, `figures/` | tabelle e grafici della variante; `confronto_*.png` da `technical/analysis/compare_variant.py` |
+
+```bash
+cd technical/engine && ./run_terra_exact.sh && ./run_terra_sims.sh
+cd ../.. && MAKOKA_SET=variante_terra python3 technical/analysis/analyze.py && MAKOKA_SET=variante_terra python3 technical/analysis/tables.py
+for f in simulations/variante_terra/games/{selfplay,scintilla}_*.txt; do MAKOKA_VAR=terra technical/engine/tree $f simulations/variante_terra/albero_di_gioco_partite.csv; done
+MAKOKA_SET=variante_terra python3 technical/analysis/tree_summary.py && MAKOKA_SET=variante_terra python3 technical/analysis/tables.py
+python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
+```
