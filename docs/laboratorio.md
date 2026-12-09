@@ -634,3 +634,20 @@ prima la tabella, poi il calcolo esatto, poi la ricerca.
 
 A 6 teste, nuovo contro quello di prima: **9 su 12** (75%, prima 57%). Restano tre incontri persi dopo una vittoria trovata: la posizione
 successiva non è più quieta, il calcolo non finisce e la ricerca sbaglia. Campione piccolo: la differenza va confermata con più incontri.
+
+**Dopo le posizioni quiete** (09/12/2026), in ordine:
+
+- *Contesto della prima Luna*: dopo una Magia il bot guardava i gettoni rimasti invece di quelli di inizio Luna, credeva di giocare una
+  Luna sola e spendeva tutte le Magie. Ora guarda i gettoni di inizio Luna (`openingCtx`).
+- *Figure fissate* (`voloQuietFxTables.ts`, 52 KB compresso): per la prima Luna delle Tre, una figura fissata con gettoni 3–2 e 2–3, due con
+  3–1, 2–2 e 1–3.
+- *Uccelli già volati* (`voloQuietBirdTables.ts`, 72 KB compresso): prima Luna, due uccelli non in cima, nessuna o una figura fissata,
+  gettoni 3–3, 3–2 e 2–3 (45, 99 e 182 blocchi a 4, 5 e 6 teste). Controllo: 400 su 400 a 4 teste, 60 su 60 a 5.
+- *Mossa vincente* (`voloQuietMoves.ts`, 138 KB compresso): per le posizioni quiete vinte senza rotazione vincente, il volo o la Magia che
+  vince; senza, la prima mossa dopo l'apertura spesso non si trovava in tempo.
+- Il calcolo esatto usa le tabelle come foglie; prova le mosse a turno con tempo che raddoppia (una mossa lenta non blocca le altre); se la
+  tabella dice «vinta» ma non c'è rotazione vincente ha fino a 5 volte il tempo (con l'orologio al più un quarto di quello che resta).
+
+A 6 teste, nuovo contro quello di prima: **11 su 12** sugli stessi incontri di prima (700–711) e **10 su 12** su incontri nuovi (720–731),
+in tutto 21 su 24 (88%). Le due sconfitte nuove partono da posizioni vinte che richiedono 45–60 s di calcolo: una prima Luna con uccelli
+volati e figura fissata (la tabella sa che è vinta ma non dà la mossa) e una terza Luna giocata da sola, che le tabelle non coprono.
