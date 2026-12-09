@@ -179,8 +179,15 @@ test.describe('Variante Sonno', () => {
     await page.getByTestId('incastro-help').click();
     const tut = page.getByTestId('tutorial');
     await tut.locator('[data-go="Scheda6-Magie"]').click();
+    await tut.locator('[data-go="Scheda6-Regole"]').click();
+    // le regole delle Magie: quattro domande sì/no, poi «Avanti» porta al Sonno
+    for (const a of ['si', 'no', 'no', 'no']) {
+      await tut.locator(`[data-choice="${a}"]`).click();
+      await tut.locator('[data-choice="continua"]').click();
+    }
     await tut.locator('[data-go="Scheda6-Magie-Sonno"]').click();
-    await tut.locator('[data-go="Scheda6-Magie-Dorme"]').first().click();
+    await tut.locator('[data-spot="medal-sleep"]').click();
+    await tut.locator('[data-spot="puma"]').click();
     await expect(tut).toContainText('la testa che dorme non ruota e non vale per gli allineamenti');
     await tut.locator('[data-go="__close"]').click();
     await expect(tut).toHaveCount(0);

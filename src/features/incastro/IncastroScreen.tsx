@@ -27,7 +27,7 @@ import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
 import { Tutorial } from '../learn/Tutorial';
-import type { ScreenId } from '../learn/tutorialScreens';
+import type { ScreenId } from '../learn/tutorialOrder';
 import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';

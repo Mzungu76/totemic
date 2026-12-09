@@ -1,5 +1,5 @@
 /**
- * «Come si gioca»: il regolamento in 6 schede (16 schermate) sopra le immagini vere del gioco, con i punti da toccare.
+ * «Come si gioca»: il regolamento in 6 schede e un riepilogo (24 schermate) sopra le immagini vere del gioco; in quasi tutte si prova la mossa.
  * Si apre dall'indice (`Main`) o direttamente da una scheda; ogni schermata è disegnata su 390×844 e scalata per stare tutta
  * nello schermo. Dall'indice si apre anche il regolamento completo.
  */
@@ -7,7 +7,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { NIcon } from '../../components/night';
 import { Rulebook } from './Rulebook';
 import { TutorialNav } from './TutorialGo';
-import { IMG, SCREEN_IDS, SCREENS, type ScreenId } from './tutorialScreens';
+import { IMG } from './tutorialImages';
+import { SCREEN_IDS, SCREENS, type ScreenId } from './tutorialMap';
 
 const W = 390;
 const H = 844;
