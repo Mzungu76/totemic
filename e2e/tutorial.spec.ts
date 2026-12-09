@@ -243,6 +243,8 @@ test('«Come si gioca»: il medaglione trascinato fuori dal totem annulla la Mag
   await drag({ x: frame.x + 30, y: frame.y + frame.height * 0.45 }); // fuori dal totem
   await expect(tut.locator('[data-locked="true"]')).toBeVisible();
   await expect(medal).toBeVisible();
+  await expect(medal).toHaveAttribute('aria-label', /trascinala/); // di nuovo disponibile
+  await page.waitForTimeout(2000);
   // sul Puma: la Magia è usata e il Puma dorme
   const puma = (await tut.getByTestId('hit-3').boundingBox())!;
   await drag({ x: puma.x + puma.width / 2, y: puma.y + puma.height / 2 });
