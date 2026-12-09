@@ -5,34 +5,77 @@
  * subito la rotazione giusta, anche a 6 teste, dove il calcolo esatto all'inizio della Luna non finisce in tempo.
  */
 import type { LabMove, LabState } from '../../lab/engine';
-import { payoff } from './voloExact';
+import { payoff } from './voloPayoff';
 import { apply, gen, kindOf, ROT, toLabMove, toSt, type St } from './voloFast';
 import type { OpeningCtx } from './voloOpening';
+import { QUIET_FX_TABLES } from './voloQuietFxTables';
 import { QUIET_TABLES } from './voloQuietTables';
 
-const decoded = new Map<number, Uint8Array>();
-function table(n: number): Uint8Array | null {
-  if (!QUIET_TABLES[n]) return null;
-  if (!decoded.has(n)) {
-    const bin = atob(QUIET_TABLES[n]);
+const decoded = new Map<string, Uint8Array>();
+function decode(src: Record<number, string>, name: string, n: number): Uint8Array | null {
+  if (!src[n]) return null;
+  const id = `${name}${n}`;
+  if (!decoded.has(id)) {
+    const bin = atob(src[n]);
     const t = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
-    decoded.set(n, t);
+    decoded.set(id, t);
   }
-  return decoded.get(n)!;
+  return decoded.get(id)!;
+}
+const table = (n: number) => decode(QUIET_TABLES, 'q', n);
+
+const popcount = (x: number) => {
+  let c = 0;
+  for (; x; x &= x - 1) c++;
+  return c;
+};
+/**
+ * Blocchi della tabella dopo una o due Magie (prima Luna della Tre Lune), nell'ordine di `scripts/solver/quietFxTable.cpp`: `fx` con un bit
+ * crescente × Magie (3, 2), (2, 3); poi `fx` con due bit × (3, 1), (2, 2), (1, 3).
+ */
+export function quietFxBlocks(n: number): { fx: number; tM: number; tO: number }[] {
+  const out: { fx: number; tM: number; tO: number }[] = [];
+  for (let pc = 1; pc <= 2; pc++)
+    for (let fx = 1; fx < 1 << n; fx++) {
+      if (popcount(fx) !== pc) continue;
+      for (let a = 3; a >= 0; a--) {
+        const b = 6 - pc - a;
+        if (b >= 0 && b <= 3) out.push({ fx, tM: a, tO: b });
+      }
+    }
+  return out;
+}
+const fxIndex = new Map<number, Map<number, number>>();
+function fxBlock(n: number, fx: number, tM: number, tO: number): number {
+  if (!fxIndex.has(n)) fxIndex.set(n, new Map(quietFxBlocks(n).map((b, i) => [(b.fx * 4 + b.tM) * 4 + b.tO, i])));
+  return fxIndex.get(n)!.get((fx * 4 + tM) * 4 + tO) ?? -1;
 }
 
+/** Uccelli in cima, nessuno che dorme o è arrabbiato (le Magie ricevute contano a parte). */
+const settled = (s: St): boolean => s.sl < 0 && s.an < 0 && s.birds === ((1 << (s.n - 1)) | (1 << (s.n - 2)));
 /** La posizione (stato compatto) è quieta: uccelli in cima, nessuna Magia ricevuta, nessuno che dorme o è arrabbiato. */
-export const isQuiet = (s: St): boolean => s.fx === 0 && s.sl < 0 && s.an < 0 && s.birds === ((1 << (s.n - 1)) | (1 << (s.n - 2)));
+export const isQuiet = (s: St): boolean => s.fx === 0 && settled(s);
 
-/** Chi muove nella posizione quieta `s` vince? null se non c'è tabella o la posizione non è quieta. */
+/**
+ * Chi muove nella posizione quieta `s` vince? Anche dopo una o due Magie nella prima Luna della Tre Lune. null se non c'è tabella o la
+ * posizione non è quieta.
+ */
 export function quietWins(s: St, ctx: OpeningCtx['kind'], lead: boolean): boolean | null {
-  const t = table(s.n);
-  if (!t || !isQuiet(s) || s.tM > 3 || s.tO > 3) return null;
+  if (!settled(s) || s.tM > 3 || s.tO > 3) return null;
   const len = 6 ** s.n;
+  let t: Uint8Array | null, block: number;
+  if (s.fx === 0) {
+    t = table(s.n);
+    block = ctx === 'luna' ? s.tM * 4 + s.tO : ctx === 'first' ? 16 : 17 + (lead ? 16 : 0) + s.tM * 4 + s.tO;
+  } else {
+    if (ctx !== 'first') return null;
+    t = decode(QUIET_FX_TABLES, 'f', s.n);
+    block = t ? fxBlock(s.n, s.fx, s.tM, s.tO) : -1;
+  }
+  if (!t || block < 0) return null;
   let c = 0;
   for (let i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
-  const block = ctx === 'luna' ? s.tM * 4 + s.tO : ctx === 'first' ? 16 : 17 + (lead ? 16 : 0) + s.tM * 4 + s.tO;
   const i = block * len + c;
   return ((t[i >> 3] >> (i & 7)) & 1) === 1;
 }

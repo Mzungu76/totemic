@@ -6,7 +6,9 @@ import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, v
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 import { closingWins, exactOpeningMove, openingCtx, openingWins } from '../interlock/voloOpening';
 import { exactMove } from '../interlock/voloExact';
-import { quietMove } from '../interlock/voloQuiet';
+import { quietFxBlocks, quietMove, quietWins } from '../interlock/voloQuiet';
+import { apply, gen, keyOf, type St } from '../interlock/voloFast';
+import { payoff } from '../interlock/voloPayoff';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
 const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
@@ -191,6 +193,34 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       const g = volo(4);
       const b = voloBotMove(g, 3, rand);
       expect(openingWins(g.sleep!.open!.map((u, i) => (i === b.pos ? u + b.steps : u)), 3, 3)).toBe(false);
+    }
+  });
+
+  it('posizioni quiete dopo una o due Magie (prima Luna della Tre Lune): la tabella dà il valore del gioco esatto (4 teste)', () => {
+    const memo = new Map<number, boolean>();
+    const wins = (s: St, lead: boolean): boolean => {
+      const k = keyOf(s);
+      if (memo.has(k)) return memo.get(k)!;
+      let w = false;
+      for (const m of gen(s)) {
+        const nx = apply(s, m);
+        if (nx.res ? payoff('first', nx.res > 0, nx.kM, nx.kO, lead) : nx.again ? wins(nx.s, lead) : !wins(nx.s, !lead)) {
+          w = true;
+          break;
+        }
+      }
+      memo.set(k, w);
+      return w;
+    };
+    const rand = mulberry(5);
+    const blocks = quietFxBlocks(4);
+    expect(blocks.length).toBe(26);
+    for (let k = 0; k < 150; k++) {
+      const b = blocks[Math.floor(rand() * blocks.length)];
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s: St = { n: 4, o, birds: 0b1100, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+      expect(quietWins(s, 'first', false)).toBe(wins(s, false));
     }
   });
 
