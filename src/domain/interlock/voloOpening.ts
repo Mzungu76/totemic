@@ -127,8 +127,9 @@ export function openingCtx(state: IState): { ctx: OpeningCtx; meLeads: boolean }
   const r = state.sleep?.rounds;
   if (!r || (r.target ?? 2) !== 2) return { ctx: { kind: 'luna' }, meLeads: false };
   const [p0, p1] = r.pts;
-  // le tabelle della Tre Lune valgono per l'incontro con 3 Magie a testa
-  if (p0 + p1 === 0) return { ctx: { kind: state.sleep!.tok?.every((k) => k === 3) ? 'first' : 'luna' }, meLeads: false };
+  // le tabelle della Tre Lune valgono per l'incontro con 3 Magie a testa all'inizio della prima Luna (`tokG`: non quelle che restano, che
+  // calano appena qualcuno usa una Magia: fino al 09/12/2026 da lì il bot giocava solo per vincere la Luna e spendeva tutte le Magie)
+  if (p0 + p1 === 0) return { ctx: { kind: (state.sleep!.tokG ?? state.sleep!.tok)?.every((k) => k === 3) ? 'first' : 'luna' }, meLeads: false };
   if (p0 + p1 === 1) { const leader = p0 > p1 ? 0 : 1; return { ctx: { kind: 'second' }, meLeads: state.current === leader }; }
   return { ctx: { kind: 'luna' }, meLeads: false };
 }

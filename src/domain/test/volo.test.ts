@@ -4,7 +4,7 @@ import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
-import { closingWins, exactOpeningMove, openingWins } from '../interlock/voloOpening';
+import { closingWins, exactOpeningMove, openingCtx, openingWins } from '../interlock/voloOpening';
 import { exactMove } from '../interlock/voloExact';
 import { quietMove } from '../interlock/voloQuiet';
 
@@ -192,6 +192,15 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       const b = voloBotMove(g, 3, rand);
       expect(openingWins(g.sleep!.open!.map((u, i) => (i === b.pos ? u + b.steps : u)), 3, 3)).toBe(false);
     }
+  });
+
+  it('nella prima Luna della Tre Lune si gioca per l’incontro anche dopo aver usato una Magia', () => {
+    const g = volo(4, 0, 2);
+    expect(openingCtx(g).ctx.kind).toBe('first');
+    const spent: IState = { ...g, sleep: { ...g.sleep!, tok: [2, 3] } };
+    expect(openingCtx(spent).ctx.kind).toBe('first');
+    // regole diverse (4 Magie all'inizio): niente tabelle dell'incontro
+    expect(openingCtx({ ...g, sleep: { ...g.sleep!, tok: [4, 4], tokG: [4, 4] } }).ctx.kind).toBe('luna');
   });
 
   it('posizioni quiete: la rotazione della tabella tiene la vittoria (verifica col gioco esatto, 4 teste, Luna)', () => {
