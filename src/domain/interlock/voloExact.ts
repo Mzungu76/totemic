@@ -104,13 +104,27 @@ export function exactMove(s: LabState, ctx: Ctx, lead: boolean, ms: number, rand
     const j = Math.floor(rand() * (i + 1));
     if (rank(moves[i]) === rank(moves[j])) [moves[i], moves[j]] = [moves[j], moves[i]];
   }
-  try {
-    for (const m of moves) if (moveWins(S, st, m, lead)) return { win: true, move: toLabMove(m) };
-    return { win: false };
-  } catch (e) {
-    if (e === TIMEOUT) return null;
-    throw e;
+  // A turni con tempi che raddoppiano: una mossa che chiede molto calcolo (di solito una Magia che perde) non blocca le altre. Il tempo
+  // speso non si perde: le posizioni risolte restano in memoria. Misura del 09/12/2026, 6 teste, una posizione vinta con una Magia:
+  // provando le mosse una dopo l'altra il calcolo durava da 4 s a più di 60 s secondo l'ordine.
+  const end = Date.now() + ms;
+  let open = moves;
+  for (let slice = 50; open.length; slice *= 2) {
+    const left: number[] = [];
+    for (const m of open) {
+      const now = Date.now();
+      if (now >= end) return null;
+      S.deadline = Math.min(end, now + slice);
+      try {
+        if (moveWins(S, st, m, lead)) return { win: true, move: toLabMove(m) };
+      } catch (e) {
+        if (e !== TIMEOUT) throw e;
+        left.push(m);
+      }
+    }
+    open = left;
   }
+  return { win: false };
 }
 
 /** Svuota la memoria (per le misure). */
