@@ -34,6 +34,28 @@ function pagesOf(items: Item[]): Item[][] {
 
 const missing = (page: Item[], a: Record<string, Answer>) => page.filter((it) => it.required && (a[it.id] === undefined || a[it.id] === null || a[it.id] === ''));
 
+/**
+ * Invito a fine partita, dentro la scheda di fine: il questionario dovuto si propone con calma, senza coprire il risultato.
+ * Il foglio si apre solo con «Compila ora» (o quando si prova a iniziare un'altra partita).
+ */
+export function SurveyInvite() {
+  const { due, invite, open, show } = useSurveyGate();
+  if (!due || !invite || open) return null;
+  return (
+    <div className="pt-invite" data-testid="survey-invite">
+      <span>
+        <b>Un questionario per te</b>
+        <small>
+          {due.title} · {due.items.length} domande. Puoi farlo ora o prima della prossima partita.
+        </small>
+      </span>
+      <button type="button" className="n-btn" onClick={show} data-testid="survey-invite-open">
+        Compila ora
+      </button>
+    </div>
+  );
+}
+
 export function SurveySheet() {
   const { due, open } = useSurveyGate();
   if (!due || !open) return null;

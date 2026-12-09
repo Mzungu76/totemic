@@ -82,8 +82,9 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    mosse con il motore e scarta quelle che non tornano. In «Allenati», se ci sono sessioni aperte, si può scegliere di allenarsi con le
    regole di una sessione.
 2. **Questionari obbligatori**, con un calendario fisso: dopo 1, 3 e 10 partite completate per contesto (regole + avversario: contro un
-   tester; contro ciascuno spirito). Le partite in due sullo stesso telefono, annullate o lasciate a metà non contano. Il questionario compare
-   a fine partita; si può chiudere e riprendere (le risposte si salvano mentre si compila), ma finché non è inviato non si gioca: né
+   tester; contro ciascuno spirito). Le partite in due sullo stesso telefono, annullate o lasciate a metà non contano. A fine partita il
+   questionario non si apre di scatto: la scheda di fine mostra, dopo il risultato, un invito («Compila ora»); il foglio si apre quando il tester lo
+   chiede, o quando prova a iniziare un'altra partita. Si può chiudere e riprendere (le risposte si salvano mentre si compila), ma finché non è inviato non si gioca: né
    allenamento, né coda, né stanza, né rivincita. Le domande sono fisse e versionate nel codice (`src/playtest/surveys.ts`, testi dalla
    skill «playtest-questionnaire»); l'esperienza con i giochi strategici si chiede una volta sola. Se più questionari sono rimasti indietro
    si propone il più recente e gli altri risultano «saltati».

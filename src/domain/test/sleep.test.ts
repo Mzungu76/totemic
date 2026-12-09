@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, balancedStart, createGame, createGameFrom, isFinished, isValidStart, startFavorsFirst, startingPlayerWins, type IState } from '../interlock/model';
 import { quickPliesSleep } from '../interlock/startClassesSleep';
-import { sleepStartResult, sleepStartingPlayerWins, applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, withSleep } from '../interlock/sleep';
+import { sleepStartResult, sleepStartingPlayerWins, applySleepMove, awakeGroups, botSleepMove, canSleep, canSleepAnimal, sleepLocked, sleepMaxSteps, sleepMoves, sleepMustWin, whyCannotFly, whyCannotRotate, whyNoMagicOn, withSleep, withVolo } from '../interlock/sleep';
 import { createRng } from '../model/rng';
 
 const game = (o: number[], current: 0 | 1 = 0, turn = 1): IState => ({ ...withSleep(createGameFrom(o, current)), turn });
@@ -348,3 +348,50 @@ describe('Sonno: partenze equilibrate (tabelle generate)', () => {
   });
 });
 
+
+describe('perché una mossa non si può fare (messaggi)', () => {
+  const angryGame = (o: number[], angry: number): IState => {
+    const g = game(o, 0, 2);
+    return { ...g, sleep: { ...g.sleep!, rage: true, rageUsed: [false, false], angry, slept: [angry] } };
+  };
+
+  it('una testa che non può ruotare perché si allineerebbe con quella arrabbiata lo dice (non «allineato al Fuoco»)', () => {
+    const g = angryGame([2, 1, 0, 4], 1);
+    expect(sleepMaxSteps(g, 2)).toBe(0);
+    expect(whyCannotRotate(g, 2)).toEqual({ kind: 'rage', angry: 1, inGroup: false });
+    // la testa arrabbiata stessa: nessuno scatto che non chiuda un suo collegamento
+    expect(sleepMaxSteps(g, 1)).toBe(0);
+    expect(whyCannotRotate(g, 1)).toEqual({ kind: 'rage', angry: 1, inGroup: true });
+  });
+
+  it('una testa che può ruotare non ha un motivo di blocco; il gruppo fermo sul Fuoco è «anchored»', () => {
+    const g = angryGame([2, 1, 0, 4], 1);
+    expect(sleepMaxSteps(g, 3)).toBeGreaterThan(0);
+    expect(whyCannotRotate(g, 3).kind).toBe('other');
+    expect(whyCannotRotate(game([0, 3, 1, 4, 2, 5]), 0).kind).toBe('anchored');
+  });
+
+  it('Fuoco per ultimo: l’unico scatto porterebbe il gruppo sul Fuoco', () => {
+    const g = { ...withSleep(createGameFrom([5, 1, 2, 3], 0), true), turn: 2 };
+    expect(sleepMaxSteps(g, 0)).toBe(0);
+    expect(whyCannotRotate(g, 0)).toEqual({ kind: 'fire' });
+  });
+
+  it('chi dorme non ruota', () => {
+    const g = applySleepMove(game([3, 1, 4, 4, 2, 5]), { pos: 3, steps: 0 });
+    expect(whyCannotRotate(g, 3)).toEqual({ kind: 'sleeper' });
+  });
+
+  it('Volo: perché una testa non vola', () => {
+    const g = withVolo({ ...game([2, 1, 0, 4, 3, 3]), turn: 3 });
+    expect(whyCannotFly(g, 0)).toEqual({ kind: 'notBird' });
+    expect(whyCannotFly(g, 5)).toEqual({ kind: 'aligned' });
+  });
+
+  it('Magie: una testa che ha già ricevuto una Magia lo dice; la Rabbia che riallineerebbe, anche', () => {
+    const g = applySleepMove(game([3, 1, 4, 4, 2, 5]), { pos: 3, steps: 0 });
+    expect(whyNoMagicOn(g, 'sleep', 3)).toBe('received');
+    const r: IState = { ...game([2, 3, 4, 1, 5, 3]), sleep: { ...game([0, 0]).sleep!, rage: true, rageUsed: [false, false] } };
+    expect(whyNoMagicOn(r, 'rage', 0)).toBe('aligns');
+  });
+});

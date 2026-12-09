@@ -22,9 +22,11 @@ export interface Due {
 interface GateState {
   due: Due | null;
   open: boolean;
+  /** Una partita appena finita ha fatto scattare il questionario: la scheda di fine lo propone con un invito, senza aprirlo di scatto. */
+  invite: boolean;
 }
 
-let state: GateState = { due: null, open: false };
+let state: GateState = { due: null, open: false, invite: false };
 const listeners = new Set<() => void>();
 const set = (next: Partial<GateState>) => {
   state = { ...state, ...next };
@@ -37,7 +39,7 @@ export async function refreshSurvey(f: typeof fetch = fetch): Promise<Due | null
     const r = await f('/api/pt/survey', { cache: 'no-store' });
     if (!r.ok) return state.due;
     const { due } = (await r.json()) as { due: Due | null };
-    set({ due, open: due ? state.open : false });
+    set({ due, open: due ? state.open : false, invite: due ? state.invite : false });
     return due;
   } catch {
     return state.due;
@@ -54,10 +56,14 @@ export async function surveyGate(f: typeof fetch = fetch): Promise<boolean> {
   return !due;
 }
 
-/** A fine partita: se è scattato un questionario lo apre (la partita online la scrive la stanza: si riprova un paio di volte). */
+/**
+ * A fine partita: se è scattato un questionario NON si apre da solo (comparirebbe di scatto sopra la partita appena finita): si segna che c'è
+ * da proporlo e la scheda di fine partita mostra un invito («Compila ora»). Il foglio si apre quando il giocatore lo chiede, oppure quando
+ * prova a iniziare un'altra partita (`surveyGate`). La partita online la scrive la stanza: si riprova un paio di volte.
+ */
 export async function surveyAfterGame(tries = 3, waitMs = 1200): Promise<void> {
   for (let i = 0; i < tries; i++) {
-    if (await refreshSurvey()) return set({ open: true });
+    if (await refreshSurvey()) return set({ invite: true });
     await new Promise((r) => setTimeout(r, waitMs));
   }
 }
@@ -67,7 +73,7 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
-export function useSurveyGate(): { due: Due | null; open: boolean; show: () => void } {
+export function useSurveyGate(): { due: Due | null; open: boolean; invite: boolean; show: () => void } {
   const s = useSyncExternalStore(subscribe, () => state);
-  return { due: s.due, open: s.open, show: openSurvey };
+  return { due: s.due, open: s.open, invite: s.invite, show: openSurvey };
 }
