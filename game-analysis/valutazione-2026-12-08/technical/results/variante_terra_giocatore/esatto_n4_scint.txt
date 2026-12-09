@@ -1,0 +1,12 @@
+== MAKOKA esatto: 4 teste, modo scint, Volo sì ==
+(variante terragiocatore: a, b = animali di terra ancora usabili in questa Luna da ciascun giocatore: O Orso, B Bisonte, L Lupo, P Puma; - nessuno)
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 73 mezzi turni
+[scintilla] prime mosse: 20, vincenti per chi inizia: 3  0+4(75) 2+5(73) 3+4(79) 
+[scintilla] posizioni raggiungibili: 316518 (apertura 671, gioco 315847)
+[scintilla] mosse medie per posizione: apertura 11.86, gioco 9.95
+[scintilla] posizioni di gioco con almeno un volo possibile: 68.1%, con una Magia possibile: 29.5%
+[scintilla] posizioni di gioco vinte da chi muove: 226739 (71.8%)
+[scintilla] nelle posizioni vinte: una rotazione vince 98.3%, un volo vince 51.9%, una Magia vince 9.4%
+[scintilla] vincono SOLO rotazioni 44.6%, SOLO voli 1.5%, SOLO Magie 0.1%, serve un volo o una Magia (nessuna rotazione vince) 1.7%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 18.1%
+memoria: 316518 posizioni, 0.6 s
