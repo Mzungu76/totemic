@@ -29,7 +29,8 @@ C indizio, D ipotesi, E parere).
    il limite per giocatore non entra mai in gioco.
 
 **Cosa costa.** Il gioco è più piccolo di oggi: circa 7 volte meno posizioni per la partita a 4 teste (A). La Tre Lune a 6 teste è la più
-difficile da calcolare dei quattro regolamenti: con le tabelle intere non entra in 13 GB di memoria (§3). Il gioco è un po' più tagliente
+difficile da calcolare dei quattro regolamenti: con le tabelle intere non entra in 13 GB di memoria, e il calcolo su richiesta dà l'esito
+(vince chi inizia) in quasi 2 ore, contro 11–26 minuti degli altri regolamenti (§3). Il gioco è un po' più tagliente
 di oggi, ma meno delle altre due varianti: il giocatore casuale fa 32 errori decisivi ogni 100 mosse a 4 teste (29 oggi, 39–40 nelle
 altre varianti).
 
@@ -71,7 +72,7 @@ riceve al massimo una capacità.
 
 | | Regole attuali | Variante «terra» | Via intermedia | **Una volta a partita** |
 |---|---|---|---|---|
-| Chi vince con gioco perfetto (Tre Lune e Scintilla) | chi inizia | chi inizia | chi inizia | **chi inizia** (Tre Lune a 6 teste: {{ESITO_N6}}) |
+| Chi vince con gioco perfetto (Tre Lune e Scintilla) | chi inizia | chi inizia | chi inizia | **chi inizia** (Tre Lune a 6 teste: vince chi inizia) |
 | Prime mosse vincenti, Tre Lune a 4 teste | 1 su 20 | 4 su 20 | 4 su 20 | **3 su 20** |
 | Prime mosse vincenti, Scintilla: 4 / 5 / 6 teste | 3 su 20 / 3 su 25 / — | 4 su 20 / 1 su 25 / 4 su 30 | 4 su 20 / 1 su 25 / — | **4 su 20 / 1 su 25 / 4 su 30** (stessa Scintilla della variante «terra») |
 | Chi perde la prima Luna può vincere la partita? | sì, se ha più Magie | no | sì, se ha più Magie | **sì, a seconda degli animali che restano** |
@@ -79,7 +80,7 @@ riceve al massimo una capacità.
 | Durata della prima Luna perfetta, 4 teste (mezzi turni) | 101 | 91 | 91 | **77** |
 | Posizioni per la partita: 4 / 5 teste | 15,8 / ≥ 58,8 milioni | 0,32 / 8,2 milioni | 3,1 / ≥ 18,1 milioni | **2,2 / ≥ 43,8 milioni** |
 | Posizioni della Scintilla a 6 teste | — | 45,4 milioni | — | 172,2 milioni (*) |
-| Stato del calcolo a 6 teste | solo l'esito (26 min) | tutte le posizioni (17 min) | solo l'esito (11 min) | **{{STATO_N6}}** |
+| Stato del calcolo a 6 teste | solo l'esito (26 min) | tutte le posizioni (17 min) | solo l'esito (11 min) | **solo l'esito, su richiesta (333 caselle, 112 min)** |
 | Posizioni vinte con una sola mossa vincente (Luna con tutte le risorse, 4 teste) | 19,6% | 46,1% | 37,3% | **34,2%** |
 | Chi chiude l'apertura lascia all'avversario un totem vinto | 87% | 88% | 88% | **88%** |
 | Restricted play esatto (togliere Volo, Sonno e Rabbia, Sonno, Rabbia, passi lunghi) | chi inizia perde sempre | chi inizia perde sempre | chi inizia perde sempre | **chi inizia perde sempre** (4 e 5 teste) |
@@ -226,7 +227,7 @@ dormito»), più facile da seguire di un contatore. Quanto aiuti chi impara va m
 | Peso di Sonno e Rabbia | decisivi | opzione tattica | decisivi | decisivi a 5–6 teste, meno a 4 | ≈ / ↓ a 4 teste (C) |
 | Margine per l'errore (4 teste) | 29 errori ogni 100 mosse | 40 | 39 | 32 | ≈ (C) |
 | Lunghezza della scala di forza (4 teste) | 3.350 Elo | 2.554 | 2.404 | 3.029 | ≈ (C) |
-| Resistenza al gioco al computer | 6 teste solo l'esito | risolvibile a ogni altezza | 6 teste solo l'esito | {{RESISTENZA_N6}} | (A) |
+| Resistenza al gioco al computer | 6 teste solo l'esito | risolvibile a ogni altezza | 6 teste solo l'esito | 6 teste solo l'esito, il calcolo più pesante dei quattro | (A) |
 | Equilibrio tra chi inizia e chi risponde | ≈ 50% | ≈ 50% | ≈ 50% | ≈ 50% | ≈ (C) |
 
 # 7. Giudizio
