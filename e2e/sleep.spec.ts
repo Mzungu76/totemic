@@ -172,25 +172,6 @@ test.describe('Variante Sonno', () => {
     await page.getByTestId('stone-0').click({ force: true });
   });
 
-  test('le regole in «Come si gioca» spiegano il Sonno', async ({ page }) => {
-    await prepare(page, 4);
-    await begin(page, 4);
-    await page.getByTestId('match-menu-btn').click();
-    await page.getByTestId('incastro-help').click();
-    const tut = page.getByTestId('tutorial');
-    await tut.locator('[data-go="Scheda6-Magie"]').click();
-    await tut.locator('[data-go="Scheda6-Regole"]').click();
-    // le regole delle Magie, poi «Avanti» porta al Sonno sul totem vero: tocca il Puma e usa la pietra Zz
-    await tut.locator('[data-go="Scheda6-Magie-Sonno"]').click();
-    await tut.getByTestId('hit-3').click();
-    await tut.getByTestId('stone-zz').click({ force: true });
-    await expect(tut.getByTestId('stone-zz')).toContainText('Conferma');
-    await tut.getByTestId('stone-zz').click({ force: true });
-    await expect(tut).toContainText('La testa che dorme non ruota e non vale per gli allineamenti');
-    await tut.locator('[data-go="__close"]').click();
-    await expect(tut).toHaveCount(0);
-  });
-
   test('partita completa contro il bot con il sonno: finisce (la partita singola non dà punti)', async ({ page }) => {
     await prepare(page, 5);
     await begin(page, 2, 4);

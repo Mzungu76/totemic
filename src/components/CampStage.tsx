@@ -15,10 +15,8 @@ export function useElementSize<T extends HTMLElement>() {
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      // misure di layout (non quelle a schermo): «Come si gioca» scala la scheda con una trasformazione
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      if (w > 0 && h > 0) setSize({ w, h });
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setSize({ w: r.width, h: r.height });
     };
     update();
     const ro = new ResizeObserver(update);
