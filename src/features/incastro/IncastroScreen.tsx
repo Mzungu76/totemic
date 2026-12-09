@@ -27,7 +27,7 @@ import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
 import { Rulebook } from '../learn/Rulebook';
-import { LEVEL_NEW, type Level } from '../learn/levels';
+import { LEVEL_NEW, REACTIONS, type Level } from '../learn/levels';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
@@ -603,6 +603,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const [replay, setReplay] = useState(false);
   // partita guidata: le prime mosse sono spiegate da Luna Grigia
   const [tutDone, setTutDone] = useState(false);
+  /** Carta d'inizio livello: sta sopra la partita per pochi secondi, poi si comincia. */
+  const [splash, setSplash] = useState(!!lesson);
+  const splashOn = !!lesson && splash;
+  /** Fumetto che segue una cosa appena successa (la prima volta): cosa è successo e perché, con uno scoppio di scintille sulla testa. */
+  const [react, setReact] = useState<{ key: number; text: string; pos: number } | null>(null);
+  const reactSeen = useRef(new Set<string>());
+  const reactLen = useRef(0);
   const coachOn = !!lesson && !remote && !puzzle && !tutDone;
   const finishTutorial = () => setTutDone(true);
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
@@ -725,7 +732,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Tre giri: popup di fine giro (a rotazione finita); ferma il gioco finché non si chiude. */
   const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean; tok?: [number, number]; refill?: boolean } | null>(null);
   const closeLap = useCallback(() => setLapPop(null), []);
-  const myTurn = !game.over && !botTurn && !intro && !lapPop && (!remote || game.current === 0);
+  const myTurn = !game.over && !botTurn && !intro && !lapPop && !splashOn && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   // effetti scenici delle Magie, gli stessi della home (con «riduci animazioni» niente)
@@ -1159,7 +1166,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const flyWait = stepMs > 0 && (flyBird === 'eagle' || flyBird === 'owl') ? FLIGHT_FX_MS[flyBird] + 200 : 0;
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || lapPop) return;
+    if (!botTurn || intro || lapPop || splashOn) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed, limitMs > 0 ? bankRef.current[game.current] : 0) : null;
@@ -1183,7 +1190,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, lapPop, game, opp, seed, commit, base, flyWait, limitMs]);
+  }, [botTurn, intro, lapPop, splashOn, game, opp, seed, commit, base, flyWait, limitMs]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
@@ -1405,6 +1412,40 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         ? `Si sblocca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
         : `${rageMoves(pos) ? 'Si sblocca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
 
+  // la carta d'inizio livello si chiude da sola (o con «Via!»)
+  useEffect(() => {
+    if (!splashOn || intro) return;
+    const t = setTimeout(() => setSplash(false), 4200);
+    return () => clearTimeout(t);
+  }, [splashOn, intro]);
+  // una cosa nuova appena successa: allineamento, Volo, Magia, Luna, spareggio
+  useEffect(() => {
+    const n = game.log.length;
+    if (!lesson || n <= reactLen.current) {
+      reactLen.current = n;
+      return;
+    }
+    reactLen.current = n;
+    const e = game.log[n - 1];
+    const mine = e.player === 0;
+    let id: string | null = null;
+    let text = '';
+    if (e.lapRefill) [id, text] = ['tiebreak', REACTIONS.tiebreak];
+    else if (e.lapWin !== undefined) [id, text] = e.lapWin === 0 ? ['luna-mine', REACTIONS.lunaMine] : ['luna-his', REACTIONS.lunaHis];
+    else if (mine && e.move.steps === -4) [id, text] = ['volo', REACTIONS.volo];
+    else if (mine && e.move.steps === 0) [id, text] = ['sleep', REACTIONS.sleep];
+    else if (mine && e.move.steps === -1) [id, text] = ['rage', REACTIONS.rage];
+    else if (e.gluedBelow || e.gluedAbove) [id, text] = ['align', REACTIONS.align];
+    if (!id || reactSeen.current.has(id)) return;
+    reactSeen.current.add(id);
+    setReact({ key: n, text, pos: e.move.pos });
+  }, [game.log, lesson]);
+  useEffect(() => {
+    if (!react) return;
+    const t = setTimeout(() => setReact(null), 5200);
+    return () => clearTimeout(t);
+  }, [react]);
+  const rx = coachOn && !game.over && !splashOn ? react : null;
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
   const opening = !!game.sleep?.open && inOpening(game);
@@ -1421,7 +1462,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const voloHint = lv >= 2 && !!game.sleep?.volo && !opening && myTurn && !mine.some((e) => e.move.steps === -4) && voloMoves(game).length > 0;
   const magicHint = lv >= 3 && effectsLeft && !opening && !mine.some((e) => e.move.steps === 0 || e.move.steps === -1);
   let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'volo' | 'effects' | 'goal' | null = null;
-  if (coachOn && !intro && !game.over) {
+  if (coachOn && !intro && !splashOn && !game.over) {
     if (myMoves >= 4 && !voloHint && !magicHint) coachStep = 'goal';
     else if (!myTurn) coachStep = myMoves === 0 ? 'first' : 'opp';
     else if (sel !== null && ui.steps !== null) coachStep = 'turn';
@@ -1431,14 +1472,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia lui. Guarda come ruota.',
-    tap: 'Apertura: si ruota una testa alla volta. Tocca quella che pulsa.',
+    tap: 'Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Si comincia: tocca la testa che pulsa.',
     turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
     opp: 'Ora tocca a lui.',
     open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
-    align: 'Apertura finita: le teste vicine che guardano dalla stessa parte sono allineate e ruotano insieme.',
+    align: 'Apertura finita! Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
     volo: LEVEL_NEW[2],
     effects: LEVEL_NEW[3],
-    goal: 'Allinea tutto il totem al Fuoco: l’ultima azione è il MAKOKA e chi la fa vince. Buona partita!',
+    goal: 'Quando tutte le teste guardano il Fuoco è MAKOKA: chi fa l’ultima mossa che allinea il totem vince. Buona partita!',
   };
   const COACH_ORDER = Object.keys(COACH_TEXT).filter((k) => (k !== 'volo' || lv >= 2) && (k !== 'effects' || lv >= 3)) as NonNullable<typeof coachStep>[];
 
@@ -1658,6 +1699,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <>
               <MagicFx shot={shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} testId="match-magic" />
               {spot}
+              {rx && rx.pos >= 0 && (
+                <span key={rx.key} className="lburst" aria-hidden style={{ left: api.blockRect(rx.pos).left + api.blockRect(rx.pos).width / 2, top: api.blockRect(rx.pos).top + api.blockRect(rx.pos).height / 2 }}>
+                  <i className="lburst__ring" />
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <i key={i} className="lburst__s" style={{ ['--a' as string]: `${i * 36}deg`, ['--d' as string]: `${i % 2 ? 62 : 88}px` }} />
+                  ))}
+                </span>
+              )}
               {body}
             </>
           );
@@ -1882,30 +1931,55 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
 
-      {coachStep && (
-        <div className="coach" data-testid="coach" data-step={coachStep} role="status">
+      {(coachStep || rx) && (
+        <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}`} key={rx ? `rx-${rx.key}` : `st-${coachStep}`} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : coachStep} role="status">
           <Face src={BOT_CHARS[3].src} size={46} />
           <div className="coach__txt">
             <span className="coach__who">
               <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n}` : ''}</b>
-              <span className="coach__dots" aria-hidden>
-                {COACH_ORDER.map((k) => (
-                  <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep) ? 'on' : ''} />
-                ))}
-              </span>
+              {!rx && (
+                <span className="coach__dots" aria-hidden>
+                  {COACH_ORDER.map((k) => (
+                    <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep!) ? 'on' : ''} />
+                  ))}
+                </span>
+              )}
             </span>
-            <p>{COACH_TEXT[coachStep]}</p>
+            <p>{rx ? rx.text : COACH_TEXT[coachStep!]}</p>
           </div>
-          <div className="coach__btns">
-            {coachStep === 'goal' ? (
-              <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
-                Ho capito
-              </button>
-            ) : (
-              <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
-                Salta
-              </button>
-            )}
+          {!rx && (
+            <div className="coach__btns">
+              {coachStep === 'goal' ? (
+                <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
+                  Ho capito
+                </button>
+              ) : (
+                <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
+                  Salta
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {lesson && splashOn && !intro && !game.over && (
+        <div className="lsplash" data-testid="lesson-splash" role="dialog" aria-label={`Livello ${lesson.level.n}: ${lesson.level.title}`}>
+          <div className="lsplash__card">
+            <span className="lburst lburst--big" aria-hidden>
+              <i className="lburst__ring" />
+              {Array.from({ length: 12 }, (_, i) => (
+                <i key={i} className="lburst__s" style={{ ['--a' as string]: `${i * 30}deg`, ['--d' as string]: `${i % 2 ? 90 : 130}px` }} />
+              ))}
+            </span>
+            <Face src={BOT_CHARS[3].src} size={64} />
+            <small>Livello {lesson.level.n} di 4</small>
+            <h2 className="n-d">{lesson.level.title}</h2>
+            <p>{lesson.level.splash}</p>
+            <button type="button" className="n-cta n-cta--gold" onClick={() => setSplash(false)} data-testid="lesson-splash-go">
+              <NIcon name="play" size={22} />
+              VIA!
+            </button>
           </div>
         </div>
       )}
