@@ -11,6 +11,7 @@ import { withRounds } from '../../domain/interlock/sleep';
 import { Play, testStart, type Series } from '../incastro/IncastroScreen';
 import { BOT_CHARS, Face } from '../profile/profile';
 import { LEVELS, type Level } from './levels';
+import { takeIntro } from './intro';
 import { Rulebook } from './Rulebook';
 
 type View = { t: 'path' } | { t: 'explain'; n: number; i: number } | { t: 'play'; n: number };
@@ -19,6 +20,8 @@ export function LearnScreen() {
   const { go, back, settings, updateSettings } = useApp();
   const [view, setView] = useState<View>({ t: 'path' });
   const [rules, setRules] = useState(false);
+  const [intro] = useState(takeIntro);
+  const leave = () => (intro ? go('home') : back());
   const done = settings.learnDone;
   const open = Math.min(4, Math.max(1, settings.learnOpen));
   const levelOf = (n: number): Level => LEVELS[n - 1];
@@ -49,7 +52,7 @@ export function LearnScreen() {
     ) : (
       <>
         <header className="n-phead">
-          <button type="button" className="n-round" aria-label="Indietro" onClick={back} data-testid="learn-back">
+          <button type="button" className="n-round" aria-label="Indietro" onClick={leave} data-testid="learn-back">
             <span style={{ display: 'flex', transform: 'scaleX(-1)' }}>
               <NIcon name="chev" size={20} stroke={2.8} />
             </span>

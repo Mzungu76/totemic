@@ -12,6 +12,7 @@ import { readJSON, storageAvailable, writeJSON } from '../../services/localStora
 import { ProfileModal, useHasProfile } from '../profile/profile';
 import { MagicFx, TotemTitle, useHomeShow } from './homeShow';
 import { PlaySheet } from './PlaySheet';
+import { markIntro } from '../learn/intro';
 
 /** Segna che l'introduzione automatica è già stata mostrata. */
 const INTRO_KEY = 'makoka.intro.v1';
@@ -27,6 +28,7 @@ export function HomeScreen() {
   useEffect(() => {
     if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return;
     writeJSON(INTRO_KEY, true); // si segna subito: anche chiudendo l'app a metà non si ripresenta
+    markIntro();
     go('learn');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
