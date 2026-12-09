@@ -1,0 +1,4 @@
+== Regole superflue: 5 teste, Luna con 3 Magie a testa, 32061440 posizioni raggiungibili ==
+regole complete (Luna con 3 Magie a testa): vince chi inizia, prime mosse vincenti 3 su 25
+senza «vittoria al risveglio» (codice 1): attiva in 82000 posizioni (0.26%), cambia il vincitore in 42938 (0.13%); dalla partenza vince chi inizia, prime mosse vincenti 3
+senza «chi resta bloccato dalla Rabbia perde» (codice 2): attiva in 1066 posizioni (0.00%), cambia il vincitore in 0 (0.00%); dalla partenza vince chi inizia, prime mosse vincenti 3
