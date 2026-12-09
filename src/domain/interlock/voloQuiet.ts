@@ -6,9 +6,10 @@
  */
 import type { LabMove, LabState } from '../../lab/engine';
 import { payoff } from './voloPayoff';
-import { apply, gen, kindOf, ROT, toLabMove, toSt, type St } from './voloFast';
+import { apply, gen, kindOf, mv, ROT, toLabMove, toSt, type St } from './voloFast';
 import type { OpeningCtx } from './voloOpening';
 import { QUIET_FX_TABLES } from './voloQuietFxTables';
+import { QUIET_MOVES } from './voloQuietMoves';
 import { QUIET_TABLES } from './voloQuietTables';
 
 const decoded = new Map<string, Uint8Array>();
@@ -62,8 +63,13 @@ export const isQuiet = (s: St): boolean => s.fx === 0 && settled(s);
  * posizione non è quieta.
  */
 export function quietWins(s: St, ctx: OpeningCtx['kind'], lead: boolean): boolean | null {
+  const at = quietIndex(s, ctx, lead);
+  return at ? ((at.t[at.i >> 3] >> (at.i & 7)) & 1) === 1 : null;
+}
+
+/** Dove sta la posizione nelle tabelle (`fx`: tabella dopo una o due Magie); null se non c'è. */
+function quietIndex(s: St, ctx: OpeningCtx['kind'], lead: boolean): { t: Uint8Array; i: number; fx: boolean } | null {
   if (!settled(s) || s.tM > 3 || s.tO > 3) return null;
-  const len = 6 ** s.n;
   let t: Uint8Array | null, block: number;
   if (s.fx === 0) {
     // la prima Luna della Tre Lune ha un solo blocco: quello con 3 Magie a testa
@@ -78,8 +84,28 @@ export function quietWins(s: St, ctx: OpeningCtx['kind'], lead: boolean): boolea
   if (!t || block < 0) return null;
   let c = 0;
   for (let i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
-  const i = block * len + c;
-  return ((t[i >> 3] >> (i & 7)) & 1) === 1;
+  return { t, i: block * 6 ** s.n + c, fx: s.fx !== 0 };
+}
+
+/**
+ * La mossa vincente (una Magia o un volo) delle posizioni quiete vinte in cui nessuna rotazione vince, da `voloQuietMoves.ts`; null se la
+ * posizione non c'è. Voci: indice nella tabella (blocco · 6^n + c) · 512 + tipo · 64 + a · 8 + b, in ordine crescente.
+ */
+function specialMove(s: St, ctx: OpeningCtx['kind'], lead: boolean): number | null {
+  const at = quietIndex(s, ctx, lead);
+  const t = decode(QUIET_MOVES, 'm', s.n);
+  if (!at || at.fx || !t) return null;
+  const v = new DataView(t.buffer, t.byteOffset, t.byteLength);
+  let lo = 0, hi = t.byteLength / 4 - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const e = v.getUint32(mid * 4, true);
+    const i = Math.floor(e / 512);
+    if (i === at.i) return mv((e >> 6) & 7, (e >> 3) & 7, e & 7);
+    if (i < at.i) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return null;
 }
 
 /** Il valore della tabella per lo stato del laboratorio (null se non è nelle tabelle). */
@@ -87,7 +113,10 @@ export function quietValue(s: LabState, ctx: OpeningCtx['kind'], lead: boolean):
   return s.opening || s.winner !== -1 || s.draw ? null : quietWins(toSt(s), ctx, lead);
 }
 
-/** Una rotazione che tiene la vittoria da una posizione quieta (a caso tra quelle), null se non si sa o non c'è. */
+/**
+ * Una mossa che tiene la vittoria da una posizione quieta: una rotazione (a caso tra quelle) o, se nessuna rotazione vince, la mossa della
+ * tabella delle mosse; null se non si sa o la posizione è persa.
+ */
 export function quietMove(s: LabState, ctx: OpeningCtx['kind'], lead: boolean, rand: () => number): LabMove | null {
   if (s.opening || s.winner !== -1 || s.draw) return null;
   const st = toSt(s);
@@ -104,5 +133,8 @@ export function quietMove(s: LabState, ctx: OpeningCtx['kind'], lead: boolean, r
     if (v === null) continue;
     if (nx.again ? v : !v) wins.push(m);
   }
-  return wins.length ? toLabMove(wins[Math.floor(rand() * wins.length)]) : null;
+  if (wins.length) return toLabMove(wins[Math.floor(rand() * wins.length)]);
+  // nessuna rotazione vince: se la posizione è vinta, la Magia o il volo che vince è nella tabella delle mosse
+  const sp = specialMove(st, ctx, lead);
+  return sp !== null && gen(st).includes(sp) ? toLabMove(sp) : null;
 }
