@@ -182,7 +182,9 @@ export function voloLabMove(s: LabState, level: number, rand: () => number, cloc
     }
     // vinta per le tabelle ma senza una rotazione che vince (serve una Magia o un volo): vale la pena pensarci di più
     const known = quietValue(s, match.ctx, match.lead) === true;
-    const r = exactMove(s, match.ctx, match.lead, known ? ms * 3 : ms, rand);
+    // fino a 5 volte il tempo (con l'orologio al più un quarto di quello che resta): capita di rado e la vittoria è sicura
+    const knownMs = clockMs > 0 ? Math.max(ms, Math.min(ms * 5, Math.floor(clockMs / 4))) : ms * 5;
+    const r = exactMove(s, match.ctx, match.lead, known ? knownMs : ms, rand);
     lastExactResult = !r ? 'timeout' : r.win ? 'win' : 'lost';
     if (r?.win) return r.move;
     // se il calcolo non finisce si ragiona come prima, con tutto il tempo del livello (la mossa dura al più il doppio)
