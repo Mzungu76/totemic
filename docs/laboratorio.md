@@ -623,3 +623,14 @@ la Luna vinta di solito la tiene anche con il bot di prima. Correzioni adottate 
 tutto il tempo del livello (prima la metà); la memoria non si svuota più tutta quando è piena (perdeva l'albero della Luna in corso: due
 incontri persi dopo una vittoria trovata). Provata e tolta: risolvere in anticipo, durante l'apertura, i totem con cui si può chiuderla (a 6
 teste il calcolo non finisce lo stesso; 5 su 12).
+
+**Posizioni quiete** (09/12/2026). Il rapporto mostra che in quasi tutte le posizioni vinte c'è una rotazione vincente (96–98%). Una
+posizione è «quieta» se non ci sono figure fissate, nessuno ha dormito o rianimato e gli uccelli sono ancora in cima: dipende solo dalle
+rotazioni dei totem e dai gettoni, quindi si può risolvere tutta in anticipo (6^n configurazioni per ogni coppia di gettoni e contesto: Luna,
+prima Luna delle Tre, seconda con o senza vantaggio). `scripts/solver/quietTable.cpp` le calcola con il motore della valutazione,
+`scripts/solver/makeQuietTables.ts` le scrive in `src/domain/interlock/voloQuietTables.ts` (456 KB di sorgente; il pezzo del bot pesa 61 KB
+compresso e si carica solo quando serve). Controllo a 4 teste: 80 posizioni su 80 uguali al calcolo esatto. In partita il Maestro guarda
+prima la tabella, poi il calcolo esatto, poi la ricerca.
+
+A 6 teste, nuovo contro quello di prima: **9 su 12** (75%, prima 57%). Restano tre incontri persi dopo una vittoria trovata: la posizione
+successiva non è più quieta, il calcolo non finisce e la ricerca sbaglia. Campione piccolo: la differenza va confermata con più incontri.
