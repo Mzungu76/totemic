@@ -1,0 +1,3728 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="it" xml:lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>MAKOKA — Via intermedia «terra con Magie»</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="../stile.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">MAKOKA — Via intermedia «terra con Magie»</h1>
+<p class="subtitle">Confronto con le regole del 07/12/2026 e con la
+variante «animali di terra»: calcolo esatto e 46.400 partite
+simulate</p>
+<p class="date">9 dicembre 2026</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<h2 id="toc-title">Indice</h2>
+<ul>
+<li><a href="#sintesi" id="toc-sintesi">Sintesi</a></li>
+<li><a href="#i-tre-regolamenti" id="toc-i-tre-regolamenti">1. I tre
+regolamenti</a></li>
+<li><a href="#metodo" id="toc-metodo">2. Metodo</a></li>
+<li><a href="#risultati-esatti-classe-a-a-4-teste-ab-a-5-e-6"
+id="toc-risultati-esatti-classe-a-a-4-teste-ab-a-5-e-6">3. Risultati
+esatti (classe A a 4 teste, A/B a 5 e 6)</a></li>
+<li><a href="#partite-tra-programmi" id="toc-partite-tra-programmi">4.
+Partite tra programmi</a></li>
+<li><a href="#regolamento-e" id="toc-regolamento-e">5. Regolamento
+(E)</a></li>
+<li><a href="#bilancio" id="toc-bilancio">6. Bilancio</a></li>
+<li><a href="#giudizio" id="toc-giudizio">7. Giudizio</a></li>
+<li><a href="#appendice-tabelle-complete-della-via-intermedia"
+id="toc-appendice-tabelle-complete-della-via-intermedia">Appendice —
+Tabelle complete della via intermedia</a></li>
+</ul>
+</nav>
+<h1 id="sintesi">Sintesi</h1>
+<p>La via intermedia tiene le <strong>Magie di oggi</strong> (3 per
+partita, +1 sull’1-1 fino a 3, una volta per animale e per Luna) e
+aggiunge un solo vincolo tematico: <strong>Sonno e Rabbia si usano solo
+sugli animali di terra</strong>, non su Gufo e Aquila. È stata misurata
+con lo stesso motore, gli stessi agenti, gli stessi semi e lo stesso
+numero di partite delle regole attuali e della variante «terra».
+<strong>Non è stata implementata nell’app.</strong> Classi di
+affidabilità come nel rapporto principale (A dimostrato, B probabile, C
+indizio, D ipotesi, E parere).</p>
+<p><strong>Risultato principale.</strong> La via intermedia conserva ciò
+che la variante «terra» toglieva e recupera buona parte di ciò che
+dava.</p>
+<ol type="1">
+<li><strong>La strategia tra le Lune resta</strong> (A). A 5 e 6 teste
+le tabelle esatte della seconda e della terza Luna sono
+<strong>identiche</strong> a quelle attuali: chi ha perso una Luna può
+vincere la partita se ha più Magie dell’avversario. A 4 teste
+differiscono in due caselle. Nella variante «terra» invece la prima Luna
+decideva la partita a ogni altezza.</li>
+<li><strong>Le rimonte migliorano a 5 e 6 teste</strong> (C). Tra gli
+agenti di ricerca chi perde la prima Luna vince la partita nel 30–35%
+dei casi a 5 teste e nel 25–39% a 6, contro il 15–24% e il 9–16% delle
+regole attuali. A 4 teste invece calano leggermente (22–26% contro
+28–36%).</li>
+<li><strong>Più varietà ad alto livello</strong> (A). Nella Tre Lune a 4
+teste le prime mosse vincenti sono 4 su 20 come nella variante «terra»,
+contro 1 sola con le regole attuali.</li>
+<li><strong>Le Magie restano una risorsa decisiva</strong> (C).
+Rinunciare a Sonno e Rabbia fa perdere AB6 nel 96–97% delle partite,
+come oggi; nella variante «terra» solo nel 60–71%.</li>
+<li><strong>Il gioco resta difficile da risolvere a 6 teste</strong>
+(A). Come con le regole attuali, a 6 teste si calcola solo l’esito, con
+247 milioni di posizioni (686 milioni oggi); la variante «terra» si
+risolveva completamente.</li>
+<li><strong>Una sorpresa strutturale</strong> (A). Nella
+<strong>Scintilla a 4 e 5 teste</strong> la via intermedia è <strong>lo
+stesso gioco</strong> della variante «terra»: gli animali di terra sono
+2 o 3, quindi in una sola Luna nessuno può esaurire 3 Magie. Le partite
+degli agenti che non contano le Magie sono identiche mossa per
+mossa.</li>
+</ol>
+<p><strong>Cosa costa.</strong> Il regolamento si accorcia poco: restano
+il conteggio delle Magie e la ricarica. Si aggiunge la distinzione
+terra/aria (E). Le partite sono un po’ più brevi e taglienti di oggi: a
+4 teste gli errori decisivi del giocatore casuale salgono da 29 a 39
+ogni 100 mosse (C), come nella variante «terra».</p>
+<p><strong>In sintesi.</strong> Per la Tre Lune la via intermedia è il
+compromesso migliore dei tre regolamenti misurati: tiene la risorsa tra
+le Lune, migliora le rimonte dove oggi sono rare e aumenta la varietà ad
+alto livello. Non semplifica davvero il regolamento: è un vincolo
+tematico in più, non una regola in meno (§7).</p>
+<h1 id="i-tre-regolamenti">1. I tre regolamenti</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Elemento</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia «terra con Magie»</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Chi decide Sonno e Rabbia</td>
+<td>il giocatore, spendendo una Magia</td>
+<td>il giocatore, senza Magie</td>
+<td>il giocatore, spendendo una Magia</td>
+</tr>
+<tr class="even">
+<td>Su quali animali</td>
+<td>qualsiasi testa</td>
+<td>solo animali di terra</td>
+<td><strong>solo animali di terra</strong></td>
+</tr>
+<tr class="odd">
+<td>Quante volte</td>
+<td>3 Magie a testa per partita; ogni animale al massimo una volta per
+Luna</td>
+<td>ogni animale di terra una volta per Luna; nessun limite per
+giocatore</td>
+<td><strong>come oggi</strong>: 3 Magie a testa per partita; ogni
+animale una volta per Luna</td>
+</tr>
+<tr class="even">
+<td>Spareggio sull’1-1</td>
+<td>+1 Magia a testa, fino a 3</td>
+<td>niente</td>
+<td><strong>come oggi</strong></td>
+</tr>
+<tr class="odd">
+<td>Effetti di Sonno e Rabbia, Volo</td>
+<td>regolamento del 07/12/2026</td>
+<td>identici</td>
+<td>identici</td>
+</tr>
+</tbody>
+</table>
+<p>Animali di terra: Lupo e Puma a 4 teste, più Bisonte a 5, più Orso a
+6. L’identità «di terra» o «d’aria» segue l’animale anche quando il Volo
+lo sposta nella pila.</p>
+<p><strong>Conseguenza aritmetica.</strong> Ogni animale si usa al
+massimo una volta per Luna, chiunque lo usi. In una Luna si spendono
+quindi al massimo 2 Magie in tutto a 4 teste, 3 a 5 teste e 4 a 6 teste.
+A 4 e 5 teste nessuno può esaurire le proprie 3 Magie dentro una sola
+Luna: le Magie contano <strong>solo tra una Luna e l’altra</strong>. Per
+questo la Scintilla a 4 e 5 teste coincide con la variante «terra»
+(§3).</p>
+<h1 id="metodo">2. Metodo</h1>
+<ul>
+<li><strong>Stesso motore</strong>, con la via intermedia attivata da
+<code>MAKOKA_VAR=terramagie</code>
+(<code>technical/engine/makoka.hpp</code>). Prima di misurarla sono
+stati ricalcolati i risultati esatti delle regole attuali e della
+variante «terra» a 4 teste: sono <strong>identici</strong> a quelli già
+pubblicati.</li>
+<li><strong>Calcolo esatto</strong>:
+<code>technical/engine/run_terramagie_exact.sh</code>, uscite in
+<code>technical/results/variante_terra_magie/</code>. Come per le regole
+attuali, a 5 e 6 teste la Tre Lune è calcolata in modo rapido (solo
+l’esito).</li>
+<li><strong>Simulazioni</strong>:
+<code>technical/engine/run_terramagie_sims.sh</code> ripete tornei,
+agenti, semi e numeri di partite degli altri due regolamenti (46.400
+partite, uscite in <code>simulations/variante_terra_magie/</code>).
+Tutte le partite sono state rigiocate da
+<code>technical/engine/tree</code>: ogni mossa è legale e ogni vincitore
+coincide con quello registrato.</li>
+<li><strong>Agenti di ricerca (AB).</strong> La loro valutazione premia
+le Magie conservate, come con le regole attuali. Il confronto con le
+regole attuali è quindi pulito; quello con la variante «terra» eredita
+l’avvertenza di quel documento (lì non c’era nulla da conservare).</li>
+</ul>
+<h1 id="risultati-esatti-classe-a-a-4-teste-ab-a-5-e-6">3. Risultati
+esatti (classe A a 4 teste, A/B a 5 e 6)</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Chi vince con gioco perfetto (Tre Lune e Scintilla)</td>
+<td>chi inizia</td>
+<td>chi inizia</td>
+<td>chi inizia</td>
+</tr>
+<tr class="even">
+<td>Prime mosse vincenti, Tre Lune a 4 teste</td>
+<td>1 su 20</td>
+<td>4 su 20</td>
+<td><strong>4 su 20</strong></td>
+</tr>
+<tr class="odd">
+<td>Prime mosse vincenti, Scintilla: 4 / 5 teste</td>
+<td>3 su 20 / 3 su 25</td>
+<td>4 su 20 / 1 su 25</td>
+<td><strong>4 su 20 / 1 su 25</strong></td>
+</tr>
+<tr class="even">
+<td>Chi perde la prima Luna può vincere la partita?</td>
+<td>sì, se ha più Magie</td>
+<td>no, a nessuna altezza</td>
+<td><strong>sì, se ha più Magie</strong></td>
+</tr>
+<tr class="odd">
+<td>Tabelle della seconda e terza Luna rispetto a oggi</td>
+<td>—</td>
+<td>tutte diverse (la prima Luna decide)</td>
+<td><strong>identiche a 5 e 6 teste; 2 caselle diverse a 4</strong></td>
+</tr>
+<tr class="even">
+<td>Durata della prima Luna perfetta, 4 teste (mezzi turni)</td>
+<td>101</td>
+<td>91</td>
+<td>91</td>
+</tr>
+<tr class="odd">
+<td>Posizioni della prima Luna: 4 / 5 teste</td>
+<td>1.267.894 / 32.061.440</td>
+<td>79.635 / 2.057.111</td>
+<td>134.652 / 4.420.555 (*)</td>
+</tr>
+<tr class="even">
+<td>Posizioni per la partita: 4 / 5 / 6 teste</td>
+<td>15,8 / ≥ 58,8 / ≥ 686 milioni</td>
+<td>0,32 / 8,2 / 181,8 milioni</td>
+<td><strong>3,1 / ≥ 18,1 / ≥ 247 milioni</strong></td>
+</tr>
+<tr class="odd">
+<td>Stato del calcolo a 6 teste</td>
+<td>solo l’esito (26 minuti)</td>
+<td>tutte le posizioni (17 minuti)</td>
+<td><strong>solo l’esito</strong> (11 minuti)</td>
+</tr>
+<tr class="even">
+<td>Posizioni vinte con una sola mossa vincente (Scintilla): 4 / 5
+teste</td>
+<td>29% / 12%</td>
+<td>46% / 40%</td>
+<td>46% / 40%</td>
+</tr>
+<tr class="odd">
+<td>Chi chiude l’apertura lascia all’avversario un totem vinto</td>
+<td>87%</td>
+<td>88%</td>
+<td>88%</td>
+</tr>
+<tr class="even">
+<td>Restricted play esatto (togliere Volo, Magie, Sonno, Rabbia, passi
+lunghi)</td>
+<td>chi inizia perde sempre</td>
+<td>chi inizia perde sempre</td>
+<td><strong>chi inizia perde sempre</strong> (4 e 5 teste)</td>
+</tr>
+</tbody>
+</table>
+<p>(*) Stessa partita della variante «terra»: il conteggio è più alto
+solo perché lo stato registra anche il contatore delle Magie, che in una
+sola Luna non può esaurirsi.</p>
+<p><strong>Le due caselle diverse a 4 teste.</strong> Nella seconda
+Luna, chi l’inizia con 3 Magie contro 1 dell’avversario oggi vince la
+partita, nella via intermedia no. Nello spareggio, chi l’inizia con 2
+Magie contro 3 oggi perde, nella via intermedia vince. Il motivo è
+aritmetico (§1): a 4 teste in una Luna si usano al massimo 2 Magie,
+quindi la terza vale meno di oggi.</p>
+<p><strong>Lettura.</strong></p>
+<ul>
+<li>La teoria resta coerente in tutti e tre i regolamenti: niente patte,
+vince chi inizia, ogni meccanica serve.</li>
+<li>La via intermedia ha la <strong>struttura</strong> della Tre Lune di
+oggi (la risorsa decide le Lune successive) e, a 4 teste, la
+<strong>varietà</strong> della variante «terra» (4 prime mosse vincenti
+invece di 1).</li>
+<li>Il gioco si rimpicciolisce: circa 5 volte meno posizioni per la
+partita a 4 teste, 3 volte meno a 5 e 6 teste. Resta però fuori dalla
+portata di un calcolo completo a 6 teste con i mezzi usati qui.</li>
+</ul>
+<h1 id="partite-tra-programmi">4. Partite tra programmi</h1>
+<h2 id="vantaggio-di-chi-inizia-c">4.1 Vantaggio di chi inizia (C)</h2>
+<p>In tutti e tre i regolamenti, per ogni agente imperfetto e a ogni
+altezza, chi inizia vince circa la metà delle partite. Nella via
+intermedia 2 serie su 39 hanno un risultato significativo al 5% (MCTS
+1000 nella Tre Lune a 4 teste, 58%; AB6 nella Scintilla a 6 teste,
+57,5%), come 2 su 39 con le regole attuali: con 39 confronti è quanto ci
+si aspetta per caso. Nel modello di Bradley–Terry il vantaggio della
+prima mossa vale −2 Elo a 4 teste (IC −12…6), 2 a 5 (−11…12) e −3 a 6
+(−14…8).</p>
+<h2 id="rimonte-e-terza-luna-c">4.2 Rimonte e terza Luna (C)</h2>
+<figure>
+<img src="figures/confronto_rimonte.png"
+alt="Lune 2 e 3 vinte da chi le inizia nei tre regolamenti" />
+<figcaption aria-hidden="true">Lune 2 e 3 vinte da chi le inizia nei tre
+regolamenti</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Agenti di ricerca (Greedy, AB3, AB4, AB6, AB8), 4 / 5 / 6 teste</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lune 2–3 vinte da chi le inizia (ha perso la precedente)</td>
+<td>40–46% / 37–42% / 21–32%</td>
+<td>49–52% / 48–54% / 48–53%</td>
+<td><strong>48–58% / 44–50% / 41–45%</strong></td>
+</tr>
+<tr class="even">
+<td>Partite che arrivano alla terza Luna</td>
+<td>47–53% / 32–42% / 17–28%</td>
+<td>50–57% / 47–52% / 47–53%</td>
+<td><strong>48–57% / 48–55% / 45–51%</strong></td>
+</tr>
+<tr class="odd">
+<td>Rimonte (perde la prima Luna e vince la partita)</td>
+<td>28–36% / 15–24% / 9–16%</td>
+<td>24–33% / 22–27% / 20–27%</td>
+<td><strong>22–26% / 30–35% / 25–39%</strong></td>
+</tr>
+<tr class="even">
+<td>Chi vince la prima Luna vince la partita</td>
+<td>64–72% / 76–85% / 84–91%</td>
+<td>67–76% / 73–78% / 73–80%</td>
+<td><strong>74–78% / 66–71% / 61–75%</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>A 5 e 6 teste</strong> la via intermedia risolve il problema
+delle rimonte rare (proposta B4 del rapporto) meglio della variante
+«terra»: le rimonte sono le più frequenti dei tre regolamenti e la terza
+Luna si gioca in circa metà delle partite.</li>
+<li><strong>A 4 teste</strong> le rimonte calano un poco rispetto a
+oggi, pur con le Lune successive vinte più spesso da chi le inizia.
+Un’ipotesi (D): con 2 soli animali di terra le Magie spese in una Luna
+sono poche, quindi chi perde la prima Luna esce raramente con un
+vantaggio di Magie sufficiente.</li>
+<li>Con gioco perfetto chi vince la prima Luna vince sempre la partita
+in tutti e tre i regolamenti; i giocatori quasi perfetti (ε = 5–20%)
+vincono le Lune successive nel 37–46% dei casi nella via intermedia
+(43–47% oggi, 38–42% nella variante «terra»).</li>
+</ul>
+<h2 id="durata-e-uso-delle-meccaniche-c">4.3 Durata e uso delle
+meccaniche (C)</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>AB6 contro AB6, 4 / 5 / 6 teste</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mezzi turni per partita (Tre Lune)</td>
+<td>80 / 84 / 88</td>
+<td>61 / 73 / 85</td>
+<td><strong>76 / 87 / 95</strong></td>
+</tr>
+<tr class="even">
+<td>Mezzi turni per Luna (Scintilla)</td>
+<td>41 / 52 / 56</td>
+<td>23 / 30 / 35</td>
+<td><strong>30 / 40 / 48</strong></td>
+</tr>
+<tr class="odd">
+<td>Voli per partita (Tre Lune)</td>
+<td>5,3 / 5,1 / 5,1</td>
+<td>3,3 / 3,4 / 3,9</td>
+<td><strong>4,7 / 4,2 / 4,0</strong></td>
+</tr>
+<tr class="even">
+<td>Sonno + Rabbia per partita (Tre Lune)</td>
+<td>6,4 / 6,2 / 5,9</td>
+<td>5,1 / 7,5 / 9,9</td>
+<td><strong>4,9 / 6,2 / 6,3</strong></td>
+</tr>
+<tr class="odd">
+<td>Quota di Sonno</td>
+<td>62% / 60% / 53%</td>
+<td>59% / 56% / 55%</td>
+<td><strong>60% / 53% / 52%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>La Tre Lune dura quanto oggi, anzi un po’ di più a 5 e 6 teste perché
+si arriva più spesso alla terza Luna. La singola Luna è più breve di
+oggi ma più lunga che nella variante «terra». A 4 teste si usano meno
+Magie di oggi: ci sono solo 2 bersagli possibili per Luna.</p>
+<h2 id="restricted-play-tra-agenti-c">4.4 Restricted play tra agenti
+(C)</h2>
+<figure>
+<img src="figures/confronto_restricted.png"
+alt="Restricted play nei tre regolamenti" />
+<figcaption aria-hidden="true">Restricted play nei tre
+regolamenti</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>AB6 ristretto contro AB6 completo, % vittorie a 4 / 5 / 6 teste</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>senza Volo</td>
+<td>45 / 49 / 51</td>
+<td>56 / 54 / 52</td>
+<td>53 / 53 / 52</td>
+</tr>
+<tr class="even">
+<td>senza Sonno</td>
+<td>42 / 50 / 46</td>
+<td>37 / 44 / 45</td>
+<td><strong>32 / 35 / 44</strong></td>
+</tr>
+<tr class="odd">
+<td>senza Rabbia</td>
+<td>45 / 44 / 50</td>
+<td>51 / 45 / 43</td>
+<td><strong>41 / 43 / 43</strong></td>
+</tr>
+<tr class="even">
+<td>senza Sonno né Rabbia</td>
+<td>3 / 6 / 4</td>
+<td>29 / 33 / 40</td>
+<td><strong>3 / 4 / 4</strong></td>
+</tr>
+<tr class="odd">
+<td>solo rotazioni</td>
+<td>5 / 6 / 6</td>
+<td>26 / 34 / 30</td>
+<td><strong>2 / 3 / 4</strong></td>
+</tr>
+<tr class="even">
+<td>rotazioni di 1 o 2 scatti</td>
+<td>0–1</td>
+<td>0–1</td>
+<td>0–1</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Le Magie restano decisive</strong> come oggi: chi rinuncia a
+spenderle perde quasi sempre.</li>
+<li><strong>Sonno e Rabbia singolarmente contano più di oggi</strong>:
+senza Sonno AB6 vince il 32–35% a 4 e 5 teste (41–50% oggi), senza
+Rabbia il 41–43% a ogni altezza. Sono gli scarti più netti tra le
+singole meccaniche nei tre regolamenti
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>001</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}001</annotation></semantics></math>
+per il Sonno a 4 e 5 teste e per la Rabbia a 4 teste). Con meno bersagli
+possibili, perdere una delle due capacità pesa di più.</li>
+<li><strong>Il Volo</strong> tra agenti resta sostituibile (51–53%,
+nessuna differenza significativa).</li>
+<li>A gioco perfetto ogni meccanica resta indispensabile (A, §3).</li>
+</ul>
+<h2 id="errori-decisivi-4-teste-giudice-esatto">4.5 Errori decisivi (4
+teste, giudice esatto)</h2>
+<p>Partite di ciascun agente contro sé stesso (Tre Lune); ogni mossa
+giudicata dall’oracolo esatto del rispettivo regolamento.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Errori decisivi ogni 100 mosse</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Casuale</td>
+<td>29,4</td>
+<td>40,0</td>
+<td><strong>39,4</strong></td>
+</tr>
+<tr class="even">
+<td>Greedy</td>
+<td>20,5</td>
+<td>31,9</td>
+<td><strong>29,2</strong></td>
+</tr>
+<tr class="odd">
+<td>AB6</td>
+<td>16,6</td>
+<td>27,6</td>
+<td><strong>26,0</strong></td>
+</tr>
+<tr class="even">
+<td>AB8</td>
+<td>18,4</td>
+<td>25,1</td>
+<td><strong>23,2</strong></td>
+</tr>
+<tr class="odd">
+<td>Perfetto con il 20% di mosse casuali</td>
+<td>5,4</td>
+<td>5,3</td>
+<td>5,6</td>
+</tr>
+<tr class="even">
+<td>Perfetto con il 5% di mosse casuali</td>
+<td>1,6</td>
+<td>1,6</td>
+<td>1,5</td>
+</tr>
+</tbody>
+</table>
+<p>Il gioco a 4 teste è tagliente quanto nella variante «terra»: la
+singola Luna è la stessa (§1), con più posizioni in cui una sola mossa
+vince. Una mossa a caso perde una posizione vinta molto più spesso di
+oggi.</p>
+<h2 id="scala-di-forza-e-profondità-c">4.6 Scala di forza e profondità
+(C)</h2>
+<ul>
+<li>La <strong>scala</strong> resta lunga e ordinata (tabelle in
+appendice). A 4 teste il Perfetto è a 2.404 punti dal Casuale (3.350
+oggi, 2.554 nella variante «terra»).</li>
+<li><strong>AB8 torna più forte di MCTS 5000</strong> a 5 e 6 teste (di
+449 e 681 Elo; oggi 839 e 680), come con le regole attuali; a 4 teste i
+due sono alla pari (37 Elo di differenza, entro l’incertezza). Nella
+variante «terra» MCTS 5000 era pari o superiore ad AB8: là la
+valutazione degli AB non aveva Magie da contare (§2).</li>
+<li><strong>Ogni mezzo turno di calcolo in più rende</strong>: l’AB più
+profondo vince il 72–100% contro quello di un livello sotto, fino a 9
+mezzi turni (65–100% oggi).</li>
+</ul>
+<h2 id="varietà-delle-aperture">4.7 Varietà delle aperture</h2>
+<p>Gli agenti di ricerca giocano le aperture quasi uniformemente in
+tutti e tre i regolamenti (4,1–4,9 bit). Il <strong>giocatore
+perfetto</strong> a 4 teste usa 4 prime mosse con 1,99 bit di entropia,
+come nella variante «terra», contro 1 sola mossa e 0 bit con le regole
+attuali (A per il conteggio, C per la frequenza).</p>
+<h2 id="albero-di-gioco-per-partita-intera-c">4.8 Albero di gioco per
+partita intera (C)</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tre Lune,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>log</mo><mn>10</mn></msub><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math>
+medio per partita, 4 / 5 / 6 teste</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Programmi forti (Greedy, AB4, AB6, AB8)</td>
+<td>68–76 / 73–88 / 84–97</td>
+<td>48–54 / 64–78 / 82–106</td>
+<td><strong>54–66 / 72–82 / 84–96</strong></td>
+</tr>
+<tr class="even">
+<td>Casuale</td>
+<td>47 / 57 / 68</td>
+<td>38 / 55 / 72</td>
+<td><strong>38 / 52 / 65</strong></td>
+</tr>
+<tr class="odd">
+<td>Perfetto (solo 4 teste)</td>
+<td>190</td>
+<td>153</td>
+<td><strong>144</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A 5 e 6 teste l’albero tra programmi forti è quello di oggi (tra
+Othello e Hex). A 4 teste si riduce di circa 10 ordini di grandezza,
+meno che nella variante «terra», perché le partite durano di più.</p>
+<h1 id="regolamento-e">5. Regolamento (E)</h1>
+<p><strong>Regole che restano come oggi:</strong> le 3 Magie, il loro
+conteggio, la ricarica sull’1-1, il limite di una volta per animale e
+per Luna, gli effetti di Sonno e Rabbia con le loro eccezioni.</p>
+<p><strong>Regola nuova:</strong> la distinzione terra/aria. È tematica
+(gli uccelli volano, gli animali di terra dormono e si arrabbiano) e
+facile da ricordare, ma va mostrata sul totem quando il Volo sposta le
+teste.</p>
+<p><strong>Effetto sulla complessità del regolamento:</strong> non
+diminuisce, aumenta di poco. Il vantaggio è altrove: il tema diventa più
+coerente (ogni animale ha un ruolo: gli uccelli volano, gli altri
+dormono o si arrabbiano) e il numero di scelte per mossa scende, quindi
+la decisione «su chi uso la Magia» è più semplice. Quanto questo aiuti
+chi impara va misurato con persone (proposta A2 del rapporto).</p>
+<h1 id="bilancio">6. Bilancio</h1>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Aspetto</th>
+<th>Regole attuali</th>
+<th>Variante «terra»</th>
+<th>Via intermedia</th>
+<th>Giudizio sulla via intermedia</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Semplicità delle regole</td>
+<td>Magie, conteggio, ricarica</td>
+<td>capacità degli animali, nessun conteggio</td>
+<td>come oggi + terra/aria</td>
+<td>≈ / leggermente ↓ (E)</td>
+</tr>
+<tr class="even">
+<td>Coerenza tematica</td>
+<td>Magie su qualsiasi animale</td>
+<td>ruoli per tipo di animale</td>
+<td>ruoli per tipo di animale</td>
+<td>↑ (E)</td>
+</tr>
+<tr class="odd">
+<td>Strategia tra le Lune</td>
+<td>le Magie decidono le Lune successive</td>
+<td>assente</td>
+<td><strong>come oggi</strong></td>
+<td>≈ (A)</td>
+</tr>
+<tr class="even">
+<td>Rimonte a 5 e 6 teste</td>
+<td>rare</td>
+<td>normali</td>
+<td><strong>le più frequenti</strong></td>
+<td>↑ (C)</td>
+</tr>
+<tr class="odd">
+<td>Rimonte a 4 teste</td>
+<td>28–36%</td>
+<td>24–33%</td>
+<td>22–26%</td>
+<td>↓ leggermente (C)</td>
+</tr>
+<tr class="even">
+<td>Varietà delle aperture ad alto livello (4 teste)</td>
+<td>1 prima mossa vincente</td>
+<td>4</td>
+<td><strong>4</strong></td>
+<td>↑ (A)</td>
+</tr>
+<tr class="odd">
+<td>Peso di Sonno e Rabbia</td>
+<td>decisivi (risorsa)</td>
+<td>opzione tattica</td>
+<td><strong>decisivi; singolarmente più di oggi</strong></td>
+<td>↑ (C)</td>
+</tr>
+<tr class="even">
+<td>Resistenza al gioco al computer</td>
+<td>6 teste solo l’esito</td>
+<td>risolvibile a ogni altezza</td>
+<td><strong>6 teste solo l’esito</strong></td>
+<td>≈ (A), gioco 3 volte più piccolo</td>
+</tr>
+<tr class="odd">
+<td>Margine per l’errore (4 teste)</td>
+<td>stretto</td>
+<td>più stretto</td>
+<td>più stretto</td>
+<td>↓ / ? (dipende da come lo vivono le persone)</td>
+</tr>
+<tr class="even">
+<td>Equilibrio tra chi inizia e chi risponde</td>
+<td>≈ 50%</td>
+<td>≈ 50%</td>
+<td>≈ 50%</td>
+<td>≈ (C)</td>
+</tr>
+<tr class="odd">
+<td>Scintilla a 4 e 5 teste</td>
+<td>—</td>
+<td>—</td>
+<td><strong>identica alla variante «terra»</strong></td>
+<td>(A)</td>
+</tr>
+</tbody>
+</table>
+<h1 id="giudizio">7. Giudizio</h1>
+<p>Tra i tre regolamenti misurati, la via intermedia è quello che per la
+<strong>Tre Lune</strong> offre di più con meno rischi: tiene la
+decisione strategica tra le Lune (le tabelle esatte a 5 e 6 teste sono
+identiche a quelle di oggi), rende le rimonte normali proprio alle
+altezze in cui oggi sono rare, porta a 4 teste la varietà di aperture
+della variante «terra» e lascia Sonno e Rabbia decisivi.</p>
+<p>I limiti: non semplifica il regolamento (aggiunge un vincolo
+tematico); a 4 teste le rimonte calano un poco e il gioco diventa più
+tagliente; il gioco nel complesso è da 3 a 5 volte più piccolo e quindi
+un po’ più esposto allo studio al computer.</p>
+<p>Indicazioni, da verificare con persone prima di qualsiasi scelta:</p>
+<ul>
+<li><strong>Tre Lune</strong>: la via intermedia è la candidata migliore
+tra le tre, soprattutto a 5 e 6 teste. Il playtest (proposta A2)
+dovrebbe confrontarla direttamente con le regole attuali sulle stesse
+persone.</li>
+<li><strong>Scintilla a 4 e 5 teste</strong>: via intermedia e variante
+«terra» sono lo stesso gioco. Si può presentare la Scintilla con la
+regola più semplice («ogni animale di terra dorme o si arrabbia una
+volta per Luna», senza Magie da contare) e introdurre le Magie solo
+nella Tre Lune, senza cambiare nulla del gioco a 4 e 5 teste.</li>
+<li><strong>4 teste</strong>: se le rimonte più rare dovessero pesare
+nel playtest, si può misurare una piccola correzione (per esempio una
+ricarica diversa sull’1-1). Non è stata calcolata.</li>
+<li><strong>Classifica online</strong>: la situazione resta quella di
+oggi; vale la proposta B1 del rapporto.</li>
+</ul>
+<h1 id="appendice-tabelle-complete-della-via-intermedia">Appendice —
+Tabelle complete della via intermedia</h1>
+<p>Generate dagli stessi script del rapporto principale
+(<code>MAKOKA_SET=variante_terra_magie</code>). I valori delle regole
+attuali sono nel rapporto principale, §7–11; quelli della variante
+«terra» in <code>reports/variante_terra/confronto.pdf</code>.</p>
+<h2 id="vantaggio-di-chi-inizia-tre-lune">Vantaggio di chi inizia, Tre
+Lune</h2>
+<table>
+<colgroup>
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+<col style="width: 9%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>Partite distinte</th>
+<th>Vince chi inizia %</th>
+<th>IC 95%</th>
+<th>p (test binomiale)</th>
+<th>1ª Luna vinta da chi la inizia %</th>
+<th>Lune 2–3 vinte da chi le inizia (perdente della precedente) %, IC
+95%</th>
+<th>Partite alla 3ª Luna %</th>
+<th>Rimonte (perde la 1ª Luna, vince) %</th>
+<th>Mezzi turni</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>48,8</td>
+<td>43,9–53,6</td>
+<td>0,653</td>
+<td>51,0</td>
+<td>51,1 (47,1–55,0)</td>
+<td>51</td>
+<td>25</td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>49,0</td>
+<td>44,1–53,9</td>
+<td>0,726</td>
+<td>47,0</td>
+<td>48,3 (44,3–52,3)</td>
+<td>49</td>
+<td>26</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>51,7</td>
+<td>46,9–56,6</td>
+<td>0,516</td>
+<td>46,2</td>
+<td>49,3 (45,3–53,3)</td>
+<td>48</td>
+<td>23</td>
+<td>47</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>58,0</td>
+<td>51,1–64,6</td>
+<td>0,028</td>
+<td>58,0</td>
+<td>53,2 (47,7–58,7)</td>
+<td>56</td>
+<td>29</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>40,0</td>
+<td>30,9–49,8</td>
+<td>0,057</td>
+<td>54,0</td>
+<td>47,3 (39,4–55,3)</td>
+<td>48</td>
+<td>26</td>
+<td>63</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>49,2</td>
+<td>44,4–54,1</td>
+<td>0,803</td>
+<td>55,8</td>
+<td>51,3 (47,3–55,3)</td>
+<td>51</td>
+<td>24</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>51,5</td>
+<td>44,6–58,3</td>
+<td>0,724</td>
+<td>50,0</td>
+<td>55,9 (50,4–61,3)</td>
+<td>56</td>
+<td>26</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB8</td>
+<td>100</td>
+<td>49,0</td>
+<td>39,4–58,7</td>
+<td>0,920</td>
+<td>55,0</td>
+<td>57,7 (49,8–65,2)</td>
+<td>56</td>
+<td>22</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>49,0</td>
+<td>42,2–55,9</td>
+<td>0,832</td>
+<td>56,0</td>
+<td>45,7 (40,0–51,4)</td>
+<td>44</td>
+<td>23</td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>54,0</td>
+<td>47,1–60,8</td>
+<td>0,289</td>
+<td>54,0</td>
+<td>36,7 (31,1–42,6)</td>
+<td>34</td>
+<td>18</td>
+<td>97</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>&lt; 0,001</td>
+<td>100,0</td>
+<td>46,2 (40,2–52,2)</td>
+<td>30</td>
+<td>0</td>
+<td>150</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>48,0</td>
+<td>43,1–52,9</td>
+<td>0,453</td>
+<td>48,8</td>
+<td>48,7 (44,7–52,8)</td>
+<td>48</td>
+<td>24</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>49,2</td>
+<td>44,4–54,1</td>
+<td>0,803</td>
+<td>50,0</td>
+<td>44,4 (40,4–48,4)</td>
+<td>48</td>
+<td>31</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>47,0</td>
+<td>42,2–51,9</td>
+<td>0,250</td>
+<td>49,0</td>
+<td>48,5 (44,5–52,4)</td>
+<td>55</td>
+<td>34</td>
+<td>57</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>51,5</td>
+<td>44,6–58,3</td>
+<td>0,724</td>
+<td>52,5</td>
+<td>50,6 (45,1–56,2)</td>
+<td>54</td>
+<td>30</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>48,0</td>
+<td>38,5–57,7</td>
+<td>0,764</td>
+<td>51,0</td>
+<td>48,4 (40,7–56,2)</td>
+<td>55</td>
+<td>35</td>
+<td>70</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>52,0</td>
+<td>47,1–56,9</td>
+<td>0,453</td>
+<td>49,8</td>
+<td>45,4 (41,5–49,4)</td>
+<td>50</td>
+<td>32</td>
+<td>86</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>44,0</td>
+<td>37,3–50,9</td>
+<td>0,104</td>
+<td>43,5</td>
+<td>49,5 (43,9–55,1)</td>
+<td>52</td>
+<td>30</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB8</td>
+<td>100</td>
+<td>50,0</td>
+<td>40,4–59,6</td>
+<td>1,000</td>
+<td>52,0</td>
+<td>47,1 (39,3–54,9)</td>
+<td>53</td>
+<td>34</td>
+<td>82</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>45,5</td>
+<td>40,7–50,4</td>
+<td>0,080</td>
+<td>47,0</td>
+<td>46,8 (42,8–50,8)</td>
+<td>46</td>
+<td>24</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>48,5</td>
+<td>43,6–53,4</td>
+<td>0,582</td>
+<td>50,2</td>
+<td>42,4 (38,4–46,4)</td>
+<td>46</td>
+<td>30</td>
+<td>83</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>54,0</td>
+<td>49,1–58,8</td>
+<td>0,121</td>
+<td>54,2</td>
+<td>43,5 (39,6–47,6)</td>
+<td>45</td>
+<td>27</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>53,5</td>
+<td>46,6–60,3</td>
+<td>0,358</td>
+<td>50,5</td>
+<td>52,1 (46,5–57,6)</td>
+<td>54</td>
+<td>27</td>
+<td>72</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>45,0</td>
+<td>35,6–54,8</td>
+<td>0,368</td>
+<td>52,0</td>
+<td>40,7 (32,9–49,0)</td>
+<td>40</td>
+<td>23</td>
+<td>73</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>49,0</td>
+<td>44,1–53,9</td>
+<td>0,726</td>
+<td>47,5</td>
+<td>42,3 (38,4–46,3)</td>
+<td>48</td>
+<td>33</td>
+<td>96</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>49,0</td>
+<td>42,2–55,9</td>
+<td>0,832</td>
+<td>45,0</td>
+<td>41,2 (35,8–46,8)</td>
+<td>50</td>
+<td>39</td>
+<td>95</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>43,0</td>
+<td>33,7–52,8</td>
+<td>0,193</td>
+<td>48,0</td>
+<td>44,8 (37,0–53,0)</td>
+<td>45</td>
+<td>25</td>
+<td>85</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scintilla">Scintilla</h2>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>Partite distinte</th>
+<th>Vince chi inizia %</th>
+<th>IC 95%</th>
+<th>p (test binomiale)</th>
+<th>Mezzi turni</th>
+<th>Chi chiude l’apertura vince %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>49,2</td>
+<td>44,4–54,1</td>
+<td>0,803</td>
+<td>16</td>
+<td>53</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>51,7</td>
+<td>46,9–56,6</td>
+<td>0,516</td>
+<td>25</td>
+<td>50</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>50,5</td>
+<td>45,6–55,4</td>
+<td>0,881</td>
+<td>28</td>
+<td>52</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>49,0</td>
+<td>42,2–55,9</td>
+<td>0,832</td>
+<td>30</td>
+<td>44</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>52,5</td>
+<td>45,6–59,3</td>
+<td>0,525</td>
+<td>51</td>
+<td>47</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto</td>
+<td>100</td>
+<td>100,0</td>
+<td>96,3–100,0</td>
+<td>&lt; 0,001</td>
+<td>94</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>46,2</td>
+<td>41,4–51,1</td>
+<td>0,147</td>
+<td>22</td>
+<td>52</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>46,0</td>
+<td>41,2–50,9</td>
+<td>0,121</td>
+<td>34</td>
+<td>48</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>49,5</td>
+<td>44,6–54,4</td>
+<td>0,881</td>
+<td>39</td>
+<td>53</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>48,0</td>
+<td>41,2–54,9</td>
+<td>0,621</td>
+<td>40</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>48,0</td>
+<td>43,1–52,9</td>
+<td>0,453</td>
+<td>27</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>45,5</td>
+<td>40,7–50,4</td>
+<td>0,080</td>
+<td>43</td>
+<td>49</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>50,5</td>
+<td>45,6–55,4</td>
+<td>0,881</td>
+<td>48</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>57,5</td>
+<td>50,6–64,1</td>
+<td>0,040</td>
+<td>48</td>
+<td>48</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scala-tra-agenti">Scala tra agenti</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente A</th>
+<th>Agente B</th>
+<th>Partite</th>
+<th>Punteggio di A %</th>
+<th>IC 95%</th>
+<th>p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>Greedy</td>
+<td>200</td>
+<td>1,5</td>
+<td>0,5–4,3</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Casuale</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Greedy</td>
+<td>Tattico (AB3)</td>
+<td>200</td>
+<td>6,5</td>
+<td>3,8–10,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>4,5</td>
+<td>2,4–8,3</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>12,5</td>
+<td>8,6–17,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>AB4</td>
+<td>200</td>
+<td>10,5</td>
+<td>7,0–15,5</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>AB6</td>
+<td>200</td>
+<td>0,5</td>
+<td>0,1–2,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>MCTS 5000</td>
+<td>200</td>
+<td>10,0</td>
+<td>6,6–14,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>AB4</td>
+<td>200</td>
+<td>72,5</td>
+<td>65,9–78,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>AB4</td>
+<td>200</td>
+<td>84,5</td>
+<td>78,8–88,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>AB6</td>
+<td>200</td>
+<td>70,5</td>
+<td>63,8–76,4</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB4</td>
+<td>AB6</td>
+<td>200</td>
+<td>9,0</td>
+<td>5,8–13,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB4</td>
+<td>AB8</td>
+<td>200</td>
+<td>5,0</td>
+<td>2,7–9,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB6</td>
+<td>AB8</td>
+<td>200</td>
+<td>11,5</td>
+<td>7,8–16,7</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>AB4</td>
+<td>200</td>
+<td>32,0</td>
+<td>25,9–38,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>AB6</td>
+<td>200</td>
+<td>19,5</td>
+<td>14,6–25,5</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>AB8</td>
+<td>200</td>
+<td>12,5</td>
+<td>8,6–17,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>AB6</td>
+<td>200</td>
+<td>68,5</td>
+<td>61,8–74,5</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>AB8</td>
+<td>200</td>
+<td>56,0</td>
+<td>49,1–62,7</td>
+<td>0,104</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>82,0</td>
+<td>76,1–86,7</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>AB8</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>92,0</td>
+<td>87,4–95,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Casuale</td>
+<td>Greedy</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Casuale</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Greedy</td>
+<td>Tattico (AB3)</td>
+<td>200</td>
+<td>1,0</td>
+<td>0,3–3,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Greedy</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>15,5</td>
+<td>11,1–21,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>49,0</td>
+<td>42,2–55,9</td>
+<td>0,832</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>AB4</td>
+<td>200</td>
+<td>3,0</td>
+<td>1,4–6,4</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>AB6</td>
+<td>200</td>
+<td>1,0</td>
+<td>0,3–3,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>MCTS 5000</td>
+<td>200</td>
+<td>15,5</td>
+<td>11,1–21,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>AB4</td>
+<td>200</td>
+<td>22,0</td>
+<td>16,8–28,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>AB4</td>
+<td>200</td>
+<td>61,0</td>
+<td>54,1–67,5</td>
+<td>0,002</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>AB6</td>
+<td>200</td>
+<td>11,5</td>
+<td>7,8–16,7</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>AB6</td>
+<td>200</td>
+<td>6,0</td>
+<td>3,5–10,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB4</td>
+<td>AB8</td>
+<td>200</td>
+<td>14,0</td>
+<td>9,9–19,5</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6</td>
+<td>AB8</td>
+<td>200</td>
+<td>24,0</td>
+<td>18,6–30,4</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>Greedy</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Casuale</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Greedy</td>
+<td>Tattico (AB3)</td>
+<td>200</td>
+<td>0,5</td>
+<td>0,1–2,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>33,0</td>
+<td>26,9–39,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>77,5</td>
+<td>71,2–82,7</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>AB4</td>
+<td>200</td>
+<td>2,0</td>
+<td>0,8–5,0</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>AB6</td>
+<td>200</td>
+<td>1,0</td>
+<td>0,3–3,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>MCTS 5000</td>
+<td>200</td>
+<td>15,5</td>
+<td>11,1–21,2</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>AB4</td>
+<td>200</td>
+<td>9,0</td>
+<td>5,8–13,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>AB4</td>
+<td>200</td>
+<td>33,0</td>
+<td>26,9–39,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>AB6</td>
+<td>200</td>
+<td>1,0</td>
+<td>0,3–3,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>AB6</td>
+<td>200</td>
+<td>8,0</td>
+<td>5,0–12,6</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB4</td>
+<td>AB8</td>
+<td>200</td>
+<td>9,0</td>
+<td>5,8–13,8</td>
+<td>&lt; 0,001</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6</td>
+<td>AB8</td>
+<td>200</td>
+<td>33,0</td>
+<td>26,9–39,8</td>
+<td>&lt; 0,001</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rating-di-bradleyterry">Rating di Bradley–Terry</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>Elo (Casuale = 0)</th>
+<th>IC 95% bootstrap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>0</td>
+<td>0–0</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>728</td>
+<td>578–1.546</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>1.112</td>
+<td>962–1.914</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>1.509</td>
+<td>1.368–2.303</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>1.816</td>
+<td>1.676–2.607</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB4</td>
+<td>1.429</td>
+<td>1.283–2.243</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6</td>
+<td>1.674</td>
+<td>1.530–2.471</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB8</td>
+<td>1.853</td>
+<td>1.712–2.648</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>1.414</td>
+<td>1.263–2.223</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>1.835</td>
+<td>1.681–2.619</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>2.404</td>
+<td>2.241–3.210</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Casuale</td>
+<td>0</td>
+<td>0–0</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Greedy</td>
+<td>1.631</td>
+<td>1.618–1.636</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>2.036</td>
+<td>1.995–2.094</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>2.063</td>
+<td>2.002–2.129</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>2.407</td>
+<td>2.343–2.485</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>2.369</td>
+<td>2.311–2.434</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>2.727</td>
+<td>2.669–2.814</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB8</td>
+<td>2.856</td>
+<td>2.784–2.951</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>0</td>
+<td>0–0</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>1.663</td>
+<td>1.651–1.676</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>2.062</td>
+<td>2.029–2.102</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>1.860</td>
+<td>1.826–1.893</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>2.231</td>
+<td>2.174–2.308</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>2.414</td>
+<td>2.369–2.478</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>2.816</td>
+<td>2.751–2.897</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>2.912</td>
+<td>2.835–3.020</td>
+</tr>
+</tbody>
+</table>
+<p>Vantaggio di chi inizia stimato nel modello: 4 teste -2 Elo (IC
+-12…6); 5 teste 2 Elo (IC -11…12); 6 teste -3 Elo (IC -14…8).</p>
+<h2 id="profondità-di-calcolo">Profondità di calcolo</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Confronto</th>
+<th>Partite</th>
+<th>Vince il più profondo %</th>
+<th>IC 95%</th>
+<th>ms per mossa (più profondo)</th>
+<th>nodi per mossa (più profondo)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>AB2 contro AB1</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>0,02</td>
+<td>136</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB3 contro AB2</td>
+<td>200</td>
+<td>92,5</td>
+<td>88,0–95,4</td>
+<td>0,06</td>
+<td>246</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB4 contro AB3</td>
+<td>200</td>
+<td>86,0</td>
+<td>80,5–90,1</td>
+<td>0,17</td>
+<td>933</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB5 contro AB4</td>
+<td>200</td>
+<td>85,5</td>
+<td>80,0–89,7</td>
+<td>0,43</td>
+<td>2.078</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6 contro AB5</td>
+<td>200</td>
+<td>88,5</td>
+<td>83,3–92,2</td>
+<td>1,08</td>
+<td>5.637</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB7 contro AB6</td>
+<td>200</td>
+<td>79,0</td>
+<td>72,8–84,1</td>
+<td>2,53</td>
+<td>10.903</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB8 contro AB7</td>
+<td>200</td>
+<td>80,5</td>
+<td>74,5–85,4</td>
+<td>5,12</td>
+<td>24.854</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB9 contro AB8</td>
+<td>200</td>
+<td>75,0</td>
+<td>68,6–80,5</td>
+<td>9,95</td>
+<td>43.826</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB2 contro AB1</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>0,04</td>
+<td>218</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB3 contro AB2</td>
+<td>200</td>
+<td>97,0</td>
+<td>93,6–98,6</td>
+<td>0,10</td>
+<td>389</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4 contro AB3</td>
+<td>200</td>
+<td>99,0</td>
+<td>96,4–99,7</td>
+<td>0,35</td>
+<td>1.772</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB5 contro AB4</td>
+<td>200</td>
+<td>96,0</td>
+<td>92,3–98,0</td>
+<td>0,90</td>
+<td>4.089</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 contro AB5</td>
+<td>200</td>
+<td>76,0</td>
+<td>69,6–81,4</td>
+<td>2,87</td>
+<td>13.169</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB7 contro AB6</td>
+<td>200</td>
+<td>72,0</td>
+<td>65,4–77,8</td>
+<td>7,32</td>
+<td>27.590</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB8 contro AB7</td>
+<td>200</td>
+<td>77,5</td>
+<td>71,2–82,7</td>
+<td>19,40</td>
+<td>72.935</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB9 contro AB8</td>
+<td>200</td>
+<td>78,0</td>
+<td>71,8–83,2</td>
+<td>47,91</td>
+<td>133.849</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB2 contro AB1</td>
+<td>200</td>
+<td>100,0</td>
+<td>98,1–100,0</td>
+<td>0,07</td>
+<td>307</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB3 contro AB2</td>
+<td>200</td>
+<td>99,0</td>
+<td>96,4–99,7</td>
+<td>0,18</td>
+<td>575</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4 contro AB3</td>
+<td>200</td>
+<td>99,0</td>
+<td>96,4–99,7</td>
+<td>0,63</td>
+<td>2.874</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB5 contro AB4</td>
+<td>200</td>
+<td>97,5</td>
+<td>94,3–98,9</td>
+<td>1,76</td>
+<td>7.101</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 contro AB5</td>
+<td>200</td>
+<td>83,5</td>
+<td>77,7–88,0</td>
+<td>5,53</td>
+<td>23.695</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB7 contro AB6</td>
+<td>200</td>
+<td>73,0</td>
+<td>66,5–78,7</td>
+<td>16,08</td>
+<td>55.106</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8 contro AB7</td>
+<td>200</td>
+<td>73,5</td>
+<td>67,0–79,1</td>
+<td>47,76</td>
+<td>160.720</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB9 contro AB8</td>
+<td>200</td>
+<td>84,0</td>
+<td>78,3–88,4</td>
+<td>139,18</td>
+<td>330.170</td>
+</tr>
+</tbody>
+</table>
+<h2 id="restricted-play">Restricted play</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente ristretto (contro AB6 completo)</th>
+<th>Partite</th>
+<th>Punteggio del ristretto %</th>
+<th>IC 95%</th>
+<th>p</th>
+<th>Mezzi turni</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>AB6 senza Volo</td>
+<td>400</td>
+<td>52,8</td>
+<td>47,9–57,6</td>
+<td>0,294</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB6 senza Magie</td>
+<td>400</td>
+<td>2,8</td>
+<td>1,5–4,9</td>
+<td>&lt; 0,001</td>
+<td>51</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6 senza Sonno</td>
+<td>400</td>
+<td>31,8</td>
+<td>27,4–36,5</td>
+<td>&lt; 0,001</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB6 senza Rabbia</td>
+<td>400</td>
+<td>40,8</td>
+<td>36,0–45,6</td>
+<td>&lt; 0,001</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6 solo rotazioni</td>
+<td>400</td>
+<td>2,0</td>
+<td>1,0–3,9</td>
+<td>&lt; 0,001</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB6 rotazioni di 1 scatto</td>
+<td>400</td>
+<td>0,0</td>
+<td>0,0–1,0</td>
+<td>&lt; 0,001</td>
+<td>54</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6 rotazioni ≤ 2 scatti</td>
+<td>400</td>
+<td>0,5</td>
+<td>0,1–1,8</td>
+<td>&lt; 0,001</td>
+<td>61</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 senza Volo</td>
+<td>400</td>
+<td>53,0</td>
+<td>48,1–57,8</td>
+<td>0,250</td>
+<td>89</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 senza Magie</td>
+<td>400</td>
+<td>3,8</td>
+<td>2,3–6,1</td>
+<td>&lt; 0,001</td>
+<td>56</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 senza Sonno</td>
+<td>400</td>
+<td>34,5</td>
+<td>30,0–39,3</td>
+<td>&lt; 0,001</td>
+<td>92</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 senza Rabbia</td>
+<td>400</td>
+<td>42,8</td>
+<td>38,0–47,6</td>
+<td>0,004</td>
+<td>85</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 solo rotazioni</td>
+<td>400</td>
+<td>3,2</td>
+<td>1,9–5,5</td>
+<td>&lt; 0,001</td>
+<td>56</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB6 rotazioni di 1 scatto</td>
+<td>400</td>
+<td>0,0</td>
+<td>0,0–1,0</td>
+<td>&lt; 0,001</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6 rotazioni ≤ 2 scatti</td>
+<td>400</td>
+<td>0,2</td>
+<td>0,0–1,4</td>
+<td>&lt; 0,001</td>
+<td>72</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 senza Volo</td>
+<td>200</td>
+<td>51,5</td>
+<td>44,6–58,3</td>
+<td>0,724</td>
+<td>94</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 senza Magie</td>
+<td>200</td>
+<td>3,5</td>
+<td>1,7–7,0</td>
+<td>&lt; 0,001</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 senza Sonno</td>
+<td>200</td>
+<td>44,0</td>
+<td>37,3–50,9</td>
+<td>0,104</td>
+<td>99</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 senza Rabbia</td>
+<td>200</td>
+<td>42,5</td>
+<td>35,9–49,4</td>
+<td>0,040</td>
+<td>89</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 solo rotazioni</td>
+<td>200</td>
+<td>3,5</td>
+<td>1,7–7,0</td>
+<td>&lt; 0,001</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6 rotazioni di 1 scatto</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+<td>74</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB6 rotazioni ≤ 2 scatti</td>
+<td>200</td>
+<td>0,0</td>
+<td>0,0–1,9</td>
+<td>&lt; 0,001</td>
+<td>77</td>
+</tr>
+</tbody>
+</table>
+<h2 id="errori-decisivi-4-teste">Errori decisivi (4 teste)</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Agente</th>
+<th>Mosse giudicate</th>
+<th>Errori decisivi</th>
+<th>Errori ogni 100 mosse</th>
+<th>di cui in apertura %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Casuale</td>
+<td>22175</td>
+<td>8382</td>
+<td>37,8</td>
+<td>33</td>
+</tr>
+<tr class="even">
+<td>Greedy</td>
+<td>37591</td>
+<td>10695</td>
+<td>28,5</td>
+<td>29</td>
+</tr>
+<tr class="odd">
+<td>Tattico (AB3)</td>
+<td>37558</td>
+<td>9696</td>
+<td>25,8</td>
+<td>37</td>
+</tr>
+<tr class="even">
+<td>MCTS 1000</td>
+<td>34487</td>
+<td>7711</td>
+<td>22,4</td>
+<td>37</td>
+</tr>
+<tr class="odd">
+<td>MCTS 5000</td>
+<td>23090</td>
+<td>4534</td>
+<td>19,6</td>
+<td>37</td>
+</tr>
+<tr class="even">
+<td>AB1</td>
+<td>2423</td>
+<td>845</td>
+<td>34,9</td>
+<td>44</td>
+</tr>
+<tr class="odd">
+<td>AB2</td>
+<td>7228</td>
+<td>1970</td>
+<td>27,3</td>
+<td>39</td>
+</tr>
+<tr class="even">
+<td>AB3</td>
+<td>9793</td>
+<td>2409</td>
+<td>24,6</td>
+<td>35</td>
+</tr>
+<tr class="odd">
+<td>AB4</td>
+<td>70705</td>
+<td>16887</td>
+<td>23,9</td>
+<td>30</td>
+</tr>
+<tr class="even">
+<td>AB5</td>
+<td>11457</td>
+<td>2816</td>
+<td>24,6</td>
+<td>31</td>
+</tr>
+<tr class="odd">
+<td>AB6</td>
+<td>162384</td>
+<td>39404</td>
+<td>24,3</td>
+<td>29</td>
+</tr>
+<tr class="even">
+<td>AB7</td>
+<td>11985</td>
+<td>2685</td>
+<td>22,4</td>
+<td>33</td>
+</tr>
+<tr class="odd">
+<td>AB8</td>
+<td>47761</td>
+<td>7233</td>
+<td>15,1</td>
+<td>37</td>
+</tr>
+<tr class="even">
+<td>AB9</td>
+<td>6179</td>
+<td>1196</td>
+<td>19,4</td>
+<td>37</td>
+</tr>
+<tr class="odd">
+<td>Perfetto ε=20%</td>
+<td>42086</td>
+<td>2314</td>
+<td>5,5</td>
+<td>24</td>
+</tr>
+<tr class="even">
+<td>Perfetto ε=5%</td>
+<td>49483</td>
+<td>835</td>
+<td>1,7</td>
+<td>14</td>
+</tr>
+<tr class="odd">
+<td>Perfetto</td>
+<td>55005</td>
+<td>0</td>
+<td>0,0</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scelte-lungo-le-partite-4-teste">Scelte lungo le partite (4
+teste)</h2>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Partite di</th>
+<th>Fase</th>
+<th>Posizioni</th>
+<th>Mosse legali (media)</th>
+<th>Chi muove vince %</th>
+<th>Mosse vincenti (media, se vince)</th>
+<th>Una sola mossa vincente %</th>
+<th>Al più 2 %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Casuale</td>
+<td>apertura</td>
+<td>2624</td>
+<td>14,0</td>
+<td>67</td>
+<td>6,1</td>
+<td>18</td>
+<td>43</td>
+</tr>
+<tr class="even">
+<td>Casuale</td>
+<td>gioco</td>
+<td>5568</td>
+<td>8,0</td>
+<td>72</td>
+<td>3,3</td>
+<td>43</td>
+<td>65</td>
+</tr>
+<tr class="odd">
+<td>Greedy</td>
+<td>apertura</td>
+<td>2536</td>
+<td>14,1</td>
+<td>67</td>
+<td>6,3</td>
+<td>17</td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>Greedy</td>
+<td>gioco</td>
+<td>9389</td>
+<td>7,1</td>
+<td>65</td>
+<td>3,2</td>
+<td>44</td>
+<td>61</td>
+</tr>
+<tr class="odd">
+<td>AB6</td>
+<td>apertura</td>
+<td>2575</td>
+<td>14,1</td>
+<td>67</td>
+<td>6,0</td>
+<td>17</td>
+<td>43</td>
+</tr>
+<tr class="even">
+<td>AB6</td>
+<td>gioco</td>
+<td>12427</td>
+<td>7,7</td>
+<td>63</td>
+<td>3,4</td>
+<td>44</td>
+<td>60</td>
+</tr>
+<tr class="odd">
+<td>Perfetto</td>
+<td>apertura</td>
+<td>2553</td>
+<td>14,0</td>
+<td>52</td>
+<td>7,3</td>
+<td>33</td>
+<td>36</td>
+</tr>
+<tr class="even">
+<td>Perfetto</td>
+<td>gioco</td>
+<td>27212</td>
+<td>9,8</td>
+<td>50</td>
+<td>2,1</td>
+<td>76</td>
+<td>85</td>
+</tr>
+</tbody>
+</table>
+<h2 id="aperture">Aperture</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>Partite</th>
+<th>Prime mosse diverse</th>
+<th>Entropia prima mossa (bit)</th>
+<th>Massimo possibile (bit)</th>
+<th>Coppie di mosse diverse</th>
+<th>Entropia prime due (bit)</th>
+<th>Prima mossa più frequente</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>20</td>
+<td>4,27</td>
+<td>4,32</td>
+<td>232</td>
+<td>7,68</td>
+<td>1+3 (7%)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>20</td>
+<td>4,27</td>
+<td>4,32</td>
+<td>232</td>
+<td>7,68</td>
+<td>1+3 (7%)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>20</td>
+<td>4,28</td>
+<td>4,32</td>
+<td>229</td>
+<td>7,65</td>
+<td>1+3 (7%)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>20</td>
+<td>4,21</td>
+<td>4,32</td>
+<td>143</td>
+<td>7,02</td>
+<td>0+4 (10%)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>19</td>
+<td>4,09</td>
+<td>4,32</td>
+<td>85</td>
+<td>6,33</td>
+<td>1+1 (10%)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>20</td>
+<td>4,28</td>
+<td>4,32</td>
+<td>229</td>
+<td>7,65</td>
+<td>1+3 (7%)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>20</td>
+<td>4,23</td>
+<td>4,32</td>
+<td>151</td>
+<td>7,11</td>
+<td>1+3 (9%)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB8</td>
+<td>100</td>
+<td>20</td>
+<td>4,20</td>
+<td>4,32</td>
+<td>88</td>
+<td>6,40</td>
+<td>0+2 (9%)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>18</td>
+<td>2,86</td>
+<td>4,32</td>
+<td>54</td>
+<td>4,43</td>
+<td>0+3 (27%)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>9</td>
+<td>2,18</td>
+<td>4,32</td>
+<td>22</td>
+<td>3,11</td>
+<td>0+3 (29%)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>200</td>
+<td>4</td>
+<td>1,99</td>
+<td>4,32</td>
+<td>7</td>
+<td>2,61</td>
+<td>3+5 (28%)</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>25</td>
+<td>4,59</td>
+<td>4,64</td>
+<td>293</td>
+<td>8,08</td>
+<td>2+3 (6%)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>25</td>
+<td>4,59</td>
+<td>4,64</td>
+<td>293</td>
+<td>8,08</td>
+<td>2+3 (6%)</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>25</td>
+<td>4,61</td>
+<td>4,64</td>
+<td>281</td>
+<td>8,00</td>
+<td>2+4 (5%)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>25</td>
+<td>4,55</td>
+<td>4,64</td>
+<td>169</td>
+<td>7,32</td>
+<td>3+1 (7%)</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>24</td>
+<td>4,29</td>
+<td>4,64</td>
+<td>89</td>
+<td>6,42</td>
+<td>1+3 (10%)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>25</td>
+<td>4,61</td>
+<td>4,64</td>
+<td>281</td>
+<td>8,00</td>
+<td>2+4 (5%)</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>25</td>
+<td>4,56</td>
+<td>4,64</td>
+<td>167</td>
+<td>7,30</td>
+<td>1+5 (6%)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB8</td>
+<td>100</td>
+<td>23</td>
+<td>4,34</td>
+<td>4,64</td>
+<td>92</td>
+<td>6,47</td>
+<td>4+5 (8%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>307</td>
+<td>8,15</td>
+<td>2+2 (6%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>307</td>
+<td>8,15</td>
+<td>2+2 (6%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>30</td>
+<td>4,87</td>
+<td>4,91</td>
+<td>321</td>
+<td>8,24</td>
+<td>3+4 (5%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>30</td>
+<td>4,80</td>
+<td>4,91</td>
+<td>178</td>
+<td>7,42</td>
+<td>1+4 (8%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>30</td>
+<td>4,75</td>
+<td>4,91</td>
+<td>96</td>
+<td>6,56</td>
+<td>2+5 (6%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>30</td>
+<td>4,87</td>
+<td>4,91</td>
+<td>321</td>
+<td>8,24</td>
+<td>3+4 (5%)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>30</td>
+<td>4,84</td>
+<td>4,91</td>
+<td>179</td>
+<td>7,43</td>
+<td>3+4 (6%)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>28</td>
+<td>4,67</td>
+<td>4,91</td>
+<td>95</td>
+<td>6,54</td>
+<td>3+4 (8%)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="albero-di-gioco-per-partita-intera">Albero di gioco per partita
+intera</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Modalità</th>
+<th>Teste</th>
+<th>Partite di</th>
+<th>Partite</th>
+<th>Mezzi turni per partita</th>
+<th>Mosse legali medie</th>
+<th>log10 per Luna (media)</th>
+<th>log10 partita (media)</th>
+<th>mediana</th>
+<th>90° percentile</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>41</td>
+<td>10,0</td>
+<td>15</td>
+<td>38</td>
+<td>37</td>
+<td>50</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>62</td>
+<td>8,7</td>
+<td>22</td>
+<td>54</td>
+<td>53</td>
+<td>71</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>47</td>
+<td>9,2</td>
+<td>16</td>
+<td>41</td>
+<td>40</td>
+<td>56</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>58</td>
+<td>8,4</td>
+<td>19</td>
+<td>49</td>
+<td>49</td>
+<td>63</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>63</td>
+<td>8,2</td>
+<td>21</td>
+<td>53</td>
+<td>51</td>
+<td>71</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>69</td>
+<td>8,8</td>
+<td>24</td>
+<td>60</td>
+<td>59</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>76</td>
+<td>8,8</td>
+<td>26</td>
+<td>66</td>
+<td>68</td>
+<td>87</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>AB8</td>
+<td>100</td>
+<td>69</td>
+<td>8,7</td>
+<td>23</td>
+<td>59</td>
+<td>58</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>200</td>
+<td>64</td>
+<td>10,1</td>
+<td>25</td>
+<td>60</td>
+<td>57</td>
+<td>87</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>97</td>
+<td>10,2</td>
+<td>40</td>
+<td>92</td>
+<td>88</td>
+<td>133</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>4</td>
+<td>Perfetto</td>
+<td>200</td>
+<td>150</td>
+<td>10,2</td>
+<td>63</td>
+<td>144</td>
+<td>122</td>
+<td>212</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>53</td>
+<td>12,0</td>
+<td>21</td>
+<td>52</td>
+<td>51</td>
+<td>70</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>76</td>
+<td>10,5</td>
+<td>29</td>
+<td>72</td>
+<td>70</td>
+<td>95</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>57</td>
+<td>11,5</td>
+<td>22</td>
+<td>55</td>
+<td>54</td>
+<td>72</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>65</td>
+<td>10,7</td>
+<td>24</td>
+<td>60</td>
+<td>60</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>70</td>
+<td>10,2</td>
+<td>25</td>
+<td>64</td>
+<td>63</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>86</td>
+<td>10,4</td>
+<td>32</td>
+<td>81</td>
+<td>81</td>
+<td>106</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>87</td>
+<td>10,5</td>
+<td>32</td>
+<td>82</td>
+<td>80</td>
+<td>105</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>5</td>
+<td>AB8</td>
+<td>100</td>
+<td>82</td>
+<td>10,4</td>
+<td>30</td>
+<td>77</td>
+<td>78</td>
+<td>99</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>62</td>
+<td>14,1</td>
+<td>26</td>
+<td>65</td>
+<td>65</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>83</td>
+<td>12,6</td>
+<td>34</td>
+<td>84</td>
+<td>83</td>
+<td>113</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>400</td>
+<td>62</td>
+<td>13,8</td>
+<td>26</td>
+<td>65</td>
+<td>61</td>
+<td>87</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>MCTS 1000</td>
+<td>200</td>
+<td>72</td>
+<td>12,8</td>
+<td>28</td>
+<td>71</td>
+<td>73</td>
+<td>95</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>MCTS 5000</td>
+<td>100</td>
+<td>73</td>
+<td>12,3</td>
+<td>30</td>
+<td>71</td>
+<td>67</td>
+<td>97</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>96</td>
+<td>12,4</td>
+<td>39</td>
+<td>96</td>
+<td>92</td>
+<td>130</td>
+</tr>
+<tr class="even">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>95</td>
+<td>12,6</td>
+<td>38</td>
+<td>96</td>
+<td>94</td>
+<td>124</td>
+</tr>
+<tr class="odd">
+<td>Tre Lune</td>
+<td>6</td>
+<td>AB8</td>
+<td>100</td>
+<td>85</td>
+<td>12,4</td>
+<td>35</td>
+<td>85</td>
+<td>82</td>
+<td>115</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>Casuale</td>
+<td>400</td>
+<td>16</td>
+<td>10,0</td>
+<td>15</td>
+<td>15</td>
+<td>15</td>
+<td>20</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>Greedy</td>
+<td>400</td>
+<td>25</td>
+<td>8,6</td>
+<td>21</td>
+<td>21</td>
+<td>21</td>
+<td>29</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>AB4</td>
+<td>400</td>
+<td>28</td>
+<td>8,8</td>
+<td>24</td>
+<td>24</td>
+<td>24</td>
+<td>33</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>AB6</td>
+<td>200</td>
+<td>30</td>
+<td>8,8</td>
+<td>26</td>
+<td>26</td>
+<td>26</td>
+<td>36</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>200</td>
+<td>51</td>
+<td>10,6</td>
+<td>50</td>
+<td>50</td>
+<td>49</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>4</td>
+<td>Perfetto</td>
+<td>100</td>
+<td>94</td>
+<td>10,3</td>
+<td>92</td>
+<td>92</td>
+<td>91</td>
+<td>95</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>5</td>
+<td>Casuale</td>
+<td>400</td>
+<td>22</td>
+<td>12,0</td>
+<td>22</td>
+<td>22</td>
+<td>21</td>
+<td>29</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>5</td>
+<td>Greedy</td>
+<td>400</td>
+<td>34</td>
+<td>10,2</td>
+<td>31</td>
+<td>31</td>
+<td>30</td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>5</td>
+<td>AB4</td>
+<td>400</td>
+<td>39</td>
+<td>10,3</td>
+<td>36</td>
+<td>36</td>
+<td>36</td>
+<td>46</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>5</td>
+<td>AB6</td>
+<td>200</td>
+<td>40</td>
+<td>10,2</td>
+<td>37</td>
+<td>37</td>
+<td>37</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>6</td>
+<td>Casuale</td>
+<td>400</td>
+<td>27</td>
+<td>14,2</td>
+<td>29</td>
+<td>29</td>
+<td>29</td>
+<td>36</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>6</td>
+<td>Greedy</td>
+<td>400</td>
+<td>44</td>
+<td>11,7</td>
+<td>43</td>
+<td>43</td>
+<td>43</td>
+<td>53</td>
+</tr>
+<tr class="even">
+<td>Scintilla</td>
+<td>6</td>
+<td>AB4</td>
+<td>400</td>
+<td>48</td>
+<td>11,8</td>
+<td>47</td>
+<td>47</td>
+<td>47</td>
+<td>60</td>
+</tr>
+<tr class="odd">
+<td>Scintilla</td>
+<td>6</td>
+<td>AB6</td>
+<td>200</td>
+<td>48</td>
+<td>11,8</td>
+<td>47</td>
+<td>47</td>
+<td>47</td>
+<td>59</td>
+</tr>
+</tbody>
+</table>
+<h2 id="costo-degli-agenti">Costo degli agenti</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>ms per mossa (circa)</th>
+<th>nodi per mossa (circa)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>Casuale</td>
+<td>0,000</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Greedy</td>
+<td>0,011</td>
+<td>9</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Tattico (AB3)</td>
+<td>0,047</td>
+<td>254</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>MCTS 1000</td>
+<td>1,398</td>
+<td>5.103</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>MCTS 5000</td>
+<td>6,663</td>
+<td>21.705</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB4</td>
+<td>0,151</td>
+<td>900</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>AB6</td>
+<td>1,085</td>
+<td>5.874</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>AB8</td>
+<td>5,208</td>
+<td>25.612</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto ε=20%</td>
+<td>0,004</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Perfetto ε=5%</td>
+<td>0,004</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Perfetto</td>
+<td>0,003</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Casuale</td>
+<td>0,000</td>
+<td>12</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Greedy</td>
+<td>0,022</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Tattico (AB3)</td>
+<td>0,096</td>
+<td>401</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>MCTS 1000</td>
+<td>2,447</td>
+<td>7.901</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>MCTS 5000</td>
+<td>11,194</td>
+<td>34.394</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB4</td>
+<td>0,303</td>
+<td>1.546</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>AB6</td>
+<td>2,931</td>
+<td>13.168</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>AB8</td>
+<td>19,577</td>
+<td>71.137</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Casuale</td>
+<td>0,000</td>
+<td>14</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Greedy</td>
+<td>0,032</td>
+<td>12</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Tattico (AB3)</td>
+<td>0,142</td>
+<td>583</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>MCTS 1000</td>
+<td>3,324</td>
+<td>9.982</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>MCTS 5000</td>
+<td>15,235</td>
+<td>44.343</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB4</td>
+<td>0,526</td>
+<td>2.518</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>AB6</td>
+<td>5,743</td>
+<td>24.739</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>AB8</td>
+<td>48,893</td>
+<td>160.207</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

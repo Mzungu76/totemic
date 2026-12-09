@@ -57,3 +57,22 @@ for f in simulations/variante_terra/games/{selfplay,scintilla}_*.txt; do MAKOKA_
 MAKOKA_SET=variante_terra python3 technical/analysis/tree_summary.py && MAKOKA_SET=variante_terra python3 technical/analysis/tables.py
 python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
 ```
+
+## Via intermedia «terra con Magie» (9/12/2026)
+Regole attuali con Sonno e Rabbia solo sugli animali di terra. Misurata su richiesta dell'autore, **non implementata nell'app**. Motore:
+`MAKOKA_VAR=terramagie`; analisi: `MAKOKA_SET=variante_terra_magie`.
+
+| Percorso | Contenuto |
+|---|---|
+| `reports/variante_terra_magie/confronto.pdf` (e `.md`, `.html`) | confronto tra regole attuali, variante «terra» e via intermedia |
+| `technical/results/variante_terra_magie/` | calcoli esatti a 4, 5 e 6 teste (`technical/engine/run_terramagie_exact.sh`) |
+| `simulations/variante_terra_magie/` | partite, riassunti e albero di gioco (`technical/engine/run_terramagie_sims.sh`) |
+| `reports/variante_terra_magie/parti/`, `figures/` | tabelle e grafici; `confronto_*.png` da `MAKOKA_CMP=terramagie technical/analysis/compare_variant.py` |
+
+```bash
+cd technical/engine && ./run_terramagie_exact.sh && ./run_terramagie_sims.sh
+cd ../.. && export MAKOKA_SET=variante_terra_magie && python3 technical/analysis/analyze.py && python3 technical/analysis/tables.py
+for f in simulations/variante_terra_magie/games/{selfplay,scintilla}_*.txt; do MAKOKA_VAR=terramagie technical/engine/tree $f simulations/variante_terra_magie/albero_di_gioco_partite.csv; done
+python3 technical/analysis/tree_summary.py && python3 technical/analysis/tables.py
+MAKOKA_CMP=terramagie python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
+```

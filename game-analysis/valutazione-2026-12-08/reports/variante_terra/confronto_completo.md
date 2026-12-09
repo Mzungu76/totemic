@@ -220,9 +220,9 @@ Indicazioni, da verificare con persone prima di qualsiasi scelta:
 
 - **Scintilla e modalità introduttiva**: la variante è adatta. Una sola Luna non usa la strategia tra le Lune, e le regole diventano più
   corte.
-- **Tre Lune**: conviene mantenere una risorsa che passi tra le Lune. Una via intermedia, **non misurata**, è tenere la distinzione
-  terra/aria e il limite per animale, ma dare a ogni giocatore un numero limitato di usi per partita. In pratica le Magie di oggi con un
-  vincolo tematico in più; andrebbe ricalcolata come questa variante.
+- **Tre Lune**: conviene mantenere una risorsa che passi tra le Lune. Una via intermedia è tenere la distinzione terra/aria e le Magie
+  di oggi: Sonno e Rabbia solo sugli animali di terra. È stata misurata dopo questo documento, con lo stesso metodo: vedi
+  `reports/variante_terra_magie/confronto.pdf`.
 - **Classifica online**: la variante aggrava il problema B1. Andrebbe affiancata da un controllo antiabuso, perché nessuna altezza resta
   fuori dalla portata di un solutore.
 
