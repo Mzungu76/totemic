@@ -772,3 +772,44 @@
 .lv-explain { display: flex; flex-direction: column; gap: 14px; }
 .lv-luna { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding: 14px; align-items: start; }
 .lv-luna ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 1rem; line-height: 1.4; }
+
+/* «Come si gioca» a livelli: Luna Grigia parla con i fumetti dentro la partita */
+.n-match .coach--bubble { background: none; border: 0; box-shadow: none; padding: 0; align-items: flex-end; gap: 12px; animation: lbubble 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.n-match .coach--bubble .coach__txt { position: relative; background: #fff3b8; color: var(--n-ink); border: 3px solid var(--n-ink); border-radius: 20px; padding: 9px 12px 10px; box-shadow: 0 4px 0 var(--n-ink), 0 10px 26px rgba(0, 0, 0, 0.4); }
+.n-match .coach--bubble .coach__txt::before { content: ""; position: absolute; left: -11px; bottom: 16px; width: 16px; height: 16px; transform: rotate(45deg); background: #fff3b8; border-left: 3px solid var(--n-ink); border-bottom: 3px solid var(--n-ink); }
+.n-match .coach--bubble .coach__who b { color: #5a3fb0; }
+.n-match .coach--bubble p { color: var(--n-ink); font-size: 0.88rem; line-height: 1.32; }
+.n-match .coach--bubble .coach__dots i { background: rgba(26, 20, 40, 0.18); }
+.n-match .coach--bubble .coach__dots i.on { background: #5a3fb0; }
+.n-match .coach--bubble .coach__skip { color: var(--n-text); background: rgba(11, 26, 31, 0.78); border-radius: 999px; padding: 0 12px; min-height: 44px; min-width: 44px; text-decoration: none; }
+.n-match .coach--bubble .coach__btns { align-self: center; }
+.n-match .coach--wow .coach__txt { background: #ffe27a; box-shadow: 0 4px 0 var(--n-ink), 0 0 0 4px rgba(255, 226, 122, 0.5), 0 10px 30px rgba(255, 201, 74, 0.5); }
+.n-match .coach--wow .coach__txt::before { background: #ffe27a; }
+.n-match .coach--wow p { font-weight: 900; }
+@keyframes lbubble { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* scoppio di scintille sulla testa (e sulla carta d'inizio livello): anello e raggi, solo transform e opacity */
+.lburst { position: absolute; z-index: 36; width: 0; height: 0; pointer-events: none; }
+.lburst__ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 4px solid #ffe27a; box-shadow: 0 0 18px 4px rgba(255, 226, 122, 0.8); opacity: 0; animation: lring 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lburst__s { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 3px; background: #ffe27a; box-shadow: 0 0 8px 2px rgba(255, 226, 122, 0.9); opacity: 0; transform: rotate(var(--a)) rotate(45deg); animation: lspark 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lburst__s:nth-child(3n) { background: #c9b8ff; box-shadow: 0 0 8px 2px rgba(201, 184, 255, 0.9); }
+@keyframes lring { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes lspark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(45deg) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(45deg) scale(0.2); } }
+
+/* carta d'inizio livello */
+.lsplash { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(4, 12, 16, 0.72); animation: lfade 200ms ease-out; }
+.lsplash__card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 340px); padding: 22px 20px 20px; text-align: center; background: var(--n-glass-hi); border: 1.5px solid rgba(255, 201, 74, 0.7); border-radius: 26px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 40px rgba(255, 201, 74, 0.25); animation: lcard 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lsplash__card .lburst--big { left: 50%; top: 52px; }
+.lsplash__card .face { border: 2.5px solid var(--n-ink); box-shadow: 0 0 0 3px var(--n-violet); }
+.lsplash__card small { color: var(--n-muted); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.lsplash__card h2 { margin: 0; font-size: 2rem; line-height: 1.05; color: #ffe27a; text-shadow: 0 3px 0 var(--n-ink); }
+.lsplash__card p { margin: 2px 0 8px; font-size: 1rem; font-weight: 800; line-height: 1.35; }
+.lsplash__card .n-cta { width: 100%; }
+@keyframes lfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lcard { from { opacity: 0; transform: translateY(14px) scale(0.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .n-match .coach--bubble, .lsplash, .lsplash__card { animation: none; }
+  .lburst__ring, .lburst__s { animation: none; opacity: 0; }
+}
+.reduce-motion .n-match .coach--bubble, .reduce-motion .lsplash, .reduce-motion .lsplash__card { animation: none; }
+.reduce-motion .lburst__ring, .reduce-motion .lburst__s { animation: none; opacity: 0; }
