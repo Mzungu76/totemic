@@ -97,3 +97,23 @@ for f in simulations/variante_terra_partita/games/{selfplay,scintilla}_*.txt; do
 python3 technical/analysis/tree_summary.py && python3 technical/analysis/tables.py
 MAKOKA_CMP=terrapartita python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
 ```
+
+## Variante «una volta per giocatore» (9/12/2026)
+Variante «terra» senza il limite condiviso per Luna: in ogni Luna ciascun giocatore può addormentare oppure arrabbiare ciascun animale di
+terra una volta (al massimo 2 usi per animale e per Luna); niente Magie, ogni Luna riparte da capo. Misurata su richiesta dell'autore,
+**non implementata nell'app**. Motore: `MAKOKA_VAR=terragiocatore`; analisi: `MAKOKA_SET=variante_terra_giocatore`.
+
+| Percorso | Contenuto |
+|---|---|
+| `reports/variante_terra_giocatore/confronto.pdf` (e `.md`, `.html`) | confronto tra i cinque regolamenti |
+| `technical/results/variante_terra_giocatore/` | calcoli esatti e controllo delle regole (`technical/engine/run_terragiocatore_exact.sh`, `checkgiocatore.cpp`) |
+| `simulations/variante_terra_giocatore/` | partite, riassunti e albero di gioco (`technical/engine/run_terragiocatore_sims.sh`) |
+| `reports/variante_terra_giocatore/parti/`, `figures/` | tabelle e grafici; `confronto_*.png` da `MAKOKA_CMP=terragiocatore technical/analysis/compare_variant.py` |
+
+```bash
+cd technical/engine && ./run_terragiocatore_exact.sh && ./run_terragiocatore_sims.sh
+cd ../.. && export MAKOKA_SET=variante_terra_giocatore && python3 technical/analysis/analyze.py && python3 technical/analysis/tables.py
+for f in simulations/variante_terra_giocatore/games/{selfplay,scintilla}_*.txt; do MAKOKA_VAR=terragiocatore technical/engine/tree $f simulations/variante_terra_giocatore/albero_di_gioco_partite.csv; done
+python3 technical/analysis/tree_summary.py && python3 technical/analysis/tables.py
+MAKOKA_CMP=terragiocatore python3 technical/analysis/compare_variant.py && python3 technical/analysis/build_variant_report.py
+```
