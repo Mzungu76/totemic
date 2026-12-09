@@ -663,3 +663,19 @@ uscite del calcolo.
 
 Con queste, a 6 teste, sugli stessi 24 incontri: **24 su 24**. In ogni incontro il nuovo perde la prima Luna e vince le altre due, come
 dice il valore esatto dell'apertura (incontro vinto, prima Luna persa per chi inizia).
+
+## Difficile e Maestro con le tabelle (09/12/2026)
+
+Richiesta: Difficile molto difficile da battere, Maestro quasi imbattibile. Il Difficile (Falco Notturno) usa le stesse tabelle del Maestro
+ma gioca esatto l'85% delle mosse (`EXACT_PLAY`), segue l'apertura esatta il 90% delle volte (`OPENING_BOOK`) e pensa 2,5 s invece di 6;
+le altre mosse sono della ricerca. Parametri invariati: le tabelle lo hanno già reso molto più forte.
+
+| | Difficile | Maestro |
+|---|---|---|
+| Tiene la vittoria nelle posizioni vinte (4 teste, gioco perfetto, 150 posizioni) | 96% (prima 85%) | 100% (prima 84%) |
+| … nelle posizioni difficili (≤ ¼ delle mosse vince) | 94% (prima 74%) | 100% (prima 74%) |
+| Lune vinte iniziando contro il gioco perfetto (4 teste) | 0 su 20 | **20 su 20** (prima 0) |
+
+Scala Tre Lune, posti alternati, 16 incontri per altezza (`scripts/lab/voloLadder.ts`): il Maestro batte il Difficile **12 su 16** a 4
+teste, **15 su 16** a 5 e **13 su 16** a 6 (prima 13–14 su 20 a 5 teste). Il Difficile sbaglia circa una mossa vinta su 25: contro chi
+gioca molto bene perde, ma un giocatore forte che non sbaglia lo batte; il Maestro, da una posizione vinta, non sbaglia.
