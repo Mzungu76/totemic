@@ -6,7 +6,7 @@ import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, v
 import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
 import { closingWins, exactOpeningMove, openingCtx, openingWins } from '../interlock/voloOpening';
 import { exactMove } from '../interlock/voloExact';
-import { quietFxBlocks, quietMove, quietWins } from '../interlock/voloQuiet';
+import { quietBirdBlocks, quietFxBlocks, quietMove, quietWins } from '../interlock/voloQuiet';
 import { apply, gen, keyOf, type St } from '../interlock/voloFast';
 import { payoff } from '../interlock/voloPayoff';
 
@@ -196,7 +196,7 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
     }
   });
 
-  it('posizioni quiete dopo una o due Magie (prima Luna della Tre Lune): la tabella dà il valore del gioco esatto (4 teste)', () => {
+  it('posizioni quiete dopo una o due Magie o con gli uccelli volati (prima Luna della Tre Lune): la tabella dà il valore del gioco esatto (4 teste)', () => {
     const memo = new Map<number, boolean>();
     const wins = (s: St, lead: boolean): boolean => {
       const k = keyOf(s);
@@ -220,6 +220,16 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
       if (o.every((v) => v === 0)) continue;
       const s: St = { n: 4, o, birds: 0b1100, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+      expect(quietWins(s, 'first', false)).toBe(wins(s, false));
+    }
+    // e con gli uccelli già volati
+    const birds = quietBirdBlocks(4);
+    expect(birds.length).toBe(45);
+    for (let k = 0; k < 150; k++) {
+      const b = birds[Math.floor(rand() * birds.length)];
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s: St = { n: 4, o, birds: b.birds, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
       expect(quietWins(s, 'first', false)).toBe(wins(s, false));
     }
   });
