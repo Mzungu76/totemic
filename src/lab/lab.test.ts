@@ -448,7 +448,8 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
           }
         }
       }
-    });
+      // quattro tavole esatte a 4 teste: sul server della CI ci vuole poco più di un minuto
+    }, 180_000);
 });
 
 describe('posizioni contate a parte', () => {
