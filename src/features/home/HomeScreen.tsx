@@ -11,24 +11,26 @@ import { systemPrefersReducedMotion } from '../../services/settings';
 import { readJSON, storageAvailable, writeJSON } from '../../services/localStorage';
 import { ProfileModal, useHasProfile } from '../profile/profile';
 import { MagicFx, TotemTitle, useHomeShow } from './homeShow';
-import { HowToPlay, PlaySheet } from './PlaySheet';
+import { PlaySheet } from './PlaySheet';
+import { markIntro } from '../learn/intro';
 
 /** Segna che l'introduzione automatica è già stata mostrata. */
 const INTRO_KEY = 'makoka.intro.v1';
 
 export function HomeScreen() {
-  const { settings } = useApp();
+  const { settings, go } = useApp();
   const canStore = useMemo(() => storageAvailable(), []);
   const hasProfile = useHasProfile();
   const safe = useSafeInsets();
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
-  // la prima volta che si apre l'app si apre da solo «Come si gioca» dalla prima scheda; «Iniziamo!» avvia la partita guidata; poi da GIOCA
-  const [help, setHelp] = useState(() => {
-    if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return false;
+  // la prima volta che si apre l'app si va da soli ai livelli di «Come si gioca»; poi da GIOCA o dal profilo
+  useEffect(() => {
+    if (settings.tutorialSeen || readJSON<boolean>(INTRO_KEY, false)) return;
     writeJSON(INTRO_KEY, true); // si segna subito: anche chiudendo l'app a metà non si ripresenta
-    return true;
-  });
+    markIntro();
+    go('learn');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const show = useHomeShow(!reduced);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -95,7 +97,6 @@ export function HomeScreen() {
         <PlaySheet onClose={() => setPlay(false)} />
       )}
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
-      {help && <HowToPlay start="Scheda1-Intro" onClose={() => setHelp(false)} />}
     </main>
   );
 }

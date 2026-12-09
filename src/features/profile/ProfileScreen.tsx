@@ -11,14 +11,14 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { gradeOf, seasonOf } from '../../domain/progress/rules';
 import { canVibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
-import { HowToPlay, PlaySheet } from '../home/PlaySheet';
+import { PlaySheet } from '../home/PlaySheet';
 import { myScore, useProgress } from '../progress/progressStore';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from './profile';
 
 const SHARE_TEXT = 'Makoka: il gioco dei totem. Sei tu il migliore sciamano?';
 
 export function ProfileScreen() {
-  const { settings, updateSettings, toast } = useApp();
+  const { settings, updateSettings, toast, go } = useApp();
   const profile = useProfile();
   const hasProfile = useHasProfile();
   const pr = useProgress();
@@ -26,7 +26,6 @@ export function ProfileScreen() {
   const score = myScore(pr, seasonOf(dateKeyOf()));
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
-  const [help, setHelp] = useState(false);
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();
   const share = () => {
     const url = window.location.origin;
@@ -144,7 +143,7 @@ export function ProfileScreen() {
           </section>
 
           <section className="n-card n-glass" style={{ gap: 0, paddingTop: 6, paddingBottom: 6 }} aria-label="Altro">
-            <button type="button" className="n-row" onClick={() => setHelp(true)} data-testid="profile-help">
+            <button type="button" className="n-row" onClick={() => go('learn')} data-testid="profile-help">
               <span className="n-row__ico">
                 <NIcon name="book" size={20} />
               </span>
@@ -184,7 +183,6 @@ export function ProfileScreen() {
         <PlaySheet onClose={() => setPlay(false)} />
       )}
       {editing && <ProfileModal onClose={() => setEditing(false)} />}
-      {help && <HowToPlay onClose={() => setHelp(false)} />}
     </main>
   );
 }

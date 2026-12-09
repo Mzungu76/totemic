@@ -6,7 +6,12 @@ export interface Settings {
   animationSpeed: AnimationSpeed;
   /** null = segui la preferenza di sistema prefers-reduced-motion. */
   reducedMotion: boolean | null;
+  /** «Come si gioca» è già stato mostrato (la prima apertura porta ai livelli una volta sola). */
   tutorialSeen: boolean;
+  /** Livelli di «Come si gioca» vinti (1..4). */
+  learnDone: number[];
+  /** Il livello più avanti che si può giocare (1..4): si apre il successivo dopo una vittoria o con «Passa lo stesso». */
+  learnOpen: number;
   /** Mostra quanti scatti mancano all'allineamento del blocco scelto. */
   showStepsLeft: boolean;
   /** Breve vibrazione quando due teste si allineano e a fine partita. */
@@ -24,6 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
   animationSpeed: 'normal',
   reducedMotion: null,
   tutorialSeen: false,
+  learnDone: [],
+  learnOpen: 1,
   showStepsLeft: true,
   vibration: true,
   lastPlayerName: 'Tu',
