@@ -15,14 +15,14 @@ raggiungibili di una Luna con le regole complete:
 
 A 4 teste partendo da ogni combinazione di Magie (0–3 a testa, come nella Tre Lune: 4,85 milioni di posizioni); a 5 teste solo la Luna con
 3 Magie a testa (32,1 milioni) e solo per le due clausole più rare. La ricarica sull'1-1 riguarda solo la Tre Lune: misurata con il
-calcolo esatto della partita (4 e 5 teste; 6 teste in corso) e con 12.600 partite tra programmi con e senza ricarica, stessi agenti e stessi semi.
+calcolo esatto della partita (4, 5 e 6 teste) e con 12.600 partite tra programmi con e senza ricarica, stessi agenti e stessi semi.
 
 ## Risultati: clausole misurate
 
 | Clausola | Attiva (4 teste) | Cambia il vincitore (4 teste) | 5 teste | Esito dalla partenza senza la clausola | Verdetto |
 |---|---|---|---|---|---|
 | Chi resta senza mosse per la Rabbia **perde la Luna** (invece di saltare il turno) | 0,02% | **0** | **0** su 32 milioni | uguale | **superflua (A a 4–5 teste)** |
-| Sull'1-1 **+1 Magia** fino a 3 (ricarica) | solo Tre Lune | **nessun effetto** sul gioco perfetto (4 e 5 teste) | — | uguale | **superflua per il risultato (A); tra programmi non aiuta le rimonte (C)** |
+| Sull'1-1 **+1 Magia** fino a 3 (ricarica) | solo Tre Lune | **nessun effetto** sul gioco perfetto (4, 5 e 6 teste) | — | uguale | **superflua per il risultato (A); tra programmi non aiuta le rimonte (C)** |
 | Vittoria al risveglio (chi completa mentre una testa dorme perde) | 0,88% | 0,54% | 0,13% | uguale (3 prime mosse vincenti) | rara ma decisiva |
 | L'uccello che dorme non vola | 11,3% | 0,81% | — | uguale (4 prime mosse vincenti invece di 3) | rara ma decisiva |
 | La Rabbia vieta di arrabbiare una testa che si allineerebbe | 11,2% | 4,7% | — | uguale (4 prime mosse invece di 3) | necessaria |
@@ -43,7 +43,8 @@ frase e un'eccezione. Non verificato a 6 teste (il calcolo completo non entra in
 ### 2. La ricarica sull'1-1: superflua per il risultato, nessun beneficio misurato
 
 - **Gioco perfetto (A).** Con e senza ricarica le tabelle esatte tra le Lune e l'esito della Tre Lune sono identici a 4 e 5 teste. A 6
-  teste il calcolo completo senza ricarica non è entrato in 13 GB di memoria; è in corso il calcolo su richiesta (`matchlazy`).
+  teste il calcolo completo senza ricarica non è entrato in 13 GB di memoria; il calcolo su richiesta (`matchlazy`, 31 caselle, 37
+  minuti) dà le stesse caselle delle tabelle con ricarica e lo stesso esito.
   Il motivo: nella terza Luna chi l'inizia vince se ha almeno tante Magie quanto l'avversario. Aggiungere 1 a entrambi non cambia quasi mai
   il confronto; l'unico caso in cui lo cambia (2 contro 3, che diventa 3 contro 3) non sposta l'esito di nessuna seconda Luna.
 - **Tra programmi (C).** Su 12.600 partite appaiate (stessi semi; le prime due Lune sono identiche, cambia solo la terza) la ricarica
@@ -94,8 +95,7 @@ regole in più.
 
 - **Si possono togliere due regole** senza cambiare il gioco con gioco perfetto:
   1. «se per colpa della Rabbia l'avversario resta senza mosse perde la Luna»: basta la regola generale del turno saltato (A a 4 e 5 teste);
-  2. la Magia in più sull'1-1: non cambia nessun risultato esatto a 4 e 5 teste e tra programmi non aiuta le rimonte (A + C; 6 teste in
-     calcolo).
+  2. la Magia in più sull'1-1: non cambia nessun risultato esatto a 4, 5 e 6 teste e tra programmi non aiuta le rimonte (A + C).
 - **Due regole sono rare ma decisive**: la vittoria al risveglio e «l'uccello che dorme non vola». Tenerle o toglierle è una scelta di
   gusto e di chiarezza, da fare insieme alla correzione C1.
 - **Le altre sono necessarie**: cambiano il risultato in molte posizioni, oppure servono a far finire la partita.
