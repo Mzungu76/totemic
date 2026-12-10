@@ -139,9 +139,9 @@ test('partita completa contro il bot con la Rabbia: il bot gioca, finisce, non d
   expect(progress?.rating?.games ?? 0).toBe(0); // le varianti di prova non danno punti
   await page.getByTestId('replay-open').click();
   await expect(page.getByTestId('replay')).toBeVisible();
-  const total = await page.locator('[data-testid^="rtick-"]').count();
+  const total = Number(await page.getByTestId('replay-scrub').getAttribute('max'));
   expect(total).toBeGreaterThan(2);
-  for (let k = 1; k <= total; k++) await page.getByTestId(`rtick-${k}`).click();
+  for (let k = 1; k <= total; k++) await page.getByTestId('replay-scrub').fill(String(k));
   await expect(page.getByTestId('replay-caption')).toBeVisible();
 });
 

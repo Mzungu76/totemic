@@ -353,16 +353,26 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('makoka')).toHaveAttribute('aria-label', 'Makoka');
     await page.getByTestId('replay-open').click();
     await expect(page.getByTestId('replay')).toBeVisible();
-    const total = await page.locator('[data-testid^="rtick-"]').count();
+    const total = Number(await page.getByTestId('replay-scrub').getAttribute('max'));
     expect(total).toBeGreaterThan(1);
     await expect(page.getByTestId('replay-pill')).toContainText(`Mossa ${total} di ${total}`);
-    await page.getByTestId('rtick-1').click();
+    await page.getByTestId('replay-scrub').fill('1');
     await expect(page.getByTestId('replay-pill')).toContainText(`Mossa 1 di ${total}`);
     await expect(page.getByTestId('ring-watch')).toBeVisible();
     await page.getByTestId('replay-next').click();
     await expect(page.getByTestId('replay-pill')).toContainText(`Mossa 2 di ${total}`);
     await page.getByTestId('replay-analysis').click();
     await expect(page.getByTestId('replay-verdict')).toBeVisible();
+    // analisi accesa: riepilogo per giocatore e pulsanti per saltare agli errori; inizio e fine con un tocco
+    await expect(page.getByTestId('replay-stat-0')).toBeVisible();
+    await expect(page.getByTestId('replay-errors')).toBeVisible();
+    await page.getByTestId('replay-last').click();
+    await expect(page.getByTestId('replay-pill')).toContainText(`Mossa ${total} di ${total}`);
+    await expect(page.getByTestId('replay-last')).toBeDisabled();
+    await page.getByTestId('replay-first').click();
+    await expect(page.getByTestId('replay-pill')).toContainText('Inizio');
+    await page.getByTestId('replay-analysis').click();
+    await expect(page.getByTestId('replay-errors')).toHaveCount(0);
     await page.getByTestId('replay-close').click();
     await expect(page.getByTestId('incastro-end')).toBeVisible();
   });
