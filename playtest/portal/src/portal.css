@@ -80,7 +80,7 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-credit input[type='radio'] { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--n-me); }
 
 /* Area del tester: prima il gioco (il totem e «Apri il gioco» con il fuoco), poi il percorso */
-.pt-area-hero .pt-landing__tag { left: 16px; transform: none; }
+.pt-area-hero .pt-landing__tag { left: 16px; transform: none; top: calc(var(--safe-top) + 18px); padding: 3px 10px; font-size: 10px; letter-spacing: 1.2px; }
 .pt-codechip { position: absolute; z-index: 8; top: calc(var(--safe-top) + 12px); right: 16px; display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 14px 4px; border-radius: 999px; background: var(--n-me); border: 2.5px solid var(--n-ink); box-shadow: 0 3px 0 var(--n-ink); color: var(--n-ink); }
 .pt-codechip small { font: 900 10px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; }
 .pt-codechip .pt-code { font-size: 1.25rem; color: var(--n-ink); }

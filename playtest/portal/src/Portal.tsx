@@ -99,8 +99,7 @@ export function Portal() {
       view = <Enter token={arg ?? ''} onDone={async () => { await s.reload(); go('area'); }} />;
       break;
     case 'area':
-      view = <Area s={s} />;
-      break;
+      return <Area s={s} />;
     case 'privacy':
       view = <Privacy />;
       break;
@@ -582,16 +581,16 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const terms = useTerms();
   const [error, setError] = useState('');
   const [ok, setOk] = useState(false);
-  if (me === undefined) return <Card><p>Caricamento…</p></Card>;
+  if (me === undefined) return <Shell><Card><p>Caricamento…</p></Card></Shell>;
   if (!me || me.kind !== 'full' || me.status !== 'approved')
     return (
-      <Card testid="area-locked">
+      <Shell><Card testid="area-locked">
         <h1>Area del tester</h1>
         <p>Per entrare apri il tuo link personale (quello che ti ha mandato l’autore).</p>
         <button type="button" className="n-btn" onClick={() => go('accedi')}>
           Come si entra
         </button>
-      </Card>
+      </Card></Shell>
     );
   const accept = async () => {
     if (!terms) return;
@@ -609,7 +608,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   };
   if (me.needsTerms)
     return (
-      <Card testid="area-terms">
+      <Shell><Card testid="area-terms">
         <h1>Condizioni aggiornate</h1>
         <p>Il testo dell’accordo di riservatezza è cambiato. Leggilo e accettalo per continuare a giocare.</p>
         <div className="pt-terms">{terms?.text ?? 'Caricamento…'}</div>
@@ -617,7 +616,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
         <button type="button" className="n-cta n-cta--gold" onClick={() => void accept()} disabled={!terms} data-testid="accept-terms">
           Accetto (versione {terms?.version})
         </button>
-      </Card>
+      </Card></Shell>
     );
   const games = me.credit.games;
   return (
