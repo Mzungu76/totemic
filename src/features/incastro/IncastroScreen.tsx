@@ -423,17 +423,6 @@ export function IncastroScreen() {
                 </p>
               )}
             </div>
-
-            {!ptSession && (
-            <>
-            <p className="n-set__hint n-train__rule" data-testid="rules-hint">
-              {mode === 'lune' ? 'Tre Lune: al meglio di tre Lune, vince chi ne prende due. La Luna dopo la comincia chi ha perso.' : 'Scintilla: una Luna sola, chi completa il totem vince.'} 3 Magie a testa per tutta la partita{mode === 'lune' ? ', +1 allo spareggio' : ''}.
-            </p>
-            <p className="n-set__hint n-train__rule" data-testid="volo-hint">
-              <b>Volo</b>: dopo l’apertura, al posto di una mossa, l’Aquila o il Gufo, se non sono allineati, volano dove vogliono, ma solo verso il basso; le teste in mezzo salgono di un posto.
-            </p>
-            </>
-            )}
           </div>
         </div>
         <div className="n-train__go">

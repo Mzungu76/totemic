@@ -465,7 +465,6 @@
 .n-more__faces { display: flex; }
 .n-more__faces .face + .face { margin-left: -10px; }
 .n-opts { padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: 20px; }
-.n-train__rule { text-align: center; padding: 0 8px; }
 .n-train__go { position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; padding: 14px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px); background: linear-gradient(to top, rgba(4, 12, 16, 0.95) 55%, rgba(4, 12, 16, 0)); }
 .n-train__go .n-cta { max-width: 520px; margin: 0 auto; width: 100%; }
 

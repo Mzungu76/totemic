@@ -416,11 +416,6 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
               <NIcon name="globe" size={24} />
               {tester ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
             </button>
-            {!session && (
-              <p className="n-set__hint" style={{ textAlign: 'center' }}>
-                {mode === 'lune' ? (tester ? 'Al meglio di tre Lune.' : 'Al meglio di tre Lune, con qualcuno della tua bravura.') : 'Una Luna sola, senza punti.'}
-              </p>
-            )}
           </section>
 
           <span className="n-lbl">{tester ? 'Sfida un tester' : 'Sfida un amico'}</span>

@@ -13,7 +13,6 @@ test('Volo: è sempre attivo, l’aquila scende alla base e le altre salgono', a
   await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-4').click();
-  await expect(page.getByTestId('volo-hint')).toContainText('volano dove vogliono');
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/volo-setup.png', fullPage: true });
   await page.getByTestId('incastro-start').click();
   const game = page.getByTestId('incastro');

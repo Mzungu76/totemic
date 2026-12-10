@@ -265,9 +265,7 @@ test.describe('Nim a incastro', () => {
     await page.getByTestId('play-training').click();
     await expect(page.locator('[data-testid^="height-"]')).toHaveCount(3);
     await expect(page.getByTestId('height-6')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('rules-hint')).toBeVisible();
-    await expect(page.getByTestId('rules-hint')).toContainText('tre Lune');
-    await expect(page.locator('[data-testid^="rules-"]:not([data-testid="rules-hint"])')).toHaveCount(0); // nessuna variante da scegliere
+    await expect(page.locator('[data-testid^="rules-"]')).toHaveCount(0); // nessuna variante da scegliere, e nessun testo di regole: sono nel regolamento
     await expect(page.getByTestId('mode-caos')).toHaveCount(0);
     await expect(page.getByTestId('pie-on')).toHaveCount(0);
     // due modalità: Tre Lune (la normale) e Scintilla; niente più «meglio di tre»
@@ -276,7 +274,7 @@ test.describe('Nim a incastro', () => {
     await expect(page.locator('[data-testid^="fmt-"]')).toHaveCount(0);
     // regole: le ufficiali, con il Volo (non si sceglie più)
     await expect(page.getByTestId('volo-off')).toHaveCount(0);
-    await expect(page.getByTestId('volo-hint')).toContainText('Volo');
+    await expect(page.getByTestId('volo-hint')).toHaveCount(0); // le regole del Volo stanno nel regolamento, non qui
   });
 
   for (const n of [3, 4, 5]) {

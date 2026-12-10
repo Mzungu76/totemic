@@ -31,7 +31,7 @@ test.describe('Variante «Tre giri»', () => {
     await page.goto('/');
     await page.getByTestId('play').click();
     await page.getByTestId('play-training').click();
-    await expect(page.getByTestId('rules-hint')).toContainText('tre Lune');
+    await expect(page.getByTestId('mode-lune')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('height-3')).toHaveCount(0);
     const board = await start(page, 'opp-4', 5);
     await expect(board).toHaveAttribute('data-o', '0,0,0,0,0');
