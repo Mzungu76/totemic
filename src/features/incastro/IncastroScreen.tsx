@@ -608,6 +608,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const splashOn = !!lesson && splash;
   /** Fumetto che segue una cosa appena successa (la prima volta): cosa è successo e perché, con uno scoppio di scintille sulla testa. */
   const [react, setReact] = useState<{ key: number; text: string; pos: number } | null>(null);
+  /** Il fumetto si può chiudere toccando Luna Grigia (non copre più il totem); col fumetto dopo si riapre da solo. */
+  const [folded, setFolded] = useState<string | null>(null);
   const reactSeen = useRef(new Set<string>());
   const reactLen = useRef(0);
   const coachOn = !!lesson && !remote && !puzzle && !tutDone;
@@ -1475,7 +1477,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     tap: 'Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Si comincia: tocca la testa che pulsa.',
     turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
     opp: 'Ora tocca a lui.',
-    open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
+    open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno.',
     align: 'Apertura finita! Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
     volo: LEVEL_NEW[2],
     effects: LEVEL_NEW[3],
@@ -1931,37 +1933,49 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
 
-      {(coachStep || rx) && (
-        <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}`} key={rx ? `rx-${rx.key}` : `st-${coachStep}`} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : coachStep} role="status">
-          <Face src={BOT_CHARS[3].src} size={46} />
-          <div className="coach__txt">
-            <span className="coach__who">
-              <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n}` : ''}</b>
-              {!rx && (
-                <span className="coach__dots" aria-hidden>
-                  {COACH_ORDER.map((k) => (
-                    <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep!) ? 'on' : ''} />
-                  ))}
+      {(coachStep || rx) && (() => {
+        const coachKey = rx ? `rx-${rx.key}` : coachStep!;
+        const hushed = !!lesson && folded === coachKey;
+        return (
+          <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}${hushed ? ' coach--folded' : ''}`} key={coachKey} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : coachStep} data-folded={hushed ? 'true' : 'false'} role="status">
+            {lesson ? (
+              <button type="button" className="coach__luna" aria-label={hushed ? 'Mostra il fumetto di Luna Grigia' : 'Nascondi il fumetto di Luna Grigia'} aria-expanded={!hushed} onClick={() => setFolded(hushed ? null : coachKey)} data-testid="coach-fold">
+                <Face src={BOT_CHARS[3].src} size={46} />
+              </button>
+            ) : (
+              <Face src={BOT_CHARS[3].src} size={46} />
+            )}
+            {!hushed && (
+              <div className="coach__txt">
+                <span className="coach__who">
+                  <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n}` : ''}</b>
+                  {!rx && (
+                    <span className="coach__dots" aria-hidden>
+                      {COACH_ORDER.map((k) => (
+                        <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep!) ? 'on' : ''} />
+                      ))}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-            <p>{rx ? rx.text : COACH_TEXT[coachStep!]}</p>
+                <p>{rx ? rx.text : COACH_TEXT[coachStep!]}</p>
+              </div>
+            )}
+            {!rx && !hushed && (
+              <div className="coach__btns">
+                {coachStep === 'goal' ? (
+                  <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
+                    Ho capito
+                  </button>
+                ) : (
+                  <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
+                    Salta
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-          {!rx && (
-            <div className="coach__btns">
-              {coachStep === 'goal' ? (
-                <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
-                  Ho capito
-                </button>
-              ) : (
-                <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
-                  Salta
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })()}
 
       {lesson && splashOn && !intro && !game.over && (
         <div className="lsplash" data-testid="lesson-splash" role="dialog" aria-label={`Livello ${lesson.level.n}: ${lesson.level.title}`}>
