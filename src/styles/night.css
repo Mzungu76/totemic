@@ -508,8 +508,8 @@
 .n-day__state.ok { background: rgba(255, 210, 87, 0.14); border-color: rgba(255, 210, 87, 0.45); }
 .n-day__state span { font-weight: 700; color: var(--n-muted); }
 .n-day__state .n-day__stars { font-size: 1.1rem; letter-spacing: 2px; color: #ffd257; }
-.n-day__actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.n-day__actions .n-cta { min-height: 48px; }
+.n-day__actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.n-day__actions .n-cta { min-height: 48px; min-width: 0; padding-inline: 10px; font-size: 1.15rem; white-space: nowrap; }
 .n-day__go { margin-top: 6px; }
 .n-day__wait { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 160px; }
 .n-streak { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 22px; }

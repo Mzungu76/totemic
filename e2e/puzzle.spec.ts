@@ -117,6 +117,10 @@ test('Makoka del giorno: conta solo il primo tentativo; poi allenamento non salv
   await page.getByTestId('home-puzzle').click();
   await expect(page.getByTestId('puzzle-failed')).toBeVisible();
   await expect(page.getByTestId('puzzle-solved')).toHaveCount(0);
+  // telefono stretto: i due pulsanti restano dentro la carta
+  await page.setViewportSize({ width: 360, height: 740 });
+  const r = await page.evaluate(() => ['puzzle-start', 'puzzle-solution-btn'].map((id) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().right <= document.querySelector('.n-day')!.getBoundingClientRect().right));
+  expect(r).toEqual([true, true]);
   await expect(page.getByTestId('puzzle-streak')).toContainText('0');
   await page.getByTestId('puzzle-solution-btn').click();
   await expect(page.getByTestId('replay')).toBeVisible();
