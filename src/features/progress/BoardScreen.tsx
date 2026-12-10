@@ -1,6 +1,8 @@
 /**
  * Classifica della stagione (il mese) e traguardi. «Mondo»: i giocatori veri della stagione (dal server) insieme agli «spiriti del campo»,
  * personaggi del gioco che guadagnano punti ogni giorno e tengono piena la classifica. «Amici»: tu e i tuoi amici.
+ * La lista si guarda in tre modi: i primi 10, intorno a te (si allarga di 5 in 5) e tutti (a pagine, con la ricerca per soprannome).
+ * Le regole del punteggio stanno in una pagina a parte (`ScoreScreen`).
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { BoardRow } from '../../online/protocol';
@@ -9,8 +11,8 @@ import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { gradeOf, MILESTONES, seasonOf } from '../../domain/progress/rules';
-import { BOARD_SIZE, boardStanding, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
-import { COSTANZA_MAX, costanza, isProvisional } from '../../domain/progress/score';
+import { BOARD_SIZE, boardStanding, SPIRIT_LABEL, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
+import { costanza, isProvisional } from '../../domain/progress/score';
 import { streakState } from '../../domain/progress/streak';
 import { NIcon, TabBar } from '../../components/night';
 import { PlaySheet } from '../home/PlaySheet';
@@ -32,6 +34,10 @@ interface Row {
 }
 
 type BoardTab = 'world' | 'friends';
+type View = 'top' | 'around' | 'all';
+const TOP_N = 10;
+const AROUND = 5;
+const PAGE = 25;
 
 export function BoardScreen() {
   const { go } = useApp();
@@ -40,12 +46,16 @@ export function BoardScreen() {
   const today = useMemo(() => dateKeyOf(), []);
   const season = seasonOf(today);
   const dayNo = Number(today.slice(8, 10));
+  const daysLeft = new Date(Number(season.slice(0, 4)), Number(season.slice(5, 7)), 0).getDate() - dayNo;
   const activeDays = (pr.active[season] ?? []).length;
   const mine = myScore(pr, season);
   const fmt = (n: number) => n.toLocaleString('it-IT');
   const sk = useMemo(() => streakState(loadDays(), today), [today]);
   const best = Math.max(pr.best, sk.best);
   const [tab, setTab] = useState<BoardTab>('world');
+  const [view, setView] = useState<View>('around');
+  const [more, setMore] = useState({ up: 0, down: 0, all: PAGE });
+  const [q, setQ] = useState('');
   const acc = useAccount().me;
   const [server, setServer] = useState<BoardRow[]>([]);
   useEffect(() => {
@@ -71,31 +81,55 @@ export function BoardScreen() {
   }, [tab, server, myCode, friends, season, dayNo, mine, profile.nick, profile.face]);
   const noFriends = tab === 'friends' && rows.length < 2;
   const { rank, inBoard, missing } = boardStanding(rows.filter((r) => !r.me).map((r) => r.points), mine, BOARD_SIZE);
-  const board = rows.slice(0, BOARD_SIZE);
-  const [full, setFull] = useState(false);
+  const board = useMemo(() => rows.slice(0, BOARD_SIZE).map((r, i) => ({ r, i })), [rows]);
+  const meIdx = board.findIndex((e) => e.r.me);
   const [play, setPlay] = useState(false);
-  // in cima i primi; se sei più in basso, anche chi ti sta intorno
-  const TOP = rank <= 8 ? 8 : 5;
-  const shown = full ? board : board.slice(0, TOP);
-  const around = !full && inBoard && rank > 8 ? board.slice(Math.max(TOP, rank - 3), Math.min(board.length, rank + 2)) : [];
-  const aroundStart = Math.max(TOP, rank - 3);
   const { grade, next } = gradeOf(pr.total);
   const frame = frameOf(best);
   const nextMs = MILESTONES.find((m) => best < m.days) ?? null;
+  const above = meIdx > 0 ? board[meIdx - 1].r : null;
 
-  const line = (r: Row, i: number) => (
-    <li key={`${r.code ?? r.name}-${i}`} className={`n-brow n-lrow${r.me ? ' me' : ''}`} data-testid={r.me ? 'board-me' : r.code ? `board-player-${r.code}` : undefined}>
+  // «Intorno a me»: la mia riga si porta a metà schermo (all'apertura, cambiando scheda o quando arrivano i dati)
+  useEffect(() => {
+    if (view !== 'around' || meIdx < 0) return;
+    document.querySelector('[data-testid=board-me]')?.scrollIntoView({ block: 'center' });
+  }, [view, tab, meIdx]);
+
+  const choose = (v: View) => {
+    setView(v);
+    setMore({ up: 0, down: 0, all: PAGE });
+    setQ('');
+  };
+  const goMe = () => {
+    choose('around');
+    document.querySelector('.n-board')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // le righe da mostrare nella vista scelta
+  const centre = meIdx >= 0 ? meIdx : Math.max(0, board.length - 1);
+  const from = Math.max(0, centre - AROUND - more.up);
+  const to = Math.min(board.length, centre + AROUND + 1 + more.down);
+  const needle = q.trim().toLowerCase();
+  const found = needle ? board.filter((e) => e.r.name.toLowerCase().includes(needle)) : board;
+  const shown = view === 'top' ? board.slice(0, TOP_N) : view === 'around' ? board.slice(from, to) : found.slice(0, more.all);
+
+  const line = ({ r, i }: { r: Row; i: number }) => (
+    <li key={`${r.code ?? r.name}-${i}`} className={`n-brow n-lrow${r.me ? ' me' : ''}${i < 3 ? ` m${i + 1}` : ''}`} data-testid={r.me ? 'board-me' : r.code ? `board-player-${r.code}` : undefined}>
       <b className="n-lrow__pos n-d">{i + 1}</b>
       <Face src={r.src} size={38} style={r.me && frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
       <span className="n-lrow__name">
         {r.me ? `${r.name} · tu` : r.name}
-        {r.me && <small>{grade.name}</small>}
+        {(r.me || r.spirit) && <small>{r.me ? grade.name : SPIRIT_LABEL}</small>}
       </span>
       <i className="n-d">{fmt(r.points)}</i>
     </li>
   );
-  const podium = board.slice(0, 3);
-  const rest = shown.slice(3);
+
+  const views: [View, string][] = [
+    ['top', `Primi ${TOP_N}`],
+    ['around', 'Intorno a me'],
+    ['all', 'Tutti'],
+  ];
 
   return (
     <main className="mscreen" data-testid="board">
@@ -111,19 +145,53 @@ export function BoardScreen() {
             </button>
             <div>
               <h1 className="n-d">Classifica</h1>
-              <span className="n-chip n-board__season">Stagione di {monthName(season)}</span>
+              <span className="n-chip n-board__season">
+                {monthName(season)} · {daysLeft > 0 ? `finisce tra ${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'}` : 'ultimo giorno'}
+              </span>
             </div>
-            <button type="button" className="n-round" aria-label="Come si calcolano i punti" onClick={() => document.getElementById('board-how')?.scrollIntoView({ behavior: 'smooth' })}>
+            <button type="button" className="n-round" aria-label="Come funziona il punteggio" onClick={() => go('punteggio')} data-testid="board-help">
               <NIcon name="help" size={20} stroke={2.6} />
             </button>
           </header>
 
           <div className="n-seg" role="radiogroup" aria-label="Classifica">
-            <button type="button" role="radio" aria-checked={tab === 'world'} onClick={() => (setTab('world'), setFull(false))} data-testid="board-tab-world">
+            <button type="button" role="radio" aria-checked={tab === 'world'} onClick={() => (setTab('world'), choose('around'))} data-testid="board-tab-world">
               Mondo
             </button>
-            <button type="button" role="radio" aria-checked={tab === 'friends'} onClick={() => (setTab('friends'), setFull(false))} data-testid="board-tab-friends">
+            <button type="button" role="radio" aria-checked={tab === 'friends'} onClick={() => (setTab('friends'), choose('around'))} data-testid="board-tab-friends">
               Amici
+            </button>
+          </div>
+
+          <section className="n-card n-glass n-mr" data-testid="board-mine" aria-label="La tua posizione">
+            <div className="n-mr__rank" data-testid="board-rank" aria-label={inBoard ? `Sei ${rank}° su ${Math.min(rows.length, BOARD_SIZE)}` : 'Non sei ancora in classifica'}>
+              <b className="n-d">{inBoard ? `${rank}°` : '–'}</b>
+              <small>{inBoard ? `su ${Math.min(rows.length, BOARD_SIZE)}` : 'fuori'}</small>
+            </div>
+            <div className="n-mr__txt">
+              <b className="n-d">{fmt(mine)} punti</b>
+              <small data-testid="board-points">
+                <span className="sr-only">{fmt(mine)} punti = </span>
+                {fmt(pr.rating.rating)} bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''} + {costanza(activeDays)} costanza
+              </small>
+              {!inBoard ? (
+                <em data-testid="board-outside">Ti mancano {fmt(missing)} punti per entrare nei primi {BOARD_SIZE}</em>
+              ) : above ? (
+                <em>
+                  Ti {above.points - mine === 1 ? 'manca 1 punto' : `mancano ${fmt(above.points - mine)} punti`} per il {rank - 1}°
+                </em>
+              ) : (
+                <em>Sei in testa alla classifica</em>
+              )}
+            </div>
+          </section>
+
+          <div className="n-rule" data-testid="board-rule">
+            <NIcon name="help" size={18} stroke={2.4} />
+            <span>Contano solo le Tre Lune a 6 teste contro una persona.</span>
+            <button type="button" className="n-link" onClick={() => go('punteggio')} data-testid="board-how">
+              Come funziona
+              <NIcon name="chev" size={14} stroke={2.6} />
             </button>
           </div>
 
@@ -135,47 +203,49 @@ export function BoardScreen() {
               </button>
             </section>
           ) : (
-          <>
-          <ol className="n-podium" aria-label="I primi tre">
-            {[1, 0, 2].map((i) =>
-              podium[i] ? (
-                <li key={i} className={`n-brow n-podium__p p${i + 1}${podium[i].me ? ' me' : ''}`} data-testid={podium[i].me ? 'board-me' : podium[i].code ? `board-player-${podium[i].code}` : undefined}>
-                  <span className="n-podium__face">
-                    {i === 0 && (
-                      <svg className="n-podium__crown" viewBox="0 0 24 24" width={26} height={26} aria-hidden>
-                        <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#ffd257" stroke="#1d130d" strokeWidth={1.6} strokeLinejoin="round" />
-                      </svg>
-                    )}
-                    <Face src={podium[i].src} size={i === 0 ? 66 : 54} />
-                  </span>
-                  <b className="n-d">{podium[i].me ? `${podium[i].name} · tu` : podium[i].name}</b>
-                  <i>{fmt(podium[i].points)}</i>
-                  <span className="n-podium__base n-glass n-d" aria-label={`${i + 1}°`}>
-                    {i + 1}
-                  </span>
-                </li>
-              ) : null,
-            )}
-          </ol>
+            <>
+              <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Quale parte della classifica">
+                {views.map(([v, label]) => (
+                  <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => choose(v)} data-testid={`board-view-${v}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-          <ol className="n-lrows n-glass" start={4} aria-label="Classifica del mese">
-            {rest.map((r, k) => line(r, k + 3))}
-            {around.length > 0 && (
-              <>
-                <li className="brd__gap" aria-hidden>
-                  …
-                </li>
-                {around.map((r, k) => line(r, aroundStart + k))}
-              </>
-            )}
-          </ol>
-          {board.length > TOP && (
-            <button type="button" className="n-link" onClick={() => setFull((f) => !f)} data-testid="board-full">
-              {full ? 'Mostra meno' : `Mostra tutta la classifica (${board.length})`}
-            </button>
+              {view === 'all' && (
+                <label className="n-search">
+                  <span className="sr-only">Cerca un giocatore</span>
+                  <input type="search" value={q} onChange={(e) => (setQ(e.target.value), setMore((m) => ({ ...m, all: PAGE })))} placeholder="Cerca un soprannome" maxLength={14} autoComplete="off" data-testid="board-search" />
+                </label>
+              )}
+
+              {view === 'around' && from > 0 && (
+                <button type="button" className="n-link" onClick={() => setMore((m) => ({ ...m, up: m.up + AROUND }))} data-testid="board-more-up">
+                  Mostra altri {Math.min(AROUND, from)} sopra di te
+                </button>
+              )}
+              <ol className="n-lrows n-glass" start={shown.length ? shown[0].i + 1 : 1} aria-label="Classifica del mese" data-testid="board-list">
+                {shown.map(line)}
+                {shown.length === 0 && <li className="brd__gap">Nessun giocatore con questo soprannome</li>}
+              </ol>
+              {view === 'around' && to < board.length && (
+                <button type="button" className="n-link" onClick={() => setMore((m) => ({ ...m, down: m.down + AROUND }))} data-testid="board-more-down">
+                  Mostra altri {Math.min(AROUND, board.length - to)} sotto di te
+                </button>
+              )}
+              {view === 'all' && found.length > more.all && (
+                <button type="button" className="n-link" onClick={() => setMore((m) => ({ ...m, all: m.all + PAGE }))} data-testid="board-full">
+                  Mostra altri {Math.min(PAGE, found.length - more.all)} ({more.all} di {found.length})
+                </button>
+              )}
+              {view === 'top' && (
+                <button type="button" className="n-link" onClick={() => choose('all')} data-testid="board-full">
+                  Vedi tutta la classifica ({board.length})
+                </button>
+              )}
+            </>
           )}
-          </>
-          )}
+
           <section className="n-card n-glass" aria-label="Il tuo grado">
             <div className="n-grade">
               <b className="n-d" data-testid="board-grade">
@@ -216,42 +286,20 @@ export function BoardScreen() {
               <NIcon name="chev" size={14} stroke={2.6} />
             </button>
           </section>
-
-          <section className="n-card n-glass" id="board-how" aria-label="Come funziona il punteggio">
-            <span className="n-lbl">Come funziona il punteggio</span>
-            <p className="n-set__hint" data-testid="board-how">
-              Punteggio = bravura + costanza. La bravura parte da 1.000 e cambia solo con le Tre Lune online contro altri giocatori: sale battendo avversari forti, scende perdendo con quelli deboli. La costanza dà 5 punti per ogni giorno del mese in cui hai giocato (al massimo {COSTANZA_MAX}) e riparte a ogni stagione.
-            </p>
-            <ul className="n-how">
-              <li>Scintilla e partite contro gli spiriti non toccano la bravura. Nelle prime 20 partite si muove di più.</li>
-              <li>Il Makoka del giorno dà esperienza e serie di giorni, non bravura.</li>
-              <li>L’esperienza fa salire di grado: Apprendista, Cacciatore, Sciamano…</li>
-              <li>I premi sono solo estetici: cornici e gradi, nessun vantaggio in partita.</li>
-            </ul>
-          </section>
         </div>
       </div>
 
-      <div className="n-mine n-glass n-glass--hi" data-testid="board-mine">
-        <b className="n-d n-mine__pos" data-testid="board-rank" aria-label={inBoard ? `Sei ${rank}° su ${Math.min(rows.length, BOARD_SIZE)}` : 'Non sei ancora in classifica'}>
-          {inBoard ? rank : '–'}
-          <span className="sr-only">{inBoard ? `° su ${Math.min(rows.length, BOARD_SIZE)}` : ' non sei ancora in classifica'}</span>
-        </b>
-        <Face src={PLAYER_FACES[profile.face].src} size={42} style={frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
-        <span className="n-mine__txt">
-          <b>{profile.nick} · tu</b>
-          <small data-testid="board-points">
-            <span className="sr-only">{fmt(mine)} punti = </span>
-            {fmt(pr.rating.rating)} bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''} + {costanza(activeDays)} costanza
-          </small>
-          {!inBoard && (
-            <small className="n-mine__out" data-testid="board-outside">
-              Ti mancano {fmt(missing)} punti per entrare nei primi {BOARD_SIZE}
-            </small>
-          )}
-        </span>
-        <span className="n-mine__pts n-d">{fmt(mine)}</span>
-      </div>
+      {view !== 'around' && !noFriends && inBoard && (
+        <button type="button" className="n-mine n-glass n-glass--hi" onClick={goMe} data-testid="board-goto-me">
+          <b className="n-d n-mine__pos">{rank}°</b>
+          <Face src={PLAYER_FACES[profile.face].src} size={42} style={frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
+          <span className="n-mine__txt">
+            <b>{profile.nick} · tu</b>
+            <small>Vai al mio posto</small>
+          </span>
+          <span className="n-mine__pts n-d">{fmt(mine)}</span>
+        </button>
+      )}
       <TabBar active="board" onPlay={() => setPlay(true)} />
       {play && <PlaySheet onClose={() => setPlay(false)} />}
     </main>

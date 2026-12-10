@@ -77,14 +77,16 @@ function add(p: Progress, points: number, dateKey: string): Progress {
   return { ...p, total: p.total + points, seasons: { ...p.seasons, [season]: (p.seasons[season] ?? 0) + points } };
 }
 
-/** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e il giorno di gioco (la costanza). */
+/** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e, solo per le partite ufficiali, il giorno di gioco (la costanza). */
 function rate(p: Progress, official: boolean, opp: number, score: number, dateKey: string, remote = false): { p: Progress; delta: number } {
   const { next: n, delta } = applyScore(official ? p.rating : p.training, opp, score);
   // con l'account la bravura ufficiale la decide il server: qui si calcola solo la variazione da mostrare
   const next = official && remote ? p.rating : n;
+  // la costanza conta solo i giorni delle partite che valgono per la classifica (come sul server): non quelli contro gli spiriti
   const season = seasonOf(dateKey);
   const days = p.active[season] ?? [];
-  return { p: { ...p, ...(official ? { rating: next } : { training: next }), active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } }, delta };
+  const active = official ? { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } : p.active;
+  return { p: { ...p, ...(official ? { rating: next } : { training: next }), active }, delta };
 }
 
 export interface SeriesAward {

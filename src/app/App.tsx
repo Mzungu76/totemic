@@ -11,6 +11,7 @@ import { IncastroScreen } from '../features/incastro/IncastroScreen';
 import { OnlineScreen } from '../features/online/OnlineScreen';
 import { PuzzleScreen } from '../features/puzzle/PuzzleScreen';
 import { BoardScreen } from '../features/progress/BoardScreen';
+import { ScoreScreen } from '../features/progress/ScoreScreen';
 import { AlbumScreen } from '../features/puzzle/AlbumScreen';
 import { LearnScreen } from '../features/learn/LearnScreen';
 import { FriendsScreen } from '../features/friends/FriendsScreen';
@@ -98,6 +99,9 @@ export function App() {
       break;
     case 'board':
       screen = <BoardScreen />;
+      break;
+    case 'punteggio':
+      screen = <ScoreScreen />;
       break;
     case 'friends':
       screen = <FriendsScreen />;

@@ -27,6 +27,11 @@
 - Ogni risultato si applica una sola volta (chiave `stanza-partita`).
 
 ## Classifica (`src/features/progress/BoardScreen.tsx`)
+- In cima la scheda «Tu» (posizione, punti, bravura + costanza, punti che mancano alla posizione sopra), poi la lista in tre viste: **Primi 10**,
+  **Intorno a me** (di partenza, si allarga di 5 in 5) e **Tutti** (a pagine di 25, con la ricerca per soprannome). Le regole del punteggio sono
+  nella pagina indipendente `#/punteggio` (`ScoreScreen.tsx`), aperta da «Come funziona» e dal punto interrogativo.
+- La costanza che si vede in app conta solo i giorni delle partite che valgono (Tre Lune a 6 teste online, Makoka del giorno), come sul server:
+  le partite contro gli spiriti non la fanno salire.
 - **Mondo**: i primi 100 giocatori veri della stagione (`/api/board`) insieme agli **spiriti del campo**, personaggi del gioco dichiarati come
   tali che tengono piena la classifica (`docs/campo.md`, `docs/progressione.md`).
 - **Amici**: tu e i tuoi amici, con il loro punteggio della stagione.
