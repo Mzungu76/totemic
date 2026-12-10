@@ -2080,7 +2080,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
 
       {(lguide || rx) && (() => {
-        const coachKey = rx ? `rx-${rx.key}` : lguide!.id;
+        const coachKey = rx ? `rx-${rx.key}` : `${lguide!.id}:${lguide!.sub}`;
         const hushed = !!lesson && folded === coachKey;
         return (
           <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}${hushed ? ' coach--folded' : ''}${nudge ? ` coach--nudge${nudge % 2}` : ''}`} key={coachKey} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : lguide!.id} data-folded={hushed ? 'true' : 'false'} role="status">
