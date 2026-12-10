@@ -105,9 +105,10 @@ interface Run {
 }
 const makeRun = (level: Level, id: number): Run => {
   const seed = (Math.random() * 2 ** 32) >>> 0;
-  // livelli 1-3: comincia chi gioca (l'apertura la vede subito); al 4 si estrae a sorte come in una partita vera
-  const forced = testStart(); // (solo per i test: una partita già oltre l'apertura, da questa posizione)
-  const g = withRounds(createGame(seed, level.lune ? undefined : 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo);
+  // comincia sempre chi gioca
+  // dal livello 2 il totem è già oltre l'apertura, sempre lo stesso; `testStart` (solo per i test) lo sostituisce
+  const forced = testStart() ?? level.start ?? null;
+  const g = withRounds(createGame(seed, 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo);
   const game = forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g;
   return { game, seed, id, series: { fmt: 'single', wins: [0, 0], game: 1, loser: null, done: false } };
 };

@@ -88,13 +88,14 @@ test('livello 1: 4 teste, Luna Grigia guida l\'apertura; i suggerimenti seguono 
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(4);
   const coach = page.getByTestId('coach');
   await expect(coach).toHaveAttribute('data-step', 'tap');
+  await expect(coach).toContainText('Siamo in APERTURA');
   await expect(coach).toContainText('6 direzioni');
   const b = (await page.locator('.coach__pulse').boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await expect(coach).toHaveAttribute('data-step', 'turn');
   await page.getByTestId('stone-1').click({ force: true });
   await expect(coach).toHaveAttribute('data-step', 'open', { timeout: 15_000 });
-  await expect(coach).toContainText('chiude l’apertura');
+  await expect(coach).toContainText('una testa sola');
   await page.getByTestId('coach-skip').click();
   await expect(coach).toHaveCount(0);
   // niente Volo, niente Magie: né l'icona né i medaglioni
@@ -157,4 +158,40 @@ test('la prima volta che due teste si allineano compare il fumetto «Allineate!�
   const wow = page.getByTestId('coach-wow');
   await expect(wow).toContainText('Allineate!');
   await expect(page.locator('.lburst')).toHaveCount(1);
+});
+
+test('Luna Grigia chiude e riapre il fumetto, così non copre il totem; col passo dopo il fumetto torna aperto', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true }, { 'totem.secretSeed': '4' });
+  await openLearn(page);
+  await playLevel(page, 1);
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+  await expect(coach.locator('p')).toBeVisible();
+  await page.getByTestId('coach-fold').click();
+  await expect(coach).toHaveAttribute('data-folded', 'true');
+  await expect(coach.locator('p')).toHaveCount(0);
+  await page.getByTestId('coach-fold').click();
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+  // richiuso: il passo successivo (toccare la testa) riapre il fumetto
+  await page.getByTestId('coach-fold').click();
+  const b = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(coach).toHaveAttribute('data-step', 'turn');
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+});
+
+test('dal livello 2 il totem parte già dopo l\'apertura, sempre uguale; Luna Grigia manda subito alla novità', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1], learnOpen: 2 });
+  await openLearn(page);
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'volo');
+  await expect(coach).toContainText('Partita'); // non siamo in apertura
+  await expect(coach).not.toContainText('APERTURA');
+  // ogni volta lo stesso totem
+  await page.getByTestId('match-menu-btn').click();
+  await page.getByTestId('leave').click();
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
 });
