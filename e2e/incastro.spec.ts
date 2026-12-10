@@ -373,6 +373,12 @@ test.describe('Nim a incastro', () => {
     await expect(page.getByTestId('replay-pill')).toContainText('Inizio');
     await page.getByTestId('replay-analysis').click();
     await expect(page.getByTestId('replay-errors')).toHaveCount(0);
+    // telefono stretto con l'analisi accesa: niente nel pannello esce dallo schermo
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.getByTestId('replay-analysis').click();
+    await page.getByTestId('replay-last').click();
+    const out = await page.getByTestId('replay-bar').evaluate((bar) => [bar, ...bar.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > window.innerWidth + 0.5).map((el) => el.className));
+    expect(out).toEqual([]);
     await page.getByTestId('replay-close').click();
     await expect(page.getByTestId('incastro-end')).toBeVisible();
   });
