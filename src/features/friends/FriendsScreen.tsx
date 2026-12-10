@@ -65,7 +65,7 @@ export function FriendsScreen() {
     setBusy(null);
     if (!r.ok) return setError(r.error);
     setCode('');
-    if (linked) window.history.replaceState(null, '', '#/friends');
+    if (linked) window.history.replaceState(window.history.state, '', '#/friends');
     toast('Amico aggiunto');
   };
   const sfida = async (c: string) => {

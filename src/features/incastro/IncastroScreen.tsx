@@ -2,6 +2,7 @@
  * «Nim a incastro»: due giocatori (o una persona contro un bot) girano a turno un gruppo di blocchi; chi allinea
  * tutto il totem fa Makoka e vince. Tutto è pubblico: niente segreti, quindi niente stanza/online per ora (la partita è locale).
  */
+import { useBackLayer } from '../../app/useBackLayer';
 import voloEagle from '../../assets/effects/volo-eagle.webp';
 import voloOwl from '../../assets/effects/volo-owl.webp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1636,6 +1637,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   /** Online: partita finita senza Makoka (tempo, «Abbandona», assenza). */
   const stopped = remote?.stop ?? null;
+  // il tasto indietro del telefono non esce a metà partita: apre il menu «Partita» (con «Torna alla partita» ed «Esci»)
+  useBackLayer(!game.over && !stopped, () => (setMenu(true), true));
   const endWinner: 0 | 1 = stopped ? (stopped.winner ?? 1) : game.winner === 1 ? 1 : 0;
   const showWinner = game.over || (stopped && stopped.winner !== null) ? names[endWinner] : '';
   /** Sedie: Sonno di ciascuno. */
@@ -2169,6 +2172,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
       {menu && (
         <Modal title="Partita" onClose={() => setMenu(false)}>
+          {puzzle && !puzzle.practice && !puzzle.result && !game.over && <p data-testid="leave-warning">Se esci adesso il tentativo del giorno vale come fallito.</p>}
+          {remote && !game.over && !stopped && <p data-testid="leave-warning">Se esci adesso lasci la partita: per la classifica vale come abbandono.</p>}
           <div style={{ display: 'grid', gap: 10 }}>
             <MButton tone="tea" onClick={() => (setMenu(false), setHelp(true))} data-testid="incastro-help">Come si gioca</MButton>
             <MButton onClick={() => setMenu(false)}>Torna alla partita</MButton>
