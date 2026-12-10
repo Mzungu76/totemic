@@ -172,6 +172,21 @@
 .n-coach b { display: block; font: 400 1.05rem var(--font-display); }
 .n-coach::after { content: ''; position: absolute; right: 30px; bottom: -11px; width: 16px; height: 16px; background: var(--n-me); border: 2.5px solid var(--n-ink); border-top: 0; border-left: 0; transform: rotate(45deg); }
 
+/* suggerimento di installare l'app, in alto sulla home */
+.n-install {
+  position: absolute; z-index: 30; left: max(calc(var(--safe-left) + 12px), calc((100% - 520px) / 2)); right: max(calc(var(--safe-right) + 12px), calc((100% - 520px) / 2));
+  display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 20px; border: 1.5px solid rgba(255, 236, 200, 0.22);
+  background: var(--n-glass-hi); color: var(--n-text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); animation: n-install-in 0.5s ease-out both;
+}
+.n-install > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.n-install b { font: 400 1.05rem/1.1 var(--font-display); color: var(--n-me); }
+.n-install small { font: 700 0.78rem/1.3 var(--font-body); color: var(--n-muted); }
+.n-install .n-btn { flex: none; }
+.n-install__x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--n-muted); font: 900 1rem var(--font-body); cursor: pointer; }
+@keyframes n-install-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.reduce-motion .n-install { animation: none; }
+@media (prefers-reduced-motion: reduce) { .n-install { animation: none; } }
+
 /* effetti scenici delle Magie in home */
 .n-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .n-shake { will-change: transform; }
