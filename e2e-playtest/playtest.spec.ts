@@ -251,6 +251,13 @@ async function playIfMyTurn(p: Page): Promise<boolean> {
   return false;
 }
 
+/** A fine partita il questionario non si apre di scatto: la scheda di fine propone un invito, e il foglio si apre con «Compila ora». */
+async function openInvite(p: Page) {
+  await expect(p.getByTestId('survey')).toHaveCount(0); // non è comparso da solo
+  await expect(p.getByTestId('survey-invite')).toBeVisible({ timeout: 15_000 });
+  await p.getByTestId('survey-invite-open').click();
+}
+
 /** Compila il questionario aperto: N.V. alle affermazioni, la prima opzione alle scelte, niente alle aperte; pagina per pagina fino a «Invia». */
 async function fillSurvey(p: Page) {
   const sheet = p.getByTestId('survey');
@@ -382,7 +389,8 @@ test('partite fra tester con le regole ufficiali: senza sessione si scelgono tes
   await expect(b.page.getByTestId('winner')).toBeVisible({ timeout: 10_000 });
 
   // a fine partita ognuno ha il suo questionario rapido; la rivincita parte solo quando l'hanno inviato entrambi
-  for (const p of [a, b]) await expect(p.page.getByTestId('survey')).toHaveAttribute('data-survey', 'rapido', { timeout: 15_000 });
+  for (const p of [a, b]) await openInvite(p.page);
+  for (const p of [a, b]) await expect(p.page.getByTestId('survey')).toHaveAttribute('data-survey', 'rapido');
   await fillSurvey(a.page);
   await a.page.getByTestId('rematch').click();
   await expect(a.page.getByTestId('rematch')).toBeDisabled(); // in attesa dell'altro
@@ -427,9 +435,10 @@ test('allenamento contro gli spiriti: la partita finita va nell\'archivio, con l
   await expect(t.page.getByTestId('winner')).toBeVisible();
   expect((await sent).status()).toBe(200);
 
-  // il questionario sullo spirito compare sopra la scheda di fine; la prima volta chiede anche l'esperienza
+  // il questionario sullo spirito si propone nella scheda di fine (invito, non si apre di scatto); la prima volta chiede anche l'esperienza
   const sheet = t.page.getByTestId('survey');
-  await expect(sheet).toHaveAttribute('data-survey', 'bot-rapido', { timeout: 15_000 });
+  await openInvite(t.page);
+  await expect(sheet).toHaveAttribute('data-survey', 'bot-rapido');
   await expect(t.page.getByTestId('q-esperienza')).toBeVisible();
   await t.page.getByTestId('q-esperienza-c2').click();
   await t.page.getByTestId('q-g4-text').fill('Non ho capito una mossa della lepre');

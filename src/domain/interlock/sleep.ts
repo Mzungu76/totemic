@@ -1353,3 +1353,75 @@ export const clearSleepMemo = (): void => {
   memoV.clear();
 };
 export const sleepMemoSize = (): number => memo0.size + [...memoV.values()].reduce((a, m) => a + m.size, 0);
+
+// ───────────────────────────── Perché una mossa non si può fare (solo per i messaggi) ─────────────────────────────
+
+/** Perché il gruppo che contiene `pos` non ruota in questo momento. `rage`: ruotando si allineerebbe con la testa arrabbiata `angry` (`inGroup`: è nel gruppo stesso). */
+export type RotateWhy =
+  | { kind: 'sleeper' | 'anchored' | 'frightened' | 'openingDone' | 'fire' | 'hot' | 'other' }
+  | { kind: 'rage'; angry: number; inGroup: boolean };
+
+/** Prima testa arrabbiata il cui collegamento si chiuderebbe con la rotazione `o → o2`. */
+const angryClosed = (state: MoveCtx, o2: readonly number[]): number | undefined => angrySet(state).find((an) => closesAngryLink(state.o, o2, an));
+
+/**
+ * Stesso ordine dei filtri di `rotationMoves`: prima il Fuoco per ultimo, poi il giunto appena spezzato, poi la Rabbia.
+ * Serve solo a dire al giocatore il vero motivo; non decide nulla.
+ */
+export function whyCannotRotate(state: MoveCtx, pos: number): RotateWhy {
+  const sl = sleeperOf(state);
+  if (pos === sl) return { kind: 'sleeper' };
+  if (inOpening(state)) {
+    if (frightenedAt(state, pos)) return { kind: 'frightened' };
+    const max = Math.min(5, OPEN_MAX - openTurns(state, pos));
+    if (max <= 0) return { kind: 'openingDone' };
+    for (let s = 1; s <= max; s++) {
+      const an = angryClosed(state, rotated(state.o, [pos], s));
+      if (an === undefined) return { kind: 'other' };
+    }
+    const an = angryClosed(state, rotated(state.o, [pos], 1));
+    return an === undefined ? { kind: 'other' } : { kind: 'rage', angry: an, inGroup: an === pos };
+  }
+  const g = sleepGroupInfo(state.o, sl, pos);
+  if (!g) return { kind: 'other' };
+  if (g.members.some((q) => frightenedAt(state, q))) return { kind: 'frightened' };
+  if (g.anchored || g.max === 0) return { kind: 'anchored' };
+  const restrict = !state.sleep?.v2 && fireRuleBinds(state);
+  let max = restrict ? fireCap(state.o, g) : g.max;
+  if (max <= 0) return { kind: 'fire' };
+  if (state.turn === 0) max = Math.min(max, firstMoveSteps(state.o.length));
+  const hot = state.sleep?.hot;
+  const steps: number[] = [];
+  for (let s = 1; s <= max; s++) if (!(hot !== undefined && ((g.lo === hot && s === g.below) || (g.hi + 1 === hot && s === g.above)))) steps.push(s);
+  if (!steps.length) return { kind: 'hot' };
+  for (const s of steps) if (angryClosed(state, rotated(state.o, g.members, s)) === undefined) return { kind: 'other' };
+  const an = angryClosed(state, rotated(state.o, g.members, steps[0]))!;
+  return { kind: 'rage', angry: an, inGroup: g.members.includes(an) };
+}
+
+/** Perché la testa in `pos` non può volare adesso. `rage`: ogni volo chiuderebbe un collegamento della testa arrabbiata `angry`. */
+export type FlyWhy = { kind: 'notBird' | 'sleeper' | 'aligned' | 'noSpot' | 'other' } | { kind: 'rage'; angry: number };
+export function whyCannotFly(state: MoveCtx, pos: number): FlyWhy {
+  if (!isBirdAt(state, pos)) return { kind: 'notBird' };
+  if (pos === state.sleep?.sleeper) return { kind: 'sleeper' };
+  if (isAlignedAt(state.o, pos)) return { kind: 'aligned' };
+  const open: { o: number[]; ids: number[] }[] = [];
+  for (let j = 0; j < pos; j++) {
+    if (isBirdAt(state, j)) continue;
+    const r = fearShift(state.o, pos, j);
+    if (!r.o.every((v, k) => v === state.o[k])) open.push(r);
+  }
+  if (!open.length) return { kind: 'noSpot' };
+  const an = angrySet(state).find((a) => open.every((r) => shiftClosesAngry(state.o, r.o, r.ids, a)));
+  return an === undefined ? { kind: 'other' } : { kind: 'rage', angry: an };
+}
+
+/** Perché quella testa non può ricevere il Sonno o la Rabbia (a parte il momento: per quello vedi la schermata). */
+export function whyNoMagicOn(state: Pick<IState, 'o' | 'turn' | 'current' | 'over' | 'sleep'>, kind: 'sleep' | 'rage', pos: number): 'received' | 'aligns' | 'pair' | 'openingTurns' | 'other' {
+  if (state.sleep?.slept.includes(pos)) return 'received';
+  if (kind === 'sleep') return 'other';
+  if (state.sleep?.v2) return 'pair';
+  if (detachAligns(state.o, pos)) return 'aligns';
+  if (inOpening(state) && isAlignedAt(state.o, pos) && openTurns(state, pos) >= OPEN_MAX) return 'openingTurns';
+  return 'other';
+}

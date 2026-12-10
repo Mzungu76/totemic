@@ -640,7 +640,7 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
   const done = view.series.done && derived !== null && derived.seriesWinner !== -1;
   useEffect(() => {
     if (!done || !derived) return;
-    if (TESTER_BUILD) void surveyAfterGame(); // playtest: la partita la scrive la stanza; se è scattato un questionario si apre
+    if (TESTER_BUILD) void surveyAfterGame(); // playtest: la partita la scrive la stanza; se è scattato un questionario, la scheda di fine lo propone
     const won = derived.seriesWinner === 0;
     if (opp) recordHeadToHead(opp.profile.nick, opp.profile.face, won, `${client.room}-${view.series.game}`);
     const before = getProgress().rating.rating;
