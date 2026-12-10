@@ -88,6 +88,7 @@ test('livello 1: 4 teste, Luna Grigia guida l\'apertura; i suggerimenti seguono 
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(4);
   const coach = page.getByTestId('coach');
   await expect(coach).toHaveAttribute('data-step', 'tap');
+  await expect(coach).toContainText('Siamo in APERTURA');
   await expect(coach).toContainText('6 direzioni');
   const b = (await page.locator('.coach__pulse').boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
@@ -177,4 +178,20 @@ test('Luna Grigia chiude e riapre il fumetto, così non copre il totem; col pass
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await expect(coach).toHaveAttribute('data-step', 'turn');
   await expect(coach).toHaveAttribute('data-folded', 'false');
+});
+
+test('dal livello 2 il totem parte già dopo l\'apertura, sempre uguale; Luna Grigia manda subito alla novità', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1], learnOpen: 2 });
+  await openLearn(page);
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'volo');
+  await expect(coach).toContainText('Partita'); // non siamo in apertura
+  await expect(coach).not.toContainText('APERTURA');
+  // ogni volta lo stesso totem
+  await page.getByTestId('match-menu-btn').click();
+  await page.getByTestId('leave').click();
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
 });

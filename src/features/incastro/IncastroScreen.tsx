@@ -1461,24 +1461,28 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // la novità del livello (il Volo, le Magie) si suggerisce una volta, finché non la si è provata
   const lv = lesson?.level.n ?? 0;
   const mine = game.log.filter((e) => e.player === 0);
-  const voloHint = lv >= 2 && !!game.sleep?.volo && !opening && myTurn && !mine.some((e) => e.move.steps === -4) && voloMoves(game).length > 0;
-  const magicHint = lv >= 3 && effectsLeft && !opening && !mine.some((e) => e.move.steps === 0 || e.move.steps === -1);
+  const voloHint = lv === 2 && !!game.sleep?.volo && !opening && myTurn && !mine.some((e) => e.move.steps === -4) && voloMoves(game).length > 0;
+  const magicHint = lv === 3 && effectsLeft && !opening && !mine.some((e) => e.move.steps === 0 || e.move.steps === -1);
   let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'volo' | 'effects' | 'goal' | null = null;
   if (coachOn && !intro && !splashOn && !game.over) {
     if (myMoves >= 4 && !voloHint && !magicHint) coachStep = 'goal';
     else if (!myTurn) coachStep = myMoves === 0 ? 'first' : 'opp';
     else if (sel !== null && ui.steps !== null) coachStep = 'turn';
+    else if (voloHint) coachStep = 'volo';
+    else if (magicHint) coachStep = 'effects';
     else if (myMoves === 0) coachStep = 'tap';
     else if (opening) coachStep = 'open';
-    else coachStep = voloHint ? 'volo' : magicHint ? 'effects' : 'align';
+    else coachStep = 'align';
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia lui. Guarda come ruota.',
-    tap: 'Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Si comincia: tocca la testa che pulsa.',
+    tap: opening
+      ? 'Siamo in APERTURA: si ruota una testa alla volta e non si allinea niente. Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Tocca la testa che pulsa.'
+      : 'L’apertura è già fatta: ora si gioca! Tocca una testa e ruotala: due teste vicine che guardano dalla stessa parte si allineano.',
     turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
     opp: 'Ora tocca a lui.',
-    open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno.',
-    align: 'Apertura finita! Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
+    open: 'Siamo ancora in APERTURA: finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno.',
+    align: 'L’apertura è finita: ora gli allineamenti legano. Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
     volo: LEVEL_NEW[2],
     effects: LEVEL_NEW[3],
     goal: 'Quando tutte le teste guardano il Fuoco è MAKOKA: chi fa l’ultima mossa che allinea il totem vince. Buona partita!',
@@ -1948,7 +1952,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             {!hushed && (
               <div className="coach__txt">
                 <span className="coach__who">
-                  <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n}` : ''}</b>
+                  <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n} · ${opening ? 'Apertura' : 'Partita'}` : ''}</b>
                   {!rx && (
                     <span className="coach__dots" aria-hidden>
                       {COACH_ORDER.map((k) => (
