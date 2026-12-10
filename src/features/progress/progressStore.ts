@@ -77,14 +77,16 @@ function add(p: Progress, points: number, dateKey: string): Progress {
   return { ...p, total: p.total + points, seasons: { ...p.seasons, [season]: (p.seasons[season] ?? 0) + points } };
 }
 
-/** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e il giorno di gioco (la costanza). */
+/** Registra un risultato: aggiorna la bravura ufficiale (`official`: solo partite tra giocatori) o quella di allenamento, e, solo per le partite ufficiali, il giorno di gioco (la costanza). */
 function rate(p: Progress, official: boolean, opp: number, score: number, dateKey: string, remote = false): { p: Progress; delta: number } {
   const { next: n, delta } = applyScore(official ? p.rating : p.training, opp, score);
   // con l'account la bravura ufficiale la decide il server: qui si calcola solo la variazione da mostrare
   const next = official && remote ? p.rating : n;
+  // la costanza conta solo i giorni delle partite che valgono per la classifica (come sul server): non quelli contro gli spiriti
   const season = seasonOf(dateKey);
   const days = p.active[season] ?? [];
-  return { p: { ...p, ...(official ? { rating: next } : { training: next }), active: { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } }, delta };
+  const active = official ? { ...p.active, [season]: days.includes(dateKey) ? days : [...days, dateKey] } : p.active;
+  return { p: { ...p, ...(official ? { rating: next } : { training: next }), active }, delta };
 }
 
 export interface SeriesAward {
@@ -99,7 +101,8 @@ export interface SeriesAward {
  * `oppRating` è il livello dell'avversario online; contro i bot si usa il loro livello fisso. Una serie conta una volta sola.
  */
 export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boolean, dateKey: string, oppRating = START_RATING, remote = false): SeriesAward {
-  if (!bo3) return { points: 0, delta: 0 }; // punti ed Elo solo con le serie al meglio di tre: la partita singola è allenamento
+  const unranked = s.kind === 'online' && s.ranked === false; // partita online che non vale per l'Elo: dà solo esperienza
+  if (!bo3 && !unranked) return { points: 0, delta: 0 }; // punti ed Elo solo con le serie al meglio di tre: la partita singola contro gli spiriti è allenamento
   let p = getProgress();
   if (p.awarded.includes(key)) return { points: 0, delta: 0 };
   const day = p.day.date === dateKey ? p.day : { date: dateKey, bot: 0, online: 0 };
@@ -107,6 +110,10 @@ export function awardSeries(key: string, s: SeriesKind, won: boolean, bo3: boole
   const used = s.kind === 'bot' ? day.bot : day.online;
   const pts = Math.max(0, Math.min(seriesPoints(s, won, bo3), cap - used));
   p = add({ ...p, awarded: [...p.awarded, key], day: { ...day, [s.kind]: used + pts } }, pts, dateKey);
+  if (unranked) {
+    save(p); // niente bravura e niente giorno di costanza
+    return { points: pts, delta: 0 };
+  }
   const r = rate(p, s.kind === 'online', s.kind === 'bot' ? BOT_RATING[Math.max(0, Math.min(3, s.level))] : oppRating, won ? 1 : 0, dateKey, remote);
   save(r.p);
   return { points: pts, delta: r.delta };

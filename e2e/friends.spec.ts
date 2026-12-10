@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { applySleepMove, sleepMoves } from '../src/domain/interlock/sleep';
 import { replay } from '../src/online/match';
 import { PROTOCOL_VERSION, type MatchView, type MeResponse, type ServerMsg } from '../src/online/protocol';
@@ -84,11 +84,12 @@ test.describe('Amici', () => {
     await expect(a.getByTestId('friends')).toBeVisible();
   });
 
-  test('a fine partita Tre Lune la bravura la aggiorna il server, per entrambi', async ({ request, baseURL }) => {
+  /** Gioca una Tre Lune completa tra due account contro il Worker e restituisce i giocatori dopo la partita. */
+  const playMatch = async (request: APIRequestContext, baseURL: string, height: number) => {
     const reg = async (nick: string) => (await (await request.post('/api/me', { data: { nick, face: 1, rating: 1000, games: 0 } })).json()) as MeResponse;
     const p = [await reg('Uno'), await reg('Due')];
-    const { room } = (await (await request.post('/api/rooms', { data: { config: { height: 4, mode: 'lune' } } })).json()) as { room: string };
-    const ws = p.map(() => new WebSocket(`${baseURL!.replace('http', 'ws')}/api/rooms/${room}/ws`));
+    const { room } = (await (await request.post('/api/rooms', { data: { config: { height, mode: 'lune' } } })).json()) as { room: string };
+    const ws = p.map(() => new WebSocket(`${baseURL.replace('http', 'ws')}/api/rooms/${room}/ws`));
     const views: (MatchView | null)[] = [null, null];
     const seats = [-1, -1];
     await Promise.all(
@@ -108,7 +109,7 @@ test.describe('Amici', () => {
       ),
     );
     // si gioca con il motore: chi può chiudere il giro lo chiude, altrimenti la prima rotazione
-    for (let k = 0; k < 400; k++) {
+    for (let k = 0; k < 2000; k++) {
       await new Promise((r) => setTimeout(r, 30));
       const v = views[0];
       if (!v?.game || v.series.done) {
@@ -133,9 +134,25 @@ test.describe('Amici', () => {
     const winnerIdx = seats.indexOf(winner);
     ws.forEach((w) => w.close());
     const after = await Promise.all(p.map(async (x) => (await (await request.post('/api/me', { data: { id: x.id, secret: x.secret, nick: 'x', face: 1 } })).json()) as MeResponse));
+    return { after, winnerIdx };
+  };
+
+  test('a fine partita Tre Lune a 6 teste la bravura la aggiorna il server, per entrambi', async ({ request, baseURL }) => {
+    test.setTimeout(120_000);
+    const { after, winnerIdx } = await playMatch(request, baseURL!, 6);
     expect(after[winnerIdx].rating).toBe(1020);
     expect(after[1 - winnerIdx].rating).toBe(980);
     expect(after[0].games).toBe(1);
     expect(after[0].days).toBe(1);
+  });
+
+  test('una Tre Lune a 4 teste non cambia né la bravura né la costanza', async ({ request, baseURL }) => {
+    test.setTimeout(120_000);
+    const { after } = await playMatch(request, baseURL!, 4);
+    for (const x of after) {
+      expect(x.rating).toBe(1000);
+      expect(x.games).toBe(0);
+      expect(x.days).toBe(0);
+    }
   });
 });

@@ -32,7 +32,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -45,6 +45,7 @@ import { TESTER_BUILD } from '../../app/routes';
 import { RuleChips } from '../online/OnlineScreen';
 import { gameFromLog, newClientId, queueGame, flushGames, usePtSessions } from '../../playtest/games';
 import { surveyAfterGame, surveyGate } from '../../playtest/surveyGate';
+import { SurveyInvite } from '../../playtest/Survey';
 import type { PtSession } from '../../playtest/localGame';
 import { contextOf } from '../../playtest/surveys';
 import { ReportDialog, type ReportTarget } from '../../playtest/Report';
@@ -454,7 +455,7 @@ export function IncastroScreen() {
               ...(r.flagged !== undefined ? { flagged: r.flagged } : {}),
             }),
           );
-          // finita (non lasciata a metà): se è scattato un questionario si apre sopra la scheda di fine
+          // finita (non lasciata a metà): se è scattato un questionario la scheda di fine lo propone (non si apre di scatto)
           void flushGames().then(() => (r.state.over ? new Promise((ok) => setTimeout(ok, 1200)).then(() => surveyAfterGame(1)) : undefined));
         }
       : undefined;
@@ -1224,13 +1225,56 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Volo: adesso posso far scendere un uccello (sul cerchio dell’aquila e del gufo compare la loro icona). */
   const voloNow = isVolo && fearAvailable && voloMoves(game).length > 0;
 
+  const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+  const the = (pos: number) => withArticle(nameAt(game, pos));
+  /** Perché questa testa (o il suo gruppo) non ruota adesso: il motivo vero, non uno generico. */
+  const rotateNotice = (pos: number): string => {
+    const why = whyCannotRotate(game, pos);
+    switch (why.kind) {
+      case 'anchored':
+        return 'Questo gruppo è allineato al Fuoco: non si muove più.';
+      case 'frightened':
+        return `${cap(the(pos))} è impaurito: per tutta questa mossa non gira (e nemmeno il gruppo di cui fa parte).`;
+      case 'openingDone':
+        return `In apertura ogni testa ruota da sola e non può tornare al Fuoco: ${the(pos)} ha già fatto tutto il giro possibile. Muovi un’altra testa.`;
+      case 'fire':
+        return 'Il Fuoco si raggiunge per ultimo: l’unico scatto possibile porterebbe questo gruppo sul Fuoco, e non si può (a meno che chiuda il totem). Muovi un’altra testa.';
+      case 'hot':
+        return 'Queste due teste sono in lite: il giunto appena spezzato non si può richiudere in questa mossa. Gira un altro gruppo.';
+      case 'rage':
+        if (why.angry === pos) return `${cap(the(pos))} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.`;
+        if (why.inGroup) return `${cap(the(pos))} è nello stesso gruppo di ${the(why.angry)}, che è arrabbiato: in questa mossa il gruppo non può allinearsi con nessuno, nemmeno col Fuoco.`;
+        return `${cap(the(pos))} non può ruotare: si allineerebbe con ${the(why.angry)}, che è arrabbiato. In questa mossa la Rabbia lo vieta: muovi un’altra testa.`;
+      default:
+        return `${cap(the(pos))} ora non ha nessuno scatto possibile: muovi un’altra testa.`;
+    }
+  };
+  const flyNotice = (pos: number): string => {
+    const why = whyCannotFly(game, pos);
+    const n = nameAt(game, pos);
+    switch (why.kind) {
+      case 'notBird':
+        return `${n} non vola: volano solo l’Aquila e il Gufo.`;
+      case 'sleeper':
+        return `${n} dorme: non può volare.`;
+      case 'aligned':
+        return `${n} è allineato (con una testa vicina o col Fuoco): un uccello vola solo se non lo è.`;
+      case 'noSpot':
+        return `${n} non ha dove volare: scende solo più in basso, e mai al posto dell’altro uccello.`;
+      case 'rage':
+        return `${n} non può volare: spostandosi allineerebbe ${the(why.angry)}, che è arrabbiato, e in questa mossa la Rabbia lo vieta.`;
+      default:
+        return `${n} ora non può volare.`;
+    }
+  };
+
   const onBlock = (pos: number) => {
     if (!myTurn) return;
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
         if (canShiftAnimal(game, pos)) patch({ fearHead: pos, fearTo: null });
-        else if (isVolo) setNotice(`${nameAt(game, pos)} non può volare: volano solo l’Aquila e il Gufo, e solo se non sono allineati.`);
+        else if (isVolo) setNotice(flyNotice(pos));
         else setNotice(`${nameAt(game, pos)} non si può spostare: ha già ricevuto una Magia o non cambierebbe nulla.`);
         return;
       }
@@ -1239,7 +1283,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (pos === ui.fearHead) patch(ui.fearTo == null ? { fearHead: null } : { fearTo: null });
         else if (pos === ui.fearTo) return;
         else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-        else setNotice('Gli uccelli volano solo verso il basso, e mai al posto dell’altro uccello: scegli un posto più in basso.');
+        else if (pos > ui.fearHead) setNotice('Gli uccelli volano solo verso il basso: scegli un posto più in basso.');
+        else if (isBirdAt(game, pos)) setNotice('Un uccello non può prendere il posto dell’altro uccello: scegli un altro posto.');
+        else if (angrySet(game).length) setNotice('Da lì il volo non cambierebbe il totem, oppure allineerebbe la testa arrabbiata (la Rabbia lo vieta in questa mossa): scegli un altro posto.');
+        else setNotice('Da lì il volo non cambierebbe il totem: scegli un altro posto.');
         return;
       }
       const shownHead = ui.fearTo ?? ui.fearHead;
@@ -1249,7 +1296,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       }
       if (pos === ui.fearHead) patch({ fearTo: null }); // torna al posto di partenza
       else if (shiftMovesOf(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-      else setNotice(isVolo ? 'Gli uccelli volano solo verso il basso, e mai al posto dell’altro uccello: scegli un posto più in basso.' : 'Da lì il totem resta uguale: scegli un altro posto.');
+      else setNotice('Da lì il totem resta uguale: scegli un altro posto.');
       return;
     }
     if (pos === sleeper) {
@@ -1277,16 +1324,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const max = g.anchored ? 0 : maxFor(game, pos);
     const hotJ = game.sleep?.hot;
     if (hotJ !== undefined && max === 0 && !g.anchored && (g.lo === hotJ || g.hi + 1 === hotJ)) {
-      setNotice('Queste due teste sono in lite: il giunto appena spezzato non si può richiudere in questa mossa. Gira un altro gruppo.');
+      setNotice(rotateNotice(pos));
       return;
     }
     if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canShiftAnimal(game, pos)))) {
       if (ui.want) patch({ want: undefined });
-      if (inOpening(game)) {
-        setNotice(`In apertura ogni testa ruota da sola e non può tornare al Fuoco: ${withArticle(nameAt(game, pos))} ha già fatto tutto il giro possibile. Muovi un’altra testa.`);
-        return;
-      }
-      setNotice(!g.anchored && angryIdx === pos ? `${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} è arrabbiato: in questa mossa non può allinearsi con nessuno, nemmeno col Fuoco.` : 'Questo gruppo è allineato al Fuoco: non si muove più.');
+      setNotice(g.anchored ? 'Questo gruppo è allineato al Fuoco: non si muove più.' : rotateNotice(pos));
       return;
     }
     setFx((prev) => [...prev.filter((e) => e.kind !== 'touch'), { id: `t-${Date.now()}`, pos, kind: 'touch' }]);
@@ -1367,8 +1410,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     return best;
   };
   const magicOk = (k: MagicKind, pos: number) => (k === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : rageAvailable && canRageAnimal(game, pos));
-  const magicWhyNot = (k: MagicKind): string =>
-    opening ? 'Le Magie si usano dopo l’apertura, al posto di ruotare.' : (game.sleep?.tok?.[0] ?? 1) === 0 ? 'Hai finito le Magie per questa partita.' : k === 'sleep' && !sleepAvailable ? 'Il Sonno ora non si può usare.' : 'La Rabbia ora non si può usare.';
+  const magicWhyNot = (k: MagicKind): string => {
+    const sl = game.sleep;
+    const name = k === 'sleep' ? 'il Sonno' : 'la Rabbia';
+    if (opening) return 'Le Magie si usano dopo l’apertura, al posto di ruotare.';
+    if (game.turn === 0) return 'Alla prima mossa non si usano le Magie.';
+    if (sl && (sl.sleeper >= 0 || (sl.angry ?? -1) >= 0)) return 'Una testa dorme o è arrabbiata per questa mossa: non puoi usare un’altra Magia adesso.';
+    if (sl?.tok && sl.tok[game.current] === 0) return 'Hai finito le Magie per questa partita.';
+    if (sl && !sl.tok && (k === 'sleep' ? sl.used[game.current] : sl.rageUsed?.[game.current])) return `Hai già usato ${name} in questa partita.`;
+    return `Ora non puoi usare ${name}.`;
+  };
   const tapMedal = (k: MagicKind) => {
     const m = medalState(k);
     if (m.offered) {
@@ -1388,7 +1439,24 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const pos = headAt(at.x, at.y);
     if (pos === null || !myTurn) return;
     if (!magicOk(k, pos)) {
-      setNotice(`${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} ora non può ricevere ${k === 'sleep' ? 'il Sonno' : 'la Rabbia'}: ha già avuto una Magia, oppure la Rabbia lo allineerebbe.`);
+      if (!(k === 'sleep' ? sleepAvailable : rageAvailable)) {
+        setNotice(magicWhyNot(k));
+        return;
+      }
+      const who = cap(the(pos));
+      const name = k === 'sleep' ? 'il Sonno' : 'la Rabbia';
+      const why = whyNoMagicOn(game, k, pos);
+      setNotice(
+        why === 'received'
+          ? `${who} ha già ricevuto una Magia: ogni testa ne riceve una sola per partita.`
+          : why === 'aligns'
+            ? `${who} non può ricevere la Rabbia: girando di uno scatto si allineerebbe con una testa vicina o col Fuoco.`
+            : why === 'pair'
+              ? `${who} non può ricevere la Rabbia: la Rabbia gira due teste vicine insieme e con questa nessuna coppia può girare senza allinearsi con un’altra testa o col Fuoco.`
+              : why === 'openingTurns'
+                ? `${who} ha già fatto tutto il giro possibile in apertura: non si può staccare dal suo allineamento.`
+                : `${who} ora non può ricevere ${name}.`,
+      );
       return;
     }
     const m: IMove = { pos, steps: k === 'rage' ? -1 : 0 };
@@ -2119,6 +2187,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 {award.points > 0 && <span className="n-chip">+{award.points} esperienza</span>}
               </div>
             )}
+            {TESTER_BUILD && <SurveyInvite />}
             {puzzle ? (
               <button type="button" className="n-cta" onClick={youWon && !puzzle.practice ? puzzle.onShare : puzzle.onRetry} data-testid={youWon && !puzzle.practice ? 'puzzle-share' : 'puzzle-retry'}>
                 <MIcon name={youWon && !puzzle.practice ? 'share' : 'rot'} size={26} />

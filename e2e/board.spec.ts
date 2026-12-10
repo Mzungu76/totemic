@@ -14,15 +14,41 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await expect(page.getByTestId('board-points')).toContainText('1340 punti = 1250 bravura + 90 costanza');
   await expect(page.getByTestId('board-training')).toContainText('Allenamento (simulato): 1100');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
-  await expect(page.getByTestId('board-how')).toContainText('5 punti per ogni giorno');
-  await expect(page.getByText('competitor')).toHaveCount(0); // niente etichetta sugli spiriti
-  await expect(page.getByTestId('board-full')).toContainText('Mostra tutta la classifica (500)');
+  await expect(page.getByTestId('board-rule')).toContainText('Tre Lune a 6 teste contro una persona');
+  await expect(page.getByText('competitor').first()).toBeVisible(); // gli spiriti hanno l'etichetta (docs/campo.md)
+  // di partenza: intorno a me (5 sopra, io, 5 sotto), con me evidenziato
+  await expect(page.getByTestId('board-view-around')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-testid=board-list] .n-brow')).toHaveCount(11);
+  await expect(page.getByTestId('board-me')).toBeVisible();
+  await page.getByTestId('board-more-up').click();
+  await expect(page.locator('[data-testid=board-list] .n-brow')).toHaveCount(16);
+  // primi 10
+  await page.getByTestId('board-view-top').click();
+  await expect(page.locator('[data-testid=board-list] .n-brow')).toHaveCount(10);
+  await expect(page.getByTestId('board-goto-me')).toBeVisible();
+  // tutti: a pagine e con la ricerca
+  await page.getByTestId('board-view-all').click();
+  await expect(page.locator('[data-testid=board-list] .n-brow')).toHaveCount(25);
   await page.getByTestId('board-full').click();
-  await expect(page.locator('.n-brow')).toHaveCount(500);
+  await expect(page.locator('[data-testid=board-list] .n-brow')).toHaveCount(50);
+  await page.getByTestId('board-search').fill('zzzzzz');
+  await expect(page.getByTestId('board-list')).toContainText('Nessun giocatore');
+  await page.getByTestId('board-search').fill('');
+  await page.getByTestId('board-goto-me').click();
+  await expect(page.getByTestId('board-view-around')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('board-me')).toBeVisible();
   // traguardi: 3 e 7 giorni raggiunti, 14 no
   await expect(page.getByTestId('ms-7')).toHaveClass(/on/);
   await expect(page.getByTestId('ms-14')).not.toHaveClass(/on/);
+  // le regole stanno in una pagina a parte
+  await page.getByTestId('board-how').click();
+  await expect(page.getByTestId('score')).toBeVisible();
+  await expect(page.getByTestId('score-which')).toContainText('Tre Lune · 6 teste · contro una persona');
+  await expect(page.getByTestId('score-costanza')).toContainText('5 punti per ogni giorno');
+  await expect(page.getByTestId('score-grades')).toContainText('Cacciatore');
+  await expect(page.getByTestId('score-elo')).not.toContainText('K =');
+  await page.getByTestId('score-back').click();
+  await expect(page.getByTestId('board')).toBeVisible();
   await page.getByTestId('board-back').click();
   await expect(page.getByTestId('home')).toBeVisible();
 });

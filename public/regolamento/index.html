@@ -143,6 +143,7 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
       <li><a href="#volo"><span>4</span>Il Volo</a></li>
       <li><a href="#fasi"><span>5</span>Fasi di gioco</a></li>
       <li><a href="#magie"><span>6</span>Le Magie</a></li>
+      <li><a href="#bravura"><span>7</span>La bravura e la classifica</a></li>
       <li><a href="#riepilogo"><span>★</span>Riepilogo</a></li>
     </ol>
   </nav>
@@ -360,6 +361,48 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
     </div>
   </section>
 
+  <!-- 7 -->
+  <section class="ch" id="bravura">
+    <div class="ch__head"><span class="ch__num">7</span><h2>La bravura e la classifica</h2></div>
+    <p>La <b>bravura</b> è il punteggio che dice quanto sei forte. Si calcola con il sistema <b>Elo</b>, lo stesso degli scacchi: vincere contro chi è più forte di te vale molto, vincere contro chi è più debole vale poco. Il calcolo lo fa sempre il server di gioco, mai il tuo telefono.</p>
+
+    <h3>Quali partite contano</h3>
+    <p>Per la bravura e per la classifica vale <b>una sola partita</b>: la <b>Tre Lune a 6 teste contro un'altra persona</b>, sia cercando un avversario sia sfidando un amico.</p>
+    <ul class="rules">
+      <li>Le partite a 4 o 5 teste e la Scintilla (una Luna sola) non cambiano la bravura: danno solo <b>esperienza</b>.</li>
+      <li>Le partite contro gli spiriti del campo e quelle in due sullo stesso telefono sono allenamento.</li>
+      <li>Il Makoka del giorno non cambia la bravura.</li>
+    </ul>
+    <p>L'esperienza serve per i gradi e le cornici del profilo, che sono solo un premio da mostrare: <b>non entra mai nella bravura</b> e non conta in classifica.</p>
+
+    <h3>Come cambia la bravura</h3>
+    <p>Si parte da <b>1000</b>. A fine partita la bravura di chi ha vinto sale e quella di chi ha perso scende: più era <i>improbabile</i> il risultato, più cambia.</p>
+    <ul class="rules">
+      <li>Il cambiamento è <b>K × (risultato − attesa)</b>: il risultato vale 1 per una vittoria e 0 per una sconfitta; l'attesa è la probabilità di vincere che ti dà la differenza di bravura (con 400 punti di differenza, il più forte è atteso al 91%).</li>
+      <li><b>K = 40</b> nelle prime 20 partite, così trovi presto il tuo livello; poi <b>K = 24</b>. Nelle prime 20 partite la bravura è «provvisoria».</li>
+      <li>La bravura resta tra <b>400</b> e <b>3000</b>, e si conserva da una stagione all'altra.</li>
+    </ul>
+    <div class="box ex">
+      <h4>1000 contro 1200 (bravura assestata, K = 24)</h4>
+      <p>Chi ha 1000 è atteso al 24%. Se <b>vince</b> guadagna 18 punti; se perde ne perde 6. Per chi ha 1200 è il contrario: vincere vale solo 6 punti, perdere ne costa 18.</p>
+    </div>
+
+    <h3>Abbandoni e tempo</h3>
+    <p>Online ogni giocatore ha il suo orologio: <b>5 minuti con 6 teste</b>, più 3 secondi a ogni mossa. Chi finisce il tempo, chi preme «Abbandona» e chi resta scollegato per più di 90 secondi <b>perde la partita</b>, con lo stesso calo di bravura di una sconfitta.</p>
+    <ul class="rules">
+      <li>Se chi lascia non ha ancora fatto <b>2 mosse</b>, la partita è <b>annullata</b>: la bravura non cambia per nessuno.</li>
+      <li>Chi abbandona spesso aspetta di più nella coda: con 2 abbandoni nelle ultime 10 partite, 30 secondi in più; con 3 o più, un minuto.</li>
+    </ul>
+
+    <h3>La classifica</h3>
+    <p>La classifica è una <b>stagione al mese</b>: riparte a ogni inizio mese, ma la bravura resta. Il punteggio di classifica è:</p>
+    <div class="box note">
+      <h4>Punteggio = bravura + costanza</h4>
+      <p>La <b>costanza</b> vale <b>5 punti</b> per ogni giorno del mese in cui hai giocato una partita che conta (o il Makoka del giorno), fino a un massimo di <b>150</b>. Si azzera a ogni stagione.</p>
+    </div>
+    <p>Nella classifica del mondo compaiono i primi 100 giocatori della stagione; quella degli amici mostra solo te e i tuoi amici.</p>
+  </section>
+
   <!-- riepilogo -->
   <section class="sum" id="riepilogo">
     <h2>Riepilogo</h2>
@@ -369,6 +412,7 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
       <div class="sum__card"><h3>Ruotare</h3><p>Una testa o il suo gruppo, quanti scatti vuoi fino al primo allineamento. La base allineata al Fuoco è ferma.</p></div>
       <div class="sum__card"><h3>Volo</h3><p>Aquila o Gufo, se non allineati, volano verso il basso dove vogliono, mai al posto dell'altro uccello. Le teste in mezzo salgono di uno.</p></div>
       <div class="sum__card"><h3>Magie</h3><p>3 per partita (+1 allo spareggio). Sonno: la testa non ruota e non vale per gli allineamenti. Rabbia: si sblocca e non si allinea. Una per animale per Luna.</p></div>
+      <div class="sum__card"><h3>Bravura</h3><p>Elo, da 1000. Contano solo le Tre Lune a 6 teste contro una persona; le altre partite danno esperienza. Classifica del mese = bravura + costanza (5 a giorno, al massimo 150).</p></div>
       <div class="sum__card"><h3>Chi comincia</h3><p>La prima Luna a sorte; poi chi ha perso la Luna precedente.</p></div>
     </div>
   </section>

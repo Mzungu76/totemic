@@ -13,7 +13,7 @@ allena. Le partite locali funzionano anche offline.
 
 - **Totem**: 4, 5 o 6 teste sopra il Fuoco. Dalla base alla cima: orso, bisonte, lupo, puma, gufo, **aquila** (con meno teste si tolgono
   quelle in basso: l'aquila è sempre in cima). Ogni testa guarda in una di 6 direzioni; un giro è fatto di scatti da 60°, in senso orario.
-- **Tre Lune** (la modalità normale, l'unica che conta per la classifica): al meglio di tre Lune; chi completa il totem vince la Luna, chi ne
+- **Tre Lune** (la modalità normale; con **6 teste e contro una persona** è l'unica partita che vale per la bravura Elo e la classifica, le altre danno esperienza): al meglio di tre Lune; chi completa il totem vince la Luna, chi ne
   vince due vince la partita. **Scintilla**: una Luna sola.
 - **Ogni Luna** parte con tutte le teste rivolte al Fuoco.
   - **Apertura**: finché ogni testa non si è mossa almeno una volta, si gira una testa sola (1–5 scatti, senza tornare al Fuoco); non si
@@ -69,7 +69,7 @@ Stile «notte al campo»: pannelli di vetro scuro, oro = tu, azzurro = l'avversa
 | Partita | `features/incastro` | Totem sul canvas, cerchio degli spiriti, barre dei giocatori con le Magie, fine Luna e fine partita, «Rivedi» con l'analisi, orologio (online sempre, contro gli spiriti facoltativo), «Abbandona» online, «Come si gioca». |
 | Online | `features/online` | Coda «Trova avversario», stanze private con codice o link, messaggi rapidi, rivincita. |
 | Del giorno | `features/puzzle` | Makoka del giorno, calendario del mese (album delle stelle), cartolina da condividere. |
-| Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Traguardi delle serie. |
+| Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Scheda «Tu» con posizione e punti che mancano; lista in tre viste (primi 10, intorno a te, tutti con ricerca). Traguardi delle serie. Le regole del punteggio sono nella pagina a parte `features/progress/ScoreScreen.tsx` (`#/punteggio`). |
 | Amici | `features/friends` | Codice amico, aggiunta per codice o link `#/friends/CODICE`, chi è in linea, sfide (con l'avviso a chi la riceve). |
 | Profilo | `features/profile` | Volto (40) e soprannome, grado, opzioni, installazione. |
 | Impara | `features/learn` | Sei scene animate e la partita guidata con Luna Grigia. |

@@ -12,7 +12,7 @@ export const BOT_DAILY_CAP = 120;
 export const ONLINE_DAILY_CAP = 160;
 export const DAILY_FAIL = 5;
 
-export type SeriesKind = { kind: 'bot'; level: number } | { kind: 'online' };
+export type SeriesKind = { kind: 'bot'; level: number } | { kind: 'online'; /** false: solo esperienza, niente bravura né giorno di costanza (default true) */ ranked?: boolean };
 
 /** Punti di una serie finita (una serie al meglio di tre vale una volta e mezza). */
 export function seriesPoints(s: SeriesKind, won: boolean, bo3: boolean): number {

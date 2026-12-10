@@ -37,7 +37,7 @@ export function PlaySheet({ onClose }: { onClose: () => void }) {
           art={<VsArt me={mine} opp={<span className="n-vs-unknown">?</span>} />}
           color="var(--n-opp)"
           title="Contro una persona"
-          sub="Ti troviamo un avversario della tua bravura · conta per la classifica"
+          sub="Ti troviamo un avversario della tua bravura · in classifica con le Tre Lune a 6 teste"
           onClick={() => go('online')}
           testid="home-online"
           extra={<OnlineChip n={online} />}

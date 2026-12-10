@@ -50,7 +50,7 @@ const setup = (page: import('@playwright/test').Page, reducedMotion = false) =>
     localStorage.setItem('totem.settings.v1', JSON.stringify({ tutorialSeen: true, animationSpeed: 'instant', ...(rm ? { reducedMotion: true } : {}) }));
   }, reducedMotion);
 
-const SCREENS = ['#/', '#/online', '#/incastro', '#/puzzle', '#/album', '#/board', '#/friends', '#/profile', '#/learn'];
+const SCREENS = ['#/', '#/online', '#/incastro', '#/puzzle', '#/album', '#/board', '#/punteggio', '#/friends', '#/profile', '#/learn'];
 const FORMATS = [
   { name: 'telefono piccolo', width: 360, height: 640 },
   { name: 'telefono orizzontale', width: 915, height: 412 },
@@ -82,7 +82,7 @@ for (const f of FORMATS) {
 test('i collegamenti di testo si toccano bene (almeno 40 px di altezza)', async ({ page }) => {
   await setup(page);
   await page.goto('/#/board');
-  for (const id of ['board-full', 'board-album']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  for (const id of ['board-how', 'board-album']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(40);
 });
 
 test('«riduci animazioni»: niente si muove da solo in home, nella ricerca e in partita', async ({ page }) => {
