@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Me, type Result } from './api';
 import { Fire } from '../../../src/components/night';
+import sceneTop from './scene-top.webp';
 import { Landing } from './Landing';
 
 function useHash(): string {
@@ -48,14 +49,52 @@ function useSession() {
   return { me, config, reload };
 }
 
-function Shell({ children }: { children: ReactNode }) {
+/** Pulsante principale: lo stesso medaglione di fuoco del GIOCA del gioco. È un link se ha `href`, altrimenti un pulsante. */
+function FireButton({ children, href, onClick, type = 'button', disabled, testid, size = 'm' }: { children: ReactNode; href?: string; onClick?: () => void; type?: 'button' | 'submit'; disabled?: boolean; testid?: string; size?: 'm' | 'l' }) {
+  const h = size === 'l' ? 60 : 46;
+  const inner = (
+    <>
+      <span className="pt-fire-cta__fire" aria-hidden>
+        <Fire w={336} h={h} />
+      </span>
+      <span className="pt-fire-cta__lbl">{children}</span>
+    </>
+  );
+  const cls = `pt-fire-cta pt-fire-cta--${size}`;
+  if (href) return <a className={cls} href={href} data-testid={testid}>{inner}</a>;
+  return <button type={type} className={cls} onClick={onClick} disabled={disabled} data-testid={testid}>{inner}</button>;
+}
+
+/** I passi di un percorso: pietre esagonali (fatto = oro, adesso = fuoco, dopo = spento). */
+function Steps({ n, labels }: { n: number; labels: string[] }) {
   return (
-    <div className="pt">
-      <header className="pt-brand">
-        <b>MAKOKA</b>
-        <span>Playtest · Riservato</span>
+    <ol className="pt-stones pt-stones--sm" data-testid="steps" aria-label={`Passo ${n} di ${labels.length}`}>
+      {labels.map((l, k) => (
+        <li key={l} data-state={k + 1 < n ? 'done' : k + 1 === n ? 'now' : 'lock'}>
+          <i aria-hidden>{k + 1 < n ? '✓' : k + 1}</i>
+          <span>{l}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Shell({ children, onBack, home }: { children: ReactNode; onBack?: () => void; home?: boolean }) {
+  const back = onBack ?? (() => (window.history.length > 1 ? window.history.back() : go('')));
+  return (
+    <div className="pt pt-shell">
+      <div className="pt-strip" aria-hidden>
+        <img src={sceneTop} alt="" />
+      </div>
+      <header className="pt-topbar">
+        {home ? <span /> : (
+          <button type="button" className="pt-back" onClick={back} aria-label="Indietro" data-testid="back">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+        )}
+        <span className="pt-tag">Playtest · Riservato</span>
       </header>
-      {children}
+      <main className="pt-main">{children}</main>
       <Foot />
     </div>
   );
@@ -80,6 +119,14 @@ function Card({ children, testid }: { children: ReactNode; testid?: string }) {
   );
 }
 
+function Page({ children, testid, center }: { children: ReactNode; testid?: string; center?: boolean }) {
+  return (
+    <section className={`pt-page${center ? ' pt-center' : ''}`} data-testid={testid}>
+      {children}
+    </section>
+  );
+}
+
 export function Portal() {
   const hash = useHash();
   const s = useSession();
@@ -87,8 +134,7 @@ export function Portal() {
   let view: ReactNode;
   switch (route) {
     case 'iscrizione':
-      view = <Signup creditMin={s.config?.creditMin ?? null} onDone={() => { void s.reload(); go('stato'); }} />;
-      break;
+      return <Signup creditMin={s.config?.creditMin ?? null} onDone={() => { void s.reload(); go('stato'); }} />;
     case 'stato':
       view = <Status s={s} />;
       break;
@@ -117,15 +163,11 @@ function Intro({ me }: { me: Me | null | undefined }) {
   return (
     <div className="pt-landing__cta">
       {me?.kind === 'full' && me.status === 'approved' ? (
-        <button type="button" className="n-cta n-cta--gold" onClick={() => go('area')} data-testid="goto-area">
-          Vai alla tua area
-        </button>
+        <FireButton size="l" onClick={() => go('area')} testid="goto-area">Vai alla tua area</FireButton>
       ) : (
         <>
-          <button type="button" className="n-cta n-cta--gold" onClick={() => go(me ? 'stato' : 'iscrizione')} data-testid="goto-signup">
-            {me ? 'La tua richiesta' : 'Diventa playtester'}
-          </button>
-          <button type="button" className="n-btn" onClick={() => go('accedi')} data-testid="goto-login">
+          <FireButton size="l" onClick={() => go(me ? 'stato' : 'iscrizione')} testid="goto-signup">{me ? 'La tua richiesta' : 'Diventa playtester'}</FireButton>
+          <button type="button" className="pt-ghost" onClick={() => go('accedi')} data-testid="goto-login">
             Ho già un accesso
           </button>
         </>
@@ -181,8 +223,11 @@ function CreditChoice({ value, onChange, min, name }: { value: CreditValue; onCh
   );
 }
 
+const SIGNUP_STEPS = ['Chi sei', 'Cosa chiediamo', 'Accordo'];
+
 function Signup({ onDone, creditMin }: { onDone: () => void; creditMin: number | null }) {
   const terms = useTerms();
+  const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [privacy, setPrivacy] = useState(false);
@@ -190,6 +235,10 @@ function Signup({ onDone, creditMin }: { onDone: () => void; creditMin: number |
   const [credit, setCredit] = useState<CreditValue>({ mode: 'no', text: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const next = (e: FormEvent) => {
+    e.preventDefault();
+    setStep((v) => Math.min(3, v + 1));
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -200,77 +249,95 @@ function Signup({ onDone, creditMin }: { onDone: () => void; creditMin: number |
     else setError(r.message);
   };
   return (
-    <Card testid="signup">
-      <h1>Diventa playtester</h1>
-      <p>
-        Makoka è un gioco da tavolo per due persone: giri i blocchi del totem, incastri le teste e chiudi il totem per fare Makoka. Prima che esca, lo facciamo provare a un gruppo ristretto di persone.
-      </p>
-      <h2>Cosa ti chiediamo</h2>
-      <ul>
-        <li>Giocare alcune partite, contro altri tester e contro gli spiriti.</li>
-        <li>Rispondere a un breve questionario a 1, 3 e 10 partite e segnalare ciò che non funziona o non è chiaro.</li>
-        <li>Tenere tutto riservato: il gioco non è ancora pubblico, quindi niente immagini, video o regole condivise fuori.</li>
-      </ul>
-      <h2>I tuoi dati</h2>
-      <p>
-        Raccogliamo nome, email, le partite che giochi e le risposte ai questionari, solo per studiare il gioco. Nelle statistiche compari con un codice anonimo. Dettagli nell’<a href="#/privacy">informativa sulla privacy</a>.
-      </p>
-      <h2>Chiedi di partecipare</h2>
-      <p>L’autore legge ogni richiesta e la approva a mano: ti arriverà il link per entrare.</p>
-      <form onSubmit={submit} style={{ display: 'contents' }}>
-        <label className="pt-field">
-          <span>Il tuo nome</span>
-          <input type="text" name="name" autoComplete="name" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} data-testid="signup-name" />
-        </label>
-        <label className="pt-field">
-          <span>Email</span>
-          <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="signup-email" />
-        </label>
-        <CreditChoice value={credit} onChange={setCredit} min={creditMin} name={name.trim()} />
-        <label className="pt-check">
-          <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} data-testid="signup-privacy" />
-          <span>
-            Ho letto l’<a href="#/privacy" target="_blank" rel="noreferrer">informativa sulla privacy</a> e acconsento al trattamento dei miei dati per il playtest.
-          </span>
-        </label>
-        <label className="pt-check">
-          <input type="checkbox" checked={nda} onChange={(e) => setNda(e.target.checked)} data-testid="signup-nda" />
-          <span>Accetto l’accordo di riservatezza e le condizioni del playtest (testo completo qui sotto).</span>
-        </label>
-        <details>
-          <summary style={{ cursor: 'pointer', fontWeight: 800, minHeight: 36 }}>Leggi l’accordo{terms ? ` (versione ${terms.version})` : ''}</summary>
-          <div className="pt-terms" data-testid="terms-text">
-            {terms?.text ?? 'Caricamento…'}
-          </div>
-        </details>
-        {error && (
-          <p className="pt-err" role="alert" data-testid="signup-error">
-            {error}
-          </p>
+    <Shell onBack={() => (step > 1 ? setStep(step - 1) : go(''))}>
+      <section className="pt-page" data-testid="signup" data-step={step}>
+        {step === 1 && (
+          <form onSubmit={next} className="pt-form">
+            <h1>Diventa playtester</h1>
+            <p>Makoka è un gioco da tavolo per due persone: giri i blocchi del totem, incastri le teste e chiudi il totem per fare Makoka. Prima che esca, lo facciamo provare a un gruppo ristretto di persone.</p>
+            <Steps n={1} labels={SIGNUP_STEPS} />
+            <label className="pt-field">
+              <span>Il tuo nome</span>
+              <input type="text" name="name" autoComplete="name" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} data-testid="signup-name" />
+            </label>
+            <label className="pt-field">
+              <span>Email</span>
+              <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="signup-email" />
+            </label>
+            <p className="pt-muted">L’autore legge ogni richiesta e la approva a mano: ti arriverà il link per entrare.</p>
+            <div className="pt-ctabar">
+              <FireButton type="submit" size="l" testid="signup-next">Avanti</FireButton>
+            </div>
+          </form>
         )}
-        <button type="submit" className="n-cta n-cta--gold" disabled={busy || !privacy || !nda || !name.trim() || !email.trim()} data-testid="signup-submit">
-          {busy ? 'Invio…' : 'Invia la richiesta'}
-        </button>
-      </form>
-    </Card>
+        {step === 2 && (
+          <form onSubmit={next} className="pt-form">
+            <h1>Cosa ti chiediamo</h1>
+            <Steps n={2} labels={SIGNUP_STEPS} />
+            <ul className="pt-asks">
+              <li><i aria-hidden>🔥</i><span><b>Gioca alcune partite</b><small>contro altri tester e contro gli spiriti</small></span></li>
+              <li><i aria-hidden>✎</i><span><b>Rispondi ai questionari</b><small>a 1, 3 e 10 partite, e segnala ciò che non funziona o non è chiaro</small></span></li>
+              <li><i aria-hidden>🤫</i><span><b>Tieni tutto riservato</b><small>il gioco non è ancora pubblico: niente immagini, video o regole fuori</small></span></li>
+            </ul>
+            <p className="pt-note">
+              <b>I tuoi dati.</b> Raccogliamo nome, email, le partite che giochi e le risposte ai questionari, solo per studiare il gioco. Nelle statistiche compari con un codice anonimo. Dettagli nell’<a href="#/privacy">informativa sulla privacy</a>.
+            </p>
+            <CreditChoice value={credit} onChange={setCredit} min={creditMin} name={name.trim()} />
+            <div className="pt-ctabar">
+              <FireButton type="submit" size="l" testid="signup-next">Avanti</FireButton>
+            </div>
+          </form>
+        )}
+        {step === 3 && (
+          <form onSubmit={submit} className="pt-form">
+            <h1>Accordo e consenso</h1>
+            <Steps n={3} labels={SIGNUP_STEPS} />
+            <label className="pt-check">
+              <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} data-testid="signup-privacy" />
+              <span>
+                Ho letto l’<a href="#/privacy" target="_blank" rel="noreferrer">informativa sulla privacy</a> e acconsento al trattamento dei miei dati per il playtest.
+              </span>
+            </label>
+            <label className="pt-check">
+              <input type="checkbox" checked={nda} onChange={(e) => setNda(e.target.checked)} data-testid="signup-nda" />
+              <span>Accetto l’accordo di riservatezza e le condizioni del playtest (testo completo qui sotto).</span>
+            </label>
+            <details className="pt-details">
+              <summary>Leggi l’accordo{terms ? ` (versione ${terms.version})` : ''}</summary>
+              <div className="pt-terms" data-testid="terms-text">
+                {terms?.text ?? 'Caricamento…'}
+              </div>
+            </details>
+            {error && (
+              <p className="pt-err" role="alert" data-testid="signup-error">
+                {error}
+              </p>
+            )}
+            <div className="pt-ctabar">
+              <FireButton type="submit" size="l" disabled={busy || !privacy || !nda || !name.trim() || !email.trim()} testid="signup-submit">{busy ? 'Invio…' : 'Invia la richiesta'}</FireButton>
+              {(!privacy || !nda) && <p className="pt-muted pt-ctabar__hint">Spunta le due caselle per inviare</p>}
+            </div>
+          </form>
+        )}
+      </section>
+    </Shell>
   );
 }
 
 function Status({ s }: { s: ReturnType<typeof useSession> }) {
   const { me, config } = s;
-  if (me === undefined) return <Card><p>Caricamento…</p></Card>;
+  if (me === undefined) return <Page><p>Caricamento…</p></Page>;
   if (!me)
     return (
-      <Card testid="status">
+      <Page testid="status" center>
         <h1>Nessuna richiesta su questo dispositivo</h1>
         <p>Se hai già fatto richiesta da un altro dispositivo, aspetta il link dell’autore. Altrimenti puoi iscriverti ora.</p>
-        <button type="button" className="n-cta n-cta--gold" onClick={() => go('iscrizione')}>
-          Chiedi di partecipare
-        </button>
-      </Card>
+        <FireButton size="l" onClick={() => go('iscrizione')}>Chiedi di partecipare</FireButton>
+      </Page>
     );
   return (
-    <Card testid="status">
+    <Page testid="status" center>
+      <span className="pt-bigstone" data-kind={me.status} aria-hidden>{me.status === 'pending' ? '…' : me.status === 'approved' ? '✓' : '✕'}</span>
       <h1>Ciao {me.name}</h1>
       {me.status === 'pending' && (
         <>
@@ -307,7 +374,7 @@ function Status({ s }: { s: ReturnType<typeof useSession> }) {
         </p>
       )}
       <p className="pt-note">Il tuo codice anonimo è <b>{me.code}</b>: nelle statistiche compari solo con questo.</p>
-    </Card>
+    </Page>
   );
 }
 
@@ -327,17 +394,21 @@ function Login({ mailEnabled }: { mailEnabled: boolean }) {
   };
   if (!mailEnabled)
     return (
-      <Card testid="login">
+      <Page testid="login">
         <h1>Ho già un accesso</h1>
-        <p>L’accesso avviene con il <b>link personale</b> che ti manda l’autore dopo l’approvazione: aprilo da questo dispositivo e sei dentro. Dura 30 giorni su ogni dispositivo.</p>
-        <p>Se l’hai perso, chiedi all’autore di generartene uno nuovo.</p>
-        <button type="button" className="n-btn" onClick={() => go('')}>
-          Indietro
+        <p>Entri con il <b>link personale</b> che ti manda l’autore dopo l’approvazione.</p>
+        <ol className="pt-nums">
+          <li><i aria-hidden>1</i><span>Apri il link <b>da questo dispositivo</b>.</span></li>
+          <li><i aria-hidden>2</i><span>Sei dentro: l’accesso dura <b>30 giorni</b> su ogni dispositivo.</span></li>
+        </ol>
+        <p className="pt-note"><b>Hai perso il link?</b> Chiedi all’autore di generartene uno nuovo.</p>
+        <button type="button" className="pt-ghost" onClick={() => go('')}>
+          Torna alla presentazione
         </button>
-      </Card>
+      </Page>
     );
   return (
-    <Card testid="login">
+    <Page testid="login">
       <h1>Ho già un accesso</h1>
       {sent ? (
         <p className="pt-ok" data-testid="login-sent">
@@ -351,12 +422,10 @@ function Login({ mailEnabled }: { mailEnabled: boolean }) {
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
           </label>
           {error && <p className="pt-err" role="alert">{error}</p>}
-          <button type="submit" className="n-cta n-cta--gold" disabled={busy || !email.trim()}>
-            Mandami il link
-          </button>
+          <FireButton type="submit" size="l" disabled={busy || !email.trim()}>Mandami il link</FireButton>
         </form>
       )}
-    </Card>
+    </Page>
   );
 }
 
@@ -386,19 +455,19 @@ function Enter({ token, onDone }: { token: string; onDone: () => Promise<void> }
     };
   }, [token]);
   return (
-    <Card testid="enter">
+    <Page testid="enter" center>
       {!error ? (
         <h1>Ti stiamo facendo entrare…</h1>
       ) : (
         <>
+          <span className="pt-bigstone" data-kind="rejected" aria-hidden>✕</span>
           <h1>Non è andata</h1>
           <p className="pt-err" role="alert" data-testid="enter-error">{error}</p>
-          <button type="button" className="n-btn" onClick={() => go('accedi')}>
-            Chiedi un link nuovo
-          </button>
+          <p className="pt-muted">I link personali valgono una volta sola. Puoi chiederne uno nuovo.</p>
+          <FireButton size="l" onClick={() => go('accedi')}>Chiedi un link nuovo</FireButton>
         </>
       )}
-    </Card>
+    </Page>
   );
 }
 
@@ -581,16 +650,14 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const terms = useTerms();
   const [error, setError] = useState('');
   const [ok, setOk] = useState(false);
-  if (me === undefined) return <Shell><Card><p>Caricamento…</p></Card></Shell>;
+  if (me === undefined) return <Shell><Page><p>Caricamento…</p></Page></Shell>;
   if (!me || me.kind !== 'full' || me.status !== 'approved')
     return (
-      <Shell><Card testid="area-locked">
+      <Shell><Page testid="area-locked" center>
         <h1>Area del tester</h1>
         <p>Per entrare apri il tuo link personale (quello che ti ha mandato l’autore).</p>
-        <button type="button" className="n-btn" onClick={() => go('accedi')}>
-          Come si entra
-        </button>
-      </Card></Shell>
+        <FireButton size="l" onClick={() => go('accedi')}>Come si entra</FireButton>
+      </Page></Shell>
     );
   const accept = async () => {
     if (!terms) return;
@@ -608,15 +675,15 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   };
   if (me.needsTerms)
     return (
-      <Shell><Card testid="area-terms">
+      <Shell><Page testid="area-terms">
         <h1>Condizioni aggiornate</h1>
         <p>Il testo dell’accordo di riservatezza è cambiato. Leggilo e accettalo per continuare a giocare.</p>
         <div className="pt-terms">{terms?.text ?? 'Caricamento…'}</div>
         {error && <p className="pt-err" role="alert">{error}</p>}
-        <button type="button" className="n-cta n-cta--gold" onClick={() => void accept()} disabled={!terms} data-testid="accept-terms">
-          Accetto (versione {terms?.version})
-        </button>
-      </Card></Shell>
+        <div className="pt-ctabar">
+          <FireButton size="l" onClick={() => void accept()} disabled={!terms} testid="accept-terms">Accetto (versione {terms?.version})</FireButton>
+        </div>
+      </Page></Shell>
     );
   const games = me.credit.games;
   return (
@@ -637,12 +704,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
           <h2>Ciao {me.nick ?? me.name}</h2>
           <p>Il totem ti aspetta. Ogni partita che giochi conta per il playtest.</p>
           {ok && <p className="pt-ok">Grazie, condizioni accettate.</p>}
-          <a className="pt-fire-cta" href="/gioca/" data-testid="open-game">
-            <span className="pt-fire-cta__fire" aria-hidden>
-              <Fire w={336} h={60} />
-            </span>
-            <span className="pt-fire-cta__lbl">APRI IL GIOCO</span>
-          </a>
+          <FireButton size="l" href="/gioca/" testid="open-game">Apri il gioco</FireButton>
           <button type="button" className="pt-scroll-cue" onClick={() => document.getElementById('percorso')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} data-testid="goto-path">
             Il tuo percorso · {games} {games === 1 ? 'partita' : 'partite'}
             <span className="pt-fold__chev" aria-hidden />
@@ -677,34 +739,52 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   );
 }
 
+/** Riga che si apre e si chiude (solo titolo e testo). */
+function Acc({ title, children, open: initial = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <section className="pt-fold n-glass n-glass--hi">
+      <button type="button" className="pt-fold__head pt-fold__head--s" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="pt-fold__txt"><b>{title}</b></span>
+        <span className="pt-fold__chev" aria-hidden data-open={open} />
+      </button>
+      {open && <div className="pt-fold__body">{children}</div>}
+    </section>
+  );
+}
+
 function Privacy() {
   return (
-    <Card testid="privacy">
+    <Page testid="privacy">
       <h1>Informativa sulla privacy</h1>
       <p className="pt-note">Bozza di partenza: da far rivedere prima di usarla con persone reali.</p>
-      <h2>Chi tratta i dati</h2>
-      <p>D. Mansetti, autore di Makoka, è il titolare del trattamento.</p>
-      <h2>Quali dati</h2>
-      <ul>
+      <Acc title="Chi tratta i dati">
+        <p>D. Mansetti, autore di Makoka, è il titolare del trattamento.</p>
+      </Acc>
+      <Acc title="Quali dati" open>
+        <ul>
         <li>Nome ed email, che ci dai iscrivendoti.</li>
         <li>Data, indirizzo IP e browser al momento dell’accettazione dell’accordo di riservatezza.</li>
         <li>Soprannome e volto scelti nel gioco.</li>
         <li>Le partite che giochi (mosse, tempi, risultato), le risposte ai questionari, le segnalazioni e le note libere che scegli di scrivere dopo 20 partite.</li>
         <li>Solo se lo scegli: il nome o nickname con cui vuoi essere citato, se Makoka sarà pubblicato.</li>
       </ul>
-      <h2>A che scopo</h2>
-      <p>Solo per gestire il playtest e studiare il gioco: capire quanto è chiaro, equilibrato e divertente. Non li vendiamo e non li usiamo per pubblicità.</p>
-      <h2>Chi li vede</h2>
-      <p>Solo l’autore. Nelle statistiche e negli export compari con un codice anonimo (per esempio T-012); l’email resta nell’anagrafica. Il servizio gira su Cloudflare; per l’invio dei link per email può essere usato Resend.</p>
-      <h2>La citazione (facoltativa)</h2>
-      <p>Se scegli di essere citato, il testo che scrivi può comparire nella pagina dei playtester quando Makoka sarà pubblicato, dopo molte partite completate e un questionario in più. È un consenso a parte: nessuno è citato se non lo chiede, e puoi cambiare idea o toglierlo quando vuoi dalla tua area, o chiedendolo all’autore. Prima di ogni pubblicazione vale la scelta di quel momento.</p>
-      <h2>Per quanto tempo</h2>
-      <p>Per la durata del playtest e per il tempo necessario allo studio dei risultati; poi vengono cancellati o resi anonimi.</p>
-      <h2>I tuoi diritti</h2>
-      <p>Puoi chiedere in qualsiasi momento di vedere, correggere o cancellare i tuoi dati, e lasciare il playtest quando vuoi. Cancellando un tester, i suoi dati personali vengono eliminati; le partite restano solo con il codice anonimo.</p>
-      <button type="button" className="n-btn" onClick={() => window.history.length > 1 ? window.history.back() : go('')}>
-        Indietro
-      </button>
-    </Card>
+      </Acc>
+      <Acc title="A che scopo">
+        <p>Solo per gestire il playtest e studiare il gioco: capire quanto è chiaro, equilibrato e divertente. Non li vendiamo e non li usiamo per pubblicità.</p>
+      </Acc>
+      <Acc title="Chi li vede">
+        <p>Solo l’autore. Nelle statistiche e negli export compari con un codice anonimo (per esempio T-012); l’email resta nell’anagrafica. Il servizio gira su Cloudflare; per l’invio dei link per email può essere usato Resend.</p>
+      </Acc>
+      <Acc title="La citazione (facoltativa)">
+        <p>Se scegli di essere citato, il testo che scrivi può comparire nella pagina dei playtester quando Makoka sarà pubblicato, dopo molte partite completate e un questionario in più. È un consenso a parte: nessuno è citato se non lo chiede, e puoi cambiare idea o toglierlo quando vuoi dalla tua area, o chiedendolo all’autore. Prima di ogni pubblicazione vale la scelta di quel momento.</p>
+      </Acc>
+      <Acc title="Per quanto tempo">
+        <p>Per la durata del playtest e per il tempo necessario allo studio dei risultati; poi vengono cancellati o resi anonimi.</p>
+      </Acc>
+      <Acc title="I tuoi diritti">
+        <p>Puoi chiedere in qualsiasi momento di vedere, correggere o cancellare i tuoi dati, e lasciare il playtest quando vuoi. Cancellando un tester, i suoi dati personali vengono eliminati; le partite restano solo con il codice anonimo.</p>
+      </Acc>
+    </Page>
   );
 }
