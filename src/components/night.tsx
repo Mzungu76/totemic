@@ -1,7 +1,7 @@
 /**
  * Componenti dello stile «notte al campo»: icone, barra in basso con GIOCA al centro, foglio che sale dal basso.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../app/AppContext';
 import type { Route } from '../app/routes';
 import { dateKeyOf } from '../domain/interlock/puzzle';
@@ -110,12 +110,56 @@ export function TabBar({ active, onPlay, profileDot = false }: { active?: Tab; o
       {item(TABS[2])}
       {item(TABS[3])}
       <button type="button" className="n-play" onClick={onPlay} aria-label="Gioca" data-testid="play">
-        <svg viewBox="0 0 24 24" width={30} height={30} aria-hidden>
-          <path d="M8 5.5v13l10.5-6.5z" fill="#fff" stroke="#1d130d" strokeWidth={1.6} strokeLinejoin="round" />
-        </svg>
-        <span>GIOCA</span>
+        <span className="n-play__ring" aria-hidden>
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <i key={k} style={{ transform: `rotate(${k * 60}deg)` }} />
+          ))}
+        </span>
+        <span className="n-play__fire" aria-hidden>
+          <PlayFire />
+        </span>
+        <span className="n-play__lbl">GIOCA</span>
       </button>
     </nav>
+  );
+}
+
+/** Una lingua di fiamma: ancorata in basso, con la sua durata, il suo sfasamento e una delle 4 sequenze irregolari. */
+interface Tongue { d: string; fill: string; opacity: number; seq: number; dur: number; delay: number }
+
+function makeFire(): Tongue[] {
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const layer = (n: number, w: number, hmin: number, hmax: number, fill: string, opacity = 1): Tongue[] =>
+    Array.from({ length: n }, (_, k) => {
+      const x = ((k + 0.5) * 68) / n + rnd(-4, 4);
+      const h = rnd(hmin, hmax);
+      const ww = w * rnd(0.8, 1.25);
+      const sk = rnd(-5, 5);
+      const d = `M${(x - ww / 2).toFixed(1)} 68Q${(x - ww / 2 - 1).toFixed(1)} ${(68 - h * 0.55).toFixed(1)} ${(x + sk).toFixed(1)} ${(68 - h).toFixed(1)}Q${(x + ww / 2 + 1).toFixed(1)} ${(68 - h * 0.55).toFixed(1)} ${(x + ww / 2).toFixed(1)} 68Z`;
+      return { d, fill, opacity, seq: Math.floor(rnd(0, 4)), dur: rnd(0.5, 1.35), delay: -rnd(0, 2) };
+    });
+  return [...layer(4, 28, 34, 60, '#c42a14', 0.9), ...layer(5, 22, 24, 46, '#ff7a2a'), ...layer(4, 18, 15, 32, '#ffc94a'), ...layer(2, 13, 8, 18, '#fff6c8')];
+}
+
+/** Il fuoco dentro il pulsante GIOCA: sempre acceso, diverso a ogni apertura (si ferma con «riduci movimento»). */
+function PlayFire() {
+  const id = useId();
+  const [tongues] = useState(makeFire);
+  return (
+    <svg viewBox="0 0 68 68" width="100%" height="100%" focusable="false">
+      <defs>
+        <radialGradient id={`${id}-g`} cx="50%" cy="100%" r="95%">
+          <stop offset="0" stopColor="#fff0a0" />
+          <stop offset=".35" stopColor="#ff9a2e" />
+          <stop offset=".75" stopColor="#ef5b3f" />
+          <stop offset="1" stopColor="#8f1f10" />
+        </radialGradient>
+      </defs>
+      <rect width="68" height="68" fill={`url(#${id}-g)`} />
+      {tongues.map((t, i) => (
+        <path key={i} className={`n-tf n-tf${t.seq}`} d={t.d} fill={t.fill} opacity={t.opacity} style={{ animationDuration: `${t.dur.toFixed(2)}s`, animationDelay: `${t.delay.toFixed(2)}s` }} />
+      ))}
+    </svg>
   );
 }
 
