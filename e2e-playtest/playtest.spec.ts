@@ -19,6 +19,7 @@ async function signup(page: Page, name: string, email: string, nick?: string) {
   await page.getByTestId('goto-signup').click();
   await page.getByTestId('signup-name').fill(name);
   await page.getByTestId('signup-email').fill(email);
+  await page.getByTestId('signup-next').click(); // passo 2: cosa chiediamo e citazione facoltativa
   if (nick) {
     // citazione facoltativa: di default nessuna; con un nickname serve il testo
     await expect(page.getByTestId('credit-mode-no')).toBeChecked();
@@ -26,6 +27,7 @@ async function signup(page: Page, name: string, email: string, nick?: string) {
     await page.getByTestId('credit-mode-nick').check();
     await page.getByTestId('credit-text').fill(nick);
   }
+  await page.getByTestId('signup-next').click(); // passo 3: accordo e consenso
   // senza i due consensi non si invia
   await expect(page.getByTestId('signup-submit')).toBeDisabled();
   await page.getByTestId('signup-privacy').check();
