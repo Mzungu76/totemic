@@ -3,7 +3,12 @@ import { labApply, labMoves, labStart, type LabMove } from '../../lab/engine';
 import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, canVolo, inOpening, isBirdAt, sleepMoves, sleepSolve, voloMoves, withRounds, withSleep, withVolo } from '../interlock/sleep';
-import { fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
+import { baseJudge, baseValue, fromLab, toLab, VOLO_RULES, voloBotMove } from '../interlock/voloBot';
+import { closingWins, exactOpeningMove, openingCtx, openingWins } from '../interlock/voloOpening';
+import { exactMove } from '../interlock/voloExact';
+import { quietBirdBlocks, quietFxBlocks, quietLunaBlocks, quietMove, quietWins, specialMove } from '../interlock/voloQuiet';
+import { apply, gen, keyOf, kindOf, ROT, type St } from '../interlock/voloFast';
+import { payoff } from '../interlock/voloPayoff';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
 const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
@@ -102,11 +107,12 @@ describe('modalità Volo', () => {
 
   it('il bot gioca mosse legali e sa volare (incontro intero a Tre Lune)', () => {
     let flights = 0;
-    for (const level of [0, 1, 2]) {
+    for (const level of [0, 1, 2, 3]) {
       const rand = mulberry(7 + level);
       let s = volo(4, 0, 2);
       for (let ply = 0; !s.over && ply < 600; ply++) {
-        const m = voloBotMove(s, level, rand);
+        // con l'orologio quasi finito: 100 ms a mossa (anche per il gioco esatto)
+        const m = voloBotMove(s, level, rand, 1500);
         expect(sleepMoves(s).some((x) => key([x]) === key([m]))).toBe(true);
         if (m.steps === -4) flights++;
         s = applySleepMove(s, m);
@@ -114,6 +120,15 @@ describe('modalità Volo', () => {
       expect(s.over).toBe(true);
     }
     expect(flights).toBeGreaterThan(0);
+  });
+
+  it('il bot giudica le posizioni con il gioco base risolto: chi può chiudere vince, e la mossa che chiude è la preferita', () => {
+    const s = { ...labStart(VOLO_RULES, 4, 0), opening: false, o: [0, 0, 0, 1] };
+    expect(baseValue(s)).toBe(1);
+    const j = baseJudge(s);
+    const ms = labMoves(VOLO_RULES, s);
+    const best = ms.reduce((a, m) => (j(m) > j(a) ? m : a));
+    expect(labApply(VOLO_RULES, s, best).winner).toBe(0);
   });
 });
 
@@ -162,4 +177,127 @@ describe('solutore esatto con il Volo (enigmi e Maestro)', () => {
       }
     }
   }, 120_000);
+
+  it('apertura esatta: chi inizia la Luna vince se ha almeno le Magie dell’altro (tabella della valutazione), il Maestro non la sbaglia', () => {
+    for (const n of [4, 5])
+      for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) expect(openingWins(new Array(n).fill(0), a, b)).toBe(a >= b);
+    // a Magie pari chi chiude l'apertura di solito perde: a 4 teste 544 totem su 625 sono vinti da chi muove dopo
+    let w = 0;
+    for (let c = 0; c < 625; c++) if (closingWins(4, 3, 3, [0, 1, 2, 3].map((i) => 1 + (Math.floor(c / 5 ** i) % 5)))) w++;
+    expect(w).toBe(544);
+    const rand = mulberry(3);
+    for (let k = 0; k < 10; k++) {
+      const m = exactOpeningMove([0, 0, 0, 0], 3, 3, rand)!;
+      const o2 = [0, 0, 0, 0].map((u, i) => (i === m.pos ? u + m.steps : u));
+      expect(openingWins(o2, 3, 3)).toBe(false);
+      const g = volo(4);
+      const b = voloBotMove(g, 3, rand);
+      expect(openingWins(g.sleep!.open!.map((u, i) => (i === b.pos ? u + b.steps : u)), 3, 3)).toBe(false);
+    }
+  });
+
+  it('posizioni quiete dopo una o due Magie o con gli uccelli volati (prima Luna della Tre Lune): la tabella dà il valore del gioco esatto (4 teste)', () => {
+    const memo = new Map<number, boolean>();
+    const wins = (s: St, lead: boolean): boolean => {
+      const k = keyOf(s);
+      if (memo.has(k)) return memo.get(k)!;
+      let w = false;
+      for (const m of gen(s)) {
+        const nx = apply(s, m);
+        if (nx.res ? payoff('first', nx.res > 0, nx.kM, nx.kO, lead) : nx.again ? wins(nx.s, lead) : !wins(nx.s, !lead)) {
+          w = true;
+          break;
+        }
+      }
+      memo.set(k, w);
+      return w;
+    };
+    const rand = mulberry(5);
+    const blocks = quietFxBlocks(4);
+    expect(blocks.length).toBe(26);
+    for (let k = 0; k < 150; k++) {
+      const b = blocks[Math.floor(rand() * blocks.length)];
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s: St = { n: 4, o, birds: 0b1100, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+      expect(quietWins(s, 'first', false)).toBe(wins(s, false));
+    }
+    // e con gli uccelli già volati
+    const birds = quietBirdBlocks(4);
+    expect(birds.length).toBe(45);
+    for (let k = 0; k < 150; k++) {
+      const b = birds[Math.floor(rand() * birds.length)];
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s: St = { n: 4, o, birds: b.birds, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+      expect(quietWins(s, 'first', false)).toBe(wins(s, false));
+    }
+  });
+
+  it('Luna sola con uccelli volati o una figura fissata, e mosse vincenti fuori dalle posizioni quiete: uguali al gioco esatto (4 teste)', () => {
+    const memo = new Map<string, boolean>();
+    const res = (ctx: 'luna' | 'first', s: St, m: number): boolean => {
+      const nx = apply(s, m);
+      return nx.res ? payoff(ctx, nx.res > 0, nx.kM, nx.kO, false) : nx.again ? wins(ctx, nx.s) : !wins(ctx, nx.s);
+    };
+    // lead resta false: nella Luna sola non conta, e nella prima Luna della Tre Lune nessuno è ancora in vantaggio
+    const wins = (ctx: 'luna' | 'first', s: St): boolean => {
+      const k = `${ctx}${keyOf(s)}`;
+      if (memo.has(k)) return memo.get(k)!;
+      const w = gen(s).some((m) => res(ctx, s, m));
+      memo.set(k, w);
+      return w;
+    };
+    const rand = mulberry(9);
+    const fams: ['luna' | 'first', { birds?: number; fx: number; tM: number; tO: number }[]][] = [
+      ['luna', quietLunaBlocks(4)],
+      ['first', quietFxBlocks(4)],
+      ['first', quietBirdBlocks(4)],
+    ];
+    expect(fams[0][1].length).toBe(464);
+    for (const [ctx, blocks] of fams) {
+      let special = 0;
+      for (let k = 0; k < 3000 && special < 15; k++) {
+        const b = blocks[Math.floor(rand() * blocks.length)];
+        const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+        if (o.every((v) => v === 0)) continue;
+        const s: St = { n: 4, o, birds: b.birds ?? 0b1100, fx: b.fx, sl: -1, an: -1, tM: b.tM, tO: b.tO };
+        const w = wins(ctx, s);
+        if (k < 150) expect(quietWins(s, ctx, false)).toBe(w);
+        if (!w || ctx === 'luna' || gen(s).some((m) => kindOf(m) === ROT && res(ctx, s, m))) continue;
+        // vinta senza rotazione vincente: la tabella dà una Magia o un volo che vince
+        const sp = specialMove(s, ctx, false);
+        expect(sp !== null && gen(s).includes(sp) && res(ctx, s, sp)).toBe(true);
+        special++;
+      }
+      if (ctx === 'first') expect(special).toBeGreaterThan(0);
+    }
+  });
+
+  it('nella prima Luna della Tre Lune si gioca per l’incontro anche dopo aver usato una Magia', () => {
+    const g = volo(4, 0, 2);
+    expect(openingCtx(g).ctx.kind).toBe('first');
+    const spent: IState = { ...g, sleep: { ...g.sleep!, tok: [2, 3] } };
+    expect(openingCtx(spent).ctx.kind).toBe('first');
+    // regole diverse (4 Magie all'inizio): niente tabelle dell'incontro
+    expect(openingCtx({ ...g, sleep: { ...g.sleep!, tok: [4, 4], tokG: [4, 4] } }).ctx.kind).toBe('luna');
+  });
+
+  it('posizioni quiete: la rotazione della tabella tiene la vittoria (verifica col gioco esatto, 4 teste, Luna)', () => {
+    const rand = mulberry(21);
+    let found = 0;
+    for (let k = 0; k < 40 && found < 6; k++) {
+      const o = [0, 1, 2, 3].map(() => Math.floor(rand() * 6));
+      if (o.every((v) => v === 0)) continue;
+      const s = { ...labStart(VOLO_RULES, 4, 0), o, opening: false };
+      const m = quietMove(s, 'luna', false, rand);
+      if (!m) continue;
+      found++;
+      const t = labApply(VOLO_RULES, s, m);
+      if (t.winner !== -1) expect(t.winner).toBe(0);
+      else expect(exactMove(t, 'luna', false, 60_000, rand)).toEqual(t.cur === 0 ? expect.objectContaining({ win: true }) : { win: false });
+    }
+    expect(found).toBeGreaterThan(0);
+  }, 120_000);
 });
+

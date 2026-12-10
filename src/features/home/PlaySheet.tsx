@@ -1,14 +1,10 @@
 /**
- * Il foglio che si apre da GIOCA: Contro una persona, Con un amico, Allenati, e «Prima volta? Impara in un minuto» (le sei scene di Impara).
- * Da Impara, da «Come si gioca» e dall'introduzione della prima apertura si può partire con la partita guidata.
+ * Il foglio che si apre da GIOCA: Contro una persona, Con un amico, Allenati, e «Prima volta? Impara giocando» (i quattro livelli di Impara).
  */
 import type { ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
 import { ONLINE_AVAILABLE, TESTER_BUILD } from '../../app/routes';
 import { NIcon, Sheet, SheetOption } from '../../components/night';
-import { HelpModal } from '../incastro/IncastroScreen';
-import { requestTutorial } from '../incastro/tutorial';
-import type { ScreenId } from '../learn/tutorialScreens';
 import { BOT_CHARS, Face, PLAYER_FACES, useProfile } from '../profile/profile';
 import { useAccount } from '../../services/account';
 import { OnlineChip } from '../online/OnlineScreen';
@@ -77,26 +73,9 @@ export function PlaySheet({ onClose }: { onClose: () => void }) {
         testid="play-training"
       />
       <button type="button" className="n-link" onClick={() => go('learn')} data-testid="home-help">
-        Prima volta? Impara in un minuto
+        Prima volta? Impara giocando
         <NIcon name="chev" size={14} stroke={2.6} />
       </button>
     </Sheet>
-  );
-}
-
-/** «Come si gioca», con il pulsante che avvia la partita guidata. */
-export function HowToPlay({ onClose, start }: { onClose: () => void; start?: ScreenId }) {
-  const { go, updateSettings } = useApp();
-  return (
-    <HelpModal
-      start={start}
-      onClose={onClose}
-      onTutorial={() => {
-        requestTutorial();
-        updateSettings({ tutorialSeen: false });
-        onClose();
-        go('incastro');
-      }}
-    />
   );
 }

@@ -60,6 +60,10 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // il bot del Volo (con le tabelle esatte) supera i 2 MB del limite predefinito: senza, offline non si gioca contro il bot
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // la copia del bot del Volo per i browser senza worker (sleepBotClient) è uguale al worker: non scaricarla due volte all'installazione
+        globIgnores: ['**/assets/voloBot-*.js'],
       },
     }),
   ],

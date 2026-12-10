@@ -501,5 +501,181 @@ resta. Scala rimisurata (`scripts/lab/voloLadder.ts`, 5 teste, Tre Lune, posti a
 | **Falco (88%, 2,5 s) contro Fiume (65%, 0,6 s)** | **16 su 20 (80%)** |
 | **Luna Grigia (99%, 6 s) contro Falco (88%, 2,5 s)** | **15 su 20 (75%)** |
 
+Segnalazione successiva (08/12): «Falco Notturno sembra più facile». Contro un avversario fisso (ricerca pura di 1,5 s, sempre ragionata,
+16 incontri a Tre Lune, `scripts/lab/falcoCheck.ts`):
+
+| Falco | Incontri vinti | Lune vinte |
+|---|---|---|
+| Fino al 07/12 (93%, 0,6 s, Magia costo 3) | 1 su 16 | 4 su 35 |
+| 08/12 (88%, 2,5 s, costo 8) | 4 su 16 | 11 su 36 |
+| **Adottato** (96%, 2,5 s, costo 8, d'istinto tre mezze mosse) | 5 su 16 | 12 su 34 |
+
+Il Falco dell'08/12 non era più debole di prima; probabilmente pesano il telefono (stessi secondi, ricerca meno profonda), le Magie tenute
+(meno aggressivo nella prima Luna) e i progressi del giocatore. Scala con il Falco adottato: Falco batte Fiume 14 su 16, Luna Grigia batte
+Falco 13 su 20.
+
 Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
 nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.
+
+## Quanto sono lontani i bot dal gioco perfetto? (08/12/2026)
+
+Richiesta: Difficile molto difficile da battere, Maestro quasi imbattibile. Metro: la tavola esatta del Volo a 4 teste con 3 Magie (una
+Luna, 2 323 958 posizioni). Due misure: Lune intere in cui il bot inizia (e quindi vince col gioco perfetto) contro il gioco perfetto; e, in
+posizioni vinte prese da partite tra bot, quante volte la mossa del bot tiene la vittoria (`scripts/lab/botVsPerfect.ts`,
+`scripts/lab/evalVsPerfect.ts`).
+
+| Bot | Lune vinte iniziando, contro il perfetto | Tiene la vittoria | … nelle posizioni difficili (≤ ¼ delle mosse vince) |
+|---|---|---|---|
+| Fiume (0,6 s) | 0 su 20 | 78% | 68% |
+| Falco (2,5 s) | 0 su 20 | 85% | 74% |
+| Luna Grigia (6 s) | 0 su 20 | 84% | 74% |
+| Ricerca di oggi, sempre ragionata, 1 s | 0 su 20 | 85% | — |
+| Ricerca alfa-beta con giudizio imparato, 1 s | 0 su 20 | 77% | — |
+| Ricerca di oggi con spareggio imparato, 1 s | 0 su 20 | 81% | — |
+| Monte Carlo (UCT, partite di prova a caso), 1 s | 0 su 20 | 57% | — |
+
+- Il bot sbaglia solo dove la ricerca non vede la fine: lì sceglie col giudizio. Con 10–15 mosse a Luna, tenere la vittoria l'85% delle
+  volte vuol dire sbagliare quasi sempre almeno una volta: contro il gioco perfetto non vince mai.
+- Più tempo non aiuta (Luna Grigia a 6 s come Falco a 2,5 s).
+- Giudizio imparato (`src/lab/evalBot.ts`): regressione logistica su 24 caratteristiche, 186 527 posizioni; indovina chi vince nell'86% dei
+  casi (79% dicendo sempre «chi muove»). Da solo, a una mossa, sceglie meglio del giudizio di oggi (tiene la vittoria nel 72% contro 53%),
+  ma dentro la ricerca non aiuta: costa tempo e la ricerca vede meno lontano.
+- Le partite di prova a caso del Monte Carlo ingannano: il gioco si decide con mosse precise.
+
+## Il giudizio del gioco base (08/12/2026)
+
+Idea del giocatore: risolvere il gioco senza Volo e senza Magie e usarlo come conoscenza dei bot. Il gioco base si risolve in un attimo (4
+teste 1 966 posizioni, 5 → 12 426, 6 → 77 685 in meno di un secondo, 7 → 481 740 in 6,5 s). Una posizione del Volo con le Magie si
+giudica con il valore esatto della stessa posizione nel gioco base («chi vincerebbe se da qui nessuno usasse più Magie né voli»); a
+parità, il giudizio di prima (`baseJudge` in `voloBot.ts`). Misure a 4 teste sulla tavola esatta con 3 Magie, 400 posizioni vinte
+(`scripts/lab/abstractEval.ts`):
+
+| Giudizio | Coincide col valore vero | Tiene la vittoria, a una mossa | … dentro la ricerca di 1 s |
+|---|---|---|---|
+| Di prima (risposte sicure, costo delle Magie) | — | 36% | 84% |
+| **Gioco base** | 73% | 82% | **90%** |
+| Gioco senza Magie (con il Volo, 14 916 posizioni a 4 teste) | 73% | 82% | 90,5% |
+| Gioco con una Magia a testa (Magie in mano contate al più 1) | 99% dove lo conosce (28% delle posizioni) | 50% | 89,5% |
+| Alfa-beta con il valore senza Magie alle foglie | — | — | 70–80% |
+
+Adottato nell'app (giudizio della ricerca per tutti i livelli). Duello a 5 teste, Tre Lune, stesso livello (Falco) e stesso tempo (1 s),
+posti alternati (`scripts/lab/baseDuel.ts`): **il bot col gioco base vince 32 incontri su 40** (67 Lune su 91). Scala rimisurata coi
+tempi dell'app: Fiume batte Lepre 17 su 20, Falco batte Fiume 15 su 16, Luna Grigia batte Falco 14 su 20.
+
+Contro il gioco perfetto (4 teste, 3 Magie; posizioni di prova generate da Fiume, che ora usa anch'esso il nuovo giudizio, quindi non sono
+le stesse della misura di prima): Falco tiene la vittoria nell'85% delle posizioni vinte, Luna Grigia nell'83%; iniziando, nessuno dei due
+vince una Luna su 20 contro il perfetto. Il guadagno si vede nei duelli tra bot e nel confronto sulle stesse posizioni, non ancora nel
+gioco quasi perfetto.
+
+## I bot con i dati della valutazione indipendente (08/12/2026)
+
+Dati e strumenti: `game-analysis/valutazione-2026-12-08/` (rapporto «Valutazione indipendente del gioco – rapporto scientifico e
+comparativo (MAKOKA)», motore C++ indipendente, oracolo esatto a 4 teste). Il rapporto diceva: Luna Grigia sbaglia 9,5 mosse decisive ogni
+100 e il **75% dei suoi errori è in apertura**; chi chiude l'apertura lascia all'avversario un totem vinto nell'87% dei casi; nessun bot
+vince una Luna contro il gioco perfetto.
+
+**1. Apertura esatta** (`src/domain/interlock/voloOpening.ts`). Con il motore della valutazione (`scripts/solver/closingTable.cpp`,
+`closingMatch.cpp`) si calcola l'esito esatto di ogni totem che chiude l'apertura (ogni testa su 1..5), per ogni coppia di Magie: per la
+Luna a 4, 5 e 6 teste e per la Tre Lune (prima e seconda Luna). Le tabelle sono nell'app (`voloOpeningTables.ts`, 159 KB; a 6 teste il calcolo richiede
+circa un'ora e mezza e 6 GB);
+il valore di ogni posizione dell'apertura si calcola a ritroso in pochi millisecondi. Verifiche: i 625 totem a 4 teste coincidono con il
+solutore esatto dell'app; la tabella delle Lune (chi inizia vince se ha almeno le Magie dell'altro) e l'unica prima mossa vincente della
+Tre Lune a 4 teste (1+4) sono quelle del rapporto.
+Nella Tre Lune le Magie spese in una Luna pesano sulle altre: a 4 teste nella prima Luna 78 totem su 625 cambiano esito. Il bot guarda
+prima l'incontro e poi la Luna: Maestro contro Maestro, chi guarda prima l'incontro vince 28 incontri su 40 a 4 teste e 20 su 30 a 5
+(`scripts/lab/openingDuel.ts`).
+
+**2. Gioco esatto dopo l'apertura** (`voloExact.ts`). Ricerca completa con memoria che si ferma alla prima mossa vincente (come il
+solutore della valutazione, modo rapido), con le tabelle V2 e V3 della Tre Lune, su un motore compatto (`voloFast.ts`, stesse mosse e
+stessi esiti di `labMoves` / `labApply`, verificato in `src/domain/test/voloFast.test.ts`). Ha il tempo della mossa: se non finisce il bot
+ragiona come prima; la memoria (36 MB) resta tra le mosse, quindi più la Luna va avanti più il bot gioca esatto. A 4 teste un totem appena
+chiuso si risolve in circa 2 s; a 5 e 6 teste il calcolo finisce più avanti nella Luna.
+
+Livelli: apertura esatta con probabilità 0 / 25% / 90% / 100% (Lepre, Fiume, Falco, Luna Grigia); gioco esatto 0 / 0 / 85% / 100%.
+
+Misure a 4 teste (Tre Lune, mosse giudicate dall'oracolo della valutazione, `technical/validation/repobots.ts` + `engine/judge.cpp`; contro
+il gioco perfetto `scripts/lab/botVsPerfect.ts`):
+
+| | Errori decisivi ogni 100 mosse (rapporto → ora) | di cui in apertura | Lune vinte iniziando contro il perfetto | Tiene la vittoria |
+|---|---|---|---|---|
+| Falco Notturno | 11,5 → 1,5 | 6 su 13 | 2 su 20 | 96,5% (difficili 93,5%) |
+| Luna Grigia | 9,5 → 0,6–1,0 | 0 | 20 su 20 (prima 0) | 100% (prima 83%) |
+
+Luna Grigia batte Falco 14 incontri su 20. A 5 teste (`scripts/lab/voloLadder.ts`, tempi dell'app): Luna Grigia batte Falco 14 su 20,
+Falco batte Fiume 14 su 16. Le Magie ora si spendono soprattutto nella prima Luna (circa 2,5 a testa a 5 teste) quando il calcolo esatto,
+che conosce la Tre Lune, dice che conviene. A 4 teste Luna Grigia gioca in pratica perfetto: chi inizia una Luna con almeno le sue Magie
+può batterla solo senza sbagliare mai.
+
+
+**A 5 e 6 teste** (09/12/2026). Bot di adesso contro quello di prima (stesso codice senza apertura e gioco esatti), Luna Grigia contro Luna
+Grigia, tempi dell'app, Tre Lune, posti e chi inizia alternati (`scripts/lab/newVsOld.ts`, che registra anche quando il calcolo esatto
+finisce nel tempo della mossa); scala a 6 teste con `scripts/lab/voloLadder.ts`.
+
+| | 5 teste | 6 teste |
+|---|---|---|
+| Nuovo contro quello di prima | **14 su 16** | 31 su 54 (57%; 14 su 24 dopo le correzioni sotto) |
+| Calcolo esatto finito nelle prime 10 mosse dopo l'apertura | 93% | 80–85% (mai nella prima: un totem appena chiuso a 6 teste chiede ben più di 15 s) |
+| … dalla decima mossa in poi | 100% | 100% |
+| Scala | Luna Grigia–Falco 14 su 20, Falco–Fiume 14 su 16 | Luna Grigia–Falco 6 su 10, Falco–Fiume 7 su 10 |
+
+A 6 teste la partita si decide nelle prime 2–4 mosse dopo l'apertura, proprio dove il calcolo esatto non arriva: chi esce dall'apertura con
+la Luna vinta di solito la tiene anche con il bot di prima. Correzioni adottate dopo queste misure: se il calcolo non finisce, la ricerca ha
+tutto il tempo del livello (prima la metà); la memoria non si svuota più tutta quando è piena (perdeva l'albero della Luna in corso: due
+incontri persi dopo una vittoria trovata). Provata e tolta: risolvere in anticipo, durante l'apertura, i totem con cui si può chiuderla (a 6
+teste il calcolo non finisce lo stesso; 5 su 12).
+
+**Posizioni quiete** (09/12/2026). Il rapporto mostra che in quasi tutte le posizioni vinte c'è una rotazione vincente (96–98%). Una
+posizione è «quieta» se non ci sono figure fissate, nessuno ha dormito o rianimato e gli uccelli sono ancora in cima: dipende solo dalle
+rotazioni dei totem e dai gettoni, quindi si può risolvere tutta in anticipo (6^n configurazioni per ogni coppia di gettoni e contesto: Luna,
+prima Luna delle Tre, seconda con o senza vantaggio). `scripts/solver/quietTable.cpp` le calcola con il motore della valutazione,
+`scripts/solver/makeQuietTables.ts` le scrive in `src/domain/interlock/voloQuietTables.ts` (456 KB di sorgente; il pezzo del bot pesa 61 KB
+compresso e si carica solo quando serve). Controllo a 4 teste: 80 posizioni su 80 uguali al calcolo esatto. In partita il Maestro guarda
+prima la tabella, poi il calcolo esatto, poi la ricerca.
+
+A 6 teste, nuovo contro quello di prima: **9 su 12** (75%, prima 57%). Restano tre incontri persi dopo una vittoria trovata: la posizione
+successiva non è più quieta, il calcolo non finisce e la ricerca sbaglia. Campione piccolo: la differenza va confermata con più incontri.
+
+**Dopo le posizioni quiete** (09/12/2026), in ordine:
+
+- *Contesto della prima Luna*: dopo una Magia il bot guardava i gettoni rimasti invece di quelli di inizio Luna, credeva di giocare una
+  Luna sola e spendeva tutte le Magie. Ora guarda i gettoni di inizio Luna (`openingCtx`).
+- *Figure fissate* (`voloQuietFxTables.ts`, 52 KB compresso): per la prima Luna delle Tre, una figura fissata con gettoni 3–2 e 2–3, due con
+  3–1, 2–2 e 1–3.
+- *Uccelli già volati* (`voloQuietBirdTables.ts`, 72 KB compresso): prima Luna, due uccelli non in cima, nessuna o una figura fissata,
+  gettoni 3–3, 3–2 e 2–3 (45, 99 e 182 blocchi a 4, 5 e 6 teste). Controllo: 400 su 400 a 4 teste, 60 su 60 a 5.
+- *Mossa vincente* (`voloQuietMoves.ts`, 138 KB compresso): per le posizioni quiete vinte senza rotazione vincente, il volo o la Magia che
+  vince; senza, la prima mossa dopo l'apertura spesso non si trovava in tempo.
+- Il calcolo esatto usa le tabelle come foglie; prova le mosse a turno con tempo che raddoppia (una mossa lenta non blocca le altre); se la
+  tabella dice «vinta» ma non c'è rotazione vincente ha fino a 5 volte il tempo (con l'orologio al più un quarto di quello che resta).
+
+A 6 teste, nuovo contro quello di prima: **11 su 12** sugli stessi incontri di prima (700–711) e **10 su 12** su incontri nuovi (720–731),
+in tutto 21 su 24 (88%). Le due sconfitte partivano da posizioni vinte che richiedono 45–60 s di calcolo: una prima Luna con uccelli volati
+e figura fissata (la tabella sa che è vinta ma non dà la mossa) e una terza Luna giocata da sola, che le tabelle non coprivano.
+
+**Ultime tabelle** (`scripts/solver/quietExtra.cpp`, `makeQuietExtra.ts` → `voloQuietExtra.ts`, 09/12/2026): valori della Luna sola (o terza
+Luna) con uccelli volati o una figura fissata (Magie 0–3 a testa) e mosse vincenti della prima Luna con figure fissate o uccelli volati.
+Formato compatto: per i blocchi quasi tutti vinti o persi solo le eccezioni, per le mosse le differenze tra posizioni successive. Le mosse
+della Luna sola non servono (oltre 6 MB): con i valori il calcolo esatto le trova in millisecondi. A 6 teste sono esclusi i blocchi con
+uccelli volati, figura fissata e Magie in numero pari (665 KB compressi da soli). Peso: 1,5 MB di sorgente, 518 KB compresso; il worker del
+bot arriva a 4,5 MB (854 KB compresso, sotto il limite di 5 MB della cache della PWA) e la sua copia per i browser senza worker non va più
+nella cache dell'installazione. Controlli: a 4 teste valori e mosse uguali al gioco esatto (test), e tutte le tabelle confrontate con le
+uscite del calcolo.
+
+Con queste, a 6 teste, sugli stessi 24 incontri: **24 su 24**. In ogni incontro il nuovo perde la prima Luna e vince le altre due, come
+dice il valore esatto dell'apertura (incontro vinto, prima Luna persa per chi inizia).
+
+## Difficile e Maestro con le tabelle (09/12/2026)
+
+Richiesta: Difficile molto difficile da battere, Maestro quasi imbattibile. Il Difficile (Falco Notturno) usa le stesse tabelle del Maestro
+ma gioca esatto l'85% delle mosse (`EXACT_PLAY`), segue l'apertura esatta il 90% delle volte (`OPENING_BOOK`) e pensa 2,5 s invece di 6;
+le altre mosse sono della ricerca. Parametri invariati: le tabelle lo hanno già reso molto più forte.
+
+| | Difficile | Maestro |
+|---|---|---|
+| Tiene la vittoria nelle posizioni vinte (4 teste, gioco perfetto, 150 posizioni) | 96% (prima 85%) | 100% (prima 84%) |
+| … nelle posizioni difficili (≤ ¼ delle mosse vince) | 94% (prima 74%) | 100% (prima 74%) |
+| Lune vinte iniziando contro il gioco perfetto (4 teste) | 0 su 20 | **20 su 20** (prima 0) |
+
+Scala Tre Lune, posti alternati, 16 incontri per altezza (`scripts/lab/voloLadder.ts`): il Maestro batte il Difficile **12 su 16** a 4
+teste, **15 su 16** a 5 e **13 su 16** a 6 (prima 13–14 su 20 a 5 teste). Il Difficile sbaglia circa una mossa vinta su 25: contro chi
+gioca molto bene perde, ma un giocatore forte che non sbaglia lo batte; il Maestro, da una posizione vinta, non sbaglia.

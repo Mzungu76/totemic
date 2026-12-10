@@ -26,9 +26,8 @@ import { SLIM_DIMS } from '../../rendering/geometry/hexPrism';
 import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
-import { Tutorial } from '../learn/Tutorial';
-import type { ScreenId } from '../learn/tutorialScreens';
-import { clearTutorialRequest, peekTutorialRequest } from './tutorial';
+import { Rulebook } from '../learn/Rulebook';
+import { LEVEL_NEW, REACTIONS, type Level } from '../learn/levels';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
@@ -188,7 +187,7 @@ function testNumber(key: string): number | null {
 }
 
 /** Solo per i test: posizione di partenza fissa (`totem.secretStart`, es. «0,0,0,4»): nei Tre giri un giro già oltre l'apertura. */
-function testStart(): number[] | null {
+export function testStart(): number[] | null {
   try {
     const raw = window.localStorage.getItem('totem.secretStart');
     const o = raw ? raw.split(',').map(Number) : [];
@@ -212,29 +211,21 @@ const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
 export function IncastroScreen() {
   const { go, back, settings } = useApp();
-  // «Prova con una partita guidata»: parte subito, contro Lepre Veloce, una Scintilla (una Luna sola) con 4 teste; comincia il giocatore
-  const [boot] = useState(peekTutorialRequest);
-  useEffect(() => {
-    clearTutorialRequest();
-  }, []);
-  const [bootSeed] = useState(() => (Math.random() * 2 ** 32) >>> 0);
-  const [opp, setOpp] = useState<number>(() => (boot ? 0 : Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1)))));
-  const [game, setGame] = useState<IState | null>(() => (boot ? withRounds(createGame(bootSeed, 0, 4, false), 1) : null));
-  const [seed, setSeed] = useState(() => (boot ? bootSeed : 0));
-  const [gameId, setGameId] = useState(boot ? 1 : 0);
+  const [opp, setOpp] = useState<number>(() => Math.min(4, Math.max(0, readJSON<number>(OPP_KEY, 1))));
+  const [game, setGame] = useState<IState | null>(null);
+  const [seed, setSeed] = useState(0);
+  const [gameId, setGameId] = useState(0);
   const [height, setHeight] = useState<number>(() => {
-    if (boot) return 4;
     const h = readJSON<number>(HEIGHT_KEY, MAX_BLOCKS);
     return (HEIGHTS as readonly number[]).includes(h) ? h : MAX_BLOCKS;
   });
   const [mode, setMode] = useState<Mode>(() => (readJSON<string>(MODE_KEY, 'lune') === 'scintilla' ? 'scintilla' : 'lune'));
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
-  const seriesMode = useRef<Mode>(boot ? 'scintilla' : 'lune');
+  const seriesMode = useRef<Mode>('lune');
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
   const [award, setAward] = useState<EndAward | null>(null);
   /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
   const [timeLimit, setTimeLimit] = useState<number>(() => {
-    if (boot) return 0;
     const t = readJSON<number>(TIME_KEY, 0);
     return TIME_OPTIONS.some(([v]) => v === t) ? t : 0;
   });
@@ -254,7 +245,7 @@ export function IncastroScreen() {
   const effHeight = ptSession ? ptSession.rules.height : gameHeight;
   /** Regole della serie in corso (fissate a «Gioca»); all'inizio quelle della partita guidata: Scintilla, 4 teste, regole ufficiali. */
   const [seriesRules, setSeriesRules] = useState<SeriesRules>({ session: null, config: { height: 4, mode: 'scintilla' } });
-  const [recordable, setRecordable] = useState(!!boot);
+  const [recordable, setRecordable] = useState(false);
   /** Id della partita in corso per l'archivio del playtest (dall'inizio, così «Segnala» sa di quale partita si parla). */
   const [gameClient, setGameClient] = useState(() => (TESTER_BUILD ? newClientId() : ''));
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
@@ -289,7 +280,7 @@ export function IncastroScreen() {
     setSeriesRules(rules);
     // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
-    setSeriesTime(boot || timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, effHeight, effMode))); // (solo per i test: `totem.secretTimeMs`)
+    setSeriesTime(timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, effHeight, effMode))); // (solo per i test: `totem.secretTimeMs`)
     writeJSON(TIME_KEY, timeLimit);
     setSeries(sr);
     setOpp(nextOpp);
@@ -307,7 +298,7 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
-    if (!series.done || opp >= 4 || boot || seriesMode.current !== 'lune' || testClassic()) return;
+    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
@@ -395,7 +386,7 @@ export function IncastroScreen() {
             <div className="n-more">
               <button type="button" className="n-more__card n-glass" onClick={() => go('learn')} data-testid="setup-learn">
                 <Face src={BOT_CHARS[3].src} size={40} />
-                <b className="n-d">Partita guidata</b>
+                <b className="n-d">Impara a livelli</b>
                 <small>Con Luna Grigia</small>
               </button>
               <button type="button" role="radio" aria-checked={opp === 4} className="n-more__card n-glass" onClick={() => setOpp(4)} data-testid="opp-4">
@@ -517,6 +508,20 @@ export interface PlayProps {
   onRecord?: (r: PlayRecord) => void;
   /** App dei tester: «Segnala» nel menu, per questa partita. */
   report?: ReportTarget;
+  /** «Come si gioca» a livelli: Luna Grigia guida la partita e a fine partita si sceglie se passare al livello dopo o rigiocare. */
+  lesson?: LessonCtx;
+}
+
+export interface LessonCtx {
+  level: Level;
+  /** Vai al livello successivo (anche dopo una sconfitta). */
+  onNext: () => void;
+  /** Rigioca lo stesso livello. */
+  onRetry: () => void;
+  /** Torna all'elenco dei livelli. */
+  onBack: () => void;
+  /** Ultimo livello finito: una partita libera contro gli spiriti. */
+  onFree: () => void;
 }
 
 /** La partita per chi la vuole registrare (app dei tester): stato del motore, ora di ogni mossa, inizio, chi ha finito il tempo. */
@@ -584,7 +589,7 @@ export interface EndAward {
 }
 
 
-export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord, report }: PlayProps) {
+export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, onRestart, onChange, onHome, help, setHelp, menu, setMenu, settings, remote, puzzle, pie, limit = 0, award = null, onRecord, report, lesson }: PlayProps) {
   const [game, setGame] = useState<IState>(game0);
   const n = game0.o.length;
   /** Gli animali dalla base alla cima: l'aquila sta sempre in cima. */
@@ -598,13 +603,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const faceSrc = useMemo(() => (remote ? remote.faces : [PLAYER_FACES[profile.face].src, human2 ? GUEST.src : BOT_CHARS[Math.min(3, opp)].src]), [remote, human2, opp, profile.face]);
   const [replay, setReplay] = useState(false);
   // partita guidata: le prime mosse sono spiegate da Luna Grigia
-  const { updateSettings } = useApp();
   const [tutDone, setTutDone] = useState(false);
-  const coachOn = !remote && !puzzle && !settings.tutorialSeen && !tutDone;
-  const finishTutorial = () => {
-    setTutDone(true);
-    updateSettings({ tutorialSeen: true });
-  };
+  /** Carta d'inizio livello: sta sopra la partita per pochi secondi, poi si comincia. */
+  const [splash, setSplash] = useState(!!lesson);
+  const splashOn = !!lesson && splash;
+  /** Fumetto che segue una cosa appena successa (la prima volta): cosa è successo e perché, con uno scoppio di scintille sulla testa. */
+  const [react, setReact] = useState<{ key: number; text: string; pos: number } | null>(null);
+  const reactSeen = useRef(new Set<string>());
+  const reactLen = useRef(0);
+  const coachOn = !!lesson && !remote && !puzzle && !tutDone;
+  const finishTutorial = () => setTutDone(true);
   const reduced = settings.reducedMotion ?? systemPrefersReducedMotion();
   const safe = useSafeInsets();
   const vk = useViewportKind();
@@ -725,7 +733,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Tre giri: popup di fine giro (a rotazione finita); ferma il gioco finché non si chiude. */
   const [lapPop, setLapPop] = useState<{ key: number; winner: 0 | 1; pts: [number, number]; nextLap: number; starter: 0 | 1; shown: boolean; tok?: [number, number]; refill?: boolean } | null>(null);
   const closeLap = useCallback(() => setLapPop(null), []);
-  const myTurn = !game.over && !botTurn && !intro && !lapPop && (!remote || game.current === 0);
+  const myTurn = !game.over && !botTurn && !intro && !lapPop && !splashOn && (!remote || game.current === 0);
 
   const [fx, setFx] = useState<SceneEffect[]>([]);
   // effetti scenici delle Magie, gli stessi della home (con «riduci animazioni» niente)
@@ -1159,7 +1167,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const flyWait = stepMs > 0 && (flyBird === 'eagle' || flyBird === 'owl') ? FLIGHT_FX_MS[flyBird] + 200 : 0;
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
-    if (!botTurn || intro || lapPop) return;
+    if (!botTurn || intro || lapPop || splashOn) return;
     const moveSeed = (seed ^ Math.imul(game.turn + 1, 0x9e3779b1)) >>> 0;
     let cancelled = false;
     const searching = game.sleep ? requestSleepBotMove(game, opp, moveSeed, limitMs > 0 ? bankRef.current[game.current] : 0) : null;
@@ -1183,7 +1191,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       cancelled = true;
       clearTimeout(t1);
     };
-  }, [botTurn, intro, lapPop, game, opp, seed, commit, base, flyWait, limitMs]);
+  }, [botTurn, intro, lapPop, splashOn, game, opp, seed, commit, base, flyWait, limitMs]);
 
   const sleeper = game.sleep ? game.sleep.sleeper : -1;
   const lockO = closing ? game.o.map(() => 0) : view.o;
@@ -1472,6 +1480,40 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         ? `Si sblocca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
         : `${rageMoves(pos) ? 'Si sblocca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
 
+  // la carta d'inizio livello si chiude da sola (o con «Via!»)
+  useEffect(() => {
+    if (!splashOn || intro) return;
+    const t = setTimeout(() => setSplash(false), 4200);
+    return () => clearTimeout(t);
+  }, [splashOn, intro]);
+  // una cosa nuova appena successa: allineamento, Volo, Magia, Luna, spareggio
+  useEffect(() => {
+    const n = game.log.length;
+    if (!lesson || n <= reactLen.current) {
+      reactLen.current = n;
+      return;
+    }
+    reactLen.current = n;
+    const e = game.log[n - 1];
+    const mine = e.player === 0;
+    let id: string | null = null;
+    let text = '';
+    if (e.lapRefill) [id, text] = ['tiebreak', REACTIONS.tiebreak];
+    else if (e.lapWin !== undefined) [id, text] = e.lapWin === 0 ? ['luna-mine', REACTIONS.lunaMine] : ['luna-his', REACTIONS.lunaHis];
+    else if (mine && e.move.steps === -4) [id, text] = ['volo', REACTIONS.volo];
+    else if (mine && e.move.steps === 0) [id, text] = ['sleep', REACTIONS.sleep];
+    else if (mine && e.move.steps === -1) [id, text] = ['rage', REACTIONS.rage];
+    else if (e.gluedBelow || e.gluedAbove) [id, text] = ['align', REACTIONS.align];
+    if (!id || reactSeen.current.has(id)) return;
+    reactSeen.current.add(id);
+    setReact({ key: n, text, pos: e.move.pos });
+  }, [game.log, lesson]);
+  useEffect(() => {
+    if (!react) return;
+    const t = setTimeout(() => setReact(null), 5200);
+    return () => clearTimeout(t);
+  }, [react]);
+  const rx = coachOn && !game.over && !splashOn ? react : null;
   const myMoves = game.log.filter((e) => e.player === 0).length;
   // partita guidata sul regolamento dei Tre giri: apertura, allineamenti, effetti, obiettivo
   const opening = !!game.sleep?.open && inOpening(game);
@@ -1482,26 +1524,32 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   if (openWas.opening !== opening) setOpenWas({ opening, endTurn: opening ? -1 : game.turn });
   const openDone = !opening && openWas.endTurn === game.turn;
   const effectsLeft = !!game.sleep && myTurn && (canSleep(game) || canRage(game) || canFear(game) || (!!game.sleep.spezza && !opening));
-  let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'effects' | 'goal' | null = null;
-  if (coachOn && !intro && !game.over) {
-    if (myMoves >= 4) coachStep = 'goal';
+  // la novità del livello (il Volo, le Magie) si suggerisce una volta, finché non la si è provata
+  const lv = lesson?.level.n ?? 0;
+  const mine = game.log.filter((e) => e.player === 0);
+  const voloHint = lv >= 2 && !!game.sleep?.volo && !opening && myTurn && !mine.some((e) => e.move.steps === -4) && voloMoves(game).length > 0;
+  const magicHint = lv >= 3 && effectsLeft && !opening && !mine.some((e) => e.move.steps === 0 || e.move.steps === -1);
+  let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'volo' | 'effects' | 'goal' | null = null;
+  if (coachOn && !intro && !splashOn && !game.over) {
+    if (myMoves >= 4 && !voloHint && !magicHint) coachStep = 'goal';
     else if (!myTurn) coachStep = myMoves === 0 ? 'first' : 'opp';
     else if (sel !== null && ui.steps !== null) coachStep = 'turn';
     else if (myMoves === 0) coachStep = 'tap';
-    else if (myMoves === 1) coachStep = opening ? 'open' : 'align';
-    else coachStep = opening ? 'open' : effectsLeft ? 'effects' : 'align'; // gli effetti si usano dopo l'apertura
+    else if (opening) coachStep = 'open';
+    else coachStep = voloHint ? 'volo' : magicHint ? 'effects' : 'align';
   }
   const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
     first: 'Comincia lui. Guarda come ruota.',
-    tap: 'Apertura: si ruota una testa alla volta. Tocca quella che pulsa.',
+    tap: 'Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Si comincia: tocca la testa che pulsa.',
     turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
     opp: 'Ora tocca a lui.',
     open: 'Finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno. Occhio a chi chiude l’apertura: spesso aiuta l’altro.',
-    align: 'Apertura finita: le teste vicine che guardano dalla stessa parte sono allineate e ruotano insieme.',
-    effects: 'Al posto di ruotare puoi usare una Magia: trascina un medaglione su una testa. Il Sonno la addormenta, la Rabbia la sblocca. Ne hai 3 per tutta la partita.',
-    goal: 'Allinea tutto il totem al Fuoco e la Luna è tua. Buona partita!',
+    align: 'Apertura finita! Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
+    volo: LEVEL_NEW[2],
+    effects: LEVEL_NEW[3],
+    goal: 'Quando tutte le teste guardano il Fuoco è MAKOKA: chi fa l’ultima mossa che allinea il totem vince. Buona partita!',
   };
-  const COACH_ORDER = Object.keys(COACH_TEXT) as NonNullable<typeof coachStep>[];
+  const COACH_ORDER = Object.keys(COACH_TEXT).filter((k) => (k !== 'volo' || lv >= 2) && (k !== 'effects' || lv >= 3)) as NonNullable<typeof coachStep>[];
 
   /** Online: partita finita senza Makoka (tempo, «Abbandona», assenza). */
   const stopped = remote?.stop ?? null;
@@ -1719,6 +1767,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             <>
               <MagicFx shot={shot} width={api.width} height={api.height} rect={api.blockRect} shake={shake} testId="match-magic" />
               {spot}
+              {rx && rx.pos >= 0 && (
+                <span key={rx.key} className="lburst" aria-hidden style={{ left: api.blockRect(rx.pos).left + api.blockRect(rx.pos).width / 2, top: api.blockRect(rx.pos).top + api.blockRect(rx.pos).height / 2 }}>
+                  <i className="lburst__ring" />
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <i key={i} className="lburst__s" style={{ ['--a' as string]: `${i * 36}deg`, ['--d' as string]: `${i % 2 ? 62 : 88}px` }} />
+                  ))}
+                </span>
+              )}
               {body}
             </>
           );
@@ -1943,30 +1999,55 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
 
-      {coachStep && (
-        <div className="coach" data-testid="coach" data-step={coachStep} role="status">
+      {(coachStep || rx) && (
+        <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}`} key={rx ? `rx-${rx.key}` : `st-${coachStep}`} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : coachStep} role="status">
           <Face src={BOT_CHARS[3].src} size={46} />
           <div className="coach__txt">
             <span className="coach__who">
-              <b>Luna Grigia</b>
-              <span className="coach__dots" aria-hidden>
-                {COACH_ORDER.map((k) => (
-                  <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep) ? 'on' : ''} />
-                ))}
-              </span>
+              <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n}` : ''}</b>
+              {!rx && (
+                <span className="coach__dots" aria-hidden>
+                  {COACH_ORDER.map((k) => (
+                    <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep!) ? 'on' : ''} />
+                  ))}
+                </span>
+              )}
             </span>
-            <p>{COACH_TEXT[coachStep]}</p>
+            <p>{rx ? rx.text : COACH_TEXT[coachStep!]}</p>
           </div>
-          <div className="coach__btns">
-            {coachStep === 'goal' ? (
-              <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
-                Ho capito
-              </button>
-            ) : (
-              <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
-                Salta
-              </button>
-            )}
+          {!rx && (
+            <div className="coach__btns">
+              {coachStep === 'goal' ? (
+                <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
+                  Ho capito
+                </button>
+              ) : (
+                <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
+                  Salta
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {lesson && splashOn && !intro && !game.over && (
+        <div className="lsplash" data-testid="lesson-splash" role="dialog" aria-label={`Livello ${lesson.level.n}: ${lesson.level.title}`}>
+          <div className="lsplash__card">
+            <span className="lburst lburst--big" aria-hidden>
+              <i className="lburst__ring" />
+              {Array.from({ length: 12 }, (_, i) => (
+                <i key={i} className="lburst__s" style={{ ['--a' as string]: `${i * 30}deg`, ['--d' as string]: `${i % 2 ? 90 : 130}px` }} />
+              ))}
+            </span>
+            <Face src={BOT_CHARS[3].src} size={64} />
+            <small>Livello {lesson.level.n} di 4</small>
+            <h2 className="n-d">{lesson.level.title}</h2>
+            <p>{lesson.level.splash}</p>
+            <button type="button" className="n-cta n-cta--gold" onClick={() => setSplash(false)} data-testid="lesson-splash-go">
+              <NIcon name="play" size={22} />
+              VIA!
+            </button>
           </div>
         </div>
       )}
@@ -2067,6 +2148,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             </small>
           </div>
           <div className="n-end__sheet n-glass">
+            {lesson ? (
+              <LessonEnd lesson={lesson} won={youWon} bot={names[1]} face={faceSrc[1]} onReplay={() => setReplay(true)} />
+            ) : (
+              <>
             {!puzzle && !human2 && (
               <div className="n-end__opp">
                 <span className="n-mbar__face">
@@ -2135,6 +2220,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 <MIcon name="home" size={20} /> Home
               </button>
             </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -2142,7 +2229,60 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   );
 }
 
-/** «Come si gioca»: le schede del tutorial; `onTutorial`, se c'è, è il pulsante «Iniziamo!» (la partita guidata). */
-export function HelpModal({ onClose, onTutorial, start }: { onClose: () => void; onTutorial?: () => void; start?: ScreenId }) {
-  return <Tutorial start={start} onClose={onClose} onStart={onTutorial} />;
+/** «Come si gioca» dentro una partita: il regolamento completo. */
+export function HelpModal({ onClose }: { onClose: () => void }) {
+  return <Rulebook onClose={onClose} />;
+}
+
+/** Fine partita di un livello di «Come si gioca»: cosa si è imparato e il passo dopo. */
+function LessonEnd({ lesson, won, bot, face, onReplay }: { lesson: LessonCtx; won: boolean; bot: string; face: string; onReplay: () => void }) {
+  const { level } = lesson;
+  const last = level.n === 4;
+  return (
+    <>
+      <div className="n-end__opp" data-testid="lesson-end" data-won={won ? 'true' : 'false'}>
+        <span className="n-mbar__face">
+          <Face src={face} size={40} />
+        </span>
+        <span>
+          <b>{won ? (last ? 'Sei uno sciamano!' : `Livello ${level.n} completato`) : `Stavolta ha vinto ${bot.split(' ')[0]}`}</b>
+          <small>{won ? level.won : 'Non è un problema: succede. Ti serve ancora un po’ di pratica, oppure puoi andare avanti.'}</small>
+        </span>
+      </div>
+      {won && last ? (
+        <button type="button" className="n-cta" onClick={lesson.onFree} data-testid="lesson-free">
+          <MIcon name="rot" size={26} />
+          GIOCA UNA PARTITA LIBERA
+        </button>
+      ) : won ? (
+        <button type="button" className="n-cta" onClick={lesson.onNext} data-testid="lesson-next">
+          <MIcon name="rot" size={26} />
+          {level.next!.toUpperCase()}
+        </button>
+      ) : (
+        <button type="button" className="n-cta" onClick={lesson.onRetry} data-testid="lesson-retry">
+          <MIcon name="rot" size={26} />
+          RIPROVA IL LIVELLO {level.n}
+        </button>
+      )}
+      <div className="n-end__row">
+        {won && !last && (
+          <button type="button" className="n-btn" onClick={lesson.onRetry} data-testid="lesson-again">
+            <MIcon name="rot" size={20} /> Rigioca il livello {level.n}
+          </button>
+        )}
+        {!won && !last && (
+          <button type="button" className="n-btn" onClick={lesson.onNext} data-testid="lesson-skip">
+            <NIcon name="chev" size={18} /> Passa al livello {level.n + 1} lo stesso
+          </button>
+        )}
+        <button type="button" className="n-btn" onClick={onReplay} data-testid="replay-open" aria-label="Rivedi la partita">
+          <MIcon name="replay" size={20} /> Rivedi
+        </button>
+        <button type="button" className="n-btn" onClick={lesson.onBack} data-testid="lesson-levels">
+          <MIcon name="home" size={20} /> Livelli
+        </button>
+      </div>
+    </>
+  );
 }

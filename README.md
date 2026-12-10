@@ -34,7 +34,7 @@ allena. Le partite locali funzionano anche offline.
 - **Makoka del giorno**: un enigma al giorno, uguale per tutti, «vinci in N mosse» contro Luna Grigia; martedì con il Sonno, giovedì e
   venerdì con la Rabbia, sabato con tutti e due, gli altri giorni solo rotazioni. Dal 09/12/2026 si vola anche negli enigmi.
 
-Il regolamento per i giocatori è nell'app («Come si gioca», `src/features/incastro/HowTo.tsx`) e nelle sei scene di «Impara».
+Il regolamento per i giocatori è nell'app: il regolamento completo e i quattro livelli di «Come si gioca» (`src/features/learn`), partite vere con regole incrementali.
 
 ## Avvio rapido
 
