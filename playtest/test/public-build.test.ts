@@ -45,5 +45,11 @@ describe('build pubblica e build dei tester', () => {
     expect(html).toContain('noindex, nofollow');
     expect(html).toContain('/gioca/');
     expect(html).not.toContain('name="description"');
+    // installabile sul telefono: manifest e service worker senza cache
+    expect(html).toContain('rel="manifest"');
+    const manifest = JSON.parse(fs.find((f) => f.name === 'manifest.webmanifest')!.text) as { scope: string; start_url: string };
+    expect(manifest).toMatchObject({ scope: '/gioca/', start_url: '/gioca/' });
+    const sw = fs.find((f) => f.name === 'sw.js')!.text.replace(/^\/\/.*$/gm, '');
+    expect(sw).not.toMatch(/caches|respondWith|\.add\(|\.put\(/); // niente cache: ogni richiesta va alla rete
   }, 180_000);
 });

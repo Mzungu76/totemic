@@ -5,6 +5,10 @@ const BASE = 'http://localhost:4180';
 async function device(browser: Browser, ip?: string) {
   // `ip`: indirizzo finto per il limite di iscrizioni per indirizzo (wrangler dev in locale lo prende dall'intestazione)
   const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL: BASE, ...(ip ? { extraHTTPHeaders: { 'CF-Connecting-IP': ip } } : {}) });
+  // chi apre l'app per la prima volta passa dai livelli «Come si gioca»: nei test si parte dalla home come in e2e/
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem('totem.settings.v1')) localStorage.setItem('totem.settings.v1', JSON.stringify({ tutorialSeen: true }));
+  });
   return { ctx, page: await ctx.newPage() };
 }
 
@@ -48,6 +52,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   const closed = await tester.page.goto('/gioca/');
   expect(closed?.status()).toBe(401);
   await expect(tester.page.getByText('Accesso riservato')).toBeVisible();
+  await expect(tester.page.getByRole('textbox', { name: /link personale/i })).toBeVisible();
 
   // l'autore approva dall'area admin e copia il link personale
   const admin = await device(browser);
@@ -72,6 +77,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   // citazione: la scelta dell'iscrizione c'è, i progressi sono sulla soglia, si può cambiare e togliere
   await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 30');
   await expect(phone.page.getByTestId('notes-locked')).toContainText('0');
+  await expect(phone.page.getByTestId('install-card')).toContainText('Aggiungi alla schermata Home');
   await expect(phone.page.getByTestId('credit-mode-nick')).toBeChecked();
   await expect(phone.page.getByTestId('credit-text')).toHaveValue('Falco Grigio');
   await phone.page.getByTestId('credit-mode-name').check();
@@ -101,9 +107,32 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await expect(phone.page.getByTestId('home')).toBeVisible();
   await expect(phone.page.getByTestId('pt-notice')).toHaveCount(0);
 
+  // installabile sul telefono: manifest dell'app di prova, service worker senza cache, pulsante «Installa l'app» quando il browser lo offre
+  const manifestHref = await phone.page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(manifestHref).toBe('/gioca/manifest.webmanifest');
+  const manifest = (await (await phone.page.request.get(manifestHref!)).json()) as { name: string; start_url: string; scope: string; display: string; icons: { src: string }[] };
+  expect(manifest).toMatchObject({ name: 'Makoka Playtest', start_url: '/gioca/', scope: '/gioca/', display: 'standalone' });
+  for (const icon of manifest.icons) expect((await phone.page.request.get(icon.src)).status(), icon.src).toBe(200);
+  const sw = await phone.page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  expect(sw).toMatch(/\/gioca\/$/);
+  await phone.page.evaluate(() => {
+    const ev = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+    ev.prompt = () => Promise.resolve();
+    ev.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    window.dispatchEvent(ev);
+  });
+  await phone.page.getByTestId('pt-band').click();
+  await expect(phone.page.getByTestId('install-app')).toBeVisible();
+  await phone.page.getByTestId('pt-band').click();
+
   // la richiesta del primo telefono è ancora "senza accesso"
   await tester.page.reload();
   expect((await tester.page.goto('/gioca/'))?.status()).toBe(401);
+  // l'app installata può aprirsi senza la sessione del browser: dal modulo si rientra incollando il link personale
+  await tester.page.getByRole('textbox', { name: /link personale/i }).fill(link);
+  await tester.page.getByRole('button', { name: 'Entra' }).click();
+  await expect(tester.page.getByTestId('pt-notice').or(tester.page.getByTestId('home'))).toBeVisible();
+  expect(new URL(tester.page.url()).pathname).toBe('/gioca/');
   await tester.ctx.close();
   await phone.ctx.close();
 });

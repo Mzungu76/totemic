@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { App } from '../app/App';
+import { InstallButton } from '../app/InstallButton';
 import { getProfile, hasSavedProfile, saveProfile, useProfile } from '../features/profile/profile';
 import './playtest.css';
 import { startGamesSync } from './games';
@@ -147,6 +148,7 @@ function Band({ code }: { code: string }) {
           </p>
           <p>Il gioco è riservato: non condividere immagini, video o regole.</p>
           <p className="n-muted">{COPYRIGHT}</p>
+          <InstallButton tone="gld" />
           <div style={{ display: 'flex', gap: 8 }}>
             <a className="n-btn" href="/" style={{ flex: 1, textDecoration: 'none' }}>
               Portale
