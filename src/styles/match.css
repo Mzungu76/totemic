@@ -447,7 +447,7 @@
 .rv-head b { flex: 1; min-width: 0; font: 400 .95rem/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-chip { flex: none; white-space: nowrap; font: 400 .8rem/1 var(--font-display); padding: 6px 10px; border-radius: 12px; border: 2px solid var(--ink); }
 .rv-chip.win { background: #ffd25a; } .rv-chip.err { background: #ff7b6b; } .rv-chip.ok { background: #cfd6e6; }
-.rv-cap { margin: 0; min-height: 5.1em; font: 700 .94rem/1.35 var(--font-body); }
+.rv-cap { margin: 0; min-height: 4.1em; font: 700 .94rem/1.35 var(--font-body); }
 .rv-time { position: relative; height: 60px; margin: 0 -2px; }
 .rv-lane { position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; opacity: .3; }
 .rv-lane.l0 { top: 14px; background: #e8573f; } .rv-lane.l1 { top: 42px; background: #3aa0b8; }

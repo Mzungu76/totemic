@@ -191,7 +191,7 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         provisional={provisional}
         sealed={state.sleep?.spezza ? sealedJoints(state) : undefined}
         insetTop={140}
-        insetBottom={analysis ? 362 : 306}
+        insetBottom={analysis ? 346 : 290}
         victory={cur === total && final.over}
         overlay={(api) =>
           info && before && entry ? (
