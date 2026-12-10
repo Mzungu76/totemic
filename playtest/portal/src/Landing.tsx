@@ -10,7 +10,7 @@ import { systemPrefersReducedMotion } from '../../../src/services/settings';
 /** Spazio sotto il totem per i pulsanti e il piè di pagina. */
 const BOTTOM = 200;
 
-export function Landing({ children, footer }: { children: ReactNode; footer: ReactNode }) {
+export function Landing({ children, footer, chip, className = '', testid = 'intro', bottom = BOTTOM }: { children: ReactNode; footer: ReactNode; chip?: ReactNode; className?: string; testid?: string; bottom?: number }) {
   const reduced = systemPrefersReducedMotion();
   const show = useHomeShow(!reduced);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function Landing({ children, footer }: { children: ReactNode; footer: Rea
     };
   }, [hit, reduced, shake]);
   return (
-    <main className="mscreen pt-landing" data-testid="intro">
+    <main className={`mscreen pt-landing ${className}`} data-testid={testid}>
       <h1 className="sr-only">Makoka · Playtest</h1>
       <div ref={stageRef} className="n-shake" style={{ position: 'absolute', inset: 0 }}>
         <CampStage
@@ -48,7 +48,7 @@ export function Landing({ children, footer }: { children: ReactNode; footer: Rea
           locked={show.locked}
           effects={show.effects}
           insetTop={64}
-          insetBottom={BOTTOM}
+          insetBottom={bottom}
           ambient
           center
           overlay={(api) => (
@@ -61,6 +61,7 @@ export function Landing({ children, footer }: { children: ReactNode; footer: Rea
       </div>
       <div className="n-floor pt-landing__floor" aria-hidden />
       <p className="pt-landing__tag">Playtest · Riservato</p>
+      {chip}
       <div className="pt-landing__bottom">
         {children}
         {footer}

@@ -78,3 +78,46 @@ body { margin: 0; background: radial-gradient(circle at 50% -10%, #1d5560 0%, #0
 .pt-credit p { margin: 0; font-size: 0.92rem; color: rgba(251, 241, 220, 0.86); font-weight: 600; }
 .pt-credit .pt-check { padding: 10px 12px; }
 .pt-credit input[type='radio'] { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--n-me); }
+
+/* Area del tester: prima il gioco (il totem e «Apri il gioco» con il fuoco), poi il percorso */
+.pt-area-hero .pt-landing__tag { left: 16px; transform: none; }
+.pt-codechip { position: absolute; z-index: 8; top: calc(var(--safe-top) + 12px); right: 16px; display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 14px 4px; border-radius: 999px; background: var(--n-me); border: 2.5px solid var(--n-ink); box-shadow: 0 3px 0 var(--n-ink); color: var(--n-ink); }
+.pt-codechip small { font: 900 10px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; }
+.pt-codechip .pt-code { font-size: 1.25rem; color: var(--n-ink); }
+.pt-hero { display: flex; flex-direction: column; gap: 8px; text-align: center; align-items: stretch; }
+.pt-hero h2 { margin: 0; font: 400 1.9rem/1.1 var(--font-display); color: #ffe27a; text-shadow: 0 3px 0 var(--n-ink), 0 0 22px rgba(255, 201, 74, 0.35); }
+.pt-hero p { margin: 0 0 6px; font-weight: 700; color: rgba(251, 241, 220, 0.9); text-shadow: 0 1px 3px rgba(6, 16, 20, 0.95); }
+.pt-fire-cta { position: relative; display: block; height: 78px; box-sizing: border-box; padding: 5px; border: 4px solid var(--n-ink); border-radius: 26px; background: linear-gradient(#b27a3d, #6a4420); box-shadow: 0 6px 0 var(--n-ink), 0 0 0 5px rgba(16, 36, 44, 0.9); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.pt-fire-cta:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--n-ink), 0 0 0 5px rgba(16, 36, 44, 0.9); }
+.pt-fire-cta:focus-visible { outline: 3px solid var(--n-me); outline-offset: 6px; }
+.pt-fire-cta__fire { position: absolute; inset: 5px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 2.5px var(--n-ink); }
+.pt-fire-cta__fire svg { display: block; }
+.pt-fire-cta__lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 1.8rem/1 var(--font-display); letter-spacing: 0.6px; color: #fff; text-shadow: -1.5px 0 var(--n-ink), 1.5px 0 var(--n-ink), 0 -1.5px var(--n-ink), 0 1.5px var(--n-ink), -1px -1px var(--n-ink), 1px 1px var(--n-ink), -1px 1px var(--n-ink), 1px -1px var(--n-ink), 0 3px 0 rgba(0, 0, 0, 0.35); }
+.pt-scroll-cue { align-self: center; min-height: 44px; margin-top: 10px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1.5px solid var(--n-line); background: var(--n-glass); color: var(--n-text); font: 900 0.9rem var(--font-body); cursor: pointer; }
+.pt-fold__chev { width: 10px; height: 10px; border: solid var(--n-me); border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-2px, -2px); flex: none; transition: transform var(--dur-fast) var(--ease-out); }
+.pt-fold__chev[data-open='true'] { transform: rotate(-135deg) translate(-2px, -2px); }
+.pt-area-rest { padding-top: 22px; }
+.pt-path-title { margin: 0; font: 400 1.9rem/1.1 var(--font-display); color: #ffe27a; text-shadow: 0 3px 0 var(--n-ink); }
+.pt-stones { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; justify-content: space-between; position: relative; }
+.pt-stones::before { content: ''; position: absolute; left: 12%; right: 12%; top: 24px; height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(255, 236, 200, 0.35) 0 8px, transparent 8px 14px); }
+.pt-stones li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: 800 0.75rem/1.25 var(--font-body); color: var(--n-muted); }
+.pt-stones i { width: 46px; height: 52px; display: flex; align-items: center; justify-content: center; font: 400 1.2rem var(--font-display); font-style: normal; color: #fff; background: #33474f; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 0 var(--n-ink)); box-shadow: inset 0 0 0 3px var(--n-ink); }
+.pt-stones li[data-state='done'] i { background: var(--n-me); color: var(--n-ink); }
+.pt-stones li[data-state='now'] i { background: var(--n-ember); }
+.pt-stones li[data-state='done'], .pt-stones li[data-state='now'] { color: var(--n-text); }
+.pt-path-note { text-align: center; }
+.pt-fold { padding: 0; display: flex; flex-direction: column; border-radius: 20px; }
+.pt-fold__head { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 14px; background: none; border: 0; border-radius: 20px; color: var(--n-text); text-align: left; cursor: pointer; }
+.pt-fold__head:focus-visible { outline: 3px solid var(--n-me); outline-offset: -3px; }
+.pt-fold__icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(255, 201, 74, 0.14); border: 1.5px solid rgba(255, 201, 74, 0.4); color: var(--n-me); font-size: 1.1rem; }
+.pt-fold__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pt-fold__txt b { font: 400 1.15rem/1.15 var(--font-display); }
+.pt-fold__txt small { margin-top: 2px; font: 700 0.8rem/1.35 var(--font-body); color: var(--n-muted); }
+.pt-fold__body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pt-fold__body p { margin: 0; color: rgba(251, 241, 220, 0.86); font-weight: 600; }
+.pt-seg { display: flex; gap: 8px; }
+.pt-seg button { flex: 1; min-height: 44px; border-radius: 14px; border: 1.5px solid var(--n-line); background: rgba(251, 241, 220, 0.06); color: var(--n-text); font: 900 0.9rem var(--font-body); cursor: pointer; }
+.pt-seg button[aria-pressed='true'] { background: var(--n-me); color: var(--n-ink); border-color: var(--n-ink); }
+.pt-bar { height: 10px; border-radius: 6px; background: rgba(251, 241, 220, 0.12); overflow: hidden; }
+.pt-bar i { display: block; height: 100%; background: var(--n-me); }
+.pt-secret { margin: 6px 0 0; text-align: center; font-size: 0.8rem; color: var(--n-muted); font-weight: 700; }

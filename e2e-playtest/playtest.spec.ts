@@ -74,9 +74,16 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await expect(phone.page.getByTestId('area')).toBeVisible();
   await expect(phone.page.getByTestId('tester-code')).toHaveText(/^T-\d{3}$/);
   const code = (await phone.page.getByTestId('tester-code').textContent())!;
+  // il gioco è in primo piano, il percorso sta sotto: le righe si aprono con un tocco
+  await expect(phone.page.getByTestId('open-game')).toBeVisible();
+  await expect(phone.page.getByTestId('path-note')).toContainText('Gioca la prima partita');
+  await phone.page.getByTestId('credit-card-toggle').click();
+  await phone.page.getByTestId('notes-card-toggle').click();
+  await phone.page.getByTestId('install-card-toggle').click();
   // citazione: la scelta dell'iscrizione c'è, i progressi sono sulla soglia, si può cambiare e togliere
   await expect(phone.page.getByTestId('credit-progress')).toContainText('0 su 30');
   await expect(phone.page.getByTestId('notes-locked')).toContainText('0');
+  await phone.page.getByRole('button', { name: 'iPhone' }).click();
   await expect(phone.page.getByTestId('install-card')).toContainText('Aggiungi alla schermata Home');
   await expect(phone.page.getByTestId('credit-mode-nick')).toBeChecked();
   await expect(phone.page.getByTestId('credit-text')).toHaveValue('Falco Grigio');
@@ -85,6 +92,7 @@ test('iscrizione → approvazione → link personale → app dei tester', async 
   await phone.page.getByTestId('credit-save').click();
   await expect(phone.page.getByTestId('credit-saved')).toBeVisible();
   await phone.page.reload();
+  await phone.page.getByTestId('credit-card-toggle').click();
   await expect(phone.page.getByTestId('credit-text')).toHaveValue('Giulia R.');
   await phone.page.getByTestId('open-game').click();
 
