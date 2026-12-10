@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useBackLayer } from '../app/useBackLayer';
 
 /** Modale accessibile: focus intrappolato, Esc per chiudere, focus ripristinato. */
 export function Modal({ title, children, onClose, labelledBy }: { title?: string; children: ReactNode; onClose?: () => void; labelledBy?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  useBackLayer(!!onClose, () => onClose?.()); // il tasto indietro del telefono chiude la finestra
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;

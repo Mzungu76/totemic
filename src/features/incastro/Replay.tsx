@@ -4,6 +4,7 @@
  * al solutore esatto del motore.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useBackLayer } from '../../app/useBackLayer';
 import { ANIMAL_NAMES_IT, totemFor, withArticle } from '../../domain/model/constants';
 import { locksFromOrientations } from '../../domain/rules/kernel';
 import { applyMove, groupFor, maxStepsFor, mustWin, winningMoves, type IMove, type IState } from '../../domain/interlock/model';
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Props) {
+  useBackLayer(true, onClose); // il tasto indietro del telefono chiude «Rivedi»
   const n = initial.o.length;
   const order = useMemo(() => totemFor(n), [n]);
   const base0 = useMemo(() => range(0, n - 1), [n]);

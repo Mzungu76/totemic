@@ -3,6 +3,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../app/AppContext';
+import { useBackLayer } from '../app/useBackLayer';
 import type { Route } from '../app/routes';
 import { dateKeyOf } from '../domain/interlock/puzzle';
 import { loadDays, officialSpent } from '../features/puzzle/puzzleStore';
@@ -166,6 +167,7 @@ function PlayFire() {
 /** Foglio che sale dal basso, con il titolo e la X. Esc o un tocco fuori lo chiudono; il focus resta dentro. */
 export function Sheet({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  useBackLayer(true, onClose); // il tasto indietro del telefono chiude il foglio
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
