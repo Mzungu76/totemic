@@ -1,0 +1,7 @@
+== MAKOKA esatto: 5 teste, modo restrict, Volo sì ==
+-- Luna con 3 Magie a testa --
+nessuna restrizione: vince il secondo
+senza Volo                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince il secondo
+senza Magie                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Sonno                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince il secondo
+interrotto (tempo o memoria): 124
