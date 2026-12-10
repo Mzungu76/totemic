@@ -112,7 +112,7 @@ export class PlayersDO extends DurableObject<Env> {
       )
       .toArray();
     return rows
-      .map((p) => ({ code: p.code, nick: publicNick(p.nick), face: p.face, rating: p.rating, score: seasonScore(p.rating, p.n), online: now - p.seen < ONLINE_MS, seen: p.seen }))
+      .map((p) => ({ code: p.code, nick: publicNick(p.nick), face: p.face, rating: p.rating, score: seasonScore(p.rating), online: now - p.seen < ONLINE_MS, seen: p.seen }))
       .sort((a, b) => b.score - a.score);
   }
 
@@ -234,13 +234,13 @@ export class PlayersDO extends DurableObject<Env> {
     const top = this.sql
       .exec<{ code: string; nick: string; face: number; rating: number; n: number }>(
         `SELECT p.code, p.nick, p.face, p.rating, COUNT(d.day) AS n FROM players p JOIN days d ON d.id = p.id AND d.day >= ? AND d.day < ?
-         GROUP BY p.id ORDER BY p.rating + MIN(150, 5 * COUNT(d.day)) DESC LIMIT ?`,
+         GROUP BY p.id ORDER BY p.rating DESC LIMIT ?`,
         from,
         to,
         BOARD_TOP,
       )
       .toArray()
-      .map((p): BoardRow => ({ code: p.code, nick: publicNick(p.nick), face: p.face, score: seasonScore(p.rating, p.n) }));
+      .map((p): BoardRow => ({ code: p.code, nick: publicNick(p.nick), face: p.face, score: seasonScore(p.rating) }));
     return { season, top };
   }
 }

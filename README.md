@@ -82,7 +82,7 @@ Gli spiriti del campo (bot): **Lepre Veloce** (Facile), **Fiume Calmo** (Medio),
 src/
   domain/
     interlock/   il gioco: model.ts (rotazioni, solutore), sleep.ts (Lune, apertura, Magie, bot), puzzle.ts (Makoka del giorno)
-    progress/    punti, gradi, serie, bravura + costanza, spiriti del campo
+    progress/    punti, gradi, serie, bravura, costanza (parametro a parte), spiriti del campo
     rating/      Elo e filtro dei soprannomi
     (model, rules, ai, cards, …: motori delle prime varianti, in archivio)
   rendering/     scena su canvas (scene/campCanvas.ts, campImages.ts, campEffects.ts), sprite delle teste, geometria

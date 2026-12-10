@@ -16,10 +16,10 @@
   cambia per nessuno. Gli abbandoni si contano: 2 nelle ultime 10 partite = 30 s di attesa in più in coda, 3 o più = 60 s.
 - **Non contano** per la bravura ufficiale: Tre Lune a 4 o 5 teste, Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
   Contro gli spiriti si muove una bravura di allenamento separata, che non entra in classifica; il Makoka del giorno non tocca nessuna
-  delle due (conta solo come giorno di costanza).
+  delle due (conta solo come giorno di costanza, che è a parte).
 - **Costanza**: +5 punti per ogni giorno della stagione in cui si è giocato (partita classificata o Makoka del giorno ufficiale), al massimo
   150; si azzera a ogni stagione.
-- **Punteggio di classifica = bravura + costanza**. Stagione = mese (UTC).
+- **Punteggio di classifica = bravura**. La costanza non si somma: è un parametro distinto (assiduità, base per i premi di fedeltà). Stagione = mese (UTC).
 
 ## Formula (`src/domain/progress/score.ts`, `src/online/players.ts`)
 - Bravura iniziale 1000; alla registrazione il server accetta quella del browser fino a 1600 (`SIGNUP_RATING_MAX`).
@@ -27,7 +27,7 @@
 - Ogni risultato si applica una sola volta (chiave `stanza-partita`).
 
 ## Classifica (`src/features/progress/BoardScreen.tsx`)
-- In cima la scheda «Tu» (posizione, punti, bravura + costanza, punti che mancano alla posizione sopra), poi la lista in tre viste: **Primi 10**,
+- In cima la scheda «Tu» (posizione, punti = bravura, punti che mancano alla posizione sopra) e la scheda «Costanza» (punti 0–150 e giorni giocati nel mese, a parte), poi la lista in tre viste: **Primi 10**,
   **Intorno a me** (di partenza, si allarga di 5 in 5) e **Tutti** (a pagine di 25, con la ricerca per soprannome). Le regole del punteggio sono
   nella pagina indipendente `#/punteggio` (`ScoreScreen.tsx`), aperta da «Come funziona» e dal punto interrogativo.
 - La costanza che si vede in app conta solo i giorni delle partite che valgono (Tre Lune a 6 teste online, Makoka del giorno), come sul server:

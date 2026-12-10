@@ -47,16 +47,18 @@ describe('bravura (stile Elo)', () => {
   });
 });
 
-describe('costanza e punteggio unico', () => {
+describe('costanza e punteggio di classifica', () => {
   it('+5 al giorno, al massimo 150', () => {
     expect(costanza(0)).toBe(0);
     expect(costanza(10)).toBe(50);
     expect(costanza(99)).toBe(COSTANZA_MAX);
-    expect(totalScore({ rating: 1250, games: 30 }, 18)).toBe(1340);
   });
-  it('un giocatore fortissimo che gioca poco batte un mediocre assiduo; a pari livello conta la costanza', () => {
-    expect(totalScore({ rating: 1700, games: 50 }, 2)).toBeGreaterThan(totalScore({ rating: 1100, games: 50 }, 30));
-    expect(totalScore({ rating: 1300, games: 50 }, 30)).toBeGreaterThan(totalScore({ rating: 1300, games: 50 }, 5));
+  it('il punteggio di classifica è la sola bravura: la costanza non si somma', () => {
+    expect(totalScore({ rating: 1250, games: 30 })).toBe(1250);
+  });
+  it('chi è più bravo sta davanti anche se gioca meno: la costanza non cambia la posizione', () => {
+    expect(totalScore({ rating: 1700, games: 50 })).toBeGreaterThan(totalScore({ rating: 1100, games: 50 }));
+    expect(costanza(30)).toBeGreaterThan(costanza(2));
   });
 });
 

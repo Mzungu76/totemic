@@ -201,7 +201,7 @@ export interface FriendInfo {
   nick: string;
   face: number;
   rating: number;
-  /** Punteggio della stagione (bravura + costanza). */
+  /** Punteggio di classifica (la bravura; la costanza è a parte). */
   score: number;
   /** In linea adesso (l'app è aperta). */
   online: boolean;

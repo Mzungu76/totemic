@@ -12,13 +12,13 @@ import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { gradeOf, MILESTONES, seasonOf } from '../../domain/progress/rules';
 import { BOARD_SIZE, boardStanding, SPIRIT_LABEL, spiritScore, visibleSpirits, type Spirit } from '../../domain/progress/spirits';
-import { costanza, isProvisional } from '../../domain/progress/score';
+import { COSTANZA_MAX, costanza, isProvisional } from '../../domain/progress/score';
 import { streakState } from '../../domain/progress/streak';
 import { NIcon, TabBar } from '../../components/night';
 import { PlaySheet } from '../home/PlaySheet';
 import { BOT_CHARS, Face, PLAYER_FACES, useProfile } from '../profile/profile';
 import { loadDays } from '../puzzle/puzzleStore';
-import { frameOf, myScore, useProgress } from './progressStore';
+import { frameOf, useProgress } from './progressStore';
 
 const BOT_FACE: Record<string, number> = { 'bot-lepre': 0, 'bot-fiume': 1, 'bot-falco': 2, 'bot-nonno': 3 };
 const faceOf = (s: Spirit): string => (typeof s.face === 'number' ? PLAYER_FACES[s.face % PLAYER_FACES.length].src : BOT_CHARS[BOT_FACE[s.face] ?? 0].src);
@@ -48,7 +48,7 @@ export function BoardScreen() {
   const dayNo = Number(today.slice(8, 10));
   const daysLeft = new Date(Number(season.slice(0, 4)), Number(season.slice(5, 7)), 0).getDate() - dayNo;
   const activeDays = (pr.active[season] ?? []).length;
-  const mine = myScore(pr, season);
+  const mine = pr.rating.rating; // punteggio di classifica = bravura ufficiale (vedi myScore)
   const fmt = (n: number) => n.toLocaleString('it-IT');
   const sk = useMemo(() => streakState(loadDays(), today), [today]);
   const best = Math.max(pr.best, sk.best);
@@ -171,8 +171,8 @@ export function BoardScreen() {
             <div className="n-mr__txt">
               <b className="n-d">{fmt(mine)} punti</b>
               <small data-testid="board-points">
-                <span className="sr-only">{fmt(mine)} punti = </span>
-                {fmt(pr.rating.rating)} bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''} + {costanza(activeDays)} costanza
+                <span className="sr-only">{fmt(mine)} punti: </span>
+                bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''}
               </small>
               {!inBoard ? (
                 <em data-testid="board-outside">Ti mancano {fmt(missing)} punti per entrare nei primi {BOARD_SIZE}</em>
@@ -184,6 +184,21 @@ export function BoardScreen() {
                 <em>Sei in testa alla classifica</em>
               )}
             </div>
+          </section>
+
+          <section className="n-card n-glass n-const" data-testid="board-costanza" aria-label="La tua costanza">
+            <div className="n-const__row">
+              <span className="n-lbl">Costanza · {monthName(season)}</span>
+              <b className="n-d" data-testid="board-costanza-pts">
+                {costanza(activeDays)} <small>/ {COSTANZA_MAX}</small>
+              </b>
+            </div>
+            <span className="n-streak__bar" aria-hidden>
+              <i style={{ width: `${Math.round((costanza(activeDays) / COSTANZA_MAX) * 100)}%` }} />
+            </span>
+            <small className="n-muted" data-testid="board-costanza-days">
+              {activeDays} {activeDays === 1 ? 'giorno giocato' : 'giorni giocati'} questo mese · misura quanto sei assiduo, non cambia i punti della classifica
+            </small>
           </section>
 
           <div className="n-rule" data-testid="board-rule">

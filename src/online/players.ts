@@ -2,7 +2,7 @@
  * Regole del server dei giocatori, senza dipendenze dal Worker (così si provano con vitest):
  * bravura dopo una partita Tre Lune, giorni di costanza accettati, codici amico, bravura iniziale, attesa in coda di chi abbandona.
  */
-import { applyScore, clampRating, costanza, START_RATING, type Bravura } from '../domain/progress/score';
+import { applyScore, clampRating, START_RATING, type Bravura } from '../domain/progress/score';
 import { SIGNUP_RATING_MAX } from './protocol';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -41,8 +41,8 @@ export function seasonRange(today: string): { season: string; from: string; to: 
   return { season: today.slice(0, 7), from: `${today.slice(0, 7)}-01`, to: `${ny}-${String(nm).padStart(2, '0')}-01` };
 }
 
-/** Punteggio della stagione. */
-export const seasonScore = (rating: number, activeDays: number): number => rating + costanza(activeDays);
+/** Punteggio di classifica della stagione: la sola bravura (la costanza è un parametro a parte). */
+export const seasonScore = (rating: number): number => rating;
 
 /**
  * Nuova bravura dei due posti dopo una partita Tre Lune vinta da `winner`.
