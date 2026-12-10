@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Me, type Result } from './api';
+import { Fire } from '../../../src/components/night';
 import { Landing } from './Landing';
 
 function useHash(): string {
@@ -98,8 +99,7 @@ export function Portal() {
       view = <Enter token={arg ?? ''} onDone={async () => { await s.reload(); go('area'); }} />;
       break;
     case 'area':
-      view = <Area s={s} />;
-      break;
+      return <Area s={s} />;
     case 'privacy':
       view = <Privacy />;
       break;
@@ -402,6 +402,11 @@ function Enter({ token, onDone }: { token: string; onDone: () => Promise<void> }
   );
 }
 
+function creditSub(me: Me): string {
+  const m = me.credit.mode;
+  return m === 'no' ? 'Preferisco non essere citato · Modifica' : `${m === 'name' ? 'Con il mio nome' : 'Con un nickname'}: ${me.credit.text} · Modifica`;
+}
+
 function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
   const [v, setV] = useState<CreditValue>({ mode: me.credit.mode, text: me.credit.text });
   const [state, setState] = useState<'' | 'ok' | string>('');
@@ -415,8 +420,7 @@ function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
   const { games, min, surveyDone } = me.credit;
   const ready = games >= min && surveyDone;
   return (
-    <Card testid="credit-card">
-      <h2>Citazione</h2>
+    <Fold icon="★" title="Citazione" sub={creditSub(me)} testid="credit-card">
       <p data-testid="credit-progress">
         Partite completate: <b>{games}</b> su <b>{min}</b>. Dopo la {min}ª ti chiediamo un questionario in più, scritto per chi ha giocato molto
         {surveyDone ? ' (già inviato).' : '.'} {ready ? 'Hai tutto per essere citato.' : 'Servono entrambe le cose per essere citato.'}
@@ -427,7 +431,7 @@ function CreditCard({ me, reload }: { me: Me; reload: () => Promise<void> }) {
       <button type="button" className="n-btn" onClick={() => void save()} data-testid="credit-save" disabled={v.mode !== 'no' && v.text.trim().length < 2}>
         Salva la scelta
       </button>
-    </Card>
+    </Fold>
   );
 }
 
@@ -486,16 +490,15 @@ function NotesCard() {
   };
   if (!st.open)
     return (
-      <Card testid="notes-card">
-        <h2>Le tue note</h2>
+      <Fold icon="✎" title="Le tue note" sub={`Si aprono dopo la ${st.min}ª partita · ${st.games} su ${st.min}`} testid="notes-card">
+        <div className="pt-bar" aria-hidden><i style={{ width: `${Math.min(100, (st.games / st.min) * 100)}%` }} /></div>
         <p data-testid="notes-locked">
           Dopo la {st.min}ª partita completata si apre uno spazio tutto tuo per scrivere osservazioni, proposte e domande. Non è obbligatorio. Partite completate: <b>{st.games}</b> su <b>{st.min}</b>.
         </p>
-      </Card>
+      </Fold>
     );
   return (
-    <Card testid="notes-card">
-      <h2>Le tue note</h2>
+    <Fold icon="✎" title="Le tue note" sub={`Aperte · ${st.notes.length} ${st.notes.length === 1 ? 'nota' : 'note'}`} testid="notes-card">
       <p>
         Uno spazio libero e volontario: scrivi quello che ti viene in mente su Makoka, quando vuoi. Racconta cosa è successo e cosa hai pensato: le note sono per l’autore e si leggono come
         indizi da verificare, non come richieste da eseguire. Come da accordo, i suggerimenti possono essere usati liberamente. Fino a {st.perDay} note al giorno.
@@ -532,25 +535,44 @@ function NotesCard() {
           ))}
         </ul>
       )}
-    </Card>
+    </Fold>
+  );
+}
+
+/** Riga che si apre e si chiude: titolo, riga di riassunto e, aperta, il contenuto. */
+function Fold({ icon, title, sub, testid, children, open: initial = false }: { icon: string; title: string; sub: ReactNode; testid: string; children: ReactNode; open?: boolean }) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <section className="pt-fold n-glass n-glass--hi" data-testid={testid}>
+      <button type="button" className="pt-fold__head" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`${testid}-toggle`}>
+        <span className="pt-fold__icon" aria-hidden>{icon}</span>
+        <span className="pt-fold__txt">
+          <b>{title}</b>
+          <small>{sub}</small>
+        </span>
+        <span className="pt-fold__chev" aria-hidden data-open={open} />
+      </button>
+      {open && <div className="pt-fold__body">{children}</div>}
+    </section>
   );
 }
 
 /** Come installare l'app di prova sul telefono: la si installa dal gioco, non dal portale. */
 function InstallCard() {
+  const [os, setOs] = useState<'a' | 'i'>(() => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'i' : 'a'));
   return (
-    <Card testid="install-card">
-      <h2>Installa l’app sul telefono</h2>
-      <p>Così Makoka ha la sua icona e si apre a schermo intero. Apri il gioco dal telefono e:</p>
-      <ul className="pt-list">
-        <li><b>Android (Chrome):</b> tocca «Installa l’app» nel riquadro «Playtest · Riservato» in alto, oppure il menu ⋮ e «Installa app».</li>
-        <li><b>iPhone (Safari):</b> tocca Condividi, poi «Aggiungi alla schermata Home».</li>
-      </ul>
-      <p>
-        Dall’icona il gioco chiede di nuovo l’accesso solo se il telefono non ha la tua sessione (succede spesso su iPhone): incolla il tuo link personale e si entra. Serve la connessione, perché ogni
-        accesso viene controllato.
-      </p>
-    </Card>
+    <Fold icon="📲" title="Installa l’app" sub="Icona sul telefono, a schermo intero" testid="install-card">
+      <div className="pt-seg" role="group" aria-label="Il tuo telefono">
+        <button type="button" aria-pressed={os === 'a'} onClick={() => setOs('a')}>Android</button>
+        <button type="button" aria-pressed={os === 'i'} onClick={() => setOs('i')}>iPhone</button>
+      </div>
+      {os === 'a' ? (
+        <p>Apri il gioco in Chrome, poi tocca «Installa l’app» nel riquadro «Playtest · Riservato» in alto, oppure il menu ⋮ e «Installa app».</p>
+      ) : (
+        <p>Apri il gioco in Safari, tocca Condividi e poi «Aggiungi alla schermata Home».</p>
+      )}
+      <p className="pt-muted">Se il telefono non ricorda l’accesso (succede spesso su iPhone), incolla il tuo link personale: serve la connessione.</p>
+    </Fold>
   );
 }
 
@@ -559,16 +581,16 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const terms = useTerms();
   const [error, setError] = useState('');
   const [ok, setOk] = useState(false);
-  if (me === undefined) return <Card><p>Caricamento…</p></Card>;
+  if (me === undefined) return <Shell><Card><p>Caricamento…</p></Card></Shell>;
   if (!me || me.kind !== 'full' || me.status !== 'approved')
     return (
-      <Card testid="area-locked">
+      <Shell><Card testid="area-locked">
         <h1>Area del tester</h1>
         <p>Per entrare apri il tuo link personale (quello che ti ha mandato l’autore).</p>
         <button type="button" className="n-btn" onClick={() => go('accedi')}>
           Come si entra
         </button>
-      </Card>
+      </Card></Shell>
     );
   const accept = async () => {
     if (!terms) return;
@@ -586,7 +608,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
   };
   if (me.needsTerms)
     return (
-      <Card testid="area-terms">
+      <Shell><Card testid="area-terms">
         <h1>Condizioni aggiornate</h1>
         <p>Il testo dell’accordo di riservatezza è cambiato. Leggilo e accettalo per continuare a giocare.</p>
         <div className="pt-terms">{terms?.text ?? 'Caricamento…'}</div>
@@ -594,35 +616,64 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
         <button type="button" className="n-cta n-cta--gold" onClick={() => void accept()} disabled={!terms} data-testid="accept-terms">
           Accetto (versione {terms?.version})
         </button>
-      </Card>
+      </Card></Shell>
     );
+  const games = me.credit.games;
   return (
-    <>
-      <Card testid="area">
-        <h1>Ciao {me.nick ?? me.name}</h1>
-        <p>
-          Il tuo codice di tester è <span className="pt-code" data-testid="tester-code">{me.code}</span>. Compare in piccolo sulla schermata di gioco: è la tua firma, e nelle statistiche sei solo questo codice.
-        </p>
-        {ok && <p className="pt-ok">Grazie, condizioni accettate.</p>}
-        <a className="n-cta n-cta--gold pt-btn-link" href="/gioca/" data-testid="open-game">
-          Apri il gioco
-        </a>
-      </Card>
-      <InstallCard />
-      <NotesCard />
-      <CreditCard me={me} reload={reload} />
-      <Card>
-        <h2>Sessioni di prova</h2>
-        <p>Per ora non c’è nessuna sessione attiva. Quando l’autore ne apre una la trovi qui, con le partite che hai giocato.</p>
-      </Card>
-      <Card>
-        <h2>Riservato</h2>
-        <p>Il gioco è riservato: non condividere immagini, video o regole. Vale l’accordo che hai accettato.</p>
+    <div data-testid="area">
+      <Landing
+        className="pt-area-hero"
+        bottom={300}
+        testid="area-hero"
+        footer={null}
+        chip={
+          <span className="pt-codechip">
+            <small>Tester</small>
+            <b className="pt-code" data-testid="tester-code">{me.code}</b>
+          </span>
+        }
+      >
+        <div className="pt-hero">
+          <h2>Ciao {me.nick ?? me.name}</h2>
+          <p>Il totem ti aspetta. Ogni partita che giochi conta per il playtest.</p>
+          {ok && <p className="pt-ok">Grazie, condizioni accettate.</p>}
+          <a className="pt-fire-cta" href="/gioca/" data-testid="open-game">
+            <span className="pt-fire-cta__fire" aria-hidden>
+              <Fire w={336} h={60} />
+            </span>
+            <span className="pt-fire-cta__lbl">APRI IL GIOCO</span>
+          </a>
+          <button type="button" className="pt-scroll-cue" onClick={() => document.getElementById('percorso')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} data-testid="goto-path">
+            Il tuo percorso · {games} {games === 1 ? 'partita' : 'partite'}
+            <span className="pt-fold__chev" aria-hidden />
+          </button>
+        </div>
+      </Landing>
+      <div className="pt pt-area-rest" id="percorso">
+        <h1 className="pt-path-title">Il tuo percorso</h1>
+        <Card testid="path-card">
+          <ol className="pt-stones" data-testid="path">
+            {[1, 3, 10].map((n) => (
+              <li key={n} data-state={games >= n ? 'done' : n === [1, 3, 10].find((x) => games < x) ? 'now' : 'lock'}>
+                <i aria-hidden>{games >= n ? '✓' : n}</i>
+                <span>{n}ª partita<br />+ questionario</span>
+              </li>
+            ))}
+          </ol>
+          <p className="pt-path-note" data-testid="path-note">
+            {games === 0 ? <>Gioca la prima partita: il questionario si apre da solo alla fine.</> : <>Hai giocato <b>{games}</b> {games === 1 ? 'partita' : 'partite'}. Grazie!</>}
+          </p>
+        </Card>
+        <NotesCard />
+        <CreditCard me={me} reload={reload} />
+        <InstallCard />
+        <p className="pt-secret">Il gioco è riservato: non condividere immagini, video o regole. Vale l’accordo che hai accettato.</p>
         <button type="button" className="n-btn" onClick={() => void logout()} data-testid="logout">
           Esci da questo dispositivo
         </button>
-      </Card>
-    </>
+        <Foot />
+      </div>
+    </div>
   );
 }
 

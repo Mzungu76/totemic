@@ -128,26 +128,28 @@ export function TabBar({ active, onPlay, profileDot = false }: { active?: Tab; o
 /** Una lingua di fiamma: ancorata in basso, con la sua durata, il suo sfasamento e una delle 4 sequenze irregolari. */
 interface Tongue { d: string; fill: string; opacity: number; seq: number; dur: number; delay: number }
 
-function makeFire(): Tongue[] {
+function makeFire(W: number, H: number): Tongue[] {
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  const layer = (n: number, w: number, hmin: number, hmax: number, fill: string, opacity = 1): Tongue[] =>
-    Array.from({ length: n }, (_, k) => {
-      const x = ((k + 0.5) * 68) / n + rnd(-4, 4);
-      const h = rnd(hmin, hmax);
+  const layer = (n0: number, w: number, hmin: number, hmax: number, fill: string, opacity = 1): Tongue[] => {
+    const n = Math.max(1, Math.round((n0 * W) / 68));
+    return Array.from({ length: n }, (_, k) => {
+      const x = ((k + 0.5) * W) / n + rnd(-4, 4);
+      const h = (rnd(hmin, hmax) * H) / 68;
       const ww = w * rnd(0.8, 1.25);
       const sk = rnd(-5, 5);
-      const d = `M${(x - ww / 2).toFixed(1)} 68Q${(x - ww / 2 - 1).toFixed(1)} ${(68 - h * 0.55).toFixed(1)} ${(x + sk).toFixed(1)} ${(68 - h).toFixed(1)}Q${(x + ww / 2 + 1).toFixed(1)} ${(68 - h * 0.55).toFixed(1)} ${(x + ww / 2).toFixed(1)} 68Z`;
+      const d = `M${(x - ww / 2).toFixed(1)} ${H}Q${(x - ww / 2 - 1).toFixed(1)} ${(H - h * 0.55).toFixed(1)} ${(x + sk).toFixed(1)} ${(H - h).toFixed(1)}Q${(x + ww / 2 + 1).toFixed(1)} ${(H - h * 0.55).toFixed(1)} ${(x + ww / 2).toFixed(1)} ${H}Z`;
       return { d, fill, opacity, seq: Math.floor(rnd(0, 4)), dur: rnd(0.5, 1.35), delay: -rnd(0, 2) };
     });
+  };
   return [...layer(4, 28, 34, 60, '#c42a14', 0.9), ...layer(5, 22, 24, 46, '#ff7a2a'), ...layer(4, 18, 15, 32, '#ffc94a'), ...layer(2, 13, 8, 18, '#fff6c8')];
 }
 
-/** Il fuoco dentro il pulsante GIOCA: sempre acceso, diverso a ogni apertura (si ferma con «riduci movimento»). */
-function PlayFire() {
+/** Il fuoco dei pulsanti: sempre acceso, diverso a ogni apertura (si ferma con «riduci movimento»). W×H è lo spazio da riempire. */
+export function Fire({ w = 68, h = 68 }: { w?: number; h?: number }) {
   const id = useId();
-  const [tongues] = useState(makeFire);
+  const [tongues] = useState(() => makeFire(w, h));
   return (
-    <svg viewBox="0 0 68 68" width="100%" height="100%" focusable="false">
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" preserveAspectRatio="none" focusable="false" aria-hidden>
       <defs>
         <radialGradient id={`${id}-g`} cx="50%" cy="100%" r="95%">
           <stop offset="0" stopColor="#fff0a0" />
@@ -156,13 +158,15 @@ function PlayFire() {
           <stop offset="1" stopColor="#8f1f10" />
         </radialGradient>
       </defs>
-      <rect width="68" height="68" fill={`url(#${id}-g)`} />
+      <rect width={w} height={h} fill={`url(#${id}-g)`} />
       {tongues.map((t, i) => (
         <path key={i} className={`n-tf n-tf${t.seq}`} d={t.d} fill={t.fill} opacity={t.opacity} style={{ animationDuration: `${t.dur.toFixed(2)}s`, animationDelay: `${t.delay.toFixed(2)}s` }} />
       ))}
     </svg>
   );
 }
+
+const PlayFire = () => <Fire />;
 
 /** Foglio che sale dal basso, con il titolo e la X. Esc o un tocco fuori lo chiudono; il focus resta dentro. */
 export function Sheet({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid?: string }) {
