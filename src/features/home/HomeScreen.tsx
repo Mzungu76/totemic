@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
+import { InstallHint } from '../../app/InstallHint';
 import { CampStage } from '../../components/CampStage';
 import { TABBAR_SPACE, TabBar, useSafeInsets } from '../../components/night';
 import { vibrate } from '../../services/haptics';
@@ -92,6 +93,7 @@ export function HomeScreen() {
         </button>
       )}
       {!canStore && <p className="n-badge" style={{ position: 'absolute', zIndex: 20, top: safe.top + 12, left: 12, right: 12, whiteSpace: 'normal', color: 'var(--n-text)' }}>Archiviazione non disponibile (navigazione privata?): le impostazioni non verranno salvate.</p>}
+      <InstallHint top={safe.top + (canStore ? 12 : 64)} />
       <TabBar onPlay={() => setPlay(true)} profileDot={!hasProfile} />
       {play && (
         <PlaySheet onClose={() => setPlay(false)} />

@@ -35,6 +35,36 @@ export async function meView(env: PtEnv, s: Session) {
   };
 }
 
+/** Dal testo incollato (il link personale intero o il solo gettone) al gettone. */
+export function tokenFromLink(text: string): string {
+  const t = text.trim();
+  const m = t.match(/#\/entra\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : t.replace(/\s+/g, '');
+}
+
+export type Entered = { ok: true; cookie: string } | { ok: false; status: number; error: string; message: string };
+
+/** Entra con il gettone del link personale (o di un link magico): apre la sessione e restituisce il valore del cookie da impostare. */
+export async function enterWithToken(env: PtEnv, raw: string, now: number, https: boolean): Promise<Entered> {
+  const no = (status: number, error: string, message: string): Entered => ({ ok: false, status, error, message });
+  const token = raw.trim();
+  if (token.length < 20 || token.length > 100) return no(400, 'link_non_valido', 'Il link non è valido.');
+  const hash = await sha256Hex(token);
+  const row = await one<{ tester_id: number; kind: string; expires_at: number | null; used_at: number | null; revoked_at: number | null }>(env.DB, 'SELECT tester_id, kind, expires_at, used_at, revoked_at FROM access_tokens WHERE hash = ?', hash);
+  if (!row || row.revoked_at !== null) return no(403, 'link_non_valido', 'Il link non è valido o è stato sostituito.');
+  if (row.kind === 'magic' && (row.used_at !== null || (row.expires_at ?? 0) <= now)) return no(403, 'link_scaduto', 'Il link è scaduto o già usato: chiedine uno nuovo.');
+  const tester = await one<TesterRow>(env.DB, 'SELECT * FROM testers WHERE id = ?', row.tester_id);
+  if (!tester || tester.status === 'deleted') return no(403, 'link_non_valido', 'Il link non è valido.');
+  if (tester.status !== 'approved') return no(403, `stato_${tester.status}`, tester.status === 'pending' ? 'La tua richiesta non è ancora stata approvata.' : 'Accesso non disponibile.');
+  if (row.kind === 'magic') {
+    // monouso, in modo atomico: se due richieste arrivano insieme ne passa una sola
+    const changed = await run(env.DB, 'UPDATE access_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL AND revoked_at IS NULL', now, hash);
+    if (changed !== 1) return no(403, 'link_scaduto', 'Il link è già stato usato: chiedine uno nuovo.');
+  }
+  await run(env.DB, 'UPDATE testers SET last_login_at = ? WHERE id = ?', now, tester.id);
+  return { ok: true, cookie: cookieHeader(await createSession(env.DB, tester.id, 'full', now), https) };
+}
+
 const isHttps = (r: Request) => new URL(r.url).protocol === 'https:';
 
 export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: string): Promise<Response> {
@@ -104,23 +134,8 @@ export async function publicApi(request: Request, env: PtEnv, deps: Deps, path: 
 
   if (path === '/enter' && method === 'POST') {
     const b = await readJson(request);
-    const token = typeof b?.token === 'string' ? b.token.trim() : '';
-    if (token.length < 20 || token.length > 100) return fail(400, 'link_non_valido', 'Il link non è valido.');
-    const hash = await sha256Hex(token);
-    const row = await one<{ tester_id: number; kind: string; expires_at: number | null; used_at: number | null; revoked_at: number | null }>(env.DB, 'SELECT tester_id, kind, expires_at, used_at, revoked_at FROM access_tokens WHERE hash = ?', hash);
-    if (!row || row.revoked_at !== null) return fail(403, 'link_non_valido', 'Il link non è valido o è stato sostituito.');
-    if (row.kind === 'magic' && (row.used_at !== null || (row.expires_at ?? 0) <= now)) return fail(403, 'link_scaduto', 'Il link è scaduto o già usato: chiedine uno nuovo.');
-    const tester = await one<TesterRow>(env.DB, 'SELECT * FROM testers WHERE id = ?', row.tester_id);
-    if (!tester || tester.status === 'deleted') return fail(403, 'link_non_valido', 'Il link non è valido.');
-    if (tester.status !== 'approved') return fail(403, `stato_${tester.status}`, tester.status === 'pending' ? 'La tua richiesta non è ancora stata approvata.' : 'Accesso non disponibile.');
-    if (row.kind === 'magic') {
-      // monouso, in modo atomico: se due richieste arrivano insieme ne passa una sola
-      const changed = await run(env.DB, 'UPDATE access_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL AND revoked_at IS NULL', now, hash);
-      if (changed !== 1) return fail(403, 'link_scaduto', 'Il link è già stato usato: chiedine uno nuovo.');
-    }
-    await run(env.DB, 'UPDATE testers SET last_login_at = ? WHERE id = ?', now, tester.id);
-    const cookie = await createSession(env.DB, tester.id, 'full', now);
-    return json({ ok: true, status: tester.status }, 200, { 'Set-Cookie': cookieHeader(cookie, isHttps(request)) });
+    const r = await enterWithToken(env, typeof b?.token === 'string' ? b.token : '', now, isHttps(request));
+    return r.ok ? json({ ok: true, status: 'approved' }, 200, { 'Set-Cookie': r.cookie }) : fail(r.status, r.error, r.message);
   }
 
   const session = await getSession(env.DB, request, now);

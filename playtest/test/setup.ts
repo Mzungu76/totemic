@@ -44,11 +44,13 @@ export function setup(extra: Partial<PtEnv> = {}, deps: Partial<Deps> = {}) {
   const browser = (base = HOST) => {
     let cookie = '';
     return {
-      async call(path: string, o: { method?: string; body?: unknown; headers?: Record<string, string>; base?: string } = {}) {
+      async call(path: string, o: { method?: string; body?: unknown; form?: Record<string, string>; headers?: Record<string, string>; base?: string } = {}) {
         const headers: Record<string, string> = { ...o.headers };
         if (cookie) headers.cookie = cookie;
         if (o.body !== undefined) headers['content-type'] = 'application/json';
-        const res = await handle(new Request(`${o.base ?? base}${path}`, { method: o.method ?? (o.body !== undefined ? 'POST' : 'GET'), headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) }), env, d);
+        if (o.form) headers['content-type'] = 'application/x-www-form-urlencoded';
+        const payload = o.form ? new URLSearchParams(o.form).toString() : o.body === undefined ? undefined : JSON.stringify(o.body);
+        const res = await handle(new Request(`${o.base ?? base}${path}`, { method: o.method ?? (payload !== undefined ? 'POST' : 'GET'), headers, body: payload }), env, d);
         const set = res.headers.get('set-cookie');
         if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
         return res;
