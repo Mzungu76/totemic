@@ -1,0 +1,1 @@
+partite 5000 per altezza (4, 5, 6 teste), Cacce giocate 76794 (con seconda rotazione 56672), combinazioni legali verificate 291434, errori 0

@@ -11,7 +11,8 @@ run() { # gruppo teste target A B partite seme [thread]
   local grp=$1 n=$2 t=$3 a=$4 b=$5 k=$6 seed=$7 th=${8:-3}
   local tag="n${n}_t${t}_${a}_vs_${b}"
   [ -s $R/$grp/$tag.csv ] && return
-  local j=0; [ "$n" = 4 ] && j=1
+  # giudice esatto (4 teste) solo dove serve: autogioco e agenti con l'oracolo; con la Caccia costruirlo costa circa 4 minuti a serie
+  local j=0; [ "$n" = 4 ] && { [ "$grp" = selfplay ] || [[ "$a$b" == *perf* ]] || [[ "$a$b" == *eps* ]]; } && j=1
   ./sim $n $t $a $b $k $seed $R/$grp/$tag.csv $G/${grp}_$tag.txt $j $th >> $R/$grp/log.txt
 }
 for n in 4 5 6; do
