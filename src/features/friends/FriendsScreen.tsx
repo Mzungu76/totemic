@@ -100,7 +100,7 @@ export function FriendsScreen() {
             </button>
             <div>
               <h1 className="n-d">Amici</h1>
-              <p className="n-muted">Sfidali quando vuoi: le Tre Lune contano per la classifica.</p>
+              <p className="n-muted">Sfidali quando vuoi: per la classifica contano solo le Tre Lune a 6 teste.</p>
             </div>
           </header>
 

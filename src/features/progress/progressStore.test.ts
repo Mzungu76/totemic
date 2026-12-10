@@ -23,6 +23,16 @@ describe('due scale di punteggio', () => {
     awardSeries('bot-2', { kind: 'bot', level: 0 }, true, false, '2026-11-29'); // partita singola
     expect(getProgress().training.rating).toBe(before);
   });
+  it('online fuori classifica (Scintilla, 4 o 5 teste): solo esperienza, niente bravura né giorno di costanza', () => {
+    const a = awardSeries('online-x', { kind: 'online', ranked: false }, true, false, '2026-11-29', 1000);
+    const p = getProgress();
+    expect(a.points).toBeGreaterThan(0);
+    expect(a.delta).toBe(0);
+    expect(p.rating).toEqual({ rating: 1000, games: 0 });
+    expect(p.training.games).toBe(0);
+    expect(p.active['2026-11']).toBeUndefined();
+    expect(p.total).toBe(a.points);
+  });
   it('il Makoka del giorno è un allenamento: non cambia nessuna bravura (conta solo come giorno attivo e dà esperienza)', () => {
     const a = awardDaily('2026-11-29', true, 3, 1, 3);
     const p = getProgress();

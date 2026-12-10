@@ -7,7 +7,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MatchCore, type MatchData } from '../src/online/match';
-import { PROTOCOL_VERSION, QUICK_MESSAGES, ROOM_CODE_RE, SAY_GAP_MS, type Auth, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
+import { PROTOCOL_VERSION, QUICK_MESSAGES, isRanked, ROOM_CODE_RE, SAY_GAP_MS, type Auth, type ClientMsg, type MatchConfig, type ServerMsg } from '../src/online/protocol';
 import type { MatchResult } from './players-do';
 import { randomToken, randomUnit } from './util';
 
@@ -50,14 +50,14 @@ export class MatchDO extends DurableObject<Env> {
   }
 
   /**
-   * Fine di una partita: il risultato va al server dei giocatori (una volta sola per partita). Con la Tre Lune aggiorna la bravura (non se
+   * Fine di una partita: il risultato va al server dei giocatori (una volta sola per partita). Con la Tre Lune a 6 teste aggiorna la bravura (non se
    * la partita è annullata); in ogni modalità conta chi ha abbandonato. Le credenziali dei posti restano nella stanza (mai nello stato
    * che vedono i client).
    */
   protected async rate(): Promise<void> {
     const v = this.core?.view();
     if (!v || !v.series.done || !v.end) return;
-    const ranked = v.config.mode === 'lune' && v.seriesWinner >= 0;
+    const ranked = isRanked(v.config) && v.seriesWinner >= 0;
     const quitter = v.end.reason === 'resign' || v.end.reason === 'forfeit' || (v.end.reason === 'timeout' && v.end.void) ? v.end.quitter : undefined;
     if (!ranked && quitter === undefined) return;
     const key = `${v.room}-${v.series.game}`;
