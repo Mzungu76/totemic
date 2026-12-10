@@ -69,7 +69,7 @@ Stile «notte al campo»: pannelli di vetro scuro, oro = tu, azzurro = l'avversa
 | Partita | `features/incastro` | Totem sul canvas, cerchio degli spiriti, barre dei giocatori con le Magie, fine Luna e fine partita, «Rivedi» con l'analisi, orologio (online sempre, contro gli spiriti facoltativo), «Abbandona» online, «Come si gioca». |
 | Online | `features/online` | Coda «Trova avversario», stanze private con codice o link, messaggi rapidi, rivincita. |
 | Del giorno | `features/puzzle` | Makoka del giorno, calendario del mese (album delle stelle), cartolina da condividere. |
-| Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Traguardi delle serie. |
+| Classifica | `features/progress/BoardScreen.tsx` | Stagione = mese. «Mondo»: giocatori veri (dal server) e spiriti del campo; «Amici»: tu e i tuoi amici. Scheda «Tu» con posizione e punti che mancano; lista in tre viste (primi 10, intorno a te, tutti con ricerca). Traguardi delle serie. Le regole del punteggio sono nella pagina a parte `features/progress/ScoreScreen.tsx` (`#/punteggio`). |
 | Amici | `features/friends` | Codice amico, aggiunta per codice o link `#/friends/CODICE`, chi è in linea, sfide (con l'avviso a chi la riceve). |
 | Profilo | `features/profile` | Volto (40) e soprannome, grado, opzioni, installazione. |
 | Impara | `features/learn` | Sei scene animate e la partita guidata con Luna Grigia. |

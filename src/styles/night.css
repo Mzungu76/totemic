@@ -773,6 +773,42 @@
 .lv-luna { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding: 14px; align-items: start; }
 .lv-luna ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 1rem; line-height: 1.4; }
 
+/* Classifica: scheda «Tu», riga della regola, ricerca, medaglie; pagina «Come funziona il punteggio» */
+.n-mr { flex-direction: row; align-items: center; gap: 14px; border-color: rgba(255, 201, 74, 0.6); }
+.n-mr__rank { display: flex; flex-direction: column; align-items: center; min-width: 72px; }
+.n-mr__rank b { font-size: 2.1rem; line-height: 1; font-weight: 400; color: #ffd257; }
+.n-mr__rank small { color: var(--n-muted); font-size: 0.75rem; font-weight: 800; }
+.n-mr__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.n-mr__txt b { font-size: 1.3rem; font-weight: 400; }
+.n-mr__txt small { color: var(--n-muted); font-size: 0.8rem; font-weight: 700; }
+.n-mr__txt em { margin-top: 2px; font-style: normal; font-size: 0.82rem; font-weight: 900; color: #ffd257; }
+.n-rule { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--n-muted); }
+.n-rule > span { flex: 1; }
+.n-rule > svg { flex: none; color: var(--n-opp); }
+.n-rule .n-link { flex: none; padding: 0 4px; white-space: nowrap; }
+.n-search input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 14px; border-radius: 16px; border: 1.5px solid var(--n-line); background: var(--n-glass); color: var(--n-text); font: 800 0.95rem var(--font-body, inherit); }
+.n-search input::placeholder { color: var(--n-muted); }
+.n-search input:focus-visible { outline: 3px solid var(--n-me); outline-offset: 2px; }
+.n-lrow.m1 .n-lrow__pos { color: #ffd257; }
+.n-lrow.m2 .n-lrow__pos { color: #d9e3ee; }
+.n-lrow.m3 .n-lrow__pos { color: #e0995a; }
+button.n-mine { width: calc(100% - var(--safe-left) - var(--safe-right) - 24px); box-sizing: border-box; font: inherit; color: var(--n-text); text-align: left; cursor: pointer; }
+.n-formula { align-items: center; text-align: center; gap: 4px; border-color: rgba(255, 201, 74, 0.6); }
+.n-formula b { font-size: 1.35rem; font-weight: 400; }
+.n-formula .g { color: #ffd257; }
+.n-formula .o { color: var(--n-opp); }
+.n-vrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.n-vrows li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 0.9rem; font-weight: 800; }
+.n-vrows li + li { border-top: 1px solid var(--n-line); }
+.n-vrows li > span { flex: 1; min-width: 0; }
+.n-vtag { flex: none; min-width: 96px; padding: 4px 9px; border-radius: 999px; text-align: center; font-style: normal; font-size: 0.72rem; font-weight: 900; background: rgba(251, 241, 220, 0.12); color: var(--n-text); }
+.n-vtag.elo { background: var(--n-me); color: var(--n-ink); }
+.n-vtag.xp { background: rgba(86, 208, 255, 0.2); color: var(--n-opp); }
+.n-grades li { font-weight: 700; }
+.n-dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.n-dots li { width: 14px; height: 14px; border-radius: 50%; background: rgba(251, 241, 220, 0.12); }
+.n-dots li.on { background: var(--n-opp); }
+
 /* «Come si gioca» a livelli: Luna Grigia parla con i fumetti dentro la partita */
 .n-match .coach--bubble { background: none; border: 0; box-shadow: none; padding: 0; align-items: flex-end; gap: 12px; animation: lbubble 200ms cubic-bezier(0.16, 1, 0.3, 1); }
 .n-match .coach--bubble .coach__txt { position: relative; background: #fff3b8; color: var(--n-ink); border: 3px solid var(--n-ink); border-radius: 20px; padding: 9px 12px 10px; box-shadow: 0 4px 0 var(--n-ink), 0 10px 26px rgba(0, 0, 0, 0.4); }

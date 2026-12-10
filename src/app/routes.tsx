@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Route = 'home' | 'incastro' | 'online' | 'puzzle' | 'album' | 'board' | 'settings' | 'profile' | 'camp' | 'learn' | 'friends' | 'lab';
+export type Route = 'home' | 'incastro' | 'online' | 'puzzle' | 'album' | 'board' | 'settings' | 'profile' | 'camp' | 'learn' | 'friends' | 'punteggio' | 'lab';
 
-const ROUTES: Route[] = ['home', 'incastro', 'online', 'puzzle', 'album', 'board', 'settings', 'profile', 'camp', 'learn', 'friends', 'lab'];
+const ROUTES: Route[] = ['home', 'incastro', 'online', 'puzzle', 'album', 'board', 'settings', 'profile', 'camp', 'learn', 'friends', 'punteggio', 'lab'];
 
 /**
  * Versione per i tester (build a parte): niente classifica, amici né laboratorio. Il gioco online c'è, ma solo fra tester e con le regole
  * delle sessioni del playtest (server «makoka-playtest», vedi playtest/worker/play.ts); niente account né bravura pubblica.
  */
 export const TESTER_BUILD = import.meta.env.VITE_PLAYTEST === '1';
-const HIDDEN: Route[] = TESTER_BUILD ? ['board', 'friends', 'lab'] : [];
+const HIDDEN: Route[] = TESTER_BUILD ? ['board', 'friends', 'punteggio', 'lab'] : [];
 
 /** Anteprima incorporata (senza server): il gioco online non c'è. */
 export const ONLINE_AVAILABLE = import.meta.env.VITE_MEMORY_ROUTER !== '1' && !TESTER_BUILD;
