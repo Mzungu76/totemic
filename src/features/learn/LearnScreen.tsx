@@ -1,6 +1,6 @@
 /**
- * «Come si gioca»: quattro partite vere, ognuna aggiunge una regola (livelli in `levels.ts`). Si parte da un breve spiegone, poi si gioca
- * contro uno spirito con Luna Grigia che guida; a fine partita si passa al livello dopo o si rigioca. Si può rifare qualunque livello.
+ * «Come si gioca»: quattro partite vere, ognuna aggiunge una regola (livelli in `levels.ts`). Si entra subito in partita contro uno spirito:
+ * Luna Grigia spiega con i fumetti, nel momento in cui servono; a fine partita si passa al livello dopo o si rigioca. Si può rifare qualunque livello.
  */
 import { useState } from 'react';
 import { useApp } from '../../app/AppContext';
@@ -9,12 +9,11 @@ import { NIcon } from '../../components/night';
 import { createGame, type IState } from '../../domain/interlock/model';
 import { withRounds } from '../../domain/interlock/sleep';
 import { Play, testStart, type Series } from '../incastro/IncastroScreen';
-import { BOT_CHARS, Face } from '../profile/profile';
 import { LEVELS, type Level } from './levels';
 import { takeIntro } from './intro';
 import { Rulebook } from './Rulebook';
 
-type View = { t: 'path' } | { t: 'explain'; n: number; i: number } | { t: 'play'; n: number };
+type View = { t: 'path' } | { t: 'play'; n: number };
 
 export function LearnScreen() {
   const { go, back, settings, updateSettings } = useApp();
@@ -37,7 +36,7 @@ export function LearnScreen() {
         onWin={() => win(level.n)}
         onNext={() => {
           unlock(level.n + 1);
-          setView({ t: 'explain', n: level.n + 1, i: 0 });
+          setView({ t: 'play', n: level.n + 1 });
         }}
         onBack={() => setView({ t: 'path' })}
         onFree={() => go('incastro')}
@@ -46,10 +45,7 @@ export function LearnScreen() {
   }
 
   const first = LEVELS.find((l) => !done.includes(l.n))?.n ?? 4;
-  const body =
-    view.t === 'explain' ? (
-      <Explain level={levelOf(view.n)} i={view.i} onStep={(i) => setView({ t: 'explain', n: view.n, i })} onPlay={() => setView({ t: 'play', n: view.n })} onBack={() => setView({ t: 'path' })} />
-    ) : (
+  const body = (
       <>
         <header className="n-phead">
           <button type="button" className="n-round" aria-label="Indietro" onClick={leave} data-testid="learn-back">
@@ -67,7 +63,7 @@ export function LearnScreen() {
             const locked = l.n > open;
             const state = done.includes(l.n) ? 'Fatto' : locked ? 'Si sblocca dopo' : 'Da fare';
             return (
-              <button key={l.n} type="button" className={`lv-card n-glass${done.includes(l.n) ? ' is-done' : ''}`} disabled={locked} onClick={() => setView({ t: 'explain', n: l.n, i: 0 })} data-testid={`level-${l.n}`} data-state={state}>
+              <button key={l.n} type="button" className={`lv-card n-glass${done.includes(l.n) ? ' is-done' : ''}`} disabled={locked} onClick={() => setView({ t: 'play', n: l.n })} data-testid={`level-${l.n}`} data-state={state}>
                 <span className="lv-card__n n-d">{l.n}</span>
                 <span className="lv-card__txt">
                   <b>{l.title}</b>
@@ -79,7 +75,7 @@ export function LearnScreen() {
             );
           })}
         </div>
-        <button type="button" className="n-cta" disabled={first > open} onClick={() => setView({ t: 'explain', n: first, i: 0 })} data-testid="learn-continue">
+        <button type="button" className="n-cta" disabled={first > open} onClick={() => setView({ t: 'play', n: first })} data-testid="learn-continue">
           <NIcon name="play" size={22} />
           {done.length === 0 ? 'COMINCIA DAL LIVELLO 1' : done.length === 4 ? 'RIGIOCA DAL LIVELLO 1' : `CONTINUA DAL LIVELLO ${first}`}
         </button>
@@ -88,7 +84,7 @@ export function LearnScreen() {
           <NIcon name="chev" size={14} stroke={2.6} />
         </button>
       </>
-    );
+  );
   return (
     <main className="mscreen" data-testid="learn" data-view={view.t}>
       <CampStage />
@@ -101,41 +97,6 @@ export function LearnScreen() {
   );
 }
 
-/** La breve spiegazione prima della partita: i concetti del livello, poi «Gioca». */
-function Explain({ level, i, onStep, onPlay, onBack }: { level: Level; i: number; onStep: (i: number) => void; onPlay: () => void; onBack: () => void }) {
-  const page = level.explain[i];
-  const lastPage = i === level.explain.length - 1;
-  return (
-    <section className="lv-explain" data-testid="learn-explain" data-level={level.n} data-page={i}>
-      <header className="n-phead">
-        <button type="button" className="n-round" aria-label={i > 0 ? 'Indietro' : 'Torna ai livelli'} onClick={() => (i > 0 ? onStep(i - 1) : onBack())} data-testid="explain-back">
-          <span style={{ display: 'flex', transform: 'scaleX(-1)' }}>
-            <NIcon name="chev" size={20} stroke={2.8} />
-          </span>
-        </button>
-        <div>
-          <p className="n-muted">
-            Livello {level.n} di 4 · {level.title}
-          </p>
-          <h1 className="n-d">{page.title}</h1>
-        </div>
-      </header>
-      <div className="lv-luna n-glass">
-        <Face src={BOT_CHARS[3].src} size={46} />
-        <ul>
-          {page.lines.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-      </div>
-      <button type="button" className="n-cta" onClick={lastPage ? onPlay : () => onStep(i + 1)} data-testid={lastPage ? 'explain-play' : 'explain-next'}>
-        <NIcon name="play" size={22} />
-        {lastPage ? `GIOCA IL LIVELLO ${level.n}` : 'AVANTI'}
-      </button>
-    </section>
-  );
-}
-
 interface Run {
   game: IState;
   seed: number;
@@ -144,9 +105,10 @@ interface Run {
 }
 const makeRun = (level: Level, id: number): Run => {
   const seed = (Math.random() * 2 ** 32) >>> 0;
-  // livelli 1-3: comincia chi gioca (l'apertura la vede subito); al 4 si estrae a sorte come in una partita vera
-  const forced = testStart(); // (solo per i test: una partita già oltre l'apertura, da questa posizione)
-  const g = withRounds(createGame(seed, level.lune ? undefined : 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo);
+  // comincia sempre chi gioca
+  // dal livello 2 il totem è già oltre l'apertura, sempre lo stesso; `testStart` (solo per i test) lo sostituisce
+  const forced = testStart() ?? level.start ?? null;
+  const g = withRounds(createGame(seed, 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo);
   const game = forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g;
   return { game, seed, id, series: { fmt: 'single', wins: [0, 0], game: 1, loser: null, done: false } };
 };

@@ -33,23 +33,33 @@ test('nuovo giocatore: la prima apertura porta ai livelli, una volta sola; poi l
   await expect(page.getByTestId('learn')).toHaveCount(0); // già mostrato
 });
 
-test('i livelli: il primo è aperto, gli altri si sbloccano dopo; ognuno parte da una breve spiegazione', async ({ page }) => {
+test('i livelli: il primo è aperto, gli altri si sbloccano dopo', async ({ page }) => {
   await prepare(page);
   await openLearn(page);
   await expect(page.getByTestId('level-1')).toHaveAttribute('data-state', 'Da fare');
   for (const n of [2, 3, 4]) await expect(page.getByTestId(`level-${n}`)).toBeDisabled();
   await expect(page.getByTestId('learn-continue')).toContainText('COMINCIA DAL LIVELLO 1');
-  await page.getByTestId('level-1').click();
-  const ex = page.getByTestId('learn-explain');
-  await expect(ex).toHaveAttribute('data-page', '0');
-  await expect(ex).toContainText('Il totem e le sue direzioni');
-  await page.getByTestId('explain-next').click();
-  await expect(ex).toHaveAttribute('data-page', '1');
-  await expect(ex).toContainText('si chiama MAKOKA');
-  await page.getByTestId('explain-back').click();
-  await expect(ex).toHaveAttribute('data-page', '0');
-  await page.getByTestId('explain-back').click();
-  await expect(page.getByTestId('learn-levels')).toBeVisible();
+});
+
+/** Entra nel livello e chiude la carta d'inizio («Via!»). */
+async function playLevel(page: Page, n: number) {
+  await page.getByTestId(`level-${n}`).click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await page.getByTestId('lesson-splash-go').click();
+  await expect(page.getByTestId('lesson-splash')).toHaveCount(0);
+}
+
+test('la carta d\'inizio livello dice la novità e si chiude con «Via!»; la partita aspetta', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1], learnOpen: 2 });
+  await openLearn(page);
+  await page.getByTestId('level-2').click();
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  const card = page.getByTestId('lesson-splash');
+  await expect(card).toContainText('Il Volo');
+  await expect(card).toContainText('Aquila e il Gufo');
+  await page.getByTestId('lesson-splash-go').click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId('coach')).toBeVisible();
 });
 
 test('i livelli già fatti si possono rifare; «Regolamento completo» apre il regolamento', async ({ page }) => {
@@ -59,10 +69,7 @@ test('i livelli già fatti si possono rifare; «Regolamento completo» apre il r
   await expect(page.getByTestId('level-3')).toHaveAttribute('data-state', 'Da fare');
   await expect(page.getByTestId('level-4')).toBeDisabled();
   await expect(page.getByTestId('learn-continue')).toContainText('CONTINUA DAL LIVELLO 3');
-  await page.getByTestId('level-2').click();
-  await expect(page.getByTestId('learn-explain')).toContainText('Nuovo: il Volo');
-  await page.getByTestId('explain-play').click();
-  await expect(page.getByTestId('incastro')).toBeVisible();
+  await playLevel(page, 2);
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(5); // livello 2: cinque teste
   await expect(page.getByTestId('coach')).toContainText('livello 2');
   await page.getByTestId('match-menu-btn').click();
@@ -77,20 +84,18 @@ test('i livelli già fatti si possono rifare; «Regolamento completo» apre il r
 test('livello 1: 4 teste, Luna Grigia guida l\'apertura; i suggerimenti seguono le mosse', async ({ page }) => {
   await prepare(page, { tutorialSeen: true }, { 'totem.secretSeed': '4' });
   await openLearn(page);
-  await page.getByTestId('level-1').click();
-  await page.getByTestId('explain-next').click();
-  await page.getByTestId('explain-play').click();
-  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await playLevel(page, 1);
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(4);
   const coach = page.getByTestId('coach');
   await expect(coach).toHaveAttribute('data-step', 'tap');
-  await expect(coach).toContainText('Apertura');
+  await expect(coach).toContainText('Siamo in APERTURA');
+  await expect(coach).toContainText('6 direzioni');
   const b = (await page.locator('.coach__pulse').boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await expect(coach).toHaveAttribute('data-step', 'turn');
   await page.getByTestId('stone-1').click({ force: true });
   await expect(coach).toHaveAttribute('data-step', 'open', { timeout: 15_000 });
-  await expect(coach).toContainText('chiude l’apertura');
+  await expect(coach).toContainText('una testa sola');
   await page.getByTestId('coach-skip').click();
   await expect(coach).toHaveCount(0);
   // niente Volo, niente Magie: né l'icona né i medaglioni
@@ -102,10 +107,7 @@ test('vincere il livello 1: si apre il 2 e si passa alla sua spiegazione; il liv
   // totem già oltre l'apertura, a un solo scatto dal MAKOKA
   await prepare(page, { tutorialSeen: true }, { 'totem.secretStart': '0,0,0,5' });
   await openLearn(page);
-  await page.getByTestId('level-1').click();
-  await page.getByTestId('explain-next').click();
-  await page.getByTestId('explain-play').click();
-  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await playLevel(page, 1);
   await page.getByTestId('hit-4').click();
   await page.getByTestId('stone-1').click({ force: true });
   const end = page.getByTestId('lesson-end');
@@ -115,8 +117,10 @@ test('vincere il livello 1: si apre il 2 e si passa alla sua spiegazione; il liv
   await expect(page.getByTestId('lesson-next')).toContainText('PASSA AL LIVELLO 2');
   await expect(page.getByTestId('lesson-again')).toBeVisible();
   await page.getByTestId('lesson-next').click();
-  await expect(page.getByTestId('learn-explain')).toContainText('Nuovo: il Volo');
-  await page.getByTestId('explain-back').click();
+  // «Passa al livello 2» entra subito nella partita: carta d'inizio livello
+  await expect(page.getByTestId('lesson-splash')).toContainText('Il Volo', { timeout: 15_000 });
+  await page.getByTestId('match-menu-btn').click();
+  await page.getByTestId('leave').click();
   await expect(page.getByTestId('level-1')).toHaveAttribute('data-state', 'Fatto');
   await expect(page.getByTestId('level-2')).toHaveAttribute('data-state', 'Da fare');
 });
@@ -124,10 +128,7 @@ test('vincere il livello 1: si apre il 2 e si passa alla sua spiegazione; il liv
 test('«Rigioca il livello»: dopo una vittoria riparte la stessa partita da capo', async ({ page }) => {
   await prepare(page, { tutorialSeen: true }, { 'totem.secretStart': '0,0,0,5' });
   await openLearn(page);
-  await page.getByTestId('level-1').click();
-  await page.getByTestId('explain-next').click();
-  await page.getByTestId('explain-play').click();
-  await expect(page.getByTestId('incastro')).toHaveAttribute('data-intro', 'false', { timeout: 15_000 });
+  await playLevel(page, 1);
   await page.getByTestId('hit-4').click();
   await page.getByTestId('stone-1').click({ force: true });
   await page.getByTestId('lesson-again').click({ timeout: 20_000 });
@@ -145,4 +146,52 @@ test('«Come si gioca» dentro una partita apre il regolamento completo', async 
   await expect(page.frameLocator('.rulebook__frame').locator('h1')).toContainText('MAKOKA');
   await page.getByTestId('rulebook-close').click();
   await expect(page.getByTestId('rulebook')).toHaveCount(0);
+});
+
+test('la prima volta che due teste si allineano compare il fumetto «Allineate!» con le scintille', async ({ page }) => {
+  // la testa 3 a un scatto dal gruppo sotto: ruotarla la allinea con le due teste ferme
+  await prepare(page, { tutorialSeen: true }, { 'totem.secretStart': '0,0,5,3' });
+  await openLearn(page);
+  await playLevel(page, 1);
+  await page.getByTestId('hit-3').click();
+  await page.getByTestId('stone-1').click({ force: true });
+  const wow = page.getByTestId('coach-wow');
+  await expect(wow).toContainText('Allineate!');
+  await expect(page.locator('.lburst')).toHaveCount(1);
+});
+
+test('Luna Grigia chiude e riapre il fumetto, così non copre il totem; col passo dopo il fumetto torna aperto', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true }, { 'totem.secretSeed': '4' });
+  await openLearn(page);
+  await playLevel(page, 1);
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+  await expect(coach.locator('p')).toBeVisible();
+  await page.getByTestId('coach-fold').click();
+  await expect(coach).toHaveAttribute('data-folded', 'true');
+  await expect(coach.locator('p')).toHaveCount(0);
+  await page.getByTestId('coach-fold').click();
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+  // richiuso: il passo successivo (toccare la testa) riapre il fumetto
+  await page.getByTestId('coach-fold').click();
+  const b = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(coach).toHaveAttribute('data-step', 'turn');
+  await expect(coach).toHaveAttribute('data-folded', 'false');
+});
+
+test('dal livello 2 il totem parte già dopo l\'apertura, sempre uguale; Luna Grigia manda subito alla novità', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1], learnOpen: 2 });
+  await openLearn(page);
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'volo');
+  await expect(coach).toContainText('Partita'); // non siamo in apertura
+  await expect(coach).not.toContainText('APERTURA');
+  // ogni volta lo stesso totem
+  await page.getByTestId('match-menu-btn').click();
+  await page.getByTestId('leave').click();
+  await playLevel(page, 2);
+  await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
 });

@@ -16,8 +16,13 @@ export interface Level {
   lune: boolean;
   /** Indice dell'avversario in `BOT_CHARS`: 0 Lepre Veloce, 1 Fiume Calmo. */
   bot: 0 | 1;
-  /** Le schermate di spiegazione prima della partita. */
-  explain: { head: string; title: string; lines: string[] }[];
+  /**
+   * Totem di partenza già oltre l'apertura (uguale per tutti): dal livello 2 non si rifà l'apertura, che si impara al livello 1.
+   * Una rotazione per testa, dalla base alla cima; nessuna testa sul Fuoco e nessuna coppia allineata.
+   */
+  start?: number[];
+  /** La carta d'inizio livello (sopra la partita, per pochi secondi): il titolo e la novità in una riga. */
+  splash: string;
   /** Fine partita vinta: cosa si è imparato e cosa viene dopo. */
   won: string;
   /** Il testo del pulsante «Passa al livello …» (assente all'ultimo livello). */
@@ -35,26 +40,7 @@ export const LEVELS: Level[] = [
     magie: 0,
     lune: false,
     bot: 0,
-    explain: [
-      {
-        head: 'Il totem',
-        title: 'Il totem e le sue direzioni',
-        lines: [
-          'Il totem è una colonna di teste di animali: in cima il Gufo e l’Aquila, in basso il Bisonte.',
-          'Ogni testa guarda in 6 direzioni, come i lati di un esagono. Una sola guarda il Fuoco.',
-          'Passare alla direzione successiva è uno scatto.',
-        ],
-      },
-      {
-        head: 'Come si vince',
-        title: 'Come si vince',
-        lines: [
-          'Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
-          'L’ultima azione che allinea completamente il totem verso il Fuoco si chiama MAKOKA: chi la esegue vince.',
-          'Giochi contro Lepre Veloce. Luna Grigia ti guida mossa dopo mossa.',
-        ],
-      },
-    ],
+    splash: 'Allinea tutte le teste verso il Fuoco: chi fa l’ultima mossa vince.',
     won: 'Hai fatto l’ultima mossa: tutte le teste guardano il Fuoco. Vuoi passare al livello 2, con il Volo?',
     next: 'Passa al livello 2',
   },
@@ -64,21 +50,12 @@ export const LEVELS: Level[] = [
     rules: '5 teste · Scintilla · Lepre Veloce',
     goal: 'Aggiungi il Volo di Aquila e Gufo.',
     heads: 5,
+    start: [2, 4, 1, 3, 5],
     volo: true,
     magie: 0,
     lune: false,
     bot: 0,
-    explain: [
-      {
-        head: 'Il Volo',
-        title: 'Nuovo: il Volo',
-        lines: [
-          'Al tuo turno, invece di ruotare, puoi far volare l’Aquila o il Gufo.',
-          'Volano solo se non sono allineati, e solo verso il basso, mai al posto dell’altro uccello.',
-          'Le teste in mezzo salgono di uno. Ora il totem ha 5 teste.',
-        ],
-      },
-    ],
+    splash: 'Parti con il totem già pronto, dopo l’apertura. Nuovo: l’Aquila e il Gufo possono volare verso il basso.',
     won: 'Complimenti: sai ruotare, allineare e volare. Vuoi passare al livello 3, con le Magie?',
     next: 'Passa al livello 3',
   },
@@ -88,21 +65,12 @@ export const LEVELS: Level[] = [
     rules: '5 teste · Scintilla · Fiume Calmo',
     goal: 'Aggiungi Sonno e Rabbia.',
     heads: 5,
+    start: [2, 4, 1, 3, 5],
     volo: true,
     magie: 3,
     lune: false,
     bot: 1,
-    explain: [
-      {
-        head: 'Le Magie',
-        title: 'Nuovo: Sonno e Rabbia',
-        lines: [
-          'Hai tre Magie per tutta la partita. Puoi usare una Magia in alternativa a ruotare o volare come azione del tuo turno.',
-          'Sonno: la testa dorme, non ruota e non conta per gli allineamenti. Rabbia: si sblocca se è allineata e non si può allineare nel turno dell’avversario.',
-          'Una Magia dura la mossa successiva dell’avversario. Giochi contro Fiume Calmo.',
-        ],
-      },
-    ],
+    splash: 'Parti dopo l’apertura. Nuovo: Sonno e Rabbia. Hai tre Magie per tutta la partita.',
     won: 'Ora conosci tutte le regole. L’ultimo livello è una partita intera, con le Tre Lune. Ti va?',
     next: 'Passa al livello 4',
   },
@@ -112,27 +80,29 @@ export const LEVELS: Level[] = [
     rules: '5 teste · Tre Lune · Fiume Calmo',
     goal: 'Tre Lune, spareggio e Magie in più.',
     heads: 5,
+    start: [2, 4, 1, 3, 5],
     volo: true,
     magie: 3,
     lune: true,
     bot: 1,
-    explain: [
-      {
-        head: 'Tre Lune',
-        title: 'La partita intera',
-        lines: [
-          'Una partita si gioca a Lune: chi ne vince due vince la partita.',
-          'Ogni Luna comincia con l’apertura; la prima la comincia chi esce a sorte, poi chi ha perso la precedente.',
-          'Se siete 1 a 1, alla terza Luna ognuno riceve una Magia in più.',
-        ],
-      },
-    ],
+    splash: 'Chi vince due Lune vince la partita. Parti dopo l’apertura; dalla seconda Luna l’apertura si rifà.',
     won: 'Hai completato tutti e quattro i livelli. Il totem è pronto: ora puoi sfidare gli spiriti più forti o un amico.',
   },
 ];
 
-/** Cosa fa Luna Grigia vedere durante la partita del livello, quando c'è una novità da provare. */
+/** I fumetti di Luna Grigia che spiegano la novità del livello mentre si gioca. */
 export const LEVEL_NEW: Record<number, string> = {
-  2: 'Prova il Volo: tocca l’Aquila o il Gufo, poi l’icona del Volo sopra la sua testa, scegli il posto e conferma.',
-  3: 'Prova una Magia: trascina il medaglione del Sonno o della Rabbia su una testa e lascialo lì.',
+  2: 'Nuovo: il Volo! Al posto di ruotare, l’Aquila o il Gufo volano verso il basso (se non sono allineati). Tocca l’Aquila, poi l’icona del Volo.',
+  3: 'Nuove: le Magie! Il Sonno addormenta una testa, la Rabbia la sblocca. Trascina un medaglione su una testa e lascialo lì.',
 };
+
+/** I fumetti che appaiono subito dopo una cosa nuova (una sola volta a partita): cosa è successo e perché. */
+export const REACTIONS = {
+  align: 'Allineate! La gemma si colora: da ora le due teste ruotano insieme.',
+  volo: 'Hai volato! Le teste in mezzo sono salite di un posto.',
+  sleep: 'Zzz… la testa dorme: non ruota e non conta per gli allineamenti.',
+  rage: 'Rabbia! La testa si è sbloccata e nel turno di lui non si allinea.',
+  lunaMine: 'La Luna è tua! Ne serve un’altra per vincere la partita.',
+  lunaHis: 'La Luna è sua. Ne serve ancora una: puoi rimontare!',
+  tiebreak: 'Spareggio! Alla terza Luna ognuno riceve una Magia in più.',
+} as const;
