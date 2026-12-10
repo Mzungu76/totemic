@@ -485,9 +485,8 @@
 
 /* ---------- Del giorno (M06) ---------- */
 .n-cta--soft { background: rgba(251, 241, 220, 0.12); color: var(--n-text); border-color: var(--n-line); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5); }
-.n-day { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 6px 14px; padding: 16px; border-radius: 26px; border-color: rgba(255, 201, 74, 0.35); }
-.n-day__preview { grid-row: span 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; border-radius: 18px; background: radial-gradient(circle at 50% 80%, rgba(255, 160, 60, 0.22), transparent 70%); }
-.n-day__preview .howto__tile + .howto__tile { margin-top: -6px; }
+.n-day { position: relative; display: grid; grid-template-columns: 104px 1fr; gap: 8px 14px; padding: 16px; border-radius: 26px; border-color: rgba(255, 201, 74, 0.35); }
+.n-day__preview { justify-self: center; align-self: center; margin: 4px 0; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
 .n-day__info { display: flex; flex-direction: column; gap: 6px; justify-content: center; min-width: 0; }
 .n-day__info .n-lbl { text-transform: none; letter-spacing: 0.4px; font-size: 12px; }
 .n-day__kind { display: flex; align-items: center; gap: 6px; }
@@ -502,6 +501,15 @@
 .n-day__state { font-weight: 900; color: var(--n-text); }
 .n-day__state.ok { color: #ffd257; }
 .n-day__go, .n-day__link { grid-column: 1 / -1; }
+.n-day__rules { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.n-day__rules li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(251, 241, 220, 0.07); font-size: 0.86rem; line-height: 1.3; text-align: left; }
+.n-day__rules li > img, .n-day__rules .n-cal__fx { flex: none; width: 26px; height: 26px; }
+.n-day__state { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; border-radius: 14px; background: rgba(239, 91, 63, 0.16); border: 1px solid rgba(239, 91, 63, 0.4); }
+.n-day__state.ok { background: rgba(255, 210, 87, 0.14); border-color: rgba(255, 210, 87, 0.45); }
+.n-day__state span { font-weight: 700; color: var(--n-muted); }
+.n-day__state .n-day__stars { font-size: 1.1rem; letter-spacing: 2px; color: #ffd257; }
+.n-day__actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.n-day__actions .n-cta { min-height: 48px; }
 .n-day__go { margin-top: 6px; }
 .n-day__wait { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 160px; }
 .n-streak { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 22px; }
