@@ -536,6 +536,24 @@ function NotesCard() {
   );
 }
 
+/** Come installare l'app di prova sul telefono: la si installa dal gioco, non dal portale. */
+function InstallCard() {
+  return (
+    <Card testid="install-card">
+      <h2>Installa l’app sul telefono</h2>
+      <p>Così Makoka ha la sua icona e si apre a schermo intero. Apri il gioco dal telefono e:</p>
+      <ul className="pt-list">
+        <li><b>Android (Chrome):</b> tocca «Installa l’app» nel riquadro «Playtest · Riservato» in alto, oppure il menu ⋮ e «Installa app».</li>
+        <li><b>iPhone (Safari):</b> tocca Condividi, poi «Aggiungi alla schermata Home».</li>
+      </ul>
+      <p>
+        Dall’icona il gioco chiede di nuovo l’accesso solo se il telefono non ha la tua sessione (succede spesso su iPhone): incolla il tuo link personale e si entra. Serve la connessione, perché ogni
+        accesso viene controllato.
+      </p>
+    </Card>
+  );
+}
+
 function Area({ s }: { s: ReturnType<typeof useSession> }) {
   const { me, reload } = s;
   const terms = useTerms();
@@ -590,6 +608,7 @@ function Area({ s }: { s: ReturnType<typeof useSession> }) {
           Apri il gioco
         </a>
       </Card>
+      <InstallCard />
       <NotesCard />
       <CreditCard me={me} reload={reload} />
       <Card>

@@ -61,6 +61,15 @@ dell'app, sessioni di gioco con regole proprie, partite fra tester e archivio de
    al massimo 5 al giorno; il tester le vede, modifica e cancella. L'admin le legge nella scheda Statistiche, raggruppate per codice, e le scarica in CSV
    (`note`). Sono impressioni singole: una proposta non diventa una modifica delle regole senza altri riscontri (decide l'autore). Cancellare un tester
    cancella anche le sue note.
+9. **Installazione sul telefono** (`playtest/vite.app.config.ts`, `playtest/pwa-register.ts`, `playtest/worker/index.ts`): l'app di prova si può installare come
+   l'app pubblica (nome «Makoka Playtest», icona propria, schermo intero, scope `/gioca/`). Android/Chrome: «Installa l'app» nel riquadro «Playtest · Riservato»
+   (e nel Profilo) oppure il menu ⋮; iPhone/Safari: Condividi → «Aggiungi alla schermata Home». La scheda «Installa l'app sul telefono» dell'area del tester lo spiega.
+   - **Niente cache, di proposito.** Il service worker (`/gioca/sw.js`) non mette nulla in cache: serve solo perché il telefono permetta l'installazione. Ogni richiesta
+     passa ancora dal controllo dell'accesso, quindi un tester bloccato perde subito il gioco e gli aggiornamenti arrivano da soli. Conseguenza: l'app installata
+     **non si apre senza connessione** (le partite giocate senza rete si salvano e partono appena torna, ma l'app deve poter partire).
+   - Pubblici (senza sessione) solo manifest, service worker e icone: il telefono che crea l'app non manda i cookie. Tutto il resto di `/gioca/` resta riservato.
+   - **Rientro dall'icona.** Su iPhone l'app installata non ha la sessione di Safari: la pagina «Accesso riservato» ha un modulo (`POST /gioca/entra`, senza JavaScript)
+     dove si incolla il link personale (intero o solo il gettone) e si entra. Vale anche in un browser qualunque.
 
 ### Sessioni e partite fra tester
 1. `/admin/` → «Sessioni» → **Nuova sessione**: nome, nota per i tester, regole (Tre Lune o Scintilla, 4–6 teste, Magie a testa da 0 a 3,

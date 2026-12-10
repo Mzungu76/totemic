@@ -204,6 +204,7 @@ Progetto: `docs/superpowers/specs/2026-12-08-playtest-fase3-design.md`; piano: `
   facoltativa dei tester (nome o nickname; idonei con 30 partite completate e il questionario dopo la 30ª; migrazione `0005_citazione`, export CSV delle
   citazioni). Questionario `veterano` dopo la 30ª partita (tutti i contesti insieme).
 - Note libere dei tester dopo la 20ª partita completata (volontarie, per tipo, 5 al giorno, lette dall'admin e in CSV; migrazione `0006_note`).
+- App di prova installabile sul telefono (manifest + service worker senza cache, rientro con il link personale dal modulo di `/gioca/entra`).
 - Non fatto, di proposito: questionari modificabili dall'admin, voti totali, test statistici, tornei fra bot nell'admin.
 
 ## Cosa deve fare l'autore (da guidare passo passo)
