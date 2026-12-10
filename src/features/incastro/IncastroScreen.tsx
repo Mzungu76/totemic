@@ -1386,6 +1386,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
+    if (gForced && lguide?.steps !== ui.steps) {
+      nudgeGuide();
+      return;
+    }
     const m: IMove = ui.split ? { pos: sel, steps: -3, to: ui.steps } : { pos: sel, steps: ui.steps };
     if (remote) {
       remote.send(m);
