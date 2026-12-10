@@ -1,27 +1,18 @@
 import { useEffect, useState } from 'react';
-import { readJSON, writeJSON } from '../services/localStorage';
 import { InstallHelp } from './InstallButton';
 import { promptInstall, useInstallKind } from './install';
 
-/** Dopo «Non ora» il suggerimento non si ripresenta per due settimane. */
-const KEY = 'makoka.installHint.v1';
-const QUIET_MS = 14 * 24 * 3600 * 1000;
-/** Compare qualche secondo dopo l'apertura della home, a spettacolo avviato: non copre il titolo mentre si scrive. */
-const DELAY_MS = 4000;
-
-const quiet = (): boolean => {
-  const at = readJSON<number | null>(KEY, null);
-  return typeof at === 'number' && Date.now() - at < QUIET_MS;
-};
+/** Compare 1 secondo dopo l'apertura della home. Ad ogni apertura dell'app, finché non è installata. */
+const DELAY_MS = 1000;
 
 /**
  * Suggerisce di installare l'app, se il browser lo permette (Android/Chrome: un tocco; iPhone: istruzioni) e se non è già installata.
- * Non compare se l'app è aperta come app installata, e sparisce da sola appena l'installazione riesce.
+ * «Non ora» lo chiude solo fino alla prossima apertura. Non compare se l'app è aperta come app installata, e sparisce da sola appena l'installazione riesce.
  */
 export function InstallHint({ top }: { top: number }) {
   const kind = useInstallKind();
   const [ready, setReady] = useState(false);
-  const [hidden, setHidden] = useState(quiet);
+  const [hidden, setHidden] = useState(false);
   const [help, setHelp] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), DELAY_MS);
@@ -29,7 +20,6 @@ export function InstallHint({ top }: { top: number }) {
   }, []);
   if (!kind || hidden) return null;
   const later = () => {
-    writeJSON(KEY, Date.now());
     setHidden(true);
   };
   return (

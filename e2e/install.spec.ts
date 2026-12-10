@@ -69,7 +69,7 @@ test('home: il suggerimento di installare compare da solo, «Installa» apre la 
   await expect(page.getByTestId('install-hint')).toHaveCount(0);
 });
 
-test('home: «Non ora» nasconde il suggerimento anche dopo aver ricaricato', async ({ page }) => {
+test('home: «Non ora» lo chiude, ma a ogni nuova apertura ricompare', async ({ page }) => {
   await page.addInitScript((s) => localStorage.setItem('totem.settings.v1', s), SETTINGS);
   await page.goto('/');
   await page.evaluate(fakePrompt);
@@ -77,9 +77,9 @@ test('home: «Non ora» nasconde il suggerimento anche dopo aver ricaricato', as
   await page.getByTestId('install-hint-later').click();
   await expect(page.getByTestId('install-hint')).toHaveCount(0);
   await page.reload();
+  await expect(page.getByTestId('home')).toBeVisible();
   await page.evaluate(fakePrompt);
-  await page.waitForTimeout(5000);
-  await expect(page.getByTestId('install-hint')).toHaveCount(0);
+  await expect(page.getByTestId('install-hint')).toBeVisible({ timeout: 5000 });
   // il pulsante nel Profilo resta
   await page.goto('/#/profile');
   await expect(page.getByTestId('install-app')).toBeVisible();
