@@ -27,7 +27,7 @@ import { SPRITE_UNITS } from '../../rendering/sprites/blockSprites';
 import { MButton, MIcon } from './ui';
 import { Face, BOT_CHARS, GUEST, PLAYER_FACES, useProfile } from '../profile/profile';
 import { Rulebook } from '../learn/Rulebook';
-import { LEVEL_NEW, REACTIONS, type Level } from '../learn/levels';
+import { REACTIONS, type Level } from '../learn/levels';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
@@ -600,6 +600,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const [react, setReact] = useState<{ key: number; text: string; pos: number } | null>(null);
   /** Il fumetto si può chiudere toccando Luna Grigia (non copre più il totem); col fumetto dopo si riapre da solo. */
   const [folded, setFolded] = useState<string | null>(null);
+  /** Passi informativi della guida già letti («Ho capito»). */
+  const [ack, setAck] = useState<string[]>([]);
+  /** Un tocco fuori dalla guida non fa niente: il fumetto si riapre e dà una scossa (a destra o a sinistra, per far ripartire l'animazione). */
+  const [nudge, setNudge] = useState(0);
+  const nudgeGuide = () => {
+    setFolded(null);
+    setNudge((n) => n + 1);
+  };
   const reactSeen = useRef(new Set<string>());
   const reactLen = useRef(0);
   const coachOn = !!lesson && !remote && !puzzle && !tutDone;
@@ -1270,6 +1278,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
+    if (gForced && lguide?.heads && !lguide.heads.includes(pos)) {
+      nudgeGuide();
+      return;
+    }
     if (ui.fearing) {
       // Paura: prima si sceglie la testa (tutte in grigio, quella toccata si illumina), poi il posto dove metterla (si vede subito l'anteprima)
       if (ui.fearHead == null) {
@@ -1339,7 +1351,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (w && wantOk) patch({ sel: g.lo, steps: null, tap: pos, sleepPick: pos, spKind: w, split: false, want: undefined });
     else if (sel !== g.lo || ui.tap !== pos || ui.split || w) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false, want: undefined });
   };
-  const pick = (st: number) => patch({ steps: st, sleepPick: null });
+  const pick = (st: number) => {
+    if (gForced && lguide?.steps !== st) {
+      nudgeGuide();
+      return;
+    }
+    patch({ steps: st, sleepPick: null });
+  };
   const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined });
   // con il Volo l'uccello toccato è già scelto: si sceglie subito dove scende
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: isVolo && tapPos !== null && canShiftAnimal(game, tapPos) ? tapPos : null, fearTo: null });
@@ -1421,6 +1439,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     return `Ora non puoi usare ${name}.`;
   };
   const tapMedal = (k: MagicKind) => {
+    if (gForced && lguide?.medal !== k) {
+      nudgeGuide();
+      return;
+    }
     const m = medalState(k);
     if (m.offered) {
       if (m.chosen) confirmSleep();
@@ -1438,6 +1460,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     setDragMagic(null);
     const pos = headAt(at.x, at.y);
     if (pos === null || !myTurn) return;
+    if (gForced && (lguide?.medal !== k || (lguide.heads && !lguide.heads.includes(pos)))) {
+      nudgeGuide();
+      return;
+    }
     if (!magicOk(k, pos)) {
       if (!(k === 'sleep' ? sleepAvailable : rageAvailable)) {
         setNotice(magicWhyNot(k));
@@ -1471,12 +1497,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         ? `Si sblocca se è allineato, e nel turno di ${names[1]} non si allinea con nessuno.`
         : `${rageMoves(pos) ? 'Si sblocca di 1 scatto' : 'Resta ferma: la testa non è allineata'}. Nel turno di ${names[1]} non si allinea con nessuno.`;
 
-  // la carta d'inizio livello si chiude da sola (o con «Via!»)
-  useEffect(() => {
-    if (!splashOn || intro) return;
-    const t = setTimeout(() => setSplash(false), 4200);
-    return () => clearTimeout(t);
-  }, [splashOn, intro]);
   // una cosa nuova appena successa: allineamento, Volo, Magia, Luna, spareggio
   useEffect(() => {
     const n = game.log.length;
@@ -1511,40 +1531,104 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Apertura: quante teste devono ancora lasciare il Fuoco (contatore con i pallini). */
   const openLeft = opening ? openingLeft(game) : 0;
   /** Fine dell'apertura: un avviso breve (sparisce da solo, al più alla mossa dopo) dice che ora gli allineamenti legano e gli effetti sono sbloccati. */
-  const [openWas, setOpenWas] = useState({ opening, endTurn: -1 });
-  if (openWas.opening !== opening) setOpenWas({ opening, endTurn: opening ? -1 : game.turn });
+  const [openWas, setOpenWas] = useState({ opening, endTurn: -1, mn: 0 });
+  if (openWas.opening !== opening) setOpenWas({ opening, endTurn: opening ? -1 : game.turn, mn: myMoves });
   const openDone = !opening && openWas.endTurn === game.turn;
-  const effectsLeft = !!game.sleep && myTurn && (canSleep(game) || canRage(game) || canFear(game) || (!!game.sleep.spezza && !opening));
-  // la novità del livello (il Volo, le Magie) si suggerisce una volta, finché non la si è provata
+  // Guida di Luna Grigia: un copione per livello. Ogni passo si dice una volta sola; i passi «obbligati» bloccano il resto finché non si fa quello che insegnano.
   const lv = lesson?.level.n ?? 0;
   const mine = game.log.filter((e) => e.player === 0);
-  const voloHint = lv === 2 && !!game.sleep?.volo && !opening && myTurn && !mine.some((e) => e.move.steps === -4) && voloMoves(game).length > 0;
-  const magicHint = lv === 3 && effectsLeft && !opening && !mine.some((e) => e.move.steps === 0 || e.move.steps === -1);
-  let coachStep: 'first' | 'tap' | 'turn' | 'opp' | 'open' | 'align' | 'volo' | 'effects' | 'goal' | null = null;
-  if (coachOn && !intro && !splashOn && !game.over) {
-    if (myMoves >= 4 && !voloHint && !magicHint) coachStep = 'goal';
-    else if (!myTurn) coachStep = myMoves === 0 ? 'first' : 'opp';
-    else if (sel !== null && ui.steps !== null) coachStep = 'turn';
-    else if (voloHint) coachStep = 'volo';
-    else if (magicHint) coachStep = 'effects';
-    else if (myMoves === 0) coachStep = 'tap';
-    else if (opening) coachStep = 'open';
-    else coachStep = 'align';
-  }
-  const COACH_TEXT: Record<NonNullable<typeof coachStep>, string> = {
-    first: 'Comincia lui. Guarda come ruota.',
-    tap: opening
-      ? 'Siamo in APERTURA: si ruota una testa alla volta e non si allinea niente. Ogni testa guarda in 6 direzioni, come i lati di un esagono: uno scatto la gira di una. Tocca la testa che pulsa.'
-      : 'L’apertura è già fatta: ora si gioca! Tocca una testa e ruotala: due teste vicine che guardano dalla stessa parte si allineano.',
-    turn: 'Scegli quanti scatti sul cerchio, poi premi «RUOTA».',
-    opp: 'Ora tocca a lui.',
-    open: 'Siamo ancora in APERTURA: finché una testa è sul Fuoco si ruota una testa sola e non vince nessuno.',
-    align: 'L’apertura è finita: ora gli allineamenti legano. Due teste vicine che guardano dalla stessa parte sono allineate: la gemma si colora e ruotano insieme.',
-    volo: LEVEL_NEW[2],
-    effects: LEVEL_NEW[3],
+  const glueIdx = mine.findIndex((e) => e.gluedBelow || e.gluedAbove);
+  const voloIdx = mine.findIndex((e) => e.move.steps === -4);
+  const sleepIdx = mine.findIndex((e) => e.move.steps === 0);
+  const rageIdx = mine.findIndex((e) => e.move.steps === -1);
+  const lessonLive = coachOn && !intro && !splashOn && !game.over;
+  const guideTurn = lessonLive && myTurn;
+  const rots: IMove[] = guideTurn && lv === 1 ? (game.sleep ? sleepMoves(game) : movesFor(game)).filter((m) => m.steps > 0).sort((a, b) => a.steps - b.steps) : [];
+  const glueMove = lv === 1 && !opening ? rots.find((m) => { const n = applyAny(game, m).log; const e = n[n.length - 1]; return !!e && (e.gluedBelow || e.gluedAbove); }) : undefined;
+  const voloMove = guideTurn && lv === 2 && !opening ? voloMoves(game)[0] : undefined;
+  const sleepMove = guideTurn && lv === 3 && sleepAvailable ? sleepMoves(game).find((m) => m.steps === 0) : undefined;
+  const rageHead = guideTurn && lv === 3 && rageAvailable ? game.o.findIndex((_, p) => canRageAnimal(game, p)) : -1;
+  type GId = 'open1' | 'open2' | 'align' | 'volo' | 'sleep' | 'rage' | 'lune' | 'goal';
+  const seq: GId[] = lv === 1 ? ['open1', 'open2', 'align', 'goal'] : lv === 2 ? ['volo', 'goal'] : lv === 3 ? ['sleep', 'rage', 'goal'] : lv === 4 ? ['lune'] : [];
+  const alignEnd = glueIdx >= 0 ? glueIdx + 1 : openWas.mn + 1;
+  const rageEnd = rageIdx >= 0 ? rageIdx + 1 : sleepIdx + 4;
+  const doneOf = (id: GId): boolean => {
+    if (ack.includes(id)) return true;
+    switch (id) {
+      case 'open1': return myMoves >= 1;
+      case 'open2': return myMoves >= 2 || !opening;
+      case 'align': return glueIdx >= 0 || (!opening && !glueMove && myMoves > openWas.mn);
+      case 'volo': return voloIdx >= 0;
+      case 'sleep': return sleepIdx >= 0;
+      case 'rage': return rageIdx >= 0 || (sleepIdx >= 0 && myMoves >= sleepIdx + 4);
+      case 'lune': return myMoves >= 1;
+      default: return myMoves > (lv === 1 ? alignEnd : lv === 2 ? voloIdx + 1 : rageEnd);
+    }
+  };
+  const GTEXT: Record<GId, string> = {
+    open1: 'Siamo in APERTURA: ogni testa guarda in 6 direzioni, come i lati di un esagono, e uno scatto la gira di una. Per ora si ruota una testa sola e non si allinea niente.',
+    open2: 'Ancora APERTURA: ogni testa deve lasciare il Fuoco, una alla volta. Poi si gioca davvero.',
+    align: 'L’apertura è finita! Due teste vicine che guardano dalla stessa parte si ALLINEANO: da lì ruotano insieme. Fai questa mossa e guarda la gemma.',
+    volo: 'Nuovo: il Volo! Al posto di ruotare, l’Aquila o il Gufo volano verso il basso e le teste in mezzo salgono di un posto.',
+    sleep: 'Nuova: la Magia del Sonno! Al posto di ruotare, addormenta una testa: non ruota e non conta per gli allineamenti.',
+    rage: 'E la Rabbia: sblocca una testa allineata, che nel turno di lui non si può riallineare.',
+    lune: 'Qui si gioca una partita intera: vince chi conquista 2 Lune su 3, e ogni Luna si chiude con un MAKOKA.',
     goal: 'Quando tutte le teste guardano il Fuoco è MAKOKA: chi fa l’ultima mossa che allinea il totem vince. Buona partita!',
   };
-  const COACH_ORDER = Object.keys(COACH_TEXT).filter((k) => (k !== 'volo' || lv >= 2) && (k !== 'effects' || lv >= 3)) as NonNullable<typeof coachStep>[];
+  interface LGuide {
+    id: GId;
+    text: string;
+    /** L'azione da fare adesso (cambia col passo: tocca, scegli, conferma). */
+    sub: string;
+    /** Obbligato: il resto è bloccato finché non si fa questa azione. */
+    forced: boolean;
+    heads: number[] | null;
+    steps: number | null;
+    medal: MagicKind | null;
+    pulse: number | null;
+    stoneHl: number | 'zz' | 'rage' | null;
+    confirmHl: boolean;
+    voloHl: boolean;
+    voloOkHl: boolean;
+    medalHl: MagicKind | null;
+  }
+  const mkGuide = (id: GId, over: Partial<LGuide> = {}): LGuide => ({ id, text: GTEXT[id], sub: '', forced: false, heads: null, steps: null, medal: null, pulse: null, stoneHl: null, confirmHl: false, voloHl: false, voloOkHl: false, medalHl: null, ...over });
+  const rotGuide = (id: GId, m: IMove): LGuide => {
+    const picked = sel !== null && ui.steps !== null && !ui.split;
+    const base = { forced: true, heads: [m.pos], steps: m.steps };
+    if (!picked) return mkGuide(id, { ...base, sub: 'Tocca la testa che pulsa.', pulse: m.pos });
+    if (ui.steps !== m.steps) return mkGuide(id, { ...base, sub: `Scegli ${m.steps} ${m.steps === 1 ? 'scatto' : 'scatti'} sul cerchio.`, stoneHl: m.steps });
+    return mkGuide(id, { ...base, sub: 'Premi RUOTA per confermare.', confirmHl: true });
+  };
+  let lguide: LGuide | null = null;
+  const curId = guideTurn ? seq.find((id) => !doneOf(id)) ?? null : null;
+  if (curId === 'open1' && rots[0]) lguide = rotGuide('open1', rots.find((m) => m.steps === 1) ?? rots[0]);
+  else if (curId === 'open2') lguide = mkGuide('open2', { pulse: rots[0]?.pos ?? null });
+  else if (curId === 'align' && !opening) lguide = glueMove ? rotGuide('align', glueMove) : mkGuide('align');
+  else if (curId === 'volo' && voloMove) {
+    const v = voloMove;
+    const base = { forced: true };
+    if (ui.fearing && ui.fearHead === v.pos) {
+      lguide = ui.fearTo == null
+        ? mkGuide('volo', { ...base, heads: [v.to as number, v.pos], sub: 'Tocca il posto, più in basso, dove scende.', pulse: v.to as number })
+        : mkGuide('volo', { ...base, heads: [v.to as number, v.pos], sub: 'Conferma il volo.', voloOkHl: true });
+    } else if (tapPos === v.pos && ringShown) lguide = mkGuide('volo', { ...base, heads: [v.pos], sub: 'Tocca l’icona del Volo sopra la testa.', voloHl: true });
+    else lguide = mkGuide('volo', { ...base, heads: [v.pos], sub: `Tocca ${the(v.pos)}: pulsa.`, pulse: v.pos });
+  } else if (curId === 'sleep' && sleepMove) {
+    const t = sleepMove.pos;
+    const base = { forced: true, heads: [t], medal: 'sleep' as MagicKind };
+    if (ringShown && sleepOffered) lguide = mkGuide('sleep', { ...base, sub: ui.sleepPick === null ? 'Tocca «Dormi» nel cerchio.' : 'Conferma il Sonno.', stoneHl: 'zz', confirmHl: ui.sleepPick !== null });
+    else if (ui.want === 'sleep') lguide = mkGuide('sleep', { ...base, sub: 'Ora tocca la testa che pulsa.', pulse: t });
+    else lguide = mkGuide('sleep', { ...base, sub: 'Trascina il medaglione del Sonno sulla testa che pulsa (o toccalo e poi tocca la testa).', pulse: t, medalHl: 'sleep' });
+  } else if (curId === 'rage') {
+    if (rageHead >= 0) {
+      const base = { forced: true, heads: [rageHead], medal: 'rage' as MagicKind };
+      if (ringShown && rageOffered) lguide = mkGuide('rage', { ...base, sub: ui.sleepPick === null ? 'Tocca «Rabbia» nel cerchio.' : 'Conferma la Rabbia.', stoneHl: 'rage', confirmHl: ui.sleepPick !== null });
+      else if (ui.want === 'rage') lguide = mkGuide('rage', { ...base, sub: 'Ora tocca la testa che pulsa.', pulse: rageHead });
+      else lguide = mkGuide('rage', { ...base, sub: 'Trascina il medaglione della Rabbia sulla testa che pulsa.', pulse: rageHead, medalHl: 'rage' });
+    } else lguide = mkGuide('rage');
+  } else if (curId === 'lune' || curId === 'goal') lguide = mkGuide(curId);
+  const gForced = !!lguide?.forced;
 
   /** Online: partita finita senza Makoka (tempo, «Abbandona», assenza). */
   const stopped = remote?.stop ?? null;
@@ -1628,7 +1712,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1715,8 +1799,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 onCancel={cancel}
                 onConfirm={confirm}
                 noDock={!ui.fearing && !(fearOffered && !isVolo)}
-                sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null }) } : undefined}
-                rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null }) } : undefined}
+                sleep={sleepOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'sleep', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => (gForced && lguide?.medal !== 'sleep' ? nudgeGuide() : patch({ sleepPick: ui.tap ?? sel, spKind: 'sleep', steps: null, fearing: false, fearTo: null })) } : undefined}
+                rage={rageOffered ? { chosen: ui.sleepPick !== null && ui.spKind === 'rage', name: withArticle(nameAt(game, (ui.tap ?? sel) as number)), onPick: () => (gForced && lguide?.medal !== 'rage' ? nudgeGuide() : patch({ sleepPick: ui.tap ?? sel, spKind: 'rage', steps: null, fearing: false, fearTo: null })) } : undefined}
                 fear={fearOffered && !isVolo ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
               />
             );
@@ -1750,13 +1834,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
             }
           }
           let spot = null;
-          if (coachStep === 'tap') {
-            const mv = (game.sleep ? sleepMoves(game) : movesFor(game)).find((m) => m.steps > 0); // nei Tre giri anche in apertura
-            if (mv) {
-              const r = api.blockRect(mv.pos);
-              const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
-              spot = <i className="coach__pulse" aria-hidden style={{ left: r.left + r.width * 0.08, top: r.top + r.height - bodyH, width: r.width * 0.84, height: bodyH }} />;
-            }
+          if (lguide?.pulse != null) {
+            const r = api.blockRect(lguide.pulse);
+            const bodyH = (SLIM_DIMS.height / SPRITE_UNITS) * r.height;
+            spot = <i className="coach__pulse" data-testid="coach-pulse" aria-hidden style={{ left: r.left + r.width * 0.08, top: r.top + r.height - bodyH, width: r.width * 0.84, height: bodyH }} />;
           }
           return (
             <>
@@ -1952,7 +2033,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               </div>
             )}
             {intentText && !caption && <span className="sr-only">{intentText}</span>}
-            {(game.current === 0 || human2) && !game.over && (game.turn === 0 || ui.want) && !coachStep && (
+            {(game.current === 0 || human2) && !game.over && (game.turn === 0 || ui.want) && !lguide && (
               <span className="n-dock__hint" data-testid={game.turn === 0 && !ui.intent ? 'first-rule' : undefined}>
                 {ui.want ? `Tocca la testa che riceve ${ui.want === 'sleep' ? 'il Sonno' : 'la Rabbia'}` : game.sleep?.rounds ? 'Apertura: ruota una testa sola (1–5 scatti), mai sul Fuoco' : `Prima mossa: ${firstMoveText(n)}`}
               </span>
@@ -1994,11 +2075,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
 
-      {(coachStep || rx) && (() => {
-        const coachKey = rx ? `rx-${rx.key}` : coachStep!;
+      {(lguide || rx) && (() => {
+        const coachKey = rx ? `rx-${rx.key}` : lguide!.id;
         const hushed = !!lesson && folded === coachKey;
         return (
-          <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}${hushed ? ' coach--folded' : ''}`} key={coachKey} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : coachStep} data-folded={hushed ? 'true' : 'false'} role="status">
+          <div className={`coach${lesson ? ' coach--bubble' : ''}${rx ? ' coach--wow' : ''}${hushed ? ' coach--folded' : ''}${nudge ? ` coach--nudge${nudge % 2}` : ''}`} key={coachKey} data-testid={rx ? 'coach-wow' : 'coach'} data-step={rx ? 'wow' : lguide!.id} data-folded={hushed ? 'true' : 'false'} role="status">
             {lesson ? (
               <button type="button" className="coach__luna" aria-label={hushed ? 'Mostra il fumetto di Luna Grigia' : 'Nascondi il fumetto di Luna Grigia'} aria-expanded={!hushed} onClick={() => setFolded(hushed ? null : coachKey)} data-testid="coach-fold">
                 <Face src={BOT_CHARS[3].src} size={46} />
@@ -2010,28 +2091,25 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               <div className="coach__txt">
                 <span className="coach__who">
                   <b>Luna Grigia{lesson ? ` · livello ${lesson.level.n} · ${opening ? 'Apertura' : 'Partita'}` : ''}</b>
-                  {!rx && (
-                    <span className="coach__dots" aria-hidden>
-                      {COACH_ORDER.map((k) => (
-                        <i key={k} className={COACH_ORDER.indexOf(k) <= COACH_ORDER.indexOf(coachStep!) ? 'on' : ''} />
-                      ))}
-                    </span>
-                  )}
                 </span>
-                <p>{rx ? rx.text : COACH_TEXT[coachStep!]}</p>
+                <p>{rx ? rx.text : lguide!.text}</p>
+                {!rx && lguide!.sub && (
+                  <p className="coach__sub" data-testid="coach-sub">
+                    {lguide!.sub}
+                  </p>
+                )}
               </div>
             )}
             {!rx && !hushed && (
               <div className="coach__btns">
-                {coachStep === 'goal' ? (
-                  <button type="button" className="n-cta n-cta--gold coach__ok" onClick={finishTutorial} data-testid="coach-done">
+                {!lguide!.forced && (
+                  <button type="button" className="n-cta n-cta--gold coach__ok" onClick={() => setAck((a) => [...a, lguide!.id])} data-testid="coach-done">
                     Ho capito
                   </button>
-                ) : (
-                  <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
-                    Salta
-                  </button>
                 )}
+                <button type="button" className="coach__skip" onClick={finishTutorial} data-testid="coach-skip">
+                  Salta
+                </button>
               </div>
             )}
           </div>
