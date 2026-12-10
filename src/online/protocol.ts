@@ -22,6 +22,15 @@ export interface MatchConfig {
   incS?: number;
 }
 
+/** Altezza del totem delle partite che valgono per la bravura (Elo) e per la classifica. */
+export const RANKED_HEIGHT = 6;
+
+/**
+ * La partita vale per la bravura ufficiale e la classifica? Solo Tre Lune a 6 teste tra due giocatori (la stanza online è sempre tra persone).
+ * Tutte le altre partite online danno solo esperienza.
+ */
+export const isRanked = (c: Pick<MatchConfig, 'height' | 'mode'>): boolean => c.mode === 'lune' && c.height === RANKED_HEIGHT;
+
 export interface Profile {
   nick: string;
   face: number;

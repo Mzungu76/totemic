@@ -5,14 +5,16 @@
 > possibile in futuro, per ritrovare l'account su un altro dispositivo.
 
 ## Cosa conta
-- **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune online** tra due giocatori, sia dalla coda «Contro una
-  persona» sia nelle stanze con un amico. La calcola il server quando la stanza (`MatchDO`) gli manda il risultato: il browser non manda mai
+- **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune a 6 teste online** tra due giocatori (`isRanked` in
+  `src/online/protocol.ts`), sia dalla coda «Contro una persona» sia nelle stanze con un amico. Le partite online a 4 o 5 teste e la
+  Scintilla non cambiano né la bravura né la classifica (né la costanza): danno solo punti esperienza (gradi e cornici), che non entrano
+  mai nell'Elo. La calcola il server quando la stanza (`MatchDO`) gli manda il risultato: il browser non manda mai
   punteggi.
 - **Tempo e abbandono** (dal 07/12/2026): un solo ritmo per la classifica, quindi una sola bravura (3/4/5 minuti a testa con 4/5/6 teste,
   +3 secondi a mossa). Chi finisce il tempo, chi preme «Abbandona» e chi resta scollegato oltre 90 secondi **perde** la partita, con la
   stessa variazione di bravura di una sconfitta. Se però non aveva ancora fatto **2 mosse**, la partita è **annullata**: la bravura non
   cambia per nessuno. Gli abbandoni si contano: 2 nelle ultime 10 partite = 30 s di attesa in più in coda, 3 o più = 60 s.
-- **Non contano** per la bravura ufficiale: Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
+- **Non contano** per la bravura ufficiale: Tre Lune a 4 o 5 teste, Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
   Contro gli spiriti si muove una bravura di allenamento separata, che non entra in classifica; il Makoka del giorno non tocca nessuna
   delle due (conta solo come giorno di costanza).
 - **Costanza**: +5 punti per ogni giorno della stagione in cui si è giocato (partita classificata o Makoka del giorno ufficiale), al massimo

@@ -3,7 +3,7 @@ import { PASS_STEPS } from '../domain/interlock/model';
 import { sleepMoves } from '../domain/interlock/sleep';
 import { derive } from './derive';
 import { cleanConfig, MatchCore, officialConfig, replay, type MatchData } from './match';
-import { ABANDON_MS, CLOCK_INC_MS, clockBaseMs, FORFEIT_MS, WAITING_MS } from './protocol';
+import { ABANDON_MS, CLOCK_INC_MS, clockBaseMs, FORFEIT_MS, isRanked, WAITING_MS } from './protocol';
 
 let n = 0;
 const tok = () => `t${++n}`;
@@ -64,6 +64,12 @@ describe('MatchCore (Tre giri)', () => {
     expect(m.join(null, { nick: 'Carlo' }, 0, tok, seeded(0.2)).ok).toBe(false);
   });
 
+  it('vale per Elo e classifica solo la Tre Lune a 6 teste', () => {
+    expect(isRanked({ height: 6, mode: 'lune' })).toBe(true);
+    expect(isRanked({ height: 5, mode: 'lune' })).toBe(false);
+    expect(isRanked({ height: 4, mode: 'lune' })).toBe(false);
+    expect(isRanked({ height: 6, mode: 'scintilla' })).toBe(false);
+  });
   it('configurazione: altezza 4–6 (altrimenti 6), Tre Lune salvo Scintilla esplicita', () => {
     expect(cleanConfig({ height: 3, mode: 'scintilla' })).toEqual({ height: 6, mode: 'scintilla' });
     expect(cleanConfig({ height: 5 })).toEqual({ height: 5, mode: 'lune' });

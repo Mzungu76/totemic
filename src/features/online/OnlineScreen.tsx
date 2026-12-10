@@ -10,7 +10,7 @@ import { CampStage } from '../../components/CampStage';
 import { HEIGHTS, MAX_BLOCKS, type IMove, type IState } from '../../domain/interlock/model';
 import { derive } from '../../online/derive';
 import { MatchClient, forgetRoom } from '../../client/matchClient';
-import { PROTOCOL_VERSION, ROOM_CODE_RE, searchWindow, type CreateRoomResponse, type MatchConfig, type Mode, type Profile, type QueueServerMsg } from '../../online/protocol';
+import { PROTOCOL_VERSION, ROOM_CODE_RE, isRanked, searchWindow, type CreateRoomResponse, type MatchConfig, type Mode, type Profile, type QueueServerMsg } from '../../online/protocol';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { accountAuth, addFriend, myFriendCode, syncAccount, useAccount } from '../../services/account';
 import { Play, type EndAward, type RemotePlay } from '../incastro/IncastroScreen';
@@ -365,7 +365,7 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
             </button>
             <div>
               <h1 className="n-d">{tester ? 'Contro un tester' : 'Gioca online'}</h1>
-              <p className="n-muted">{tester ? 'Le partite restano nell’archivio del playtest.' : 'Contro un altro sciamano. Le Tre Lune contano per la classifica.'}</p>
+              <p className="n-muted">{tester ? 'Le partite restano nell’archivio del playtest.' : 'Contro un altro sciamano. La classifica conta solo le Tre Lune a 6 teste: il resto dà esperienza.'}</p>
             </div>
             <OnlineChip n={online} />
           </header>
@@ -644,10 +644,10 @@ function OnlinePlay({ client, seat, reconnecting, onLeave, settings }: { client:
     const won = derived.seriesWinner === 0;
     if (opp) recordHeadToHead(opp.profile.nick, opp.profile.face, won, `${client.room}-${view.series.game}`);
     const before = getProgress().rating.rating;
-    const official = view.config.mode === 'lune'; // classifica solo con Tre Lune
+    const official = isRanked(view.config); // bravura e classifica solo con Tre Lune a 6 teste; il resto dà esperienza
     // con l'account la bravura la aggiorna il server: qui si mostra la variazione e poi ci si risincronizza
     const remote = official && accountAuth() !== null;
-    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online' }, won, official, dateKeyOf(), opp?.profile.rating, remote);
+    const a = awardSeries(`online-${client.room}-${view.series.game}`, { kind: 'online', ranked: official }, won, view.config.mode === 'lune', dateKeyOf(), opp?.profile.rating, remote);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- il risultato arriva una volta, a serie finita
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: official ? 'Bravura' : 'Esperienza', ...(official ? { from: before, to: before + a.delta } : {}) });
     if (remote) window.setTimeout(() => void syncAccount(), 1500);
