@@ -1,0 +1,11 @@
+== MAKOKA esatto: 5 teste, modo scint, Volo sì ==
+SCINTILLA (3 Magie a testa): vince IL SECONDO in 24 mezzi turni
+[scintilla] prime mosse: 25, vincenti per chi inizia: 0  
+[scintilla] posizioni raggiungibili: 37610447 (apertura 4651, gioco 37605796)
+[scintilla] mosse medie per posizione: apertura 14.18, gioco 20.33
+[scintilla] posizioni di gioco con almeno un volo possibile: 71.9%, con una Magia possibile: 16.7%
+[scintilla] posizioni di gioco vinte da chi muove: 22175844 (59.0%)
+[scintilla] nelle posizioni vinte: una rotazione vince 89.4%, un volo vince 56.1%, una Magia vince 22.1%
+[scintilla] vincono SOLO rotazioni 30.4%, SOLO voli 1.2%, SOLO Magie 9.2%, serve un volo o una Magia (nessuna rotazione vince) 10.6%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 10.4%
+memoria: 37610447 posizioni, 846.4 s
