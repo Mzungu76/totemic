@@ -171,7 +171,6 @@ export function BoardScreen() {
             <div className="n-mr__txt">
               <b className="n-d">{fmt(mine)} punti</b>
               <small data-testid="board-points">
-                <span className="sr-only">{fmt(mine)} punti: </span>
                 bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''}
               </small>
               {!inBoard ? (

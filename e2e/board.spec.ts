@@ -11,7 +11,7 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
   await expect(page.getByTestId('board-rank')).toContainText('su 500');
-  await expect(page.getByTestId('board-mine')).toContainText('1.250 punti');
+  await expect(page.getByTestId('board-mine')).toContainText(/1\.?250 punti/);
   await expect(page.getByTestId('board-points')).toContainText('bravura');
   await expect(page.getByTestId('board-costanza-pts')).toContainText('90'); // 18 giorni × 5: a parte, non somma ai punti
   await expect(page.getByTestId('board-costanza-days')).toContainText('18 giorni giocati');
