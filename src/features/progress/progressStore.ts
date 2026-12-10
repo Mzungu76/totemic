@@ -156,8 +156,8 @@ export function setOfficialRating(b: Bravura): void {
 /** Cornice del profilo: il traguardo più alto raggiunto. */
 export const frameOf = (best: number): Milestone | null => MILESTONES.filter((m) => best >= m.days).pop() ?? null;
 
-/** Punteggio di classifica del giocatore nella stagione: bravura più costanza. */
-export const myScore = (p: Progress, season: string): number => totalScore(p.rating, (p.active[season] ?? []).length);
+/** Punteggio di classifica del giocatore: la bravura ufficiale (la costanza è a parte). */
+export const myScore = (p: Progress): number => totalScore(p.rating);
 
 /** Testo del messaggio dopo una serie: variazione della bravura e punti esperienza. */
 export function awardMessage(points: number, delta: number, training = false): string {

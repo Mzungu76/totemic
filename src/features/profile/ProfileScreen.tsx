@@ -7,8 +7,7 @@ import { useApp } from '../../app/AppContext';
 import { InstallButton } from '../../app/InstallButton';
 import { CampStage } from '../../components/CampStage';
 import { NIcon, Segmented, TabBar } from '../../components/night';
-import { dateKeyOf } from '../../domain/interlock/puzzle';
-import { gradeOf, seasonOf } from '../../domain/progress/rules';
+import { gradeOf } from '../../domain/progress/rules';
 import { canVibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
 import { PlaySheet } from '../home/PlaySheet';
@@ -23,7 +22,7 @@ export function ProfileScreen() {
   const hasProfile = useHasProfile();
   const pr = useProgress();
   const { grade } = gradeOf(pr.total);
-  const score = myScore(pr, seasonOf(dateKeyOf()));
+  const score = myScore(pr);
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();

@@ -26,7 +26,7 @@ describe('server dei giocatori', () => {
   it('la stagione è il mese', () => {
     expect(seasonRange('2026-12-04')).toEqual({ season: '2026-12', from: '2026-12-01', to: '2027-01-01' });
     expect(seasonRange('2026-03-31')).toEqual({ season: '2026-03', from: '2026-03-01', to: '2026-04-01' });
-    expect(seasonScore(1200, 40)).toBe(1350);
+    expect(seasonScore(1200)).toBe(1200);
   });
 
   it('dopo una partita la bravura cambia per entrambi, con la forza del server', () => {

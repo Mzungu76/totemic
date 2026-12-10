@@ -11,7 +11,10 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
   await expect(page.getByTestId('board-rank')).toContainText('su 500');
-  await expect(page.getByTestId('board-points')).toContainText('1340 punti = 1250 bravura + 90 costanza');
+  await expect(page.getByTestId('board-mine')).toContainText(/1\.?250 punti/);
+  await expect(page.getByTestId('board-points')).toContainText('bravura');
+  await expect(page.getByTestId('board-costanza-pts')).toContainText('90'); // 18 giorni × 5: a parte, non somma ai punti
+  await expect(page.getByTestId('board-costanza-days')).toContainText('18 giorni giocati');
   await expect(page.getByTestId('board-training')).toContainText('Allenamento (simulato): 1100');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
   await expect(page.getByTestId('board-rule')).toContainText('Tre Lune a 6 teste contro una persona');
@@ -45,6 +48,7 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await expect(page.getByTestId('score')).toBeVisible();
   await expect(page.getByTestId('score-which')).toContainText('Tre Lune · 6 teste · contro una persona');
   await expect(page.getByTestId('score-costanza')).toContainText('5 punti per ogni giorno');
+  await expect(page.getByTestId('score-costanza')).toContainText('non entra nei punti');
   await expect(page.getByTestId('score-grades')).toContainText('Cacciatore');
   await expect(page.getByTestId('score-elo')).not.toContainText('K =');
   await page.getByTestId('score-back').click();

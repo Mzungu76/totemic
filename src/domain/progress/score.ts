@@ -1,7 +1,8 @@
 /**
- * Punteggio unico della classifica = Bravura + Costanza.
- *  · Bravura: stile Elo. Parte da 1000 e cambia a ogni serie classificata in base al risultato e alla forza dell'avversario.
- *  · Costanza: +5 per ogni giorno del mese in cui si è giocato (fino a 150). Si azzera a ogni stagione.
+ * Due misure distinte, che non si sommano:
+ *  · Bravura (punteggio di classifica): stile Elo. Parte da 1000 e cambia a ogni serie classificata in base al risultato e alla forza dell'avversario.
+ *  · Costanza (assiduità): +5 per ogni giorno del mese in cui si è giocato (fino a 150). Si azzera a ogni stagione.
+ *    Non entra nella classifica: è un parametro a parte.
  * I bot sono avversari a livello fisso (calibrato facendoli giocare tra loro); il Makoka del giorno vale come un avversario che cresce
  * con la difficoltà del giorno; online conta il livello dichiarato dall'avversario (da convalidare con il server quando ci saranno gli account).
  */
@@ -44,5 +45,5 @@ export function applyScore(me: Bravura, opp: number, score: number): { next: Bra
 }
 
 export const isProvisional = (b: Bravura): boolean => b.games < PROVISIONAL_SERIES;
-/** Punteggio di classifica. */
-export const totalScore = (b: Bravura, activeDays: number): number => b.rating + costanza(activeDays);
+/** Punteggio di classifica: la sola bravura (la costanza è un parametro a parte). */
+export const totalScore = (b: Bravura): number => b.rating;

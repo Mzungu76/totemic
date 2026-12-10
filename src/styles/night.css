@@ -533,6 +533,10 @@
 .n-streak__grace { margin-left: auto; color: var(--n-opp); letter-spacing: 2px; }
 .n-streak__bar { display: block; height: 7px; border-radius: 4px; background: rgba(251, 241, 220, 0.1); overflow: hidden; }
 .n-streak__bar i { display: block; height: 100%; border-radius: 4px; background: var(--n-me); }
+.n-const { display: grid; gap: 8px; }
+.n-const__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.n-const__row b { font-size: 1.5rem; line-height: 1; color: #ffd257; }
+.n-const__row b small { font: 700 0.85rem var(--font-body); color: var(--n-muted); }
 .n-streak__txt small { font-size: 0.78rem; font-weight: 700; }
 .n-how { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--n-muted); }
 

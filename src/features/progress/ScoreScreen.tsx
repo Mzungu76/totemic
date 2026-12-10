@@ -56,9 +56,9 @@ export function ScoreScreen() {
 
           <section className="n-card n-glass n-formula" aria-label="Il punteggio di classifica">
             <b className="n-d">
-              Punteggio = <span className="g">bravura</span> + <span className="o">costanza</span>
+              Classifica = <span className="g">bravura</span>
             </b>
-            <small className="n-muted">È l’unico numero della classifica. Lo calcola il server di gioco.</small>
+            <small className="n-muted">È l’unico numero che decide la posizione. La <span className="o">costanza</span> è un parametro a parte e non si somma. Lo calcola il server di gioco.</small>
           </section>
 
           <section className="n-card n-glass" aria-label="Quali partite valgono">
@@ -84,7 +84,7 @@ export function ScoreScreen() {
           <section className="n-card n-glass" aria-label="La costanza">
             <span className="n-lbl">La costanza</span>
             <p className="n-set__hint" data-testid="score-costanza">
-              {COSTANZA_PER_DAY} punti per ogni giorno del mese in cui hai giocato una partita che conta (o il Makoka del giorno), fino a {COSTANZA_MAX}. Si azzera a ogni stagione.
+              {COSTANZA_PER_DAY} punti per ogni giorno del mese in cui hai giocato una partita che conta (o il Makoka del giorno), fino a {COSTANZA_MAX}. Si azzera a ogni stagione. Misura quanto sei assiduo: non entra nei punti della classifica.
             </p>
             <ul className="n-dots" aria-label={`Giorni giocati questo mese: ${active.size}`}>
               {dots.map((d) => (

@@ -30,14 +30,15 @@ se tutti i giorni sono risolti. I giorni passati si aprono in allenamento (senza
 Il campo (nomi, etichetta, giocatori veri) si gestisce da `src/data/campo.json` o dall'editor `tools/editor-campo.html`: vedi `docs/campo.md`.
 
 
-## Punteggio unico di classifica: bravura + costanza (`src/domain/progress/score.ts`)
+## Punteggio di classifica = bravura; la costanza è un parametro a parte (`src/domain/progress/score.ts`)
 - **Bravura ufficiale** (stile Elo, resta tra le stagioni): parte da 1000 e cambia solo con le partite Tre Lune online, calcolata dal server
   (K = 40 nelle prime 20 partite, 24 dopo). Dettagli in `docs/classifica-elo.md`.
 - **Bravura di allenamento**: stessa formula contro gli spiriti (Lepre Veloce 800, Fiume Calmo 1200, Falco Notturno 1500, Luna Grigia 2100,
   calibrati facendo giocare i bot tra loro); non entra in classifica. Il Makoka del giorno non cambia nessuna delle due.
 - **Costanza** (si azzera a ogni stagione): +5 per ogni giorno del mese in cui si è giocato (partita o Makoka del giorno ufficiale), al massimo 150.
-- **Punteggio = bravura + costanza**; è l'unico numero della classifica. Il profilo mostra le due parti: «1340 punti = 1250 bravura + 90 costanza».
+  Misura l'assiduità e **non entra nel punteggio**: la classifica ordina per la sola bravura. Si vede nella scheda «Costanza» della Classifica
+  (es. «90 / 150 · 18 giorni giocati questo mese») ed è pensata come base per premi di fedeltà.
 - I punti esperienza (tabella sopra) restano solo per i gradi e le cornici: non entrano in classifica.
 - Niente tetti giornalieri sulla bravura: l'Elo riduce da solo i guadagni contro avversari deboli.
-- Spiriti del campo: bravura = 850 + 3,2·ritmo (con piccola variazione mensile) più la costanza dei loro giorni di gioco. A fine novembre: primo ≈ 1.900,
-  decimo ≈ 1.640, cinquantesimo ≈ 1.460, centesimo ≈ 1.340, mediana ≈ 1.130.
+- Spiriti del campo: punteggio = bravura = 850 + 3,2·ritmo (con piccola variazione mensile); la costanza non conta. Misurato a fine novembre: primo ≈ 1.780,
+  decimo ≈ 1.540, cinquantesimo ≈ 1.370, centesimo ≈ 1.260, mediana ≈ 1.070.

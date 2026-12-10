@@ -59,7 +59,7 @@ ogni mossa con il motore (turno, legalità, Magie): un client non può barare. L
 - **Amici**: si aggiungono con il codice (o il link `#/friends/CODICE`); l'amicizia è reciproca, al massimo 100. Un amico è «in linea» se si
   è fatto sentire negli ultimi 75 secondi.
 - **Sfide**: un invito porta il codice di una stanza e scade dopo 10 minuti; chi lo riceve vede l'avviso in basso e può entrare.
-- **Classifica** (`/api/board`): i primi 100 della stagione (il mese), ordinati per bravura + costanza; la schermata li mescola con gli
+- **Classifica** (`/api/board`): i primi 100 della stagione (il mese), ordinati per bravura (la costanza è a parte e non conta nell'ordine); la schermata li mescola con gli
   spiriti del campo («Mondo») oppure mostra solo te e i tuoi amici («Amici»).
 
 ## Prove
