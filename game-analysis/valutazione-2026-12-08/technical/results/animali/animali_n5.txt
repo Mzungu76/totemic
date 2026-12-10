@@ -1,0 +1,30 @@
+== Animali: 5 teste, Luna con 3 Magie a testa, 32061440 posizioni (32056789 di gioco, 21833082 vinte da chi muove, 2714094 con una sola mossa vincente, 73500 in cui si può chiudere subito) ==
+(uccello: valori per testa, cioè divisi per 2)
+animale                  | alla base |   mosse% | vincenti% |     resa | pos.vinte |    unica |   chiude | Magia ok
+Bisonte                  |    60.0% |    14.8% |    14.5% |     0.98 |    63.1% |    13.2% |    20.0% |    28.2%
+Lupo                     |     0.0% |    16.6% |    16.3% |     0.98 |    68.6% |    17.4% |    26.7% |    28.3%
+Puma                     |     0.0% |    20.2% |    20.3% |     1.00 |    73.3% |    26.3% |    20.0% |    29.1%
+uccello (Gufo o Aquila)  |    20.0% |    24.2% |    24.5% |     1.01 |    45.1% |    21.6% |    16.7% |    28.9%
+
+resa = quota delle mosse vincenti / quota delle mosse possibili (1 = nella media). pos.vinte = posizioni vinte in cui almeno una
+mossa vincente coinvolge l'animale. unica = quando c'è una sola mossa vincente, quanto spesso coinvolge l'animale. chiude = quota delle
+mosse che completano il totem in cui ruota l'animale. Magia ok = Sonno o Rabbia sull'animale che vincono, sul totale di quelli possibili.
+
+Apertura: mosse vincenti per animale ruotato
+  Bisonte                    1692 su  13190 (12.8%)
+  Lupo                       1675 su  13190 (12.7%)
+  Puma                       1690 su  13190 (12.8%)
+  uccello (Gufo o Aquila)    3325 su  26380 (12.6%)
+
+Rotazioni vincenti per livello (0 = base), sul totale delle rotazioni che muovono quel livello
+  livello 0: 49.9%
+  livello 1: 49.4%
+  livello 2: 49.2%
+  livello 3: 49.3%
+  livello 4: 50.3%
+
+Rotazioni vincenti per animale
+  Bisonte                  49.6%
+  Lupo                     49.3%
+  Puma                     50.0%
+  uccello (Gufo o Aquila)  49.8%
