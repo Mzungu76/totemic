@@ -180,7 +180,6 @@
 }
 .n-install > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .n-install b { font: 400 1.05rem/1.1 var(--font-display); color: var(--n-me); }
-.n-install small { font: 700 0.78rem/1.3 var(--font-body); color: var(--n-muted); }
 .n-install .n-btn { flex: none; }
 .n-install__x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--n-muted); font: 900 1rem var(--font-body); cursor: pointer; }
 @keyframes n-install-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

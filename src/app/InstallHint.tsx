@@ -37,8 +37,7 @@ export function InstallHint({ top }: { top: number }) {
       {ready && !help && (
         <div className="n-install" role="region" aria-label="Installa l'app" style={{ top }} data-testid="install-hint">
           <span>
-            <b>Installa Makoka</b>
-            <small>Gioca a schermo intero, con la sua icona sul telefono.</small>
+            <b>Installa Makoka e gioca a schermo intero</b>
           </span>
           <button type="button" className="n-btn" onClick={() => (kind === 'prompt' ? void promptInstall() : setHelp(true))} data-testid="install-hint-go">
             Installa
