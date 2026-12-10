@@ -14,7 +14,8 @@ import { Replay } from '../incastro/Replay';
 import { renderShareCard } from './shareCard';
 import { NIcon, Sheet, TabBar } from '../../components/night';
 import { totemFor } from '../../domain/model/constants';
-import { Tile } from '../incastro/Tile';
+import voloEagle from '../../assets/effects/volo-eagle.webp';
+import { TotemPreview } from '../incastro/Tile';
 import { PlaySheet } from '../home/PlaySheet';
 import { FxIcons, MonthCal } from './MonthCal';
 import { BOT_CHARS, PLAYER_FACES, useProfile } from '../profile/profile';
@@ -236,11 +237,11 @@ export function PuzzleScreen() {
           <section className="n-day n-glass n-glass--hi" aria-label="L'enigma del giorno">
             {puzzle ? (
               <>
-                <div className="n-day__preview" aria-hidden>
-                  {[...puzzle.o].map((o, pos) => ({ o, pos })).reverse().map(({ o, pos }) => (
-                    <Tile key={pos} animal={order(puzzle.blocks)[puzzle.perm?.[pos] ?? pos]} tile={[0, 2, 5, 6, 7, 10][o % 6]} width={92} />
-                  ))}
-                </div>
+                <TotemPreview
+                  className="n-day__preview"
+                  width={80}
+                  heads={[...puzzle.o].map((o, pos) => ({ o, animal: order(puzzle.blocks)[puzzle.perm?.[pos] ?? pos] }))}
+                />
                 <div className="n-day__info">
                   <span className="n-lbl">
                     {dateLabel} · N° {puzzle.id}
@@ -265,34 +266,59 @@ export function PuzzleScreen() {
                     <small>{LEVELS[puzzle.level - 1]}</small>
                   </span>
                 </div>
-                {puzzle.fx && (
-                  <p className="n-day__note" data-testid="puzzle-fx">
-                    Hai {fxNames(puzzle.fx)}, Luna Grigia nessuna. Senza Magie non ce la fai: vinci entro {puzzle.moves} mosse.
-                  </p>
-                )}
-                {puzzle.volo && (
-                  <p className="n-day__note" data-testid="puzzle-volo">
-                    Si vola: aquila e gufo, se non sono allineati, possono scendere al posto di una mossa. Anche quelli del Maestro.
-                  </p>
+                {(puzzle.fx || puzzle.volo) && (
+                  <ul className="n-day__rules">
+                    {puzzle.fx && (
+                      <li data-testid="puzzle-fx">
+                        <FxIcons fx={puzzle.fx} size={26} />
+                        <span>Hai {fxNames(puzzle.fx)}, Luna Grigia nessuna. Senza Magie non si vince.</span>
+                      </li>
+                    )}
+                    {puzzle.volo && (
+                      <li data-testid="puzzle-volo">
+                        <img src={voloEagle} alt="" width={26} height={26} />
+                        <span>Si vola: aquila e gufo non allineati possono scendere al posto di una mossa.</span>
+                      </li>
+                    )}
+                  </ul>
                 )}
                 {spent && (
                   <p className={`n-day__state${today0?.solved ? ' ok' : ''}`} data-testid={today0?.solved ? 'puzzle-solved' : 'puzzle-failed'}>
-                    {today0?.solved ? `Risolto ${'★'.repeat(today0.stars)}${'☆'.repeat(3 - today0.stars)}` : isPast && !today0 ? 'Giorno non giocato: si recupera in allenamento' : isPast ? 'Quel giorno non è andata' : 'Oggi non è andata: domani ci riprovi'}
+                    {today0?.solved ? (
+                      <>
+                        <b>Risolto</b> <span className="n-day__stars">{'★'.repeat(today0.stars)}{'☆'.repeat(3 - today0.stars)}</span>
+                      </>
+                    ) : isPast && !today0 ? (
+                      'Giorno non giocato: si recupera in allenamento'
+                    ) : isPast ? (
+                      'Quel giorno non è andata'
+                    ) : (
+                      <>
+                        <b>Oggi non è andata</b> <span>Domani ci riprovi</span>
+                      </>
+                    )}
                   </p>
                 )}
-                <button type="button" className={`n-cta${spent ? ' n-cta--soft' : ''} n-day__go`} onClick={start} data-testid="puzzle-start">
-                  <NIcon name="play" size={22} />
-                  {spent ? 'Allenati' : 'GIOCA'}
-                </button>
                 {spent ? (
-                  <button type="button" className="n-link n-day__link" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
-                    Vedi la soluzione
-                    <NIcon name="chev" size={14} stroke={2.6} />
-                  </button>
+                  <div className="n-day__actions">
+                    <button type="button" className="n-cta n-cta--soft" onClick={start} data-testid="puzzle-start">
+                      <NIcon name="play" size={20} />
+                      Allenati
+                    </button>
+                    <button type="button" className="n-cta n-cta--soft" onClick={() => setSolutionOpen(true)} data-testid="puzzle-solution-btn">
+                      Soluzione
+                    </button>
+                  </div>
                 ) : (
-                  <p className="n-day__note" data-testid="puzzle-once">
-                    Hai un solo tentativo ufficiale al giorno: conta il primo, e uscire a metà vale come fallito.
-                  </p>
+                  <>
+                    <button type="button" className="n-cta n-day__go" onClick={start} data-testid="puzzle-start">
+                      <NIcon name="play" size={22} />
+                      GIOCA
+                    </button>
+                    <p className="n-day__note" data-testid="puzzle-once">
+                      Un solo tentativo ufficiale al giorno: conta il primo, e uscire a metà vale come fallito.
+                    </p>
+                  </>
                 )}
                 {isPast && (
                   <button type="button" className="n-link n-day__link" onClick={() => pick(realToday)} data-testid="puzzle-today">
