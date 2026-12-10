@@ -870,3 +870,57 @@ button.n-mine { width: calc(100% - var(--safe-left) - var(--safe-right) - 24px);
 .n-match .coach--folded .coach__luna::after { background: #ffe27a; box-shadow: 0 0 0 3px rgba(255, 226, 122, 0.45); }
 .n-match .coach--bubble .coach__who { flex-wrap: wrap; row-gap: 4px; }
 .n-match .coach--bubble .coach__who b { white-space: nowrap; }
+
+/* guida di Luna Grigia nei livelli: l'elemento da usare pulsa (il contorno resta anche con «riduci movimento») */
+.n-match[data-g-stone="1"] [data-testid="stone-1"],
+.n-match[data-g-stone="2"] [data-testid="stone-2"],
+.n-match[data-g-stone="3"] [data-testid="stone-3"],
+.n-match[data-g-stone="4"] [data-testid="stone-4"],
+.n-match[data-g-stone="5"] [data-testid="stone-5"],
+.n-match[data-g-stone="zz"] [data-testid="stone-zz"],
+.n-match[data-g-stone="rage"] [data-testid="stone-rage"],
+.n-match[data-g-confirm] [data-testid="confirm-move"],
+.n-match[data-g-volo] .volo-mark,
+.n-match[data-g-volook] [data-testid="volo-confirm"],
+.n-match[data-g-medal="sleep"] [data-testid="medal-sleep"],
+.n-match[data-g-medal="rage"] [data-testid="medal-rage"] {
+  outline: 4px solid #ffe27a;
+  outline-offset: 3px;
+  border-radius: 999px;
+  animation: coachpulse 1.2s ease-out infinite;
+  z-index: 60;
+}
+.coach__sub { margin: 6px 0 0; font-weight: 900; color: var(--n-gold, #ffe27a); }
+@media (prefers-reduced-motion: reduce) {
+.n-match[data-g-stone="1"] [data-testid="stone-1"],
+.n-match[data-g-stone="2"] [data-testid="stone-2"],
+.n-match[data-g-stone="3"] [data-testid="stone-3"],
+.n-match[data-g-stone="4"] [data-testid="stone-4"],
+.n-match[data-g-stone="5"] [data-testid="stone-5"],
+.n-match[data-g-stone="zz"] [data-testid="stone-zz"],
+.n-match[data-g-stone="rage"] [data-testid="stone-rage"],
+.n-match[data-g-confirm] [data-testid="confirm-move"],
+.n-match[data-g-volo] .volo-mark,
+.n-match[data-g-volook] [data-testid="volo-confirm"],
+.n-match[data-g-medal="sleep"] [data-testid="medal-sleep"],
+.n-match[data-g-medal="rage"] [data-testid="medal-rage"] { animation: none; }
+}
+.reduce-motion .n-match[data-g-stone="1"] [data-testid="stone-1"],
+.reduce-motion .n-match[data-g-stone="2"] [data-testid="stone-2"],
+.reduce-motion .n-match[data-g-stone="3"] [data-testid="stone-3"],
+.reduce-motion .n-match[data-g-stone="4"] [data-testid="stone-4"],
+.reduce-motion .n-match[data-g-stone="5"] [data-testid="stone-5"],
+.reduce-motion .n-match[data-g-stone="zz"] [data-testid="stone-zz"],
+.reduce-motion .n-match[data-g-stone="rage"] [data-testid="stone-rage"],
+.reduce-motion .n-match[data-g-confirm] [data-testid="confirm-move"],
+.reduce-motion .n-match[data-g-volo] .volo-mark,
+.reduce-motion .n-match[data-g-volook] [data-testid="volo-confirm"],
+.reduce-motion .n-match[data-g-medal="sleep"] [data-testid="medal-sleep"],
+.reduce-motion .n-match[data-g-medal="rage"] [data-testid="medal-rage"] { animation: none; }
+
+.coach--nudge0 { animation: coachnudge0 200ms ease-out; }
+.coach--nudge1 { animation: coachnudge1 200ms ease-out; }
+@keyframes coachnudge0 { 0%, 100% { translate: 0 0; } 30% { translate: -6px 0; } 70% { translate: 6px 0; } }
+@keyframes coachnudge1 { 0%, 100% { translate: 0 0; } 30% { translate: -6px 0; } 70% { translate: 6px 0; } }
+@media (prefers-reduced-motion: reduce) { .coach--nudge0, .coach--nudge1 { animation: none; } }
+.reduce-motion .coach--nudge0, .reduce-motion .coach--nudge1 { animation: none; }

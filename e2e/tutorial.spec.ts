@@ -57,6 +57,8 @@ test('la carta d\'inizio livello dice la novità e si chiude con «Via!»; la pa
   const card = page.getByTestId('lesson-splash');
   await expect(card).toContainText('Il Volo');
   await expect(card).toContainText('Aquila e il Gufo');
+  await page.waitForTimeout(6000); // la carta non si chiude da sola
+  await expect(card).toBeVisible();
   await page.getByTestId('lesson-splash-go').click();
   await expect(card).toHaveCount(0);
   await expect(page.getByTestId('coach')).toBeVisible();
@@ -87,15 +89,28 @@ test('livello 1: 4 teste, Luna Grigia guida l\'apertura; i suggerimenti seguono 
   await playLevel(page, 1);
   await expect(page.locator('[data-testid^="hit-"]')).toHaveCount(4);
   const coach = page.getByTestId('coach');
-  await expect(coach).toHaveAttribute('data-step', 'tap');
+  await expect(coach).toHaveAttribute('data-step', 'open1');
   await expect(coach).toContainText('Siamo in APERTURA');
   await expect(coach).toContainText('6 direzioni');
+  await expect(page.getByTestId('coach-sub')).toContainText('Tocca la testa che pulsa');
+  // mossa obbligata: una testa diversa da quella che pulsa non si muove
   const b = (await page.locator('.coach__pulse').boundingBox())!;
+  const hits = page.locator('[data-testid^="hit-"]');
+  for (let i = 0; i < (await hits.count()); i++) {
+    const hb = (await hits.nth(i).boundingBox())!;
+    if (Math.abs(hb.y + hb.height / 2 - (b.y + b.height / 2)) > 80) {
+      await hits.nth(i).click({ force: true });
+      break;
+    }
+  }
+  await expect(page.getByTestId('coach-sub')).toContainText('Tocca la testa che pulsa');
+  await expect(page.getByTestId('stone-1')).toHaveCount(0);
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-  await expect(coach).toHaveAttribute('data-step', 'turn');
-  await page.getByTestId('stone-1').click({ force: true });
-  await expect(coach).toHaveAttribute('data-step', 'open', { timeout: 15_000 });
-  await expect(coach).toContainText('una testa sola');
+  // il primo scatto è già scelto: resta solo da confermare
+  await expect(page.getByTestId('coach-sub')).toContainText('Premi RUOTA');
+  await page.getByTestId('confirm-move').click();
+  // il passo successivo è un'altra frase, non la stessa ripetuta
+  await expect(coach).not.toHaveAttribute('data-step', 'open1', { timeout: 15_000 });
   await page.getByTestId('coach-skip').click();
   await expect(coach).toHaveCount(0);
   // niente Volo, niente Magie: né l'icona né i medaglioni
@@ -108,6 +123,7 @@ test('vincere il livello 1: si apre il 2 e si passa alla sua spiegazione; il liv
   await prepare(page, { tutorialSeen: true }, { 'totem.secretStart': '0,0,0,5' });
   await openLearn(page);
   await playLevel(page, 1);
+  await page.getByTestId('coach-skip').click();
   await page.getByTestId('hit-4').click();
   await page.getByTestId('stone-1').click({ force: true });
   const end = page.getByTestId('lesson-end');
@@ -119,6 +135,7 @@ test('vincere il livello 1: si apre il 2 e si passa alla sua spiegazione; il liv
   await page.getByTestId('lesson-next').click();
   // «Passa al livello 2» entra subito nella partita: carta d'inizio livello
   await expect(page.getByTestId('lesson-splash')).toContainText('Il Volo', { timeout: 15_000 });
+  await page.getByTestId('lesson-splash-go').click();
   await page.getByTestId('match-menu-btn').click();
   await page.getByTestId('leave').click();
   await expect(page.getByTestId('level-1')).toHaveAttribute('data-state', 'Fatto');
@@ -129,6 +146,7 @@ test('«Rigioca il livello»: dopo una vittoria riparte la stessa partita da cap
   await prepare(page, { tutorialSeen: true }, { 'totem.secretStart': '0,0,0,5' });
   await openLearn(page);
   await playLevel(page, 1);
+  await page.getByTestId('coach-skip').click();
   await page.getByTestId('hit-4').click();
   await page.getByTestId('stone-1').click({ force: true });
   await page.getByTestId('lesson-again').click({ timeout: 20_000 });
@@ -166,7 +184,7 @@ test('Luna Grigia chiude e riapre il fumetto, così non copre il totem; col pass
   await playLevel(page, 1);
   const coach = page.getByTestId('coach');
   await expect(coach).toHaveAttribute('data-folded', 'false');
-  await expect(coach.locator('p')).toBeVisible();
+  await expect(coach.locator('p').first()).toBeVisible();
   await page.getByTestId('coach-fold').click();
   await expect(coach).toHaveAttribute('data-folded', 'true');
   await expect(coach.locator('p')).toHaveCount(0);
@@ -176,7 +194,7 @@ test('Luna Grigia chiude e riapre il fumetto, così non copre il totem; col pass
   await page.getByTestId('coach-fold').click();
   const b = (await page.locator('.coach__pulse').boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-  await expect(coach).toHaveAttribute('data-step', 'turn');
+  await expect(page.getByTestId('coach-sub')).toContainText('Premi RUOTA');
   await expect(coach).toHaveAttribute('data-folded', 'false');
 });
 
@@ -194,4 +212,45 @@ test('dal livello 2 il totem parte già dopo l\'apertura, sempre uguale; Luna Gr
   await page.getByTestId('leave').click();
   await playLevel(page, 2);
   await expect(page.getByTestId('incastro')).toHaveAttribute('data-o', '2,4,1,3,5');
+});
+
+test('livello 2: il Volo è guidato passo per passo, con gli elementi evidenziati; poi si gioca libero', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1], learnOpen: 2 });
+  await openLearn(page);
+  await playLevel(page, 2);
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'volo');
+  await expect(page.getByTestId('coach-sub')).toContainText('pulsa');
+  const b = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('coach-sub')).toContainText('icona del Volo');
+  // il cerchio non si può usare: la mossa è il Volo
+  await page.getByTestId('stone-1').click({ force: true });
+  await expect(page.getByTestId('coach-sub')).toContainText('icona del Volo');
+  await page.locator('.volo-mark').click({ force: true });
+  await expect(page.getByTestId('coach-sub')).toContainText('più in basso');
+  const d = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2);
+  await expect(page.getByTestId('coach-sub')).toContainText('Conferma il volo');
+  await page.getByTestId('volo-confirm').click({ force: true });
+  // volo fatto: ora il fumetto dice la regola dell'obiettivo (una volta) e poi la partita è libera
+  await expect(page.getByTestId('coach-wow')).toContainText('Hai volato', { timeout: 15_000 });
+});
+
+test('livello 3: il Sonno è guidato (medaglione, testa, conferma); la Rabbia non si può usare prima', async ({ page }) => {
+  await prepare(page, { tutorialSeen: true, learnDone: [1, 2], learnOpen: 3 });
+  await openLearn(page);
+  await playLevel(page, 3);
+  const coach = page.getByTestId('coach');
+  await expect(coach).toHaveAttribute('data-step', 'sleep');
+  await expect(page.getByTestId('coach-sub')).toContainText('Trascina il medaglione del Sonno');
+  await page.getByTestId('medal-rage').click({ force: true }); // fuori guida: non succede niente
+  await expect(page.getByTestId('coach-sub')).toContainText('Trascina il medaglione del Sonno');
+  await page.getByTestId('medal-sleep').click({ force: true });
+  await expect(page.getByTestId('coach-sub')).toContainText('tocca la testa che pulsa', { ignoreCase: true });
+  const b = (await page.locator('.coach__pulse').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('coach-sub')).toContainText('Conferma il Sonno');
+  await page.getByTestId('confirm-move').click();
+  await expect(page.getByTestId('coach-wow')).toContainText('Zzz', { timeout: 15_000 });
 });
