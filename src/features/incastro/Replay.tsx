@@ -13,10 +13,9 @@ import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import { totemBlocks } from './totemBlocks';
 import { Face } from '../profile/profile';
 import { SpiritRing } from './SpiritRing';
-import { Seats, type SeatInfo } from './Seats';
+import type { SeatInfo } from './Seats';
 import { TurnStage } from './TurnStage';
 import { useTweenedPositions, useTweenedAngles } from './motion';
-import { MIconButton } from './ui';
 
 type Verdict = 'win' | 'ok' | 'err';
 /** Con la Rabbia non c'è il solutore esatto: le mosse si giudicano con una ricerca limitata a questo numero di mezzi turni. */
@@ -169,6 +168,17 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
   const horizon = initial.sleep?.rage ? ` (entro ${RAGE_VERDICT_DEPTH} mezzi turni)` : '';
   const verdictText = verdict === 'win' ? `mossa vincente${horizon}` : verdict === 'err' ? `errore${horizon}` : initial.sleep?.rage ? 'nessuna vittoria forzata in vista' : 'mossa neutra';
   const mover = entry ? entry.player : null;
+  /** Va a una mossa (ferma la riproduzione). */
+  const go = (c: number) => {
+    setPlaying(false);
+    setCur(Math.max(0, Math.min(total, c)));
+  };
+  // riepilogo dell'analisi: errori e mosse vincenti, per giocatore e in tutto (numeri di mossa, da 1)
+  const errs = verdicts.flatMap((v, i) => (v === 'err' ? [i + 1] : []));
+  const wins = verdicts.flatMap((v, i) => (v === 'win' ? [i + 1] : []));
+  const stat = [0, 1].map((p) => ({ err: errs.filter((m) => final.log[m - 1].player === p).length, win: wins.filter((m) => final.log[m - 1].player === p).length }));
+  const prevErr = [...errs].reverse().find((m) => m < cur);
+  const nextErr = errs.find((m) => m > cur);
 
   return (
     <main className="mscreen" data-testid="replay" data-move={cur}>
@@ -180,8 +190,8 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         locked={locked}
         provisional={provisional}
         sealed={state.sleep?.spezza ? sealedJoints(state) : undefined}
-        insetTop={146}
-        insetBottom={190}
+        insetTop={140}
+        insetBottom={analysis ? 346 : 290}
         victory={cur === total && final.over}
         overlay={(api) =>
           info && before && entry ? (
@@ -201,46 +211,103 @@ export function Replay({ initial, final, seats, reduced, stepMs, onClose }: Prop
         }
       />
 
-      <div className="mtop">
-        <MIconButton icon="x" label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close" />
-        <span className="mpill" data-testid="replay-pill">
-          {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
-          {initial.sleep?.open && <span data-testid="replay-phase"> · {inOpening(state) ? 'Apertura' : 'Gioco'}</span>}
-        </span>
-        <MIconButton icon="eye" label={analysis ? 'Nascondi analisi' : 'Mostra analisi'} onClick={() => setAnalysis((a) => !a)} aria-pressed={analysis} data-testid="replay-analysis" />
+      <div className="rv-top">
+        <button type="button" className="rv-btn" aria-label="Chiudi Rivedi" onClick={onClose} data-testid="replay-close">
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <div className="rv-title">
+          <b>Rivedi la partita</b>
+          <span data-testid="replay-pill">
+            {cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
+            {initial.sleep?.open && <span data-testid="replay-phase"> · {inOpening(state) ? 'Apertura' : 'Gioco'}</span>}
+          </span>
+        </div>
+        <button type="button" className={`rv-sw${analysis ? ' on' : ''}`} aria-pressed={analysis} onClick={() => setAnalysis((a) => !a)} data-testid="replay-analysis">
+          Analisi
+          <i aria-hidden />
+        </button>
       </div>
-      <div className="minfo">
-        <Seats seats={seats} active={mover} />
+      <div className="rv-seats">
+        {([0, 1] as const).map((p) => (
+          <div key={p} className={`rv-seat p${p}${mover === p ? ' on' : ''}`}>
+            <Face src={seats[p].src} size={36} />
+            <div>
+              <b>{seats[p].name}</b>
+              {analysis && <small data-testid={`replay-stat-${p}`}>{`${stat[p].err} ${stat[p].err === 1 ? 'errore' : 'errori'} · ${stat[p].win} ★`}</small>}
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="rscrub" data-testid="replay-bar">
-        <div className="rscrub__cap" data-testid="replay-caption" aria-live="polite">
+      <div className="rv-sheet" data-testid="replay-bar">
+        <div className="rv-head">
           {mover !== null && <Face src={seats[mover].src} size={30} />}
-          <span>{caption}</span>
+          <b>{mover !== null ? `${seats[mover].name} · mossa ${cur}` : 'Prima della prima mossa'}</b>
           {analysis && verdict && (
-            <span className={`rbadge ${verdict}`} data-testid="replay-verdict">
+            <span className={`rv-chip ${verdict}`} data-testid="replay-verdict">
               {verdict === 'win' ? '★' : verdict === 'err' ? '!' : '·'} {verdictText}
             </span>
           )}
         </div>
-        <div className="rscrub__ticks" role="group" aria-label="Mosse">
+        <p className="rv-cap" data-testid="replay-caption" aria-live="polite">
+          {caption}
+        </p>
+        <div className="rv-time" data-testid="replay-timeline">
+          <i className="rv-lane l0" />
+          <i className="rv-lane l1" />
           {Array.from({ length: total }, (_, i) => {
             const v = verdicts[i];
+            const mark = analysis && v !== 'ok';
+            const f = total > 1 ? i / (total - 1) : 0;
             return (
-              <button key={i} type="button" className={`rtick p${final.log[i].player}${cur === i + 1 ? ' cur' : ''}`} aria-label={`Mossa ${i + 1}`} aria-current={cur === i + 1} data-testid={`rtick-${i + 1}`} onClick={() => (setPlaying(false), setCur(i + 1))}>
-                {analysis && <i className={v}>{v === 'win' ? '★' : v === 'err' ? '!' : '·'}</i>}
-              </button>
+              <span key={i} className={`rv-dot p${final.log[i].player}${mark ? ` mk ${v}` : ''}`} style={{ left: `calc(8px + (100% - 16px) * ${f})` }} aria-hidden>
+                {mark ? (v === 'win' ? '★' : '!') : ''}
+              </span>
             );
           })}
+          <i className="rv-head-mark" style={{ left: `calc(8px + (100% - 16px) * ${total > 1 ? Math.max(0, cur - 1) / (total - 1) : 0})` }} aria-hidden />
+          <input
+            type="range"
+            className="rv-scrub"
+            min={1}
+            max={Math.max(1, total)}
+            step={1}
+            value={Math.max(1, cur)}
+            aria-label="Mossa"
+            aria-valuetext={cur === 0 ? 'Inizio' : `Mossa ${cur} di ${total}`}
+            data-testid="replay-scrub"
+            onChange={(e) => go(Number(e.target.value))}
+          />
         </div>
-        <div className="rscrub__ctl">
-          <MIconButton icon="back" label="Mossa precedente" onClick={() => (setPlaying(false), setCur((c) => Math.max(0, c - 1)))} disabled={cur === 0} data-testid="replay-prev" />
-          <button type="button" className="rplay" aria-label={playing ? 'Pausa' : 'Riproduci'} data-testid="replay-play" onClick={() => (setPlaying((p) => !p), cur >= total && setCur(0))}>
+        {analysis && (
+          <div className="rv-nav" data-testid="replay-errors">
+            <button type="button" className="rv-btn txt" disabled={prevErr === undefined} onClick={() => prevErr !== undefined && go(prevErr)} data-testid="replay-prev-error">
+              ‹ Errore
+            </button>
+            <span>{`${errs.length} ${errs.length === 1 ? 'errore' : 'errori'} · ${wins.length} ${wins.length === 1 ? 'vincente' : 'vincenti'}`}</span>
+            <button type="button" className="rv-btn txt" disabled={nextErr === undefined} onClick={() => nextErr !== undefined && go(nextErr)} data-testid="replay-next-error">
+              Errore ›
+            </button>
+          </div>
+        )}
+        <div className="rv-ctl">
+          <button type="button" className="rv-btn" aria-label="Vai all’inizio" disabled={cur === 0} onClick={() => go(0)} data-testid="replay-first">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M6 5v14M18 5l-9 7 9 7z" /></svg>
+          </button>
+          <button type="button" className="rv-btn" aria-label="Mossa precedente" disabled={cur === 0} onClick={() => go(cur - 1)} data-testid="replay-prev">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" className="rv-play" aria-label={playing ? 'Pausa' : 'Riproduci'} data-testid="replay-play" onClick={() => (setPlaying((p) => !p), cur >= total && setCur(0))}>
             <svg viewBox="0 0 24 24" aria-hidden>
               {playing ? <path d="M8 5v14M16 5v14" /> : <path d="M8 5v14l11-7z" />}
             </svg>
           </button>
-          <MIconButton icon="back" label="Mossa successiva" onClick={() => (setPlaying(false), setCur((c) => Math.min(total, c + 1)))} disabled={cur === total} data-testid="replay-next" style={{ transform: 'scaleX(-1)' }} />
+          <button type="button" className="rv-btn" aria-label="Mossa successiva" disabled={cur === total} onClick={() => go(cur + 1)} data-testid="replay-next">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <button type="button" className="rv-btn" aria-label="Vai alla fine" disabled={cur === total} onClick={() => go(total)} data-testid="replay-last">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M18 5v14M6 5l9 7-9 7z" /></svg>
+          </button>
         </div>
       </div>
     </main>

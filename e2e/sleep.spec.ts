@@ -197,10 +197,10 @@ test.describe('Variante Sonno', () => {
     // si può rivedere la partita, sonno compreso
     await page.getByTestId('replay-open').click();
     await expect(page.getByTestId('replay')).toBeVisible();
-    const total = await page.locator('[data-testid^="rtick-"]').count();
+    const total = Number(await page.getByTestId('replay-scrub').getAttribute('max'));
     expect(total).toBeGreaterThan(2);
     await page.getByTestId('replay-analysis').click();
-    for (let k = 1; k <= total; k++) await page.getByTestId(`rtick-${k}`).click();
+    for (let k = 1; k <= total; k++) await page.getByTestId('replay-scrub').fill(String(k));
     await expect(page.getByTestId('replay-caption')).toBeVisible();
   });
 });
