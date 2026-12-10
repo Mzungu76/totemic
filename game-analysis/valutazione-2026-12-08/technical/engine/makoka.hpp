@@ -26,15 +26,18 @@ struct St {
   int8_t an = -1;        // testa arrabbiata (per la mossa di chi muove adesso)
   uint8_t tM = 3, tO = 3; // Magie di chi muove / dell'avversario
   bool volo = true;      // regola del Volo attiva
+  bool ca = false;       // variante Caccia: chi ha mosso ha appena giocato la Caccia, quindi chi muove adesso non può usare una Magia
 };
 
-enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4 };
+enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5 };
 struct Mv {
   uint8_t k, a, b;  // ROT: a = testa più bassa del gruppo, b = scatti; OPN: a = testa, b = scatti; SLP/RAG: a = testa; FLY: a = da, b = a
-  bool operator==(const Mv& x) const { return k == x.k && a == x.a && b == x.b; }
-  bool operator<(const Mv& x) const { return k != x.k ? k < x.k : a != x.a ? a < x.a : b < x.b; }
+  uint8_t c = 0, d = 0;  // CAC (variante Caccia): a = testa cacciata, b = scatti della sua rotazione; c, d = seconda rotazione (gruppo che
+                         // parte dalla testa c, d scatti; d = 0: nessuna)
+  bool operator==(const Mv& x) const { return k == x.k && a == x.a && b == x.b && c == x.c && d == x.d; }
+  bool operator<(const Mv& x) const { return k != x.k ? k < x.k : a != x.a ? a < x.a : b != x.b ? b < x.b : c != x.c ? c < x.c : d < x.d; }
 };
-inline bool isMagic(const Mv& m) { return m.k == SLP || m.k == RAG; }
+inline bool isMagic(const Mv& m) { return m.k == SLP || m.k == RAG || m.k == CAC; }
 
 inline St lunaStart(int n, int tM, int tO, bool volo = true) {
   St s; s.n = (uint8_t)n; s.open = true; s.tM = (uint8_t)tM; s.tO = (uint8_t)tO; s.volo = volo;
@@ -101,6 +104,16 @@ inline bool perGiocatore() {
   return t;
 }
 inline bool maskTok() { return perPartita() || perGiocatore(); }
+// Variante «Caccia» (MAKOKA_VAR=caccia1 o caccia2): una terza Magia accanto a Sonno e Rabbia, con le stesse regole (costa una delle 3 Magie,
+// solo dopo l'apertura, al posto della mossa, una Magia per animale per Luna, nella mossa successiva l'avversario non può usare Magie).
+// Si gioca su un animale qualsiasi (di terra o uccello), che ruota subito con il suo gruppo come in una rotazione normale; poi
+//   caccia1: si può ruotare normalmente un'altra testa o gruppo che non contenga l'animale cacciato;
+//   caccia2: si può ruotare di nuovo, normalmente, il gruppo che contiene l'animale cacciato.
+// La seconda rotazione è facoltativa. Chi completa il totem con una delle due rotazioni vince la Luna.
+inline int caccia() {
+  static const int t = [] { const char* e = std::getenv("MAKOKA_VAR"); if (!e) return 0; std::string v(e); return v == "caccia1" ? 1 : v == "caccia2" ? 2 : 0; }();
+  return t;
+}
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
 inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : 3; }
 inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : 4; }
@@ -138,7 +151,26 @@ inline bool shiftClosesAngry(const uint8_t* o, const uint8_t* o2, const int* ids
 }
 
 // Filtro opzionale (restricted play): quali tipi di mossa sono vietati a chi muove.
-struct Restrict { bool noFly = false, noSleep = false, noRage = false, noMagic = false; int maxSteps = 5; };
+struct Restrict { bool noFly = false, noSleep = false, noRage = false, noMagic = false, noHunt = false; int maxSteps = 5; };
+
+// Caccia: rotazioni normali senza effetti attivi (né Sonno né Rabbia), con al più maxSteps scatti; e la rotazione di un gruppo.
+inline void genRotPlain(const uint8_t* o, int n, std::vector<Mv>& out, int maxSteps) {
+  for (int lo = 0; lo < n;) {
+    int v = o[lo], hi = lo;
+    while (hi + 1 < n && o[hi + 1] == v) hi++;
+    if (!(lo == 0 && v == 0)) {
+      int below = mod6((lo == 0 ? 0 : o[lo - 1]) - v);
+      int above = hi < n - 1 ? mod6(o[hi + 1] - v) : 99;
+      int mx = std::min(std::min(std::min(below, above), 5), maxSteps);
+      for (int st = 1; st <= mx; st++) out.push_back({ROT, (uint8_t)lo, (uint8_t)st});
+    }
+    lo = hi + 1;
+  }
+}
+inline int groupHi(const uint8_t* o, int n, int lo) { int hi = lo; while (hi + 1 < n && o[hi + 1] == o[lo]) hi++; return hi; }
+inline int groupLo(const uint8_t* o, int lo) { while (lo > 0 && o[lo - 1] == o[lo]) lo--; return lo; }
+inline void rotGroup(uint8_t* o, int n, int lo, int st) { int hi = groupHi(o, n, lo); for (int j = lo; j <= hi; j++) o[j] = (uint8_t)mod6(o[j] + st); }
+inline bool allZeroO(const uint8_t* o, int n) { for (int i = 0; i < n; i++) if (o[i]) return false; return true; }
 
 inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) {
   out.clear();
@@ -175,11 +207,36 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra(), P = maskTok();
-  if (s.sl < 0 && s.an < 0 && (T || s.tM > 0) && !(R && R->noMagic)) {
+  if (s.sl < 0 && s.an < 0 && !s.ca && (T || s.tM > 0) && !(R && R->noMagic)) {
     uint8_t no = (uint8_t)(((perGiocatore() || senza(SENZA_LIMITE_LUNA)) ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
     if (!(R && R->noRage)) for (int i = 0; i < n; i++) if (!((no >> i) & 1) && (senza(SENZA_VIETO_RABBIA) || senza(SENZA_STACCO) || !detachAligns(s.o, n, i))) out.push_back({RAG, (uint8_t)i, 0});
+    if (caccia() && !(R && R->noHunt)) {
+      const int mxs = R ? R->maxSteps : 5;
+      std::vector<Mv> r1, r2; genRotPlain(s.o, n, r1, mxs);
+      for (int h = 0; h < n; h++) {
+        if ((no >> h) & 1) continue;
+        std::vector<uint32_t> seenO;  // stati finali già offerti per questa testa (mosse diverse con lo stesso risultato)
+        for (auto& m1 : r1) {
+          if (!(m1.a <= h && h <= groupHi(s.o, n, m1.a))) continue;
+          uint8_t o1[6]; memcpy(o1, s.o, 6); rotGroup(o1, n, m1.a, m1.b);
+          if (allZeroO(o1, n)) { out.push_back({CAC, (uint8_t)h, m1.b, 0, 0}); continue; }
+          auto code = [&](const uint8_t* o) { uint32_t c = 0; for (int i = n - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
+          uint32_t c1 = code(o1);
+          if (std::find(seenO.begin(), seenO.end(), c1) == seenO.end()) { seenO.push_back(c1); out.push_back({CAC, (uint8_t)h, m1.b, 0, 0}); }
+          r2.clear(); genRotPlain(o1, n, r2, mxs);
+          for (auto& m2 : r2) {
+            bool hasH = m2.a <= h && h <= groupHi(o1, n, m2.a);
+            if ((caccia() == 1) == hasH) continue;
+            uint8_t o2[6]; memcpy(o2, o1, 6); rotGroup(o2, n, m2.a, m2.b);
+            uint32_t c2 = code(o2);
+            if (!allZeroO(o2, n)) { if (std::find(seenO.begin(), seenO.end(), c2) != seenO.end()) continue; seenO.push_back(c2); }
+            out.push_back({CAC, (uint8_t)h, m1.b, m2.a, m2.b});
+          }
+        }
+      }
+    }
   }
   // Volo: un uccello sveglio e non allineato scende; mai al posto dell'altro uccello
   if (s.volo && !(R && R->noFly)) {
@@ -207,6 +264,7 @@ struct Next { St s; int8_t res = 0; bool again = false; bool skip = false; bool 
 inline Next applyRaw(const St& s, const Mv& m) {
   Next nx; St t = s; const int n = s.n;
   int spent = 0;
+  t.ca = false;
   switch (m.k) {
     case OPN: {
       t.o[m.a] = (uint8_t)(t.o[m.a] + m.b);
@@ -222,6 +280,14 @@ inline Next applyRaw(const St& s, const Mv& m) {
       for (int j = lo; j <= hi; j++) t.o[j] = (uint8_t)mod6(t.o[j] + m.b);
       if (allZero(t)) { nx.s = t; nx.res = (s.sl >= 0 && !senza(SENZA_RISVEGLIO)) ? -1 : +1; nx.kMover = s.tM; nx.kOther = s.tO; return nx; }
       t.sl = -1; t.an = -1;
+      break;
+    }
+    case CAC: {
+      rotGroup(t.o, n, groupLo(s.o, m.a), m.b);
+      bool done = allZeroO(t.o, n);
+      if (!done && m.d) { rotGroup(t.o, n, m.c, m.d); done = allZeroO(t.o, n); }
+      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(s.tM - 1); nx.kOther = s.tO; return nx; }
+      t.fx |= (uint8_t)(1 << m.a); t.sl = -1; t.an = -1; t.ca = true; spent = 1;
       break;
     }
     case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1; break;
@@ -250,7 +316,7 @@ inline Next applyRaw(const St& s, const Mv& m) {
   if (hasMoves(t)) { nx.s = t; return nx; }
   if (t.an >= 0 && !senza(SENZA_BLOCCO)) { nx.s = t; nx.res = +1; nx.stuck = true; return nx; }  // Rabbia: l'avversario resta senza mosse e perde
   // l'avversario salta il turno: chi dormiva si sveglia e muove di nuovo chi ha appena mosso
-  St u = t; u.sl = -1; u.an = -1; u.tM = t.tO; u.tO = t.tM;
+  St u = t; u.sl = -1; u.an = -1; u.ca = false; u.tM = t.tO; u.tO = t.tM;
   nx.skip = true;
   if (!hasMoves(u)) { nx.s = u; nx.res = +1; return nx; }
   nx.s = u; nx.again = true; return nx;
@@ -263,6 +329,7 @@ inline std::string mvStr(const Mv& m) {
     case OPN: snprintf(b, sizeof b, "%d+%d", m.a, m.b); break;
     case SLP: snprintf(b, sizeof b, "S%d", m.a); break;
     case RAG: snprintf(b, sizeof b, "R%d", m.a); break;
+    case CAC: if (m.d) snprintf(b, sizeof b, "C%d+%d/%d+%d", m.a, m.b, m.c, m.d); else snprintf(b, sizeof b, "C%d+%d", m.a, m.b); break;
     default: snprintf(b, sizeof b, "V%d>%d", m.a, m.b); break;
   }
   return b;
@@ -287,6 +354,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   k |= fx << 23;
   k |= (uint64_t)(s.sl + 1) << 29;
   k |= (uint64_t)(s.an + 1) << 32;
+  k |= (uint64_t)s.ca << 50;  // variante Caccia (0 altrimenti: chiavi invariate)
   if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;

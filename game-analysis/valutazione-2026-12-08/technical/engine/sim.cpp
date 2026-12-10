@@ -19,7 +19,7 @@ static std::unique_ptr<Agent> make(const std::string& nm0, Oracle* O) {
     a->restricted = true; a->name = nm0;
     if (r == "nofly") a->R.noFly = true; else if (r == "nomagic") a->R.noMagic = true; else if (r == "nosleep") a->R.noSleep = true;
     else if (r == "norage") a->R.noRage = true; else if (r == "onlyrot") { a->R.noFly = true; a->R.noMagic = true; }
-    else if (r == "step1") a->R.maxSteps = 1; else if (r == "step2") a->R.maxSteps = 2; else { fprintf(stderr, "restrizione sconosciuta %s\n", r.c_str()); exit(2); }
+    else if (r == "nohunt") a->R.noHunt = true; else if (r == "step1") a->R.maxSteps = 1; else if (r == "step2") a->R.maxSteps = 2; else { fprintf(stderr, "restrizione sconosciuta %s\n", r.c_str()); exit(2); }
     return a;
   }
   const std::string& nm = nm0;
@@ -36,7 +36,7 @@ static bool needsOracle(const std::string& a) { return a == "perf" || a.rfind("e
 
 struct GameRes {
   int gid; int starter; int winner; std::string lunas; int plies = 0; double ms[2] = {0, 0}; long nodes[2] = {0, 0};
-  int fly[2] = {0, 0}, slp[2] = {0, 0}, rag[2] = {0, 0}, err[2] = {0, 0}, errOpen[2] = {0, 0}, judged[2] = {0, 0};
+  int fly[2] = {0, 0}, slp[2] = {0, 0}, rag[2] = {0, 0}, hunt[2] = {0, 0}, err[2] = {0, 0}, errOpen[2] = {0, 0}, judged[2] = {0, 0};
   int closerWins = 0, closerLunas = 0, skips = 0, stuck = 0, wake = 0;
   std::string record;
 };
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
             R.judged[cur]++;
             if (before.win && !after.win) { R.err[cur]++; if (s.open) R.errOpen[cur]++; }
           }
-          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++;
+          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++; else if (m.k == CAC) R.hunt[cur]++;
           Next nx = apply(s, m); R.plies++;
           os << mvStr(m) << ' ';
           if (s.open && !nx.s.open && !nx.res) closer = cur;
@@ -103,12 +103,12 @@ int main(int argc, char** argv) {
   std::vector<std::thread> th; for (int i = 0; i < threads; i++) th.emplace_back(worker);
   for (auto& t : th) t.join();
   std::ofstream c(csv); std::ofstream r(rec);
-  c << "game,n,target,agentA,agentB,starter,winner,starter_won,lunas,plies,msA,msB,nodesA,nodesB,flyA,flyB,sleepA,sleepB,rageA,rageB,errA,errB,errOpenA,errOpenB,judgedA,judgedB,closer_lunas,closer_wins,skips,stuck,wake_wins\n";
+  c << "game,n,target,agentA,agentB,starter,winner,starter_won,lunas,plies,msA,msB,nodesA,nodesB,flyA,flyB,sleepA,sleepB,rageA,rageB,errA,errB,errOpenA,errOpenB,judgedA,judgedB,closer_lunas,closer_wins,skips,stuck,wake_wins,huntA,huntB\n";
   for (auto& R : res) {
     c << R.gid << ',' << n << ',' << target << ',' << an[0] << ',' << an[1] << ',' << (R.starter ? "B" : "A") << ',' << (R.winner ? "B" : "A") << ',' << (R.winner == R.starter) << ','
       << R.lunas << ',' << R.plies << ',' << R.ms[0] << ',' << R.ms[1] << ',' << R.nodes[0] << ',' << R.nodes[1] << ',' << R.fly[0] << ',' << R.fly[1] << ',' << R.slp[0] << ',' << R.slp[1] << ','
       << R.rag[0] << ',' << R.rag[1] << ',' << R.err[0] << ',' << R.err[1] << ',' << R.errOpen[0] << ',' << R.errOpen[1] << ',' << R.judged[0] << ',' << R.judged[1] << ','
-      << R.closerLunas << ',' << R.closerWins << ',' << R.skips << ',' << R.stuck << ',' << R.wake << '\n';
+      << R.closerLunas << ',' << R.closerWins << ',' << R.skips << ',' << R.stuck << ',' << R.wake << ',' << R.hunt[0] << ',' << R.hunt[1] << '\n';
     r << "#" << R.gid << " n=" << n << " A=" << an[0] << " B=" << an[1] << " starter=" << (R.starter ? "B" : "A") << " winner=" << (R.winner ? "B" : "A") << " : " << R.record << '\n';
   }
   int aw = 0, sw = 0; for (auto& R : res) { aw += R.winner == 0; sw += R.winner == R.starter; }

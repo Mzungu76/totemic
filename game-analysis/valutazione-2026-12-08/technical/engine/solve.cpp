@@ -150,6 +150,7 @@ int main(int argc, char** argv) {
     { Restrict r; r.noMagic = true; rs.push_back({"senza Magie", r}); }
     { Restrict r; r.noSleep = true; rs.push_back({"senza Sonno", r}); }
     { Restrict r; r.noRage = true; rs.push_back({"senza Rabbia", r}); }
+    if (caccia()) { Restrict r; r.noHunt = true; rs.push_back({"senza Caccia", r}); }
     { Restrict r; r.noFly = true; r.noMagic = true; rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
@@ -159,7 +160,7 @@ int main(int argc, char** argv) {
       auto b0 = base.solve(lunaStart(n, tk, tk, volo), false);
       printf("nessuna restrizione: vince %s\n", b0.win ? "chi inizia" : "il secondo");
       for (auto& x : rs) {
-        if (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage)) continue;
+        if (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt)) continue;
         Solver a; a.ctx = LUNA; a.collect = false; a.restrictA = true; a.RA = x.r;  // A = chi inizia
         auto va = a.solve(lunaStart(n, tk, tk, volo), true);
         Solver b; b.ctx = LUNA; b.collect = false; b.restrictB = true; b.RB = x.r;  // B = il secondo
