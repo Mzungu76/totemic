@@ -151,6 +151,7 @@ interface Sub {
     starterWins: { wins: number; games: number };
     magie: { total: number; median: number | null };
     voli: { total: number; median: number | null };
+    balzi: { total: number; median: number | null };
     thinkSec: { median: number | null; n: number };
     abandoned: number;
     timeouts: number;
@@ -193,6 +194,7 @@ describe('statistiche', () => {
       minutes: { median: 1.5, min: 1, max: 2 },
       magie: { total: 1 },
       voli: { total: 1 },
+      balzi: { total: 0 },
       thinkSec: { median: 10, n: 6 },
       abandoned: 0,
       timeouts: 1,

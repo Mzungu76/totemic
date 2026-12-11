@@ -140,7 +140,7 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
       <li><a href="#introduzione"><span>1</span>Introduzione</a></li>
       <li><a href="#scopo"><span>2</span>Scopo del gioco</a></li>
       <li><a href="#ruotare"><span>3</span>Ruotare gli animali</a></li>
-      <li><a href="#volo"><span>4</span>Il Volo</a></li>
+      <li><a href="#volo"><span>4</span>Il Volo e il Balzo</a></li>
       <li><a href="#fasi"><span>5</span>Fasi di gioco</a></li>
       <li><a href="#magie"><span>6</span>Le Magie</a></li>
       <li><a href="#bravura"><span>7</span>La bravura e la classifica</a></li>
@@ -240,7 +240,7 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
 
   <!-- 4 -->
   <section class="ch" id="volo">
-    <div class="ch__head"><span class="ch__num">4</span><h2>Il Volo</h2></div>
+    <div class="ch__head"><span class="ch__num">4</span><h2>Il Volo e il Balzo</h2></div>
     <div class="side">
       <div>
         <p>L'Aquila e il Gufo sono uccelli. Al tuo turno, invece di ruotare, puoi far <b>volare</b> uno dei due: vola dove vuole nel totem, <b>ma solo verso il basso</b>. Durante il volo l'uccello non ruota: arriva guardando nella stessa direzione di prima. Le teste che stavano tra il suo posto e quello di arrivo <b>salgono di un posto</b>.</p>
@@ -267,6 +267,14 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
       </div>
     </div>
     <p>Dopo un volo le teste che si ritrovano vicine e guardano dalla stessa parte si allineano, come dopo una rotazione.</p>
+    <p>Gli altri animali (Lupo, Puma, Bisonte, Orso) possono fare il <b>Balzo</b>: al posto di una mossa, uno di loro si scambia di posto con la testa <b>subito sopra o subito sotto</b>, anche se è un uccello. Anche qui le teste non ruotano: ognuna conserva il suo orientamento.</p>
+    <ul class="rules">
+      <li>Si balza solo dopo l'apertura, e solo se l'animale <b>non è allineato</b> con nessuna testa vicina e non dorme.</li>
+      <li>Ogni animale di terra può balzare <b>una volta per Luna</b>: poi resta fermo. Sulla sua testa, a sinistra, compare la doppia freccia barrata.</li>
+      <li>Chi ha già balzato non si sposta più con un Balzo: gli altri lo scavalcano e si scambiano con la prima testa oltre. Il Volo invece lo sposta come le altre teste.</li>
+      <li>Il Balzo non può allineare la testa arrabbiata. Non costa Magie.</li>
+      <li>Chi è scambiato non perde il proprio Balzo.</li>
+    </ul>
   </section>
 
   <!-- 5 -->
@@ -411,6 +419,7 @@ footer b { font: 400 18px var(--display); color: var(--ink); letter-spacing: .04
       <div class="sum__card"><h3>Apertura</h3><p>Una testa sola, da 1 a 5 scatti, mai di nuovo sul Fuoco. Niente allineamenti, Voli o Magie. Finisce quando tutte le teste si sono mosse.</p></div>
       <div class="sum__card"><h3>Ruotare</h3><p>Una testa o il suo gruppo, quanti scatti vuoi fino al primo allineamento. La base allineata al Fuoco è ferma.</p></div>
       <div class="sum__card"><h3>Volo</h3><p>Aquila o Gufo, se non allineati, volano verso il basso dove vogliono, mai al posto dell'altro uccello. Le teste in mezzo salgono di uno.</p></div>
+      <div class="sum__card"><h3>Balzo</h3><p>Lupo, Puma, Bisonte e Orso, se non allineati, si scambiano con la testa subito sopra o sotto, una volta per Luna. Chi ha già balzato è scavalcato.</p></div>
       <div class="sum__card"><h3>Magie</h3><p>3 per partita (+1 allo spareggio). Sonno: la testa non ruota e non vale per gli allineamenti. Rabbia: si sblocca e non si allinea. Una per animale per Luna.</p></div>
       <div class="sum__card"><h3>Bravura</h3><p>Elo, da 1000. Contano solo le Tre Lune a 6 teste contro una persona; le altre partite danno esperienza. Classifica del mese = bravura. La costanza (5 a giorno, al massimo 150) è a parte.</p></div>
       <div class="sum__card"><h3>Chi comincia</h3><p>La prima Luna a sorte; poi chi ha perso la Luna precedente.</p></div>

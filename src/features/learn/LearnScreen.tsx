@@ -108,7 +108,7 @@ const makeRun = (level: Level, id: number): Run => {
   // comincia sempre chi gioca
   // dal livello 2 il totem è già oltre l'apertura, sempre lo stesso; `testStart` (solo per i test) lo sostituisce
   const forced = testStart() ?? level.start ?? null;
-  const g = withRounds(createGame(seed, 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo);
+  const g = withRounds(createGame(seed, 0, forced ? forced.length : level.heads, false), level.lune ? 2 : 1, level.magie, level.volo, false);
   const game = forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g;
   return { game, seed, id, series: { fmt: 'single', wins: [0, 0], game: 1, loser: null, done: false } };
 };

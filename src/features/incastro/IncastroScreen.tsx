@@ -33,7 +33,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, balzoMoves, canBalzo, canBalzoAnimal, withBalzo, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, balzoMoves, canBalzo, canBalzoAnimal, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -155,8 +155,6 @@ type Fmt = 'bo3' | 'single';
 /** Modalità: Tre Lune (la normale, al meglio di tre Lune, l'unica che vale per la classifica) o Scintilla (una Luna sola, allenamento). */
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
-/** Allenamento con il Balzo (in prova, vedi `SleepState.balzo`). */
-const BALZO_KEY = 'totem.incastro.balzo.v1';
 const NO_SESSIONS: PtSession[] = [];
 /** Regole di una serie di allenamento: sessione del playtest (null = ufficiali) e regole di gioco. */
 interface SeriesRules {
@@ -167,7 +165,6 @@ interface SeriesRules {
 const useTrainingSessions: () => PtSession[] = TESTER_BUILD ? usePtSessions : () => NO_SESSIONS;
 /** Icone del Volo (aquila e gufo in volo). */
 const VOLO_SRC = { eagle: voloEagle, owl: voloOwl } as const;
-/** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
 export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
 export interface Series {
   fmt: Fmt;
@@ -211,7 +208,7 @@ function testClassic(): boolean {
 
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
-/** Balzo (in prova): le illustrazioni del Balzo (doppia freccia per l'azione, freccia su o giù per il posto). */
+/** Balzo: le illustrazioni del Balzo (doppia freccia per l'azione, freccia su o giù per il posto). */
 function BalzoIcon({ src }: { src: string }) {
   return <img src={src} alt="" aria-hidden width="100%" height="100%" draggable={false} style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }} />;
 }
@@ -254,9 +251,6 @@ export function IncastroScreen() {
   /** Regole della serie in corso (fissate a «Gioca»); all'inizio quelle della partita guidata: Scintilla, 4 teste, regole ufficiali. */
   const [seriesRules, setSeriesRules] = useState<SeriesRules>({ session: null, config: { height: 4, mode: 'scintilla' } });
   const [recordable, setRecordable] = useState(false);
-  /** Balzo (in prova): scelto qui, fissato all'avvio della serie; non dà punti e non va nell'archivio del playtest. */
-  const [balzo, setBalzo] = useState<boolean>(() => readJSON<boolean>(BALZO_KEY, false) === true);
-  const seriesBalzo = useRef(false);
   /** Id della partita in corso per l'archivio del playtest (dall'inizio, così «Segnala» sa di quale partita si parla). */
   const [gameClient, setGameClient] = useState(() => (TESTER_BUILD ? newClientId() : ''));
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
@@ -277,8 +271,8 @@ export function IncastroScreen() {
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
     const rc = rules.config;
     const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
-    const g = seriesBalzo.current ? withBalzo(g0) : g0;
-    setRecordable(!forced && !seriesBalzo.current);
+    const g = g0;
+    setRecordable(!forced);
     if (TESTER_BUILD) setGameClient(newClientId());
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -286,8 +280,6 @@ export function IncastroScreen() {
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES('single');
     seriesMode.current = effMode;
-    seriesBalzo.current = !ptSession && balzo;
-    writeJSON(BALZO_KEY, balzo);
     const rules: SeriesRules = ptSession
       ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
       : { session: null, config: { height: gameHeight, mode } };
@@ -312,7 +304,7 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
-    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || seriesBalzo.current || testClassic()) return;
+    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
@@ -423,22 +415,6 @@ export function IncastroScreen() {
                   </button>
                 ))}
               </div>
-              )}
-              {!ptSession && <span className="n-lbl">Regole</span>}
-              {!ptSession && (
-                <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Regole">
-                  <button type="button" role="radio" aria-checked={!balzo} onClick={() => setBalzo(false)} data-testid="balzo-off">
-                    Ufficiali
-                  </button>
-                  <button type="button" role="radio" aria-checked={balzo} onClick={() => setBalzo(true)} data-testid="balzo-on">
-                    Balzo <small>in prova</small>
-                  </button>
-                </div>
-              )}
-              {!ptSession && balzo && (
-                <p className="n-set__hint n-train__rule" data-testid="balzo-hint">
-                  <b>Balzo</b> (in prova): al posto di una mossa, un animale di terra non allineato si scambia di posto con la testa subito sopra o sotto (anche un uccello). Ogni animale di terra balza una volta per Luna, poi resta fermo e gli altri lo scavalcano. Non dà punti.
-                </p>
               )}
               <span className="n-lbl">Orologio</span>
               <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Orologio">
@@ -688,7 +664,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind; /** Balzo (in prova): con `fearing`, la testa `fearHead` balza in `fearTo` */ jump?: boolean };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind; /** Balzo: con `fearing`, la testa `fearHead` balza in `fearTo` */ jump?: boolean };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -854,7 +830,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1600);
       } else if (state && next.log.at(-1)?.balzo !== undefined) {
-        // Balzo (in prova): un animale di terra si scambia di posto con una testa sopra o sotto (al posto della mossa)
+        // Balzo: un animale di terra si scambia di posto con una testa sopra o sotto (al posto della mossa)
         const ev = next.log.at(-1)!;
         const f = ev.balzo!;
         const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
@@ -1275,7 +1251,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const shiftMovesOf = (g: IState, pos: number) => (isVolo ? voloMoves(g, pos) : fearMoves(g, pos));
   const fearAvailable = myTurn && (isVolo ? canVolo(game) : !!game.sleep?.fear && canFear(game));
   const fearOffered = fearAvailable && tapPos !== null && canShiftAnimal(game, tapPos);
-  /** Balzo (in prova): l'animale toccato può balzare adesso. */
+  /** Balzo: l'animale toccato può balzare adesso. */
   const balzoOffered = myTurn && canBalzo(game) && tapPos !== null && canBalzoAnimal(game, tapPos);
   /** Volo: adesso posso far scendere un uccello (sul cerchio dell’aquila e del gufo compare la loro icona). */
   const voloNow = isVolo && fearAvailable && voloMoves(game).length > 0;

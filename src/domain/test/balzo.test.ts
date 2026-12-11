@@ -3,10 +3,10 @@ import { labApply, labMoves, labStart, type LabMove } from '../../lab/engine';
 import { mulberry } from '../../lab/stats';
 import { createGameFrom, type IMove, type IState } from '../interlock/model';
 import { applySleepMove, balzoMoves, balzoTarget, canBalzo, hasJumped, inOpening, sleepMoves, voloMoves, withBalzo, withRounds } from '../interlock/sleep';
-import { BALZO_RULES, fromLab, toLab, voloBotMove } from '../interlock/voloBot';
+import { BALZO_RULES, fromLab, rulesOf, toLab, voloBotMove } from '../interlock/voloBot';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
-const balzo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withBalzo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
+const balzo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withBalzo(withRounds(createGameFrom(new Array(n).fill(0), starter), target, undefined, true, false));
 /** Totem già oltre l'apertura. */
 const after = (o: number[], extra: Partial<NonNullable<IState['sleep']>> = {}): IState => {
   const g = balzo(o.length);
@@ -14,7 +14,7 @@ const after = (o: number[], extra: Partial<NonNullable<IState['sleep']>> = {}): 
 };
 const B = (pos: number, to: number): IMove => ({ pos, steps: -6, to });
 
-describe('modalità Balzo (in prova)', () => {
+describe('modalità Balzo (gioco ufficiale)', () => {
   it('in apertura non si balza; dopo, solo gli animali di terra non allineati, con la testa subito sopra o sotto (anche un uccello)', () => {
     expect(canBalzo(balzo(5))).toBe(false);
     // 5 teste: animali 0, 1, 2 di terra, 3 e 4 uccelli; nessuno allineato
@@ -128,5 +128,16 @@ describe('modalità Balzo (in prova)', () => {
       expect(s.over).toBe(true);
     }
     expect(jumps).toBeGreaterThan(0);
+  });
+});
+
+describe('il Balzo nel gioco ufficiale', () => {
+  it('ogni partita ufficiale lo ha; senza Volo non c’è', () => {
+    const ufficiale = withRounds(createGameFrom(new Array(4).fill(1), 0));
+    expect(ufficiale.sleep?.balzo).toBe(true);
+    expect(ufficiale.sleep?.jumped).toEqual([]);
+    expect(rulesOf(ufficiale).balzo).toBe(true);
+    const senzaVolo = withRounds(createGameFrom(new Array(4).fill(1), 0), 2, undefined, false);
+    expect(senzaVolo.sleep?.balzo).toBeUndefined();
   });
 });

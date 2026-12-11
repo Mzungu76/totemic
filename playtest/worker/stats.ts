@@ -108,7 +108,8 @@ const parse = <T>(s: string | null, d: T): T => {
 };
 const isMagia = (m: MoveRec) => m.steps <= 0 && m.steps >= -3;
 const isVolo = (m: MoveRec) => m.steps === -4;
-const moveKind = (m: MoveRec) => (m.steps > 0 ? 'rotazione' : isMagia(m) ? 'magia' : isVolo(m) ? 'volo' : 'passo');
+const isBalzo = (m: MoveRec) => m.steps === -6;
+const moveKind = (m: MoveRec) => (m.steps > 0 ? 'rotazione' : isMagia(m) ? 'magia' : isVolo(m) ? 'volo' : isBalzo(m) ? 'balzo' : 'passo');
 
 /** Lune giocate: si rigiocano le mosse (null se non si può, per esempio una partita con mosse non valide). */
 function lunes(g: GameRow, c: MatchConfig, moves: MoveRec[]): number | null {
@@ -168,6 +169,7 @@ function gameStats(all: GameRow[]) {
     starterWins: starterWins(gs),
     magie: perGame(isMagia),
     voli: perGame(isVolo),
+    balzi: perGame(isBalzo),
     thinkSec: { median: median(think), n: think.length },
     abandoned: gs.filter((g) => g.reason === 'abandon' || g.reason === 'forfeit').length,
     timeouts: gs.filter((g) => g.reason === 'timeout').length,

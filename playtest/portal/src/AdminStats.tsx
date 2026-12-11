@@ -39,6 +39,7 @@ interface Sub {
     starterWins: Wins;
     magie: { total: number; median: number | null };
     voli: { total: number; median: number | null };
+    balzi: { total: number; median: number | null };
     thinkSec: { median: number | null; n: number };
     abandoned: number;
     timeouts: number;
@@ -117,6 +118,9 @@ function GamesBox({ s }: { s: Sub }) {
         </span>
         <span>
           Voli: <b>{g.voli.total}</b> (a partita: {num(g.voli.median)})
+        </span>
+        <span>
+          Balzi: <b>{g.balzi.total}</b> (a partita: {num(g.balzi.median)})
         </span>
         <span>
           Riflessione: <b>{num(g.thinkSec.median, ' s')}</b> ({g.thinkSec.n} mosse)
