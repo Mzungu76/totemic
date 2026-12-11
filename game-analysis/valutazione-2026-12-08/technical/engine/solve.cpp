@@ -154,14 +154,17 @@ int main(int argc, char** argv) {
     { Restrict r; r.noFly = true; r.noMagic = true; rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
-    for (int tk : maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0}) {
+    std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0};
+    if (getenv("MAKOKA_RTK")) { tks.clear(); for (const char* c = getenv("MAKOKA_RTK"); *c; c++) if (*c >= '0' && *c <= '9') tks.push_back(*c - '0'); }  // solo questi livelli di Magie
+    for (int tk : tks) {
       printf("-- Luna con %s Magie a testa --\n", tokName(n, tk).c_str());
       Solver base; base.ctx = LUNA;
       auto b0 = base.solve(lunaStart(n, tk, tk, volo), false);
       printf("nessuna restrizione: vince %s\n", b0.win ? "chi inizia" : "il secondo");
       int rfrom = getenv("MAKOKA_RFROM") ? atoi(getenv("MAKOKA_RFROM")) : 0, ri = 0;  // per riprendere un calcolo interrotto
       for (auto& x : rs) {
-        if (ri++ < rfrom) continue;
+        int rto = getenv("MAKOKA_RTO") ? atoi(getenv("MAKOKA_RTO")) : 99;  // si ferma prima di questa restrizione
+        if (ri++ < rfrom || ri > rto) continue;
         if (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt)) continue;
         Solver a; a.ctx = LUNA; a.collect = false; a.restrictA = true; a.RA = x.r;  // A = chi inizia
         auto va = a.solve(lunaStart(n, tk, tk, volo), true);

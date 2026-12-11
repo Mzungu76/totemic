@@ -1,0 +1,21 @@
+== MAKOKA esatto: 5 teste, modo restrict, Volo sì ==
+-- Luna con 3 Magie a testa --
+nessuna restrizione: vince il secondo
+senza Rabbia                 | chi inizia ristretto: vince il secondo | il secondo ristretto: vince il secondo
+senza Caccia                 | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+solo rotazioni               | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+-- Luna con 1 Magie a testa --
+nessuna restrizione: vince chi inizia
+senza Rabbia                 | chi inizia ristretto: vince chi inizia | il secondo ristretto: vince chi inizia
+senza Caccia                 | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+solo rotazioni               | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+-- Luna con 0 Magie a testa --
+nessuna restrizione: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+15031.7 s
+rc 0
