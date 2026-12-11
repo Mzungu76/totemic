@@ -1,0 +1,1 @@
+versione Orme: partite 3000 per altezza (4, 5, 6 teste), Orme giocate 38099, posizioni controllate 9768, combinazioni legali 138022, posizioni dopo un'Orma con Magie disponibili 0, errori 0
