@@ -1,0 +1,17 @@
+== MAKOKA esatto: 5 teste, modo scint, Volo sì ==
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 137 mezzi turni
+[scintilla] prime mosse: 25, vincenti per chi inizia: 1  1+1(137) 
+[scintilla] posizioni raggiungibili: 36091850 (apertura 4651, gioco 36087199)
+[scintilla] mosse medie per posizione: apertura 14.18, gioco 14.98
+[scintilla] posizioni di gioco con almeno un volo possibile: 71.3%, con una Magia possibile: 17.5%
+[scintilla] posizioni di gioco vinte da chi muove: 24307354 (67.4%)
+[scintilla] nelle posizioni vinte: una rotazione vince 95.6%, un volo vince 55.9%, una Magia vince 10.8%
+[scintilla] vincono SOLO rotazioni 36.7%, SOLO voli 1.7%, SOLO Magie 0.1%, serve un volo o una Magia (nessuna rotazione vince) 4.4%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 14.4%
+[scintilla] Orma: giocabile nel 17.4% delle posizioni di gioco; un'Orma vince nel 15.9% delle posizioni vinte, SOLO un'Orma nel 2.1%
+[scintilla] finale k=1 collegamenti aperti: posizioni 93220, vinte da chi muove 71.7%, vinte in 1 mezzo turno 45.5%, in al più 3 48.3%, durata media delle vittorie 6.9, vinte con un'Orma vincente 22%
+[scintilla] finale k=2 collegamenti aperti: posizioni 993714, vinte da chi muove 65.7%, vinte in 1 mezzo turno 11.8%, in al più 3 17.3%, durata media delle vittorie 14.5, vinte con un'Orma vincente 13%
+[scintilla] finale k=3 collegamenti aperti: posizioni 5296350, vinte da chi muove 67.7%, vinte in 1 mezzo turno 3.0%, in al più 3 8.8%, durata media delle vittorie 18.4, vinte con un'Orma vincente 12%
+[scintilla] finale k=4 collegamenti aperti: posizioni 14262360, vinte da chi muove 67.3%, vinte in 1 mezzo turno 0.5%, in al più 3 4.5%, durata media delle vittorie 22.5, vinte con un'Orma vincente 11%
+[scintilla] finale k=5 collegamenti aperti: posizioni 15441555, vinte da chi muove 67.3%, vinte in 1 mezzo turno 0.0%, in al più 3 2.1%, durata media delle vittorie 26.8, vinte con un'Orma vincente 10%
+memoria: 36091850 posizioni, 522.8 s
