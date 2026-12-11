@@ -20,6 +20,7 @@ function moveText(m: LabMove, n: number, names: readonly string[]): string {
   if (m.k === 'turn') return `${names[m.pos]} gira di ${Math.abs(m.steps)} ${Math.abs(m.steps) === 1 ? 'scatto' : 'scatti'}${m.steps < 0 ? ' all’indietro' : ''}`;
   if (m.k === 'sleep') return `Sonno su ${names[m.pos]}`;
   if (m.k === 'rage') return `Rabbia su ${names[m.pos]}`;
+  if (m.k === 'balzo') return `${names[m.from]} balza e si scambia con ${names[m.to]}`;
   return `${names[m.from]} si sposta ${posName(m.to, n)}`;
 }
 
@@ -122,7 +123,7 @@ export function LabPlay({ rules, n, reduced, onClose }: { rules: LabRules; n: nu
   const selMoves =
     sel === null
       ? []
-      : moves.filter((m) => (m.k === 'turn' ? (s.opening ? m.pos === sel : groupOf(s.o, sel, walls).lo === m.pos) : m.k === 'shift' ? m.from === sel : m.pos === sel));
+      : moves.filter((m) => (m.k === 'turn' ? (s.opening ? m.pos === sel : groupOf(s.o, sel, walls).lo === m.pos) : m.k === 'shift' || m.k === 'balzo' ? m.from === sel : m.pos === sel));
   const magicMoves = selMoves.filter((m) => m.k === 'sleep' || m.k === 'rage');
   const evalOf = (m: LabMove) => evals?.find((e) => sameMove(e.move, m));
   const evalCls = (m: LabMove) => {

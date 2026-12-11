@@ -350,6 +350,62 @@ export function shiftClosesAngry(o: readonly number[], o2: readonly number[], id
 /** Quell'uccello può volare (c'è almeno un posto dove scendere)? */
 export const canVoloAnimal = (state: MoveCtx, pos: number): boolean => voloMoves(state, pos).length > 0;
 
+// ───────────────────────────── Balzo ─────────────────────────────
+
+/** Modalità «Balzo» (in prova): vedi `SleepState.balzo`. */
+export const withBalzo = (g: IState): IState => ({ ...g, sleep: { ...g.sleep!, balzo: true, jumped: [] } });
+export const isBalzoMove = (m: IMove): boolean => m.steps === -6;
+/** L'animale in `pos` ha già balzato in questa Luna (quindi è bloccato: nessun Balzo lo sposta più)? */
+export const hasJumped = (state: Pick<IState, 'sleep'>, pos: number): boolean => !!state.sleep?.jumped?.includes(animalAt(state, pos));
+/** Si può balzare adesso? Dopo l'apertura, anche mentre una testa dorme o è arrabbiata (come il Volo). */
+export function canBalzo(state: Pick<IState, 'over' | 'sleep'>): boolean {
+  return !!state.sleep?.balzo && !state.over && !inOpening(state);
+}
+/** Dove arriva il Balzo dell'animale in `i` verso il basso (`d` = −1) o verso l'alto (+1): la prima testa libera, scavalcando gli animali bloccati (−1 = nessuna). */
+export function balzoTarget(state: Pick<IState, 'o' | 'sleep'>, i: number, d: -1 | 1): number {
+  let j = i + d;
+  while (j >= 0 && j < state.o.length && !isBirdAt(state, j) && hasJumped(state, j)) j += d;
+  return j >= 0 && j < state.o.length ? j : -1;
+}
+/** Il totem dopo lo scambio delle teste in `a` e `b` (le teste in mezzo restano ferme): `ids[k]` = posizione di prima della testa che finisce in k. */
+export function balzoSwap(o: readonly number[], a: number, b: number): { o: number[]; ids: number[] } {
+  const ids = o.map((_, k) => (k === a ? b : k === b ? a : k));
+  return { o: ids.map((k) => o[k]), ids };
+}
+/**
+ * I Balzi (tutti, o solo quelli dell'animale in `pos`): un animale di terra sveglio, non allineato, che non ha ancora balzato in questa Luna,
+ * si scambia con la prima testa libera sopra o sotto (scavalcando gli animali bloccati); con la Rabbia non può chiudere un collegamento della
+ * testa arrabbiata.
+ */
+export function balzoMoves(state: MoveCtx, pos?: number): IMove[] {
+  const out: IMove[] = [];
+  if (!canBalzo(state)) return out;
+  const o = state.o;
+  const angry = angrySet(state);
+  for (let i = 0; i < o.length; i++) {
+    if ((pos !== undefined && i !== pos) || i === state.sleep!.sleeper || isBirdAt(state, i) || hasJumped(state, i) || isAlignedAt(o, i)) continue;
+    for (const d of [-1, 1] as const) {
+      const j = balzoTarget(state, i, d);
+      if (j < 0) continue;
+      const { o: o2, ids } = balzoSwap(o, i, j);
+      if (angry.some((an) => shiftClosesAngry(o, o2, ids, an))) continue;
+      out.push({ pos: i, steps: -6, to: j });
+    }
+  }
+  return out;
+}
+/** Quell'animale può balzare adesso? */
+export const canBalzoAnimal = (state: MoveCtx, pos: number): boolean => balzoMoves(state, pos).length > 0;
+/** Perché l'animale in `pos` non può balzare adesso. */
+export type BalzoWhy = 'bird' | 'jumped' | 'sleeper' | 'aligned' | 'noSpot' | 'rage';
+export function whyCannotBalzo(state: MoveCtx, pos: number): BalzoWhy {
+  if (isBirdAt(state, pos)) return 'bird';
+  if (hasJumped(state, pos)) return 'jumped';
+  if (pos === state.sleep?.sleeper) return 'sleeper';
+  if (isAlignedAt(state.o, pos)) return 'aligned';
+  return balzoTarget(state, pos, -1) < 0 && balzoTarget(state, pos, 1) < 0 ? 'noSpot' : 'rage';
+}
+
 // ───────────────────────────── Azioni degli effetti ─────────────────────────────
 
 function sleepActions(state: MoveCtx): IMove[] {
@@ -461,7 +517,7 @@ export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' |
 }
 
 export function sleepMoves(state: MoveCtx): IMove[] {
-  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state), ...voloMoves(state)];
+  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state), ...voloMoves(state), ...balzoMoves(state)];
 }
 
 function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
@@ -519,7 +575,7 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), ...(sl.volo ? { perm: next.o.map((_, i) => i) } : {}), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), ...(sl.volo ? { perm: next.o.map((_, i) => i) } : {}), ...(sl.balzo ? { jumped: [] } : {}), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
   };
 }
 
@@ -583,6 +639,23 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       sleep: { ...sl, perm: ids.map((k) => perm0[k]), slept: sl.slept.map((p) => ids.indexOf(p)), sleeper: left > 0 ? ids.indexOf(sl.sleeper) : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}), hot: undefined },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: m.to }, gluedBelow: false, gluedAbove: false, volo: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
+    });
+  }
+  if (isBalzoMove(m)) {
+    // Balzo: l'animale di terra si scambia con la testa di destinazione (orientamenti compresi); chi sta in mezzo resta fermo; le Magie
+    // ricevute restano alla testa; l'animale che balza resta bloccato per il resto della Luna
+    if (m.to === undefined || !balzoMoves(state, m.pos).some((x) => x.to === m.to)) throw new Error(`Balzo non permesso: ${JSON.stringify(m)}`);
+    const { o, ids } = balzoSwap(state.o, m.pos, m.to);
+    const perm0 = sl.perm ?? state.o.map((_, i) => i);
+    // come per il Volo: il Sonno dura la mossa dell'avversario, e anche un Balzo lo fa finire
+    const left = sl.sleeper >= 0 ? sl.left - 1 : 0;
+    return finish({
+      ...state,
+      o,
+      current: other,
+      turn: state.turn + 1,
+      sleep: { ...sl, perm: ids.map((k) => perm0[k]), slept: sl.slept.map((p) => ids.indexOf(p)), sleeper: left > 0 ? ids.indexOf(sl.sleeper) : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}), hot: undefined, jumped: [...(sl.jumped ?? []), perm0[m.pos]] },
+      log: [...state.log, { player: me, move: { pos: m.pos, steps: -6, to: m.to }, gluedBelow: false, gluedAbove: false, balzo: { animal: perm0[m.pos], from: m.pos, to: m.to, with: perm0[m.to] } }],
     });
   }
   if (m.steps === -1) {
