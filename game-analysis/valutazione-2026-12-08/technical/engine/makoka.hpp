@@ -142,12 +142,15 @@ inline int orma() {
 // allineato si scambia con il vicino sopra o sotto (anche un uccello, allineato o no). Ogni animale balza una sola volta per Luna (il
 // vicino scambiato non consuma il suo Balzo). Come il Volo: mai a vuoto, mai chiudendo un collegamento della testa arrabbiata; non
 // costa Magie. Volo, Sonno e Rabbia come oggi. (Uno scambio non cambia gli orientamenti, quindi da solo non completa il totem.)
-inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzo" || std::string(e) == "balzolibero" || std::string(e) == "balzoallinea"); }(); return t; }
+inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzo" || std::string(e) == "balzolibero" || std::string(e) == "balzoallinea" || std::string(e) == "balzosalto"); }(); return t; }
 // MAKOKA_VAR=balzolibero: Balzo senza il limite di una volta per Luna (ogni animale di terra può balzare quante volte vuole). Le Lune
 // possono non finire (posizioni ripetute): va studiata solo con un calcolo che riconosce i cicli (retro.cpp), non con solve/sim.
 inline bool balzoLibero() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzolibero" || std::string(e) == "balzoallinea"); }(); return t; }
 // MAKOKA_VAR=balzoallinea: Balzo senza limite per Luna, ma solo se l'animale, nella nuova posizione, si allinea (con il vicino o con
 // il Fuoco). Ogni Balzo aumenta allora il numero di collegamenti chiusi, che le rotazioni non diminuiscono mai: la Luna finisce sempre.
+// MAKOKA_VAR=balzosalto: Balzo una volta per Luna per animale, ma l'animale che ha già balzato resta bloccato (nessun Balzo lo sposta più;
+// il Volo sì): chi balza lo scavalca, insieme a tutti i bloccati di fila, e si scambia con il primo animale libero (uccello compreso).
+inline bool balzoSalto() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzosalto"; }(); return t; }
 inline bool balzoAllinea() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzoallinea"; }(); return t; }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
@@ -175,6 +178,8 @@ inline void shiftIds(int n, int from, int to, int* ids) {
   int d = 0;
   for (int k = 0; k < n; k++) ids[k] = (k == to) ? from : t[d++];
 }
+// scambio diretto tra le posizioni a e b (le teste in mezzo restano ferme); per vicini coincide con shiftIds
+inline void swapIds(int n, int a, int b, int* ids) { for (int k = 0; k < n; k++) ids[k] = k; ids[a] = b; ids[b] = a; }
 inline bool shiftClosesAngry(const uint8_t* o, const uint8_t* o2, const int* ids, int n, int an) {
   int b = -1;
   for (int k = 0; k < n; k++) if (ids[k] == an) b = k;
@@ -333,9 +338,11 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   if (balzo() && !(R && R->noHunt)) {
     for (int i = 0; i < n; i++) {
       if (((s.birds >> i) & 1) || (!balzoLibero() && ((s.bz >> i) & 1)) || i == s.sl || alignedAt(s.o, n, i)) continue;
-      for (int j = i - 1; j <= i + 1; j += 2) {
+      for (int d = -1; d <= 1; d += 2) {
+        int j = i + d;
+        if (balzoSalto()) while (j >= 0 && j < n && !((s.birds >> j) & 1) && ((s.bz >> j) & 1)) j += d;  // scavalca i bloccati
         if (j < 0 || j >= n) continue;
-        int ids[6]; shiftIds(n, i, j, ids);
+        int ids[6]; swapIds(n, i, j, ids);
         uint8_t o2[6] = {0};
         for (int k = 0; k < n; k++) o2[k] = s.o[ids[k]];
         if (s.an >= 0 && shiftClosesAngry(s.o, o2, ids, n, s.an)) continue;
@@ -413,7 +420,7 @@ inline Next applyRaw(const St& s, const Mv& m) {
       break;
     }
     case BLZ: {
-      int ids[6]; shiftIds(n, m.a, m.b, ids);
+      int ids[6]; swapIds(n, m.a, m.b, ids);
       uint8_t fx2 = 0, bd2 = 0, bz2 = 0;
       for (int k = 0; k < n; k++) {
         t.o[k] = s.o[ids[k]];

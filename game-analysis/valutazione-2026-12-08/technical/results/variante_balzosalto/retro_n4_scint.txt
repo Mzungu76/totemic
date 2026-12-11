@@ -1,0 +1,9 @@
+posizioni 5069998, archi 54372964 (25 s)
+== retro: 4 teste, Scintilla, 3 Magie a testa, MAKOKA_VAR=balzosalto ==
+posizioni raggiungibili: 5069998 (apertura 671, gioco 5069327); mosse medie per posizione di gioco 10.74
+partenza: VINTA per chi muove
+posizioni di gioco VINTA per chi muove: 4036537 (79.63%)
+posizioni di gioco PERSA per chi muove: 1032790 (20.37%)
+posizioni di gioco PATTA (la Luna non finisce): 0 (0.00%)
+prime mosse: 20; per chi inizia vincono 2, pareggiano 0, perdono 18
+26.9 s

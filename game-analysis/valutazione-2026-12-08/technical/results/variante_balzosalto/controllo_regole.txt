@@ -1,0 +1,1 @@
+Balzo con scavalcamento, controllo indipendente: 3600000 mosse, 1701796 Balzi offerti, 310409 giocati (167554 scambi con un uccello, 84570 scavalcando animali bloccati), errori 0

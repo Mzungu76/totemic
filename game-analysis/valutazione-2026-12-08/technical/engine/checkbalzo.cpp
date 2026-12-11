@@ -8,6 +8,8 @@ using namespace mk;
 int main(int argc, char** argv) {
   if (!balzo()) { fprintf(stderr, "serve MAKOKA_VAR=balzo\n"); return 2; }
   const int G = argc > 1 ? atoi(argv[1]) : 3000;
+  const bool salto = balzoSalto();
+  long jumpsOver = 0;
   std::mt19937 rng(12345);
   long bad = 0, jumps = 0, offered = 0, swapsBird = 0, moves = 0;
   for (int n = 4; n <= 6; n++)
@@ -26,7 +28,9 @@ int main(int argc, char** argv) {
             bool bird = id[i] >= n - 2;
             bool al = (i > 0 && s.o[i - 1] == s.o[i]) || (i < n - 1 && s.o[i + 1] == s.o[i]) || (i == 0 && s.o[0] == 0);
             if (bird || al || used.count(id[i]) || i == s.sl) continue;
-            for (int j : {i - 1, i + 1}) {
+            for (int d : {-1, 1}) {
+              int j = i + d;
+              if (salto) while (j >= 0 && j < n && id[j] < n - 2 && used.count(id[j])) j += d;  // scavalca gli animali bloccati
               if (j < 0 || j >= n) continue;
               if (s.an >= 0) {  // non deve chiudere un collegamento della testa arrabbiata (prima aperto, dopo chiuso)
                 uint8_t o2[6]; memcpy(o2, s.o, 6); std::swap(o2[i], o2[j]);
@@ -53,7 +57,8 @@ int main(int argc, char** argv) {
         if (!got.empty() && rng() % 3 == 0) { std::vector<Mv> b; for (auto& x : mv) if (x.k == BLZ) b.push_back(x); m = b[rng() % b.size()]; }
         Next nx = apply(s, m); moves++;
         if (m.k == BLZ) {
-          jumps++; if (id[m.b] >= n - 2) swapsBird++;
+          jumps++; if (id[m.b] >= n - 2) swapsBird++; if (std::abs(m.a - m.b) > 1) jumpsOver++;
+          if (salto && id[m.b] < n - 2 && used.count(id[m.b])) bad++;  // un animale bloccato non si sposta con un Balzo
           St e = nx.again ? nx.s : nx.s;  // (gli orientamenti non dipendono dal punto di vista)
           uint8_t o2[6]; memcpy(o2, s.o, 6); std::swap(o2[m.a], o2[m.b]);
           for (int k = 0; k < n; k++) if (e.o[k] != o2[k]) { bad++; break; }
@@ -70,6 +75,7 @@ int main(int argc, char** argv) {
         s = nx.s;
       }
     }
-  printf("Balzo, controllo indipendente: %ld mosse, %ld Balzi offerti, %ld giocati (%ld scambi con un uccello), errori %ld\n", moves, offered, jumps, swapsBird, bad);
+  printf("Balzo%s, controllo indipendente: %ld mosse, %ld Balzi offerti, %ld giocati (%ld scambi con un uccello, %ld scavalcando animali bloccati), errori %ld\n",
+         salto ? " con scavalcamento" : "", moves, offered, jumps, swapsBird, jumpsOver, bad);
   return bad != 0;
 }
