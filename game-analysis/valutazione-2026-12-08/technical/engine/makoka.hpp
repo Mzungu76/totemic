@@ -28,9 +28,10 @@ struct St {
   bool volo = true;      // regola del Volo attiva
   bool ca = false;       // variante Caccia: chi ha mosso ha appena giocato la Caccia, quindi chi muove adesso non può usare una Magia
   uint8_t po = 0;        // mosse giocate dopo la fine dell'apertura (fino a 2): serve solo con MAKOKA_ATTESA
+  uint8_t bz = 0;        // variante Balzo: maschera delle posizioni degli animali che hanno già balzato in questa Luna
 };
 
-enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5, ORM = 6 };  // ORM: Orma (a, b = primo gruppo e scatti; c, d = secondo)
+enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5, ORM = 6, BLZ = 7 };  // BLZ: Balzo (a = da, b = a, vicino)  // ORM: Orma (a, b = primo gruppo e scatti; c, d = secondo)
 struct Mv {
   uint8_t k, a, b;  // ROT: a = testa più bassa del gruppo, b = scatti; OPN: a = testa, b = scatti; SLP/RAG: a = testa; FLY: a = da, b = a
   uint8_t c = 0, d = 0;  // CAC (variante Caccia): a = testa cacciata, b = scatti della sua rotazione; c, d = seconda rotazione (gruppo che
@@ -137,6 +138,11 @@ inline int orma() {
     return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : v == "ormaCm" ? 4 : v == "orme" ? 5 : 0; }();
   return t;
 }
+// Variante Balzo (MAKOKA_VAR=balzo): al posto della mossa, dopo l'apertura, un animale di terra (non Gufo né Aquila) sveglio e non
+// allineato si scambia con il vicino sopra o sotto (anche un uccello, allineato o no). Ogni animale balza una sola volta per Luna (il
+// vicino scambiato non consuma il suo Balzo). Come il Volo: mai a vuoto, mai chiudendo un collegamento della testa arrabbiata; non
+// costa Magie. Volo, Sonno e Rabbia come oggi. (Uno scambio non cambia gli orientamenti, quindi da solo non completa il totem.)
+inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzo"; }(); return t; }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
 // 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
@@ -317,6 +323,20 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
       }
     }
   }
+  // Balzo: un animale di terra sveglio, non allineato, che non ha ancora balzato in questa Luna, si scambia con un vicino
+  if (balzo() && !(R && R->noHunt)) {
+    for (int i = 0; i < n; i++) {
+      if (((s.birds >> i) & 1) || ((s.bz >> i) & 1) || i == s.sl || alignedAt(s.o, n, i)) continue;
+      for (int j = i - 1; j <= i + 1; j += 2) {
+        if (j < 0 || j >= n) continue;
+        int ids[6]; shiftIds(n, i, j, ids);
+        uint8_t o2[6] = {0};
+        for (int k = 0; k < n; k++) o2[k] = s.o[ids[k]];
+        if (s.an >= 0 && shiftClosesAngry(s.o, o2, ids, n, s.an)) continue;
+        out.push_back({BLZ, (uint8_t)i, (uint8_t)j});
+      }
+    }
+  }
 }
 
 inline bool hasMoves(const St& s) { static thread_local std::vector<Mv> v; gen(s, v); return !v.empty(); }
@@ -380,6 +400,19 @@ inline Next applyRaw(const St& s, const Mv& m) {
         if ((s.birds >> ids[k]) & 1) bd2 |= (uint8_t)(1 << k);
       }
       t.fx = fx2; t.birds = bd2; t.sl = -1; t.an = -1;
+      if (balzo()) { uint8_t bz2 = 0; for (int k = 0; k < n; k++) if ((s.bz >> ids[k]) & 1) bz2 |= (uint8_t)(1 << k); t.bz = bz2; }
+      break;
+    }
+    case BLZ: {
+      int ids[6]; shiftIds(n, m.a, m.b, ids);
+      uint8_t fx2 = 0, bd2 = 0, bz2 = 0;
+      for (int k = 0; k < n; k++) {
+        t.o[k] = s.o[ids[k]];
+        if ((s.fx >> ids[k]) & 1) fx2 |= (uint8_t)(1 << k);
+        if ((s.birds >> ids[k]) & 1) bd2 |= (uint8_t)(1 << k);
+        if ((s.bz >> ids[k]) & 1) bz2 |= (uint8_t)(1 << k);
+      }
+      t.fx = fx2; t.birds = bd2; t.bz = (uint8_t)(bz2 | (1 << m.b)); t.sl = -1; t.an = -1;
       break;
     }
   }
@@ -407,6 +440,7 @@ inline std::string mvStr(const Mv& m) {
     case RAG: snprintf(b, sizeof b, "R%d", m.a); break;
     case ORM: if (orma() == 5) snprintf(b, sizeof b, "O%d+%d/%d=%d", m.a, m.b, m.c, m.d - 1); else snprintf(b, sizeof b, "O%d+%d/%d+%d", m.a, m.b, m.c, m.d); break;
     case CAC: if (m.d) snprintf(b, sizeof b, "C%d+%d/%d+%d", m.a, m.b, m.c, m.d); else snprintf(b, sizeof b, "C%d+%d", m.a, m.b); break;
+    case BLZ: snprintf(b, sizeof b, "B%d>%d", m.a, m.b); break;
     default: snprintf(b, sizeof b, "V%d>%d", m.a, m.b); break;
   }
   return b;
@@ -433,6 +467,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   k |= (uint64_t)(s.an + 1) << 32;
   k |= (uint64_t)s.ca << 50;  // variante Caccia (0 altrimenti: chiavi invariate)
   if (attesa()) k |= (uint64_t)std::min<int>(s.po, attesa()) << 51;  // solo con la correzione per l'apertura
+  if (balzo()) k |= (uint64_t)(s.bz & ~s.birds & 63) << 53;          // solo con il Balzo (bit 53–58)
   if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;

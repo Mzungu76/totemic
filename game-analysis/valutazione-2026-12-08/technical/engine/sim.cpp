@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
             R.judged[cur]++;
             if (before.win && !after.win) { R.err[cur]++; if (s.open) R.errOpen[cur]++; }
           }
-          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++; else if (m.k == CAC || m.k == ORM) R.hunt[cur]++;
+          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++; else if (m.k == CAC || m.k == ORM || m.k == BLZ) R.hunt[cur]++;  // (con il Balzo: colonne hunt = Balzi)
           Next nx = apply(s, m); R.plies++;
           os << mvStr(m) << ' ';
           if (s.open && !nx.s.open && !nx.res) closer = cur;

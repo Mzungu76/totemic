@@ -116,7 +116,7 @@ struct Solver {
     for (const Mv& m : mv) {
       Val v = evalMove(s, m, A);
       if (fast && v.win) { bestWin = 1; nWin = 1; break; }
-      if (v.win) { bestWin = std::min(bestWin, v.plies); nWin++; if (m.k == FLY) wFly = true; else if (isMagic(m)) wMag = true; else if (m.k == ORM) wOrm = true; else wRot = true; }
+      if (v.win) { bestWin = std::min(bestWin, v.plies); nWin++; if (m.k == FLY) wFly = true; else if (isMagic(m)) wMag = true; else if (m.k == ORM || m.k == BLZ) wOrm = true; else wRot = true; }  // (con il Balzo: «Orma» = Balzo)
       else worstLoss = std::max(worstLoss, v.plies);
     }
     Val r = bestWin < (1 << 30) ? Val{true, bestWin} : Val{false, worstLoss};
@@ -126,7 +126,7 @@ struct Solver {
       if (s.open) { st.openStates++; st.movesOpen += mv.size(); }
       else {
         st.mainStates++; st.movesMain += mv.size(); st.hist[std::min<size_t>(mv.size(), 127)]++;
-        bool hasF = false, hasM = false, hasO = false; for (auto& m : mv) { if (m.k == FLY) hasF = true; if (isMagic(m)) hasM = true; if (m.k == ORM) hasO = true; }
+        bool hasF = false, hasM = false, hasO = false; for (auto& m : mv) { if (m.k == FLY) hasF = true; if (isMagic(m)) hasM = true; if (m.k == ORM || m.k == BLZ) hasO = true; }
         st.mainWithFly += hasF; st.mainWithMagic += hasM; st.mainWithOrma += hasO;
         int kOpen = 0; for (int l = 0; l < s.n; l++) kOpen += !linkClosed(s.o, l);
         st.fk[kOpen]++;

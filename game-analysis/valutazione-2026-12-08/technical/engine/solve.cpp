@@ -24,13 +24,15 @@ static void printStats(const char* tag, const Stats& s) {
     printf("[%s] vincono SOLO rotazioni %.1f%%, SOLO voli %.1f%%, SOLO Magie %.1f%%, serve un volo o una Magia (nessuna rotazione vince) %.1f%%\n", tag, 100 * s.winOnlyRot / W, 100 * s.winOnlyFly / W, 100 * s.winOnlyMagic / W, 100 * s.winNeedsSpecial / W);
     long one = s.histWin[1];
     printf("[%s] posizioni vinte con UNA sola mossa vincente: %.1f%%\n", tag, 100.0 * one / W);
+    if (balzo()) printf("[%s] Balzo: giocabile nel %.1f%% delle posizioni di gioco; un Balzo vince nel %.1f%% delle posizioni vinte, SOLO un Balzo nel %.1f%%\n", tag,
+                       100.0 * s.mainWithOrma / std::max(1L, s.mainStates), 100 * s.winHasOrma / W, 100 * s.winOnlyOrma / W);
     if (orma()) printf("[%s] Orma: giocabile nel %.1f%% delle posizioni di gioco; un'Orma vince nel %.1f%% delle posizioni vinte, SOLO un'Orma nel %.1f%%\n", tag,
                        100.0 * s.mainWithOrma / std::max(1L, s.mainStates), 100 * s.winHasOrma / W, 100 * s.winOnlyOrma / W);
   }
   for (int k = 1; k <= 6; k++) if (s.fk[k])
     printf("[%s] finale k=%d collegamenti aperti: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f%s\n",
            tag, k, s.fk[k], 100.0 * s.fkWin[k] / s.fk[k], 100.0 * s.fkWin1[k] / s.fk[k], 100.0 * s.fkWin3[k] / s.fk[k], s.fkWin[k] ? (double)s.fkPl[k] / s.fkWin[k] : 0.0,
-           orma() ? (", vinte con un'Orma vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : "");
+           balzo() ? (", vinte con un Balzo vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : orma() ? (", vinte con un'Orma vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : "");
   if (ormaTok()) for (int k = 1; k <= 6; k++) if (s.gk[k])
     printf("[%s] finale con l'Orma in mano a chi muove, k=%d: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f, vinte con un'Orma vincente %.1f%%\n",
            tag, k, s.gk[k], 100.0 * s.gkWin[k] / s.gk[k], 100.0 * s.gkWin1[k] / s.gk[k], 100.0 * s.gkWin3[k] / s.gk[k], s.gkWin[k] ? (double)s.gkPl[k] / s.gkWin[k] : 0.0, 100.0 * s.gkOrma[k] / s.gk[k]);
@@ -163,7 +165,8 @@ int main(int argc, char** argv) {
     { Restrict r; r.noRage = true; rs.push_back({"senza Rabbia", r}); }
     if (caccia()) { Restrict r; r.noHunt = true; rs.push_back({"senza Caccia", r}); }
     if (orma()) { Restrict r; r.noHunt = true; rs.push_back({"senza Orma", r}); }
-    { Restrict r; r.noFly = true; r.noMagic = true; r.noHunt = orma() != 0; rs.push_back({"solo rotazioni", r}); }
+    if (balzo()) { Restrict r; r.noHunt = true; rs.push_back({"senza Balzo", r}); }
+    { Restrict r; r.noFly = true; r.noMagic = true; r.noHunt = orma() != 0 || balzo(); rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
     std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : ormaTok() ? std::vector<int>{7, 5, 4} : std::vector<int>{3, 1, 0};
@@ -178,7 +181,7 @@ int main(int argc, char** argv) {
         int rto = getenv("MAKOKA_RTO") ? atoi(getenv("MAKOKA_RTO")) : 99;  // si ferma prima di questa restrizione
         if (ri++ < rfrom || ri > rto) continue;
         if (ormaTok() ? (((tk & 3) == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage) && !x.r.noHunt) || (!(tk & 4) && x.r.noHunt && !x.r.noFly))
-                   : (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt))) continue;
+                   : (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || (x.r.noHunt && !balzo())))) continue;
         Solver a; a.ctx = LUNA; a.collect = false; a.restrictA = true; a.RA = x.r;  // A = chi inizia
         auto va = a.solve(lunaStart(n, tk, tk, volo), true);
         Solver b; b.ctx = LUNA; b.collect = false; b.restrictB = true; b.RB = x.r;  // B = il secondo
