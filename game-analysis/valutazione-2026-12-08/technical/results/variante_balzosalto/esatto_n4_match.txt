@@ -1,0 +1,28 @@
+== MAKOKA esatto: 4 teste, modo match, Volo sì ==
+V3 calcolata (74.2 s, 19361373 posizioni)
+V2 calcolata (230.0 s, 38722506 posizioni)
+V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):
+ - - - -   a=0
+ S - - -   a=1
+ S - - -   a=2
+ S S - -   a=3
+V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):
+ S - - -   a=0
+ S S - -   a=1
+ S S S -   a=2
+ S S S S   a=3
+TRE LUNE: con gioco perfetto vince CHI INIZIA (prima Luna: 125 mezzi turni)
+[tre lune] prime mosse: 20, vincenti per chi inizia: 2  0+5(125) 3+4(137) 
+[prima luna] posizioni raggiungibili: 5069998 (apertura 671, gioco 5069327)
+[prima luna] mosse medie per posizione: apertura 11.86, gioco 10.74
+[prima luna] posizioni di gioco con almeno un volo possibile: 64.6%, con una Magia possibile: 23.9%
+[prima luna] posizioni di gioco vinte da chi muove: 3537337 (69.8%)
+[prima luna] nelle posizioni vinte: una rotazione vince 98.4%, un volo vince 53.7%, una Magia vince 11.9%
+[prima luna] vincono SOLO rotazioni 28.5%, SOLO voli 0.9%, SOLO Magie 0.0%, serve un volo o una Magia (nessuna rotazione vince) 1.6%
+[prima luna] posizioni vinte con UNA sola mossa vincente: 11.6%
+[prima luna] Balzo: giocabile nel 53.8% delle posizioni di gioco; un Balzo vince nel 43.9% delle posizioni vinte, SOLO un Balzo nel 0.5%
+[prima luna] finale k=1 collegamenti aperti: posizioni 58104, vinte da chi muove 68.5%, vinte in 1 mezzo turno 37.6%, in al più 3 44.3%, durata media delle vittorie 5.8, vinte con un Balzo vincente 2%
+[prima luna] finale k=2 collegamenti aperti: posizioni 490633, vinte da chi muove 68.4%, vinte in 1 mezzo turno 7.5%, in al più 3 22.7%, durata media delle vittorie 11.2, vinte con un Balzo vincente 11%
+[prima luna] finale k=3 collegamenti aperti: posizioni 1847040, vinte da chi muove 69.5%, vinte in 1 mezzo turno 0.0%, in al più 3 6.1%, durata media delle vittorie 15.2, vinte con un Balzo vincente 25%
+[prima luna] finale k=4 collegamenti aperti: posizioni 2673550, vinte da chi muove 70.3%, vinte in 1 mezzo turno 0.0%, in al più 3 0.3%, durata media delle vittorie 20.2, vinte con un Balzo vincente 39%
+memoria totale: 63153877 posizioni, 248.1 s
