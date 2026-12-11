@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "opening")) {
     // Chi chiude l'apertura: per ogni totem che chiude l'apertura (ogni testa a 1..5 scatti), muove l'avversario di chi l'ha chiusa.
     Solver S; S.ctx = LUNA; S.collect = false;
-    for (int t : maskTok() ? std::vector<int>{tokFull(n), 0} : ormaTok() ? std::vector<int>{7, 6, 5, 4, 3, 0} : std::vector<int>{3, 2, 1, 0}) {
+    for (int t : maskTok() ? std::vector<int>{tokFull(n), 0} : ormaTok() ? std::vector<int>{7, 6, 5, 4, 3, 0} : [] { std::vector<int> v; for (int t = mk::magieIniz(); t >= 0; t--) v.push_back(t); return v; }()) {
       long tot = 0, moverWins = 0; int o[6];
       int total = 1; for (int i = 0; i < n; i++) total *= 5;
       for (int c = 0; c < total; c++) {
@@ -174,7 +174,7 @@ int main(int argc, char** argv) {
     { Restrict r; r.noFly = true; r.noMagic = true; r.noHunt = orma() != 0 || balzo(); rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
-    std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : ormaTok() ? std::vector<int>{7, 5, 4} : std::vector<int>{3, 1, 0};
+    std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : ormaTok() ? std::vector<int>{7, 5, 4} : [] { std::vector<int> v; for (int t : {mk::magieIniz(), 1, 0}) if (v.empty() || t < v.back()) v.push_back(t); return v; }();
     if (getenv("MAKOKA_RTK")) { tks.clear(); for (const char* c = getenv("MAKOKA_RTK"); *c; c++) if (*c >= '0' && *c <= '9') tks.push_back(*c - '0'); }  // solo questi livelli di Magie
     for (int tk : tks) {
       printf("-- Luna con %s Magie a testa --\n", tokName(n, tk).c_str());

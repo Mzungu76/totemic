@@ -159,7 +159,9 @@ inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risor
 inline bool senzaMagie() { static const bool t = [] { const char* e = std::getenv("MAKOKA_SENZAMAGIE"); return e && std::string(e) == "1"; }(); return t; }
 inline int attesa() { static const int t = [] { const char* e = std::getenv("MAKOKA_ATTESA"); return e ? atoi(e) : 0; }(); return t; }
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
-inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : ormaTok() ? 7 : 3; }
+// Prova «Magie a mano» (MAKOKA_MAGIE=1..3): numero di Magie di ogni giocatore a inizio partita (default 3). Con MAKOKA_SENZA=64 niente ricarica sull'1-1.
+inline int magieIniz() { static const int t = [] { const char* e = std::getenv("MAKOKA_MAGIE"); int v = e ? atoi(e) : 3; return v < 0 ? 0 : v > 3 ? 3 : v; }(); return t; }
+inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : ormaTok() ? 7 : magieIniz(); }
 inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : ormaTok() ? 8 : 4; }
 inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : ormaTok() ? (t & 3) + 2 * ((t >> 2) & 1) : t; }
 inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : ormaTok() ? std::min(3, (t & 3) + 1) | (t & 4) : std::min(3, t + 1); }
