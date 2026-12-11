@@ -1,6 +1,7 @@
 agentA,modalita,n,partite,mezzi,mosse,log10
 ab4,tre_lune,6,800,106.055,14.572,114.355
 ab6,tre_lune,6,400,102.655,14.729,111.209
+ab8,tre_lune,6,200,94.85,14.062,100.295
 greedy,tre_lune,6,800,94.582,14.577,102.115
 mcts1000,tre_lune,6,400,73.79,14.669,77.698
 rand,tre_lune,6,800,67.782,15.866,75.23
