@@ -76,7 +76,7 @@ def g1(src, n, r):
 
 
 panels([(a, LAB[a]) for a in ORDER], g1, "Rimonte: chi ha perso una Luna e inizia la successiva, quanto spesso la vince?",
-       "% Lune 2–3 vinte da chi le inizia (IC 95%)", "confronto_rimonte.png", (10, 70))
+       "% Lune 2–3 vinte da chi le inizia (IC 95%)", "confronto_rimonte.png", (10, 75 if CAC else 70))
 
 # 2. Restricted play tra agenti
 RB = "ab4" if CAC else "ab6"
