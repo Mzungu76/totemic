@@ -11,6 +11,7 @@ import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
 import { BLOCK_SPRITES, SPRITE_UNITS, TILE_H, TILE_W, type BlockAtlas } from '../sprites/blockSprites';
 import { ViewStones, type StoneSpec } from './ViewStones';
 import { drawCamp, type BlockDraw, type FxItem } from './campCanvas';
+import { balzoPoses, type Hopper } from './balzo';
 import { flightPose, type Bird } from './flight';
 import { sceneImagesReady } from './campImages';
 import { CAM_H, CAMP_STEP_DEG, FIRE_Z, makeView } from './campWorld';
@@ -70,11 +71,14 @@ export interface SceneEffect {
   /** Posizione del blocco (0 = base). */
   pos: number;
   /** 'glue': due blocchi si incollano (pos = il blocco sotto il giunto); 'fire': la base si incolla al Fuoco; 'break': il giunto sotto il blocco `pos` si spezza e riceve il sigillo. */
-  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire' | 'break' | 'fly';
+  kind: 'score' | 'moved' | 'swap' | 'touch' | 'align' | 'glue' | 'fire' | 'break' | 'fly' | 'balzo';
   points?: number;
   /** 'fly' (Volo): l'uccello che scende dal posto `from` al posto `pos`. */
   bird?: Bird;
   from?: number;
+  /** 'balzo': l'animale di terra che salta dal posto `from` al posto `pos` e quello con cui si scambia. */
+  hopper?: Hopper;
+  partner?: string;
 }
 
 export interface SceneOverlayApi {
@@ -275,12 +279,18 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
           fxList.push({ id: e.id, kind: 'fire', pos: 0, age });
         } else if (e.kind === 'fly' && e.bird && e.from !== undefined) {
           fxList.push({ id: e.id, kind: 'fly', pos: e.pos, age, bird: e.bird, from: e.from });
+        } else if (e.kind === 'balzo' && e.hopper && e.from !== undefined) {
+          fxList.push({ id: e.id, kind: 'balzo', pos: e.pos, age, hopper: e.hopper, from: e.from, partner: e.partner });
         }
       });
       // Volo: la testa dell'uccello segue la sua traiettoria (sopra le altre)
       const flying = reduced ? undefined : fxList.find((f) => f.kind === 'fly');
       const pose = flying?.bird ? flightPose(flying.bird, flying.from!, flying.pos, blocks.length - 1, flying.age) : null;
-      const drawn = pose && flying ? blocks.map((b) => (b.animal === flying.bird ? { ...b, fly: pose } : b)) : blocks;
+      const drawnFly = pose && flying ? blocks.map((b) => (b.animal === flying.bird ? { ...b, fly: pose } : b)) : blocks;
+      // Balzo: salta sopra la testa con cui si scambia (che si schiaccia e scivola nel suo posto)
+      const hopping = reduced ? undefined : fxList.find((f) => f.kind === 'balzo');
+      const hop = hopping?.hopper ? balzoPoses(hopping.hopper as Hopper, hopping.from!, hopping.pos, hopping.age) : null;
+      const drawn = hop && hopping ? drawnFly.map((b) => (b.animal === hopping.hopper ? { ...b, hop: hop.jumper } : b.animal === hopping.partner ? { ...b, hop: hop.neighbor } : b)) : drawnFly;
       const shake = drawCamp(ctx, {
         width: L.width,
         height: L.height,
@@ -461,6 +471,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               </div>
             );
           }
+          if (e.kind === 'balzo') return <i key={e.id} data-testid="fx-balzo" data-hopper={e.hopper} aria-hidden style={{ display: 'none' }} />;
           if (e.kind === 'fly') return <i key={e.id} data-testid="fx-fly" data-bird={e.bird} aria-hidden style={{ display: 'none' }} />;
           if (e.kind === 'glue' || e.kind === 'fire') {
             // l'effetto vero (fulmini, onde, fuoco) è disegnato sul canvas; qui resta solo il segno per i test
