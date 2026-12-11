@@ -1,0 +1,91 @@
+== MAKOKA esatto: 4 teste, modo luna, Volo sì ==
+Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):
+     b=0 b=1 b=2 b=3 b=0+O b=1+O b=2+O b=3+O
+a=0   S   -   -   -   -   -   -   - 
+a=1   S   S   -   -   S   -   -   - 
+a=2   S   S   S   -   S   S   -   - 
+a=3   S   S   S   S   S   S   -   - 
+a=0+O   S   -   -   -   S   -   -   - 
+a=1+O   S   S   -   -   S   S   -   - 
+a=2+O   S   S   S   S   S   S   S   - 
+a=3+O   S   S   S   S   S   S   S   S 
+(S = vince chi inizia)
+luna 0 0 1 73
+luna 0 1 0 14
+luna 0 2 0 14
+luna 0 3 0 14
+luna 0 0+O 0 14
+luna 0 1+O 0 14
+luna 0 2+O 0 14
+luna 0 3+O 0 14
+luna 1 0 1 11
+luna 1 1 1 85
+luna 1 2 0 24
+luna 1 3 0 24
+luna 1 0+O 1 13
+luna 1 1+O 0 26
+luna 1 2+O 0 22
+luna 1 3+O 0 22
+luna 2 0 1 11
+luna 2 1 1 23
+luna 2 2 1 93
+luna 2 3 0 44
+luna 2 0+O 1 13
+luna 2 1+O 1 27
+luna 2 2+O 0 34
+luna 2 3+O 0 30
+luna 3 0 1 11
+luna 3 1 1 21
+luna 3 2 1 43
+luna 3 3 1 109
+luna 3 0+O 1 13
+luna 3 1+O 1 25
+luna 3 2+O 0 40
+luna 3 3+O 0 30
+luna 0+O 0 1 13
+luna 0+O 1 0 14
+luna 0+O 2 0 14
+luna 0+O 3 0 14
+luna 0+O 0+O 1 63
+luna 0+O 1+O 0 14
+luna 0+O 2+O 0 14
+luna 0+O 3+O 0 14
+luna 1+O 0 1 11
+luna 1+O 1 1 23
+luna 1+O 2 0 28
+luna 1+O 3 0 26
+luna 1+O 0+O 1 11
+luna 1+O 1+O 1 77
+luna 1+O 2+O 0 26
+luna 1+O 3+O 0 24
+luna 2+O 0 1 11
+luna 2+O 1 1 21
+luna 2+O 2 1 33
+luna 2+O 3 1 39
+luna 2+O 0+O 1 11
+luna 2+O 1+O 1 23
+luna 2+O 2+O 1 93
+luna 2+O 3+O 0 38
+luna 3+O 0 1 11
+luna 3+O 1 1 21
+luna 3+O 2 1 29
+luna 3+O 3 1 29
+luna 3+O 0+O 1 11
+luna 3+O 1+O 1 23
+luna 3+O 2+O 1 37
+luna 3+O 3+O 1 93
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 93 mezzi turni di gioco perfetto
+[scintilla] prime mosse: 20, vincenti per chi inizia: 3  0+5(93) 2+3(99) 3+5(95) 
+[luna] posizioni raggiungibili: 19392108 (apertura 42944, gioco 19349164)
+[luna] mosse medie per posizione: apertura 11.86, gioco 11.14
+[luna] posizioni di gioco con almeno un volo possibile: 64.7%, con una Magia possibile: 21.5%
+[luna] posizioni di gioco vinte da chi muove: 11702039 (60.5%)
+[luna] nelle posizioni vinte: una rotazione vince 98.3%, un volo vince 53.3%, una Magia vince 15.9%
+[luna] vincono SOLO rotazioni 40.0%, SOLO voli 1.2%, SOLO Magie 0.4%, serve un volo o una Magia (nessuna rotazione vince) 1.7%
+[luna] posizioni vinte con UNA sola mossa vincente: 12.9%
+[luna] Orma: giocabile nel 14.6% delle posizioni di gioco; un'Orma vince nel 9.8% delle posizioni vinte, SOLO un'Orma nel 0.0%
+[luna] finale k=1 collegamenti aperti: posizioni 223416, vinte da chi muove 65.7%, vinte in 1 mezzo turno 39.7%, in al più 3 42.0%, durata media delle vittorie 6.3, vinte con un'Orma vincente 0%
+[luna] finale k=2 collegamenti aperti: posizioni 1879532, vinte da chi muove 60.7%, vinte in 1 mezzo turno 7.1%, in al più 3 11.3%, durata media delle vittorie 13.0, vinte con un'Orma vincente 5%
+[luna] finale k=3 collegamenti aperti: posizioni 7059360, vinte da chi muove 60.5%, vinte in 1 mezzo turno 0.0%, in al più 3 2.3%, durata media delle vittorie 16.3, vinte con un'Orma vincente 6%
+[luna] finale k=4 collegamenti aperti: posizioni 10186856, vinte da chi muove 60.3%, vinte in 1 mezzo turno 0.0%, in al più 3 0.4%, durata media delle vittorie 19.2, vinte con un'Orma vincente 6%
+memoria: 19392108 posizioni, 296.5 s
