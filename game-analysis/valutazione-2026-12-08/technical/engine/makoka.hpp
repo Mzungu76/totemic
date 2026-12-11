@@ -122,16 +122,20 @@ inline int caccia() {
 //   ormaB: come A, ma l'Orma non può completare il totem (né dopo la prima né dopo la seconda rotazione);
 //   ormaC: scatti liberi, ma i due gruppi devono avere, prima dell'Orma, facce opposte (orientamenti che differiscono di 3).
 // La risorsa di un giocatore è codificata in tM/tO come Magie (bit 0-1) + Orma ancora disponibile (bit 2).
+//   ormaCm: l'Orma C come terza Magia, con le regole delle Magie: costa una delle 3 Magie (si ricarica come le altre), mai mentre
+//   agisce Sonno o Rabbia, nella mossa dopo l'avversario non può usare Magie, e i due animali scelti (le teste più basse dei due
+//   gruppi) contano come colpiti da una Magia in questa Luna (devono non esserlo già). Nessuna risorsa a parte: tM/tO sono Magie.
 inline int orma() {
   static const int t = [] { const char* e = std::getenv("MAKOKA_VAR"); if (!e) return 0; std::string v(e);
-    return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : 0; }();
+    return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : v == "ormaCm" ? 4 : 0; }();
   return t;
 }
+inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
-inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : orma() ? 7 : 3; }
-inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : orma() ? 8 : 4; }
-inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : orma() ? (t & 3) + 2 * ((t >> 2) & 1) : t; }
-inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : orma() ? std::min(3, (t & 3) + 1) | (t & 4) : std::min(3, t + 1); }
+inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : ormaTok() ? 7 : 3; }
+inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : ormaTok() ? 8 : 4; }
+inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : ormaTok() ? (t & 3) + 2 * ((t >> 2) & 1) : t; }
+inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : ormaTok() ? std::min(3, (t & 3) + 1) | (t & 4) : std::min(3, t + 1); }
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -220,7 +224,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra(), P = maskTok();
-  if (s.sl < 0 && s.an < 0 && !s.ca && (T || (orma() ? (s.tM & 3) : s.tM) > 0) && !(R && R->noMagic)) {
+  if (s.sl < 0 && s.an < 0 && !s.ca && (T || (ormaTok() ? (s.tM & 3) : s.tM) > 0) && !(R && R->noMagic)) {
     uint8_t no = (uint8_t)(((perGiocatore() || senza(SENZA_LIMITE_LUNA)) ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
@@ -252,7 +256,8 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
     }
   }
   // Orma: doppia rotazione (vedi orma())
-  if (orma() && s.sl < 0 && s.an < 0 && (s.tM & 4) && !(R && R->noHunt)) {
+  if (orma() && s.sl < 0 && s.an < 0 && !(R && R->noHunt) &&
+      (orma() == 4 ? (!s.ca && s.tM > 0 && !(R && R->noMagic)) : (s.tM & 4) != 0)) {
     const int mxs = R ? R->maxSteps : 5, V = orma();
     auto code = [&](const uint8_t* o) { uint32_t c = 0; for (int i = n - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
     std::vector<uint32_t> seenO;  // stati finali già offerti (mosse diverse con lo stesso risultato)
@@ -260,16 +265,18 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
     for (auto& m1 : r1) {
       uint8_t o1[6]; memcpy(o1, s.o, 6); rotGroup(o1, n, m1.a, m1.b);
       bool done1 = allZeroO(o1, n);
-      if (done1) { if (V != 2) out.push_back({ORM, m1.a, m1.b, 0, 0}); continue; }  // completa con la prima rotazione (A, C: vince)
+      if (done1) { if (V != 2 && !(V == 4 && ((s.fx >> m1.a) & 1))) out.push_back({ORM, m1.a, m1.b, 0, 0}); continue; }  // completa con la prima rotazione (A, C: vince)
       r2.clear(); genRotPlain(o1, n, r2, mxs);
       for (auto& m2 : r2) {
         if (m2.a <= m1.a && m1.a <= groupHi(o1, n, m2.a)) continue;          // il secondo gruppo non contiene il primo
-        if (V != 3 && m2.b != m1.b) continue;                                 // A, B: stessi scatti
-        if (V == 3 && mod6(s.o[m1.a] - s.o[m2.a]) != 3) continue;             // C: facce opposte prima dell'Orma
+        if (V <= 2 && m2.b != m1.b) continue;                                 // A, B: stessi scatti
+        if (V >= 3 && mod6(s.o[m1.a] - s.o[m2.a]) != 3) continue;             // C: facce opposte prima dell'Orma
+        if (V == 4 && (((s.fx >> m1.a) & 1) || ((s.fx >> m2.a) & 1))) continue;  // come Magia: animali non ancora colpiti
         uint8_t o2[6]; memcpy(o2, o1, 6); rotGroup(o2, n, m2.a, m2.b);
         bool done = allZeroO(o2, n);
         if (done && V == 2) continue;
-        if (!done) { uint32_t c2 = code(o2); if (std::find(seenO.begin(), seenO.end(), c2) != seenO.end()) continue; seenO.push_back(c2); }
+        if (!done) { uint32_t c2 = code(o2) | (V == 4 ? (uint32_t)((1u << m1.a) | (1u << m2.a)) << 24 : 0u);
+          if (std::find(seenO.begin(), seenO.end(), c2) != seenO.end()) continue; seenO.push_back(c2); }
         out.push_back({ORM, m1.a, m1.b, m2.a, m2.b});
       }
     }
@@ -330,8 +337,9 @@ inline Next applyRaw(const St& s, const Mv& m) {
       rotGroup(t.o, n, m.a, m.b);
       bool done = allZeroO(t.o, n);
       if (!done && m.d) { rotGroup(t.o, n, m.c, m.d); done = allZeroO(t.o, n); }
-      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(s.tM & ~4); nx.kOther = s.tO; return nx; }
+      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(orma() == 4 ? s.tM - 1 : s.tM & ~4); nx.kOther = s.tO; return nx; }
       t.sl = -1; t.an = -1;
+      if (orma() == 4) { t.fx |= (uint8_t)((1 << m.a) | (m.d ? 1 << m.c : 0)); t.ca = true; spent = 1; }
       break;
     }
     case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1; break;
@@ -354,7 +362,7 @@ inline Next applyRaw(const St& s, const Mv& m) {
   }
   // passa la mano: punto di vista dell'avversario
   uint8_t tm = (uint8_t)(s.tM - spent);
-  if (m.k == ORM) tm = (uint8_t)(s.tM & ~4);
+  if (m.k == ORM && ormaTok()) tm = (uint8_t)(s.tM & ~4);
   if (maskTok() && isMagic(m)) tm = (uint8_t)(s.tM & ~(1 << __builtin_popcount(~s.birds & ((1u << m.a) - 1))));  // l'animale usato non torna
   nx.kMover = tm; nx.kOther = s.tO;
   t.tM = s.tO; t.tO = tm;
@@ -393,7 +401,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   uint64_t c = 0;
   for (int i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
   const bool T = terra();
-  uint64_t fx = perGiocatore() ? 0 : (T || ((s.tM | s.tO) & (orma() ? 3 : 7))) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
+  uint64_t fx = perGiocatore() ? 0 : (T || ((s.tM | s.tO) & (ormaTok() ? 3 : 7))) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
   uint64_t k = c;                    // < 6^6 = 46656 < 2^16
   k |= (uint64_t)s.open << 16;
   k |= (uint64_t)s.birds << 17;
@@ -405,7 +413,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;
   }
-  if (orma()) {  // risorsa di 3 bit (Magie + Orma)
+  if (ormaTok()) {  // risorsa di 3 bit (Magie + Orma)
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 38; k |= (uint64_t)s.n << 41; k |= extra << 44;
     return k;
   }

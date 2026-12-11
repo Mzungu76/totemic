@@ -130,7 +130,7 @@ struct Solver {
         st.mainWithFly += hasF; st.mainWithMagic += hasM; st.mainWithOrma += hasO;
         int kOpen = 0; for (int l = 0; l < s.n; l++) kOpen += !linkClosed(s.o, l);
         st.fk[kOpen]++;
-        if (orma() && (s.tM & 4)) { st.gk[kOpen]++; if (r.win) { st.gkWin[kOpen]++; st.gkWin1[kOpen] += r.plies <= 1; st.gkWin3[kOpen] += r.plies <= 3; st.gkPl[kOpen] += r.plies; st.gkOrma[kOpen] += wOrm; } }
+        if (ormaTok() && (s.tM & 4)) { st.gk[kOpen]++; if (r.win) { st.gkWin[kOpen]++; st.gkWin1[kOpen] += r.plies <= 1; st.gkWin3[kOpen] += r.plies <= 3; st.gkPl[kOpen] += r.plies; st.gkOrma[kOpen] += wOrm; } }
         if (r.win) { st.fkWin[kOpen]++; st.fkWin1[kOpen] += r.plies <= 1; st.fkWin3[kOpen] += r.plies <= 3; st.fkPl[kOpen] += r.plies; st.fkOrma[kOpen] += wOrm; }
         if (r.win) {
           st.winStates++; st.histWin[std::min(nWin, 127)]++;
