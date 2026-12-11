@@ -205,6 +205,8 @@ function successors(rules: LabRules, code: number, lay: Layout, cb: (next: numbe
 
 /** Analisi esatta (null se le posizioni sono troppe). `progress` riceve una frazione 0..1. */
 export function solve(rules: LabRules, n: number, start: LabState, progress?: (f: number) => void, maxStates = MAX_STATES, maxEdges = MAX_EDGES): Solution | null {
+  // Il Balzo non è nel codice della posizione (conta quali animali hanno già balzato e chi è di terra): niente analisi esatta, il Maestro riflette a tempo.
+  if (rules.balzo) return null;
   const lay = layoutOf(rules, n);
   const size = pow6(n) * 2 * tail(lay);
   // tabella piena finché sta in memoria; oltre, una mappa (si analizzano comunque al massimo MAX_STATES posizioni)

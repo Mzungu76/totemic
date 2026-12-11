@@ -459,3 +459,41 @@ describe('posizioni contate a parte', () => {
     expect(solve(r, 4, labStart(r, 4, 0), undefined, 1_000_000)!.value.length).toBe(KNOWN_STATES[solKey(r, 4)]);
   });
 });
+
+describe('laboratorio: «Ufficiale senza Magie (Volo e Balzo)»', () => {
+  const R = BUILTIN_RULES.find((r) => r.id === 'volo-balzo-senza-magie')!;
+  it('esiste, non ha Magie e ha Volo e Balzo', () => {
+    expect(R).toBeDefined();
+    expect(R.kind).toBe('lab');
+    expect(R.magic ?? 0).toBe(0);
+    expect(R.shift).toBe('down');
+    expect(R.shiftWho).toBe('birds');
+    expect(R.balzo).toBe(true);
+  });
+  it('partite a caso a 4, 5 e 6 teste: finiscono, mai Sonno o Rabbia, si usano Volo e Balzo', () => {
+    for (const n of [4, 5, 6]) {
+      let shifts = 0;
+      let balzi = 0;
+      for (let g = 0; g < 40; g++) {
+        const rand = mulberry(g + n * 7);
+        let s = labStart(R, n, (g % 2) as 0 | 1);
+        let guard = 0;
+        while (!isOver(s) && guard++ < 400) {
+          const ms = labMoves(R, s);
+          expect(ms.length).toBeGreaterThan(0);
+          expect(ms.some((m) => m.k === 'sleep' || m.k === 'rage')).toBe(false);
+          const m = ms[Math.floor(rand() * ms.length)];
+          if (m.k === 'shift') shifts++;
+          if (m.k === 'balzo') balzi++;
+          s = labApply(R, s, m);
+        }
+        expect(isOver(s)).toBe(true);
+      }
+      expect(shifts).toBeGreaterThan(0);
+      expect(balzi).toBeGreaterThan(0);
+    }
+  });
+  it('niente analisi esatta (il Balzo non è nel codice della posizione)', () => {
+    expect(solve(R, 4, labStart(R, 4, 0))).toBeNull();
+  });
+});
