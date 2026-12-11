@@ -1,0 +1,6 @@
+== MAKOKA esatto: 6 teste, modo matchlazy, Volo sì ==
+V3 3 3 S (228188789 posizioni, 4252 s)
+V3 3 2 S (159123256 posizioni, 5705 s)
+V3 3 1 S (24584926 posizioni, 5914 s)
+V2 3 3 - (80736402 posizioni, 6574 s)
+interrotto (tempo o memoria): 124
