@@ -30,7 +30,7 @@ export const MIN_BLOCKS = 3;
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
   pos: number;
-  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti); −4 = Volo (l'uccello in `pos` scende in `to`). */
+  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti); −4 = Volo (l'uccello in `pos` scende in `to`); −6 = Balzo (l'animale di terra in `pos` si scambia con la testa in `to`). */
   steps: number;
   /** Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). Versione torneo 2, Rabbia: il vicino. */
   to?: number;
@@ -120,6 +120,16 @@ export interface SleepState {
    * a ogni Luna il totem torna com'era.
    */
   volo?: boolean;
+  /**
+   * Modalità «Balzo» (gioco ufficiale dal 12/12/2026; misure in game-analysis/valutazione-2026-12-08, variante «balzosalto»): dopo l'apertura, al
+   * posto della mossa, un animale di terra (non aquila né gufo) sveglio e non allineato si scambia di posto con la testa subito sopra o sotto
+   * (anche un uccello), mantenendo gli orientamenti. Ogni animale di terra balza una volta per Luna; poi resta bloccato: nessun Balzo lo
+   * sposta più (il Volo sì). Chi balza scavalca gli animali bloccati (anche più di uno di fila) e si scambia con la prima testa libera; se
+   * non c'è, in quella direzione non si balza. Come il Volo: non costa Magie e non può chiudere un collegamento della testa arrabbiata.
+   */
+  balzo?: boolean;
+  /** Balzo: animali (indici nell'ordine di partenza) che hanno già balzato in questa Luna. */
+  jumped?: number[];
 }
 
 export interface IState {
@@ -129,7 +139,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; volo?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; volo?: { animal: number; from: number; to: number }; balzo?: { animal: number; from: number; to: number; with: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
   sleep?: SleepState;
 }
 

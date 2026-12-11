@@ -20,6 +20,6 @@ export function totemBlocks(state: Pick<IState, 'sleep' | 'o' | 'over'>, order: 
   return order.map((id, a) => {
     const pos = perm ? perm.indexOf(a) : a;
     const feud = feudOf.get(pos);
-    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: posF[a] ?? pos, asleep: pos === sleeper, angry: pos === angry || angrySetNow.includes(pos) || !!feud, ...(feud ? { feud } : {}), frightened: !!frightenedAt(state, pos), effect: effectOfAnimal(state, pos), ...(bright ? { dim: !bright.includes(pos) } : {}), ...(opening ? { opening: opening[a] === 0 } : {}) };
+    return { def: makeBlockDefinition(id), angle: angles[a], stackIndex: posF[a] ?? pos, asleep: pos === sleeper, angry: pos === angry || angrySetNow.includes(pos) || !!feud, ...(feud ? { feud } : {}), frightened: !!frightenedAt(state, pos), effect: effectOfAnimal(state, pos), ...(state.sleep?.jumped?.includes(a) ? { jumped: true } : {}), ...(bright ? { dim: !bright.includes(pos) } : {}), ...(opening ? { opening: opening[a] === 0 } : {}) };
   });
 }

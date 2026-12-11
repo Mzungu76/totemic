@@ -34,8 +34,8 @@ export interface MatchData {
     moves: MoveRec[];
     /** Chi ha fatto ogni mossa (per le partite annullate: chi se ne va prima di `VOID_MOVES` mosse). */
     by?: (0 | 1)[];
-    /** Regole: 'volo' = Magie e Volo (protocollo 10); 'gettoni' = Tre giri con 3 Magie e +1 allo spareggio (9); 'classico' (8); 'spezza' (7). Solo 'volo' è in uso. */
-    rules?: 'volo' | 'gettoni' | 'classico' | 'spezza';
+    /** Regole: 'balzo' = Magie, Volo e Balzo (protocollo 12); 'volo' = Magie e Volo (11, chiuso); 'gettoni' = Tre giri con 3 Magie e +1 allo spareggio (9); 'classico' (8); 'spezza' (7). Solo 'balzo' è in uso. */
+    rules?: 'balzo' | 'volo' | 'gettoni' | 'classico' | 'spezza';
     /** Orologio (vedi `ClockView`): tempo rimasto a testa al momento `since`, chi è di turno (−1 = fermo). */
     clock?: { bank: [number, number]; turn: -1 | 0 | 1; since: number };
     /** Regole diverse dalle ufficiali (sessioni del playtest): Magie a testa e Volo. Assenti = 3 Magie e Volo. */
@@ -129,7 +129,7 @@ export class MatchCore {
     const c = new MatchCore(data.room, data.config, data.createdAt);
     c.data = data;
     // stanze salvate da versioni precedenti (gioco classico, regola della torta, Tre giri con gli effetti di prima, con Spezza e Sigilla o senza effetti): si chiudono
-    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'volo'))) {
+    if (!data.config.mode || (data.game && (typeof data.game.target !== 'number' || data.game.rules !== 'balzo'))) {
       c.data = { ...data, config: cleanConfig(data.config), phase: 'closed', game: null, ready: [false, false] };
     }
     return c;
@@ -185,7 +185,7 @@ export class MatchCore {
       by: [],
       at: [],
       startedAt: now,
-      rules: 'volo',
+      rules: 'balzo',
       ...(d.config.magie !== undefined ? { magie: d.config.magie } : {}),
       ...(d.config.volo === false ? { volo: false } : {}),
       // senza orologio (`clockS` 0) la partita non ha tempo: niente `clock`

@@ -14,6 +14,12 @@ export const EFFECT_SRC: Record<EffectKind, string> = {
   fear: FILES['../assets/effects/fear.webp'],
 };
 
+/** Balzo: la doppia freccia (l'azione), le frecce su e giù (dove balzare) e la doppia freccia barrata (ha già balzato in questa Luna). */
+export const BALZO_SRC: string = FILES['../assets/effects/balzo.webp'];
+export const BALZO_UP_SRC: string = FILES['../assets/effects/balzo-su.webp'];
+export const BALZO_DOWN_SRC: string = FILES['../assets/effects/balzo-giu.webp'];
+export const BALZO_DONE_SRC: string = FILES['../assets/effects/balzo-fatto.webp'];
+
 /** Medaglione tondo con l'illustrazione. `used` lo spegne (effetto già usato o già ricevuto). */
 export function EffectMedal({ kind, size = 24, used = false, title }: { kind: EffectKind; size?: number; used?: boolean; title?: string }) {
   return (

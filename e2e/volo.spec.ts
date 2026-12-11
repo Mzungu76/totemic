@@ -28,10 +28,10 @@ test('Volo: è sempre attivo, l’aquila scende alla base e le altre salgono', a
   const ground = perm.findIndex((a) => a < 2);
   await page.getByTestId(`hit-${ground + 1}`).click({ force: true });
   await expect(page.getByTestId('ring')).toBeVisible();
-  await expect(page.locator('.volo-mark')).toHaveCount(0);
+  await expect(page.locator('.volo-mark:not(.balzo-mark)')).toHaveCount(0);
   // il cerchio sull'aquila: sopra la sua testa compare la sua icona, e solo lì
   await page.getByTestId(`hit-${eagle + 1}`).click({ force: true });
-  await expect(page.locator('.volo-mark')).toHaveCount(1);
+  await expect(page.locator('.volo-mark:not(.balzo-mark)')).toHaveCount(1);
   const mark = page.getByTestId(`volo-${eagle + 1}`);
   await expect(mark).toHaveAttribute('data-animal', 'eagle');
   // non copre tutta la testa: è piccola come i segni delle Magie
@@ -78,7 +78,7 @@ test('Volo a Tre Lune: il volo c’è anche nella seconda Luna, dall’icona sop
   // Luna 2: in apertura l'aquila non vola, il suo cerchio non ha l'icona
   await page.getByTestId('hit-4').click({ force: true });
   await expect(page.getByTestId('ring')).toBeVisible();
-  await expect(page.locator('.volo-mark')).toHaveCount(0);
+  await expect(page.locator('.volo-mark:not(.balzo-mark)')).toHaveCount(0);
   await page.getByTestId('hit-4').click({ force: true });
   for (const [h, k] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
     const turn = await board.getAttribute('data-turn');

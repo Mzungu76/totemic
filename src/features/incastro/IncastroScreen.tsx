@@ -33,12 +33,12 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, balzoMoves, canBalzo, canBalzoAnimal, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
 import { useEffectHelp, type SeatInfo } from './Seats';
-import { EFFECT_SRC } from '../../components/EffectIcon';
+import { BALZO_DOWN_SRC, BALZO_SRC, BALZO_UP_SRC, EFFECT_SRC } from '../../components/EffectIcon';
 import { Bubble, Dots, FirstTimeCard, QUICK_MESSAGES, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
 import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
@@ -165,7 +165,6 @@ interface SeriesRules {
 const useTrainingSessions: () => PtSession[] = TESTER_BUILD ? usePtSessions : () => NO_SESSIONS;
 /** Icone del Volo (aquila e gufo in volo). */
 const VOLO_SRC = { eagle: voloEagle, owl: voloOwl } as const;
-/** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
 export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
 export interface Series {
   fmt: Fmt;
@@ -208,6 +207,11 @@ function testClassic(): boolean {
 }
 
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
+
+/** Balzo: le illustrazioni del Balzo (doppia freccia per l'azione, freccia su o giù per il posto). */
+function BalzoIcon({ src }: { src: string }) {
+  return <img src={src} alt="" aria-hidden width="100%" height="100%" draggable={false} style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }} />;
+}
 
 
 export function IncastroScreen() {
@@ -266,7 +270,8 @@ export function IncastroScreen() {
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
     const rc = rules.config;
-    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
+    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
+    const g = g0;
     setRecordable(!forced);
     if (TESTER_BUILD) setGameClient(newClientId());
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
@@ -659,7 +664,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind; /** Balzo: con `fearing`, la testa `fearHead` balza in `fearTo` */ jump?: boolean };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
@@ -822,6 +827,19 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setCaption({ text: `${names[ev.player]} fa scappare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])}: ${f.to > f.from ? 'sale' : 'scende'} ${dest} e gli altri scivolano.${next.sleep?.v2 ? ' Resta bloccat' + (ANIMAL_NAMES_IT[order[f.animal]] === 'Aquila' ? 'a' : 'o') + ' per la mossa dell’avversario.' : ''}${skip}`, key: next.turn });
         setOppGlow(null);
         setFx([{ id: `${next.turn}-fear`, pos: f.to, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => setFx([]), 1600);
+      } else if (state && next.log.at(-1)?.balzo !== undefined) {
+        // Balzo: un animale di terra si scambia di posto con una testa sopra o sotto (al posto della mossa)
+        const ev = next.log.at(-1)!;
+        const f = ev.balzo!;
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        const sl0 = state.sleep;
+        const calm = sl0 && sl0.sleeper >= 0 ? ` ${withArticle(nameAt(state, sl0.sleeper)).replace(/^./, (c) => c.toUpperCase())} si risveglia.` : sl0 && (sl0.angry ?? -1) >= 0 ? ` ${withArticle(nameAt(state, sl0.angry!)).replace(/^./, (c) => c.toUpperCase())} si calma.` : '';
+        const over = Math.abs(f.to - f.from) > 1 ? ' scavalcando chi ha già balzato' : '';
+        setCaption({ text: `${names[ev.player]} fa balzare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])} ${f.to > f.from ? 'in su' : 'in giù'}${over}: si scambia con ${withArticle(ANIMAL_NAMES_IT[order[f.with]])}. Per questa Luna non balza più.${calm}${skip}`, key: next.turn });
+        setOppGlow(null);
+        setFx([{ id: `${next.turn}-balzo`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), 1600);
       } else if (state && next.log.at(-1)?.volo !== undefined) {
@@ -1211,8 +1229,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
   // (nel Volo si illuminano l'uccello e il posto dove scenderà)
   const voloRules = !!game.sleep?.volo;
-  const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules]);
-  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
+  const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : ui.jump ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules, ui.jump, game]);
+  /** Balzo: scelta la doppia freccia, si illuminano solo le teste con cui può scambiarsi (le altre, tranne la sua, diventano grigie). */
+  const jumpTargets = useMemo(() => (ui.fearing && ui.jump && ui.fearHead != null ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : null), [ui.fearing, ui.jump, ui.fearHead, game]);
+  const lit: number[] | null = jumpTargets ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
@@ -1231,6 +1251,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const shiftMovesOf = (g: IState, pos: number) => (isVolo ? voloMoves(g, pos) : fearMoves(g, pos));
   const fearAvailable = myTurn && (isVolo ? canVolo(game) : !!game.sleep?.fear && canFear(game));
   const fearOffered = fearAvailable && tapPos !== null && canShiftAnimal(game, tapPos);
+  /** Balzo: l'animale toccato può balzare adesso. */
+  const balzoOffered = myTurn && canBalzo(game) && tapPos !== null && canBalzoAnimal(game, tapPos);
   /** Volo: adesso posso far scendere un uccello (sul cerchio dell’aquila e del gufo compare la loro icona). */
   const voloNow = isVolo && fearAvailable && voloMoves(game).length > 0;
 
@@ -1281,6 +1303,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!myTurn) return;
     if (gForced && lguide?.heads && !lguide.heads.includes(pos)) {
       nudgeGuide();
+      return;
+    }
+    if (ui.fearing && ui.jump && ui.fearHead != null) {
+      // Balzo: l'animale scelto resta al suo posto fino alla conferma; si tocca uno dei posti illuminati (sopra o sotto)
+      if (pos === ui.fearHead) patch({ fearing: false, jump: false, fearHead: null, fearTo: null });
+      else if (balzoMoves(game, ui.fearHead).some((m) => m.to === pos)) doBalzo(ui.fearHead, pos);
+      else setNotice('Il Balzo scambia con la testa subito sopra o sotto (scavalcando gli animali che hanno già balzato): tocca la freccia su o giù.');
       return;
     }
     if (ui.fearing) {
@@ -1340,7 +1369,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       setNotice(rotateNotice(pos));
       return;
     }
-    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canShiftAnimal(game, pos)))) {
+    if (max === 0 && !((sleepAvailable && canSleepAnimal(game, pos)) || (rageAvailable && canRageAnimal(game, pos)) || (fearAvailable && canShiftAnimal(game, pos)) || (canBalzo(game) && canBalzoAnimal(game, pos)))) {
       if (ui.want) patch({ want: undefined });
       setNotice(g.anchored ? 'Questo gruppo è allineato al Fuoco: non si muove più.' : rotateNotice(pos));
       return;
@@ -1359,7 +1388,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     patch({ steps: st, sleepPick: null });
   };
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined, jump: false });
+  /** Balzo: la freccia su o giù (o il posto illuminato) fa subito lo scambio. */
+  const doBalzo = (from: number, to: number) => {
+    const m: IMove = { pos: from, steps: -6, to };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, jump: false });
+    if (remote) remote.send(m);
+    else commit(game, m);
+  };
+  const startBalzo = (p: number) => patch({ steps: null, sleepPick: null, fearing: true, jump: true, fearHead: p, fearTo: null });
   // con il Volo l'uccello toccato è già scelto: si sceglie subito dove scende
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: isVolo && tapPos !== null && canShiftAnimal(game, tapPos) ? tapPos : null, fearTo: null });
   const confirmFear = () => {
@@ -1369,11 +1406,11 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     if (ui.fearTo == null) {
-      setNotice(isVolo ? 'Tocca il posto, più in basso, dove deve volare: lo vedrai subito.' : 'Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
+      setNotice(ui.jump ? 'Tocca il posto illuminato, sopra o sotto, dove deve balzare.' : isVolo ? 'Tocca il posto, più in basso, dove deve volare: lo vedrai subito.' : 'Tocca il posto dove vuoi metterla: la vedrai subito spostarsi.');
       return;
     }
-    const m: IMove = { pos: ui.fearHead, steps: isVolo ? -4 : -2, to: ui.fearTo };
-    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null });
+    const m: IMove = { pos: ui.fearHead, steps: ui.jump ? -6 : isVolo ? -4 : -2, to: ui.fearTo };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, jump: false });
     if (remote) remote.send(m); // online: anche la Paura passa dal server
     else commit(game, m);
   };
@@ -1401,7 +1438,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
 
   /** Il cerchio degli spiriti (e il pannello del turno) è aperto. */
-  const ringShown = sel !== null && myTurn && !!info && !ui.fearing && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)));
+  const ringShown = sel !== null && myTurn && !!info && !ui.fearing && (ui.steps !== null || ui.sleepPick !== null || (info.max === 0 && (sleepOffered || rageOffered || fearOffered || balzoOffered)));
   /** Quali medaglioni stanno nella tua barra: il Sonno dove c'è (non nei Tre Lune senza Magie né in Spezza), la Rabbia dove c'è. */
   const showSleepMedal = !!game.sleep && !game.sleep.spezza && (!!game.sleep.tok || !game.sleep.rounds);
   const showRageMedal = !!game.sleep?.rage;
@@ -1719,7 +1756,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-lit={lit ? lit.join(',') : undefined} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1761,8 +1798,33 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={isVolo ? undefined : { chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
+            // Balzo: toccata la doppia freccia, sulla testa compaiono la freccia su (in alto) e la freccia giù (in basso), dove il Balzo è possibile
+            if (ui.jump && ui.fearHead != null) {
+              const head = ui.fearHead;
+              const r = api.blockRect(head);
+              const d = Math.max(30, r.width * 0.3);
+              const dirs = [...new Set(balzoMoves(game, head).map((m) => (m.to! > head ? 'up' : 'down')))].map((dir) => ({ dir, to: balzoMoves(game, head).find((m) => (m.to! > head) === (dir === 'up'))!.to! }));
+              body = (
+                <>
+                  {body}
+                  {dirs.map(({ dir, to }) => (
+                    <button
+                      key={`balzo-${dir}`}
+                      type="button"
+                      className="volo-mark balzo-mark"
+                      data-testid={`balzo-${dir}`}
+                      aria-label={`${withArticle(nameAt(game, head)).replace(/^./, (c) => c.toUpperCase())} balza ${dir === 'up' ? 'in su' : 'in giù'}`}
+                      style={{ left: r.left + r.width / 2 - d / 2, top: dir === 'up' ? r.top - d * 0.55 : r.top + r.height - d * 0.45, width: d, height: d }}
+                      onClick={() => doBalzo(head, to)}
+                    >
+                      <BalzoIcon src={dir === 'up' ? BALZO_UP_SRC : BALZO_DOWN_SRC} />
+                    </button>
+                  ))}
+                </>
+              );
+            }
             // Volo: scelto il posto, l'icona dell'uccello compare sopra la testa di destinazione; toccandola si conferma
-            if (isVolo && ui.fearHead != null && ui.fearTo != null) {
+            else if (isVolo && ui.fearHead != null && ui.fearTo != null) {
               const r = api.blockRect(ui.fearTo);
               const d = Math.max(30, r.width * 0.34);
               const animal = order[animalAt(game, ui.fearHead)] as 'eagle' | 'owl';
@@ -1784,7 +1846,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 </>
               );
             }
-          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered)))) {
+          } else if (sel !== null && myTurn && info && (ui.steps !== null || ui.sleepPick !== null || !!ui.fearing || (info.max === 0 && (sleepOffered || rageOffered || fearOffered || balzoOffered)))) {
             const max = ui.split ? info.max : info.anchored ? 0 : maxFor(game, sel);
             // Spezza non completa mai il totem: le teste sotto restano come prima, quelle che girano lasciano la loro direzione
             const win = ui.split ? null : (range(1, max).find((st) => (game.sleep ? rotationFinishes(game, sel, st) : isFinished(turnGroup(game.o, { pos: sel, steps: st })))) ?? null);
@@ -1811,6 +1873,28 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={fearOffered && !isVolo ? { chosen: !!ui.fearing, ready: !!ui.fearing && ui.fearTo != null, name: withArticle(nameAt(game, tapPos as number)), onPick: pickFear } : undefined}
               />
             );
+            // Balzo: se il cerchio è aperto su un animale di terra che può balzare, sulla sua testa compare il segno; toccandolo si sceglie dove
+            if (balzoOffered && !ui.fearing && tapPos !== null) {
+              const r = api.blockRect(tapPos);
+              const d = Math.max(22, r.width * 0.24);
+              const p = tapPos;
+              body = (
+                <>
+                  {body}
+                  <button
+                    key={`balzo-${p}`}
+                    type="button"
+                    className="volo-mark balzo-mark"
+                    data-testid={`balzo-start-${p + 1}`}
+                    aria-label={`Fai balzare ${withArticle(nameAt(game, p))}`}
+                    style={{ left: r.left + r.width / 2 - d / 2, top: r.top + r.height * 0.5, width: d, height: d }}
+                    onClick={() => startBalzo(p)}
+                  >
+                    <BalzoIcon src={BALZO_SRC} />
+                  </button>
+                </>
+              );
+            }
             // Volo: se il cerchio è aperto sull'aquila o sul gufo e può scendere, sopra la sua testa compare l'icona; toccandola si sceglie dove
             if (voloNow && !ui.fearing && tapPos !== null && canVoloAnimal(game, tapPos)) {
               const birds = [tapPos];
@@ -2010,8 +2094,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         )}
         {statusKind === 'fear' && (
           <div className="n-dock__status sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
-            <b>{isVolo ? 'Volo' : 'Paura'}</b>{' '}
-            {ui.fearHead == null
+            <b>{ui.jump ? 'Balzo' : isVolo ? 'Volo' : 'Paura'}</b>{' '}
+            {ui.jump && ui.fearHead != null
+              ? `Tocca la freccia su o giù: ${withArticle(nameAt(game, ui.fearHead))} si scambia con la testa sopra o sotto e per questa Luna non balzerà più.`
+              : ui.fearHead == null
               ? isVolo
                 ? 'Tocca l’Aquila o il Gufo: vola solo un uccello non allineato.'
                 : 'Tocca la testa che deve scappare: sono tutte in grigio, quella scelta si illumina.'

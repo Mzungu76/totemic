@@ -106,6 +106,11 @@ export interface LabRules {
    * su (l'aquila resta solo in giù).
    */
   owlFly?: 'short' | 'align' | 'up';
+  /**
+   * Balzo (nel gioco ufficiale dal 12/12/2026, come `SleepState.balzo`): dopo l'apertura un animale di terra non allineato e sveglio si scambia
+   * con la testa subito sopra o sotto (anche un uccello), una volta per Luna; poi resta bloccato e chi balza lo scavalca (anche più di uno).
+   */
+  balzo?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -114,7 +119,8 @@ export type LabMove =
   | { k: 'turn'; pos: number; steps: number }
   | { k: 'shift'; from: number; to: number }
   | { k: 'sleep'; pos: number }
-  | { k: 'rage'; pos: number };
+  | { k: 'rage'; pos: number }
+  | { k: 'balzo'; from: number; to: number };
 export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage';
 const bitsOf = (mask: number): number[] => {
   const out: number[] = [];
@@ -153,6 +159,8 @@ export interface LabState {
   aa?: number;
   /** Luna vinta perché l'avversario è rimasto senza mosse per la Rabbia. */
   stuck?: boolean;
+  /** Balzo: animali (indici nell'ordine di partenza, maschera di bit) che hanno già balzato in questa Luna. */
+  bz?: number;
   /** Con `shiftRest`: posizione della testa che ciascun giocatore ha spostato nella sua ultima mossa (−1 = la sua ultima mossa non era uno spostamento). */
   moved?: [number, number];
 }
@@ -241,6 +249,11 @@ export function shiftIds(n: number, from: number, to: number): number[] {
   ids.splice(from, 1);
   ids.splice(to, 0, from);
   return ids;
+}
+
+/** Scambio diretto delle teste in `a` e `b` (Balzo): ids[k] = posizione di prima della testa che finisce in k. */
+export function swapIds(n: number, a: number, b: number): number[] {
+  return Array.from({ length: n }, (_, k) => (k === a ? b : k === b ? a : k));
 }
 
 /** Lo spostamento `from` → `to` è permesso da queste regole (direzione, testa non allineata, allineamenti da non rompere)? */
@@ -393,6 +406,25 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
       }
     }
   }
+  if (rules.balzo) {
+    // Balzo: un animale di terra sveglio, non allineato e non ancora balzato si scambia con la prima testa libera sopra o sotto
+    const bz = s.bz ?? 0;
+    const blocked = (j: number) => !isBird(s.perm, j) && ((bz >> s.perm[j]) & 1) === 1;
+    for (let i = 0; i < n; i++) {
+      if (isWall(walls, i) || isBird(s.perm, i) || blocked(i) || isAligned(s.o, i)) continue;
+      for (const d of [-1, 1]) {
+        let j = i + d;
+        while (j >= 0 && j < n && blocked(j)) j += d;
+        if (j < 0 || j >= n) continue;
+        if (an) {
+          const ids = swapIds(n, i, j);
+          const o2 = ids.map((k) => s.o[k]);
+          if (bitsOf(an).some((a) => shiftClosesAngry(s.o, o2, ids, a))) continue;
+        }
+        out.push({ k: 'balzo', from: i, to: j });
+      }
+    }
+  }
   const t = magicNow(rules, s);
   if (t > 0) {
     const types = rules.magicTypes ?? 'both';
@@ -434,6 +466,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let aa = 0;
   let tok = s.tok;
   let fx = s.fx ?? 0;
+  let bz = s.bz;
   // freno sulla testa appena spostata: chi muove ora dimentica la sua ultima (la rimette sotto se sposta)
   let moved: [number, number] | undefined = s.moved ? (me === 0 ? [-1, s.moved[1]] : [s.moved[0], -1]) : undefined;
   if (m.k === 'sleep' || m.k === 'rage') {
@@ -460,6 +493,12 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
       const theirs = moved[other] >= 0 ? ids.indexOf(moved[other]) : -1;
       moved = me === 0 ? [m.to, theirs] : [theirs, m.to];
     }
+  } else if (m.k === 'balzo') {
+    const ids = swapIds(s.o.length, m.from, m.to);
+    o = ids.map((k) => s.o[k]);
+    perm = ids.map((k) => s.perm[k]);
+    bz = (s.bz ?? 0) | (1 << s.perm[m.from]);
+    if (fx) fx = ids.reduce((acc, k, pos) => acc | (((fx >> k) & 1) << pos), 0);
   } else if (s.opening) {
     o = s.o.map((v, i) => (i === m.pos ? v + m.steps : v));
     if (o.every((v) => v > 0)) opening = false;
@@ -474,7 +513,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   const winner: -1 | 0 | 1 = done ? (closerWins ? me : other) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
-  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}) };
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}), ...(bz !== undefined ? { bz } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
   if (!isOver(next) && aa && labMoves(rules, next).length === 0) {
     // Rabbia: l'avversario non ha mosse che non chiudano un collegamento della testa arrabbiata, quindi perde
@@ -502,7 +541,7 @@ function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, 
   if (s.draw || depth === 0) return 0;
   if (lim && (++lim.nodes & 255) === 0 && performance.now() > lim.until) throw TIMEOUT;
   const who = rules.shift !== 'none' && (rules.shiftWho === 'birds' || (rules.eagle ?? 'free') !== 'free') ? s.perm.join('') : '';
-  const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
+  const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${s.bz ?? ''}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;
