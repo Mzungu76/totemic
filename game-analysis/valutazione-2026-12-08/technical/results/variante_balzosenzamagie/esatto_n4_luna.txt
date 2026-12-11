@@ -1,0 +1,39 @@
+== MAKOKA esatto: 4 teste, modo luna, Volo sì ==
+Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):
+     b=0 b=1 b=2 b=3
+a=0   S   S   S   S 
+a=1   S   S   S   S 
+a=2   S   S   S   S 
+a=3   S   S   S   S 
+(S = vince chi inizia)
+luna 0 0 1 99
+luna 0 1 1 99
+luna 0 2 1 99
+luna 0 3 1 99
+luna 1 0 1 99
+luna 1 1 1 99
+luna 1 2 1 99
+luna 1 3 1 99
+luna 2 0 1 99
+luna 2 1 1 99
+luna 2 2 1 99
+luna 2 3 1 99
+luna 3 0 1 99
+luna 3 1 1 99
+luna 3 2 1 99
+luna 3 3 1 99
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 99 mezzi turni di gioco perfetto
+[scintilla] prime mosse: 20, vincenti per chi inizia: 4  0+5(99) 1+5(107) 2+5(109) 3+3(109) 
+[luna] posizioni raggiungibili: 508016 (apertura 10736, gioco 497280)
+[luna] mosse medie per posizione: apertura 11.86, gioco 10.69
+[luna] posizioni di gioco con almeno un volo possibile: 68.7%, con una Magia possibile: 0.0%
+[luna] posizioni di gioco vinte da chi muove: 425536 (85.6%)
+[luna] nelle posizioni vinte: una rotazione vince 94.3%, un volo vince 23.4%, una Magia vince 0.0%
+[luna] vincono SOLO rotazioni 66.1%, SOLO voli 3.2%, SOLO Magie 0.0%, serve un volo o una Magia (nessuna rotazione vince) 5.7%
+[luna] posizioni vinte con UNA sola mossa vincente: 43.5%
+[luna] Balzo: giocabile nel 58.4% delle posizioni di gioco; un Balzo vince nel 15.8% delle posizioni vinte, SOLO un Balzo nel 1.6%
+[luna] finale k=1 collegamenti aperti: posizioni 7680, vinte da chi muove 100.0%, vinte in 1 mezzo turno 100.0%, in al più 3 100.0%, durata media delle vittorie 1.0, vinte con un Balzo vincente 0%
+[luna] finale k=2 collegamenti aperti: posizioni 57600, vinte da chi muove 80.1%, vinte in 1 mezzo turno 20.0%, in al più 3 25.8%, durata media delle vittorie 9.1, vinte con un Balzo vincente 5%
+[luna] finale k=3 collegamenti aperti: posizioni 192000, vinte da chi muove 85.3%, vinte in 1 mezzo turno 0.0%, in al più 3 6.9%, durata media delle vittorie 20.0, vinte con un Balzo vincente 11%
+[luna] finale k=4 collegamenti aperti: posizioni 240000, vinte da chi muove 86.7%, vinte in 1 mezzo turno 0.0%, in al più 3 0.8%, durata media delle vittorie 37.5, vinte con un Balzo vincente 18%
+memoria: 508016 posizioni, 1.5 s

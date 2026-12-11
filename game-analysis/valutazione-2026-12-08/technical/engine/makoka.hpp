@@ -155,6 +155,8 @@ inline bool balzoAllinea() { static const bool t = [] { const char* e = std::get
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
 // 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
+// Prova «senza Magie» (MAKOKA_SENZAMAGIE=1): nessun Sonno né Rabbia per nessuno, restano rotazioni, Volo e (se la variante lo prevede) Balzo.
+inline bool senzaMagie() { static const bool t = [] { const char* e = std::getenv("MAKOKA_SENZAMAGIE"); return e && std::string(e) == "1"; }(); return t; }
 inline int attesa() { static const int t = [] { const char* e = std::getenv("MAKOKA_ATTESA"); return e ? atoi(e) : 0; }(); return t; }
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
 inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : ormaTok() ? 7 : 3; }
@@ -251,7 +253,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra(), P = maskTok();
-  if (s.sl < 0 && s.an < 0 && !s.ca && (T || (ormaTok() ? (s.tM & 3) : s.tM) > 0) && !(R && R->noMagic)) {
+  if (!senzaMagie() && s.sl < 0 && s.an < 0 && !s.ca && (T || (ormaTok() ? (s.tM & 3) : s.tM) > 0) && !(R && R->noMagic)) {
     uint8_t no = (uint8_t)(((perGiocatore() || senza(SENZA_LIMITE_LUNA)) ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});

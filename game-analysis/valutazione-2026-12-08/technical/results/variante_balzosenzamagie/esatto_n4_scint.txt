@@ -1,0 +1,16 @@
+== MAKOKA esatto: 4 teste, modo scint, Volo sì ==
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 99 mezzi turni
+[scintilla] prime mosse: 20, vincenti per chi inizia: 4  0+5(99) 1+5(107) 2+5(109) 3+3(109) 
+[scintilla] posizioni raggiungibili: 31751 (apertura 671, gioco 31080)
+[scintilla] mosse medie per posizione: apertura 11.86, gioco 10.69
+[scintilla] posizioni di gioco con almeno un volo possibile: 68.7%, con una Magia possibile: 0.0%
+[scintilla] posizioni di gioco vinte da chi muove: 26596 (85.6%)
+[scintilla] nelle posizioni vinte: una rotazione vince 94.3%, un volo vince 23.4%, una Magia vince 0.0%
+[scintilla] vincono SOLO rotazioni 66.1%, SOLO voli 3.2%, SOLO Magie 0.0%, serve un volo o una Magia (nessuna rotazione vince) 5.7%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 43.5%
+[scintilla] Balzo: giocabile nel 58.4% delle posizioni di gioco; un Balzo vince nel 15.8% delle posizioni vinte, SOLO un Balzo nel 1.6%
+[scintilla] finale k=1 collegamenti aperti: posizioni 480, vinte da chi muove 100.0%, vinte in 1 mezzo turno 100.0%, in al più 3 100.0%, durata media delle vittorie 1.0, vinte con un Balzo vincente 0%
+[scintilla] finale k=2 collegamenti aperti: posizioni 3600, vinte da chi muove 80.1%, vinte in 1 mezzo turno 20.0%, in al più 3 25.8%, durata media delle vittorie 9.1, vinte con un Balzo vincente 5%
+[scintilla] finale k=3 collegamenti aperti: posizioni 12000, vinte da chi muove 85.3%, vinte in 1 mezzo turno 0.0%, in al più 3 6.9%, durata media delle vittorie 20.0, vinte con un Balzo vincente 11%
+[scintilla] finale k=4 collegamenti aperti: posizioni 15000, vinte da chi muove 86.7%, vinte in 1 mezzo turno 0.0%, in al più 3 0.8%, durata media delle vittorie 37.5, vinte con un Balzo vincente 18%
+memoria: 31751 posizioni, 0.1 s
