@@ -2,15 +2,18 @@
  * Profilo: volto e soprannome, grado e punteggio, opzioni del gioco, «Come si gioca», condividi e installa.
  * Si apre dalla voce Profilo della barra in basso (le opzioni non hanno più una pagina a parte).
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { InstallButton } from '../../app/InstallButton';
 import { CampStage } from '../../components/CampStage';
+import { Modal } from '../../components/Modal';
 import { NIcon, Segmented, TabBar } from '../../components/night';
 import { gradeOf } from '../../domain/progress/rules';
 import { canVibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
 import { PlaySheet } from '../home/PlaySheet';
+import { subscribePremium, usePremium } from '../../services/account';
+import { applyBackup, backupFileName, BACKUP_MAX_BYTES, buildBackup, parseBackup, summarize, type Backup } from '../../services/backup';
 import { myScore, useProgress } from '../progress/progressStore';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from './profile';
 
@@ -23,6 +26,37 @@ export function ProfileScreen() {
   const pr = useProgress();
   const { grade } = gradeOf(pr.total);
   const score = myScore(pr);
+  const premium = usePremium();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<Backup | null>(null);
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(buildBackup(window.localStorage))], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupFileName();
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Copia salvata: tienila al sicuro');
+  };
+  const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > BACKUP_MAX_BYTES) return toast('Questo file non è una copia di Makoka');
+    const r = parseBackup(await f.text());
+    if (r.ok) setPending(r.backup);
+    else toast(r.error);
+  };
+  const restore = () => {
+    if (!pending) return;
+    const r = applyBackup(window.localStorage, pending);
+    if (!r.ok) {
+      setPending(null);
+      return toast(r.error);
+    }
+    window.location.reload(); // i dati si rileggono da capo
+  };
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();
@@ -65,6 +99,54 @@ export function ProfileScreen() {
               </button>
             )}
           </section>
+
+          <section className="n-card n-glass" aria-label="I tuoi dati" data-testid="profile-data" data-premium={premium ? 'true' : 'false'}>
+            <span className="n-lbl">{premium ? 'Iscritto' : 'Visitatore'}</span>
+            {premium ? (
+              <p className="n-set__hint">Sei in classifica e puoi sfidare altri giocatori. La tua bravura ufficiale è salvata sul server.</p>
+            ) : (
+              <>
+                <p className="n-set__hint">
+                  I tuoi progressi sono salvati solo su questo telefono: se cancelli i dati del sito li perdi. Iscriviti per sfidare altri giocatori ed entrare nella classifica ufficiale.
+                </p>
+                <button type="button" className="n-btn" onClick={() => void subscribePremium().then((r) => toast(r.ok ? 'Sei iscritto' : r.error))} data-testid="profile-subscribe">
+                  <NIcon name="globe" size={18} /> Iscriviti
+                </button>
+              </>
+            )}
+            <div className="n-end__row" style={{ marginTop: 8 }}>
+              <button type="button" className="n-btn" onClick={exportData} data-testid="backup-export">
+                Salva i miei dati
+              </button>
+              <button type="button" className="n-btn" onClick={() => fileRef.current?.click()} data-testid="backup-import">
+                Ripristina da file
+              </button>
+              <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void pickFile(e)} data-testid="backup-file" />
+            </div>
+            <p className="n-set__hint">Il file contiene anche il tuo accesso: tienilo come una password.</p>
+          </section>
+
+          {pending && (
+            <Modal title="Ripristinare i dati?" onClose={() => setPending(null)}>
+              {(() => {
+                const sm = summarize(pending);
+                return (
+                  <div data-testid="backup-summary" style={{ display: 'grid', gap: 10 }}>
+                    <h2 className="n-d" style={{ margin: 0 }}>Ripristinare i dati?</h2>
+                    <p className="n-set__hint">
+                      Copia di {sm.nick ?? 'un giocatore'} · {sm.points.toLocaleString('it-IT')} punti{sm.date ? ` · salvata il ${sm.date}` : ''}. Sostituisce i dati di questo telefono.
+                    </p>
+                    <button type="button" className="n-cta" onClick={restore} data-testid="backup-confirm">
+                      RIPRISTINA
+                    </button>
+                    <button type="button" className="n-btn" onClick={() => setPending(null)} data-testid="backup-cancel">
+                      Annulla
+                    </button>
+                  </div>
+                );
+              })()}
+            </Modal>
+          )}
 
           <section className="n-card n-glass" aria-label="Opzioni">
             <span className="n-d" style={{ fontSize: '1.3rem' }}>

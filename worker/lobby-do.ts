@@ -88,6 +88,20 @@ export class LobbyDO extends DurableObject<Env> {
   protected roomExtra(_w: Waiter): Record<string, unknown> {
     return {};
   }
+  /** Chi può cercare un avversario in coda: sul server pubblico solo gli iscritti (premium). Il playtest ha le sue regole. */
+  protected async admits(msg: Extract<QueueClientMsg, { t: 'join' }>, _att: unknown): Promise<boolean> {
+    if (!msg.auth) return false;
+    try {
+      const res = await this.env.PLAYERS.get(this.env.PLAYERS.idFromName('main')).fetch(new Request('https://players/status', { method: 'POST', body: JSON.stringify(msg.auth) }));
+      return res.ok && ((await res.json()) as { premium?: boolean }).premium === true;
+    } catch {
+      return false;
+    }
+  }
+  /** La configurazione della stanza nata dalla coda: solo queste partite contano per la bravura. */
+  protected roomConfig(w: Waiter): MatchConfig {
+    return { ...w.config, queued: true };
+  }
   protected async delayFor(msg: Extract<QueueClientMsg, { t: 'join' }>, _att: unknown): Promise<number> {
     return this.penalty(msg.auth);
   }
@@ -107,7 +121,7 @@ export class LobbyDO extends DurableObject<Env> {
   /** Crea la stanza per due giocatori e li manda lì. */
   private async match(a: WebSocket, b: WebSocket, w: Waiter): Promise<boolean> {
     const room = newCode();
-    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ ...this.roomExtra(w), room, config: w.config }) }));
+    const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).fetch(new Request(`https://room/${room}/create`, { method: 'POST', body: JSON.stringify({ ...this.roomExtra(w), room, config: this.roomConfig(w) }) }));
     if (!res.ok) return false;
     for (const w of [a, b]) {
       this.reply(w, { t: 'matched', room });
@@ -131,6 +145,7 @@ export class LobbyDO extends DurableObject<Env> {
     }
     if (msg.t !== 'join' || msg.v !== PROTOCOL_VERSION) return this.reply(ws, { t: 'error', message: 'Versione del gioco diversa: aggiorna la pagina.' });
     const att = ws.deserializeAttachment() as Record<string, unknown> | null;
+    if (!(await this.admits(msg, att))) return this.reply(ws, { t: 'error', code: 'premium', message: 'Le sfide online con altri giocatori sono per gli iscritti.' });
     const config: MatchConfig = this.configFor(msg, att);
     const r = Number(msg.profile?.rating);
     const delayMs = await this.delayFor(msg, att);

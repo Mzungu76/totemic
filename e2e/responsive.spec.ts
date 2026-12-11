@@ -96,6 +96,7 @@ test('«riduci animazioni»: niente si muove da solo in home, nella ricerca e in
   expect(await still()).toEqual([]);
   await expect(page.getByTestId('home-magic')).toHaveAttribute('data-kind', ''); // niente Magie della vetrina
   await page.goto('/#/online');
+  await page.getByTestId('queue-subscribe').click();
   await page.getByTestId('queue-start').click();
   expect(await still()).toEqual([]);
   // niente «annulla»: due prove in parallelo possono accoppiarsi tra loro; uscendo dalla pagina si esce dalla coda

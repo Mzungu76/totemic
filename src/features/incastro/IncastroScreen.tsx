@@ -17,6 +17,7 @@ import { Modal } from '../../components/Modal';
 import type { RenderBlock } from '../../rendering/components/TotemRenderer';
 import type { SceneEffect } from '../../rendering/scene/CampScene';
 import { FLIGHT_FX_MS, FLIGHT_MS, SLIDE, type Bird } from '../../rendering/scene/flight';
+import { balzoFxMs, isHopper } from '../../rendering/scene/balzo';
 import { readJSON, writeJSON } from '../../services/localStorage';
 import { stepDuration, systemPrefersReducedMotion } from '../../services/settings';
 import { sfx } from '../../services/audio';
@@ -708,12 +709,18 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // (non durante l'anteprima della scelta: alla conferma il movimento riparte dalle posizioni di prima del volo)
   const voloLast = view === game ? game.log.at(-1)?.volo : undefined;
   const voloBird = voloLast ? (order[voloLast.animal] as Bird) : null;
+  // Balzo: la scena fa saltare i due animali (la posa copre il loro posto); qui il cambio di posto è subito finito
+  const balzoLast = view === game ? game.log.at(-1)?.balzo : undefined;
   const slide = useMemo(() => {
+    if (balzoLast && isHopper(order[balzoLast.animal])) {
+      const before = posTarget.map((p, i) => (base0[i] === balzoLast.animal ? balzoLast.from : base0[i] === balzoLast.with ? balzoLast.to : p));
+      return { delay: 0, dur: 1, from: before, key: game.turn };
+    }
     if (!voloLast || (voloBird !== 'eagle' && voloBird !== 'owl')) return null;
     const { from: vf, to: vt, animal } = voloLast;
     const before = posTarget.map((p, i) => (base0[i] === animal ? vf : p > vt && p <= vf ? p - 1 : p));
     return { delay: SLIDE[voloBird].delay * FLIGHT_MS[voloBird], dur: SLIDE[voloBird].dur * FLIGHT_MS[voloBird], from: before, key: game.turn };
-  }, [voloLast, voloBird, posTarget, base0, game.turn]);
+  }, [voloLast, voloBird, balzoLast, order, posTarget, base0, game.turn]);
   const posF = useTweenedPositions(posTarget, reduced ? 0 : stepMs, slide);
   /** Suggerimento «trascina per girare»: solo finché non si è mai girato il totem. */
   const [dragHint, setDragHint] = useState(() => {
@@ -839,9 +846,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         const over = Math.abs(f.to - f.from) > 1 ? ' scavalcando chi ha già balzato' : '';
         setCaption({ text: `${names[ev.player]} fa balzare ${withArticle(ANIMAL_NAMES_IT[order[f.animal]])} ${f.to > f.from ? 'in su' : 'in giù'}${over}: si scambia con ${withArticle(ANIMAL_NAMES_IT[order[f.with]])}. Per questa Luna non balza più.${calm}${skip}`, key: next.turn });
         setOppGlow(null);
-        setFx([{ id: `${next.turn}-balzo`, pos: f.to, kind: 'touch' }]);
+        // l'animale salta davvero sopra l'altro (con gli effetti del suo carattere); senza animazioni resta il tocco sul posto
+        const hopper = order[f.animal];
+        const hops = stepMs > 0 && isHopper(hopper);
+        setFx([hops ? { id: `${next.turn}-balzo`, pos: f.to, kind: 'balzo', hopper, from: f.from, partner: order[f.with] } : { id: `${next.turn}-balzo`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
-        fxTimer.current = setTimeout(() => setFx([]), 1600);
+        fxTimer.current = setTimeout(() => setFx([]), hops ? balzoFxMs(hopper) + 150 : 1600);
       } else if (state && next.log.at(-1)?.volo !== undefined) {
         // Volo: un uccello scende (sostituisce la rotazione)
         const ev = next.log.at(-1)!;
@@ -1182,7 +1192,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // dopo un volo il bot aspetta che l'effetto finisca (il gufo si posa, gira la faccia e accende gli occhi)
   const lastVolo = game.log.at(-1)?.volo;
   const flyBird = lastVolo ? (order[lastVolo.animal] as Bird) : null;
-  const flyWait = stepMs > 0 && (flyBird === 'eagle' || flyBird === 'owl') ? FLIGHT_FX_MS[flyBird] + 200 : 0;
+  const hopAnimal = game.log.at(-1)?.balzo ? order[game.log.at(-1)!.balzo!.animal] : null;
+  const flyWait = stepMs > 0 && (flyBird === 'eagle' || flyBird === 'owl') ? FLIGHT_FX_MS[flyBird] + 200 : stepMs > 0 && hopAnimal && isHopper(hopAnimal) ? balzoFxMs(hopAnimal) + 200 : 0;
   // il bot pensa, annuncia (blocco evidenziato, scatti che salgono), poi gira; con il Sonno la ricerca gira in un Web Worker (parte subito)
   useEffect(() => {
     if (!botTurn || intro || lapPop || splashOn) return;

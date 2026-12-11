@@ -43,7 +43,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`https://room/${code}/ws`, request));
     }
     if (url.pathname === '/api/queue/ws') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(request);
-    if (['/api/me', '/api/friends', '/api/invite', '/api/board'].includes(url.pathname)) return env.PLAYERS.get(env.PLAYERS.idFromName('main')).fetch(request);
+    if (['/api/me', '/api/premium', '/api/friends', '/api/invite', '/api/board'].includes(url.pathname)) return env.PLAYERS.get(env.PLAYERS.idFromName('main')).fetch(request);
     if (url.pathname === '/api/stats') return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(new Request('https://lobby/stats'));
     return new Response('Not found', { status: 404 });
   },

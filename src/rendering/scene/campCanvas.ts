@@ -10,7 +10,8 @@ import { ATLAS_COLS, ATLAS_ROWS, BLOCK_BLINK_SPRITES, BLOCK_FEAR_SPRITES, BLOCK_
 import { scenery } from '../sprites/scenery';
 import { CAM_D, CAM_H, F, FIRE_Z, MOON, makeView, shadeHex, skyPoint, sparklePath, WORLD, type Pt, type View } from './campWorld';
 import { earsImage, getImage, greyImage, isDrawable, lapImage, mipFor, ragedImage, scaredImage, sleepyImage, tintedImage } from './campImages';
-import { drawAmbientFx, drawFireFx, drawFlight, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import { drawAmbientFx, drawBalzo, drawFireFx, drawFlight, drawGlue, drawVictoryFx, type FxEnv } from './campEffects';
+import type { HopPose, Hopper } from './balzo';
 import { OWL_EYE_TILES, type Bird, type EyeSpot, type FlightPose } from './flight';
 import { blinkFrame, drawIdle, poseFrame } from './animalFx';
 import { drawRune, drawSpeedArcs, jointGroups, speedOf } from './headFx';
@@ -23,11 +24,14 @@ const SCARE_TINT_FACE = 0.35;
 /** Effetto in corso sul canvas, con la sua età (ms). 'fly' = Volo: l'uccello `bird` scende da `from` a `pos`. */
 export interface FxItem {
   id: string;
-  kind: 'glue' | 'fire' | 'fly';
+  kind: 'glue' | 'fire' | 'fly' | 'balzo';
   pos: number;
   age: number;
   bird?: Bird;
   from?: number;
+  /** Balzo: l'animale che salta (da `from` a `pos`). */
+  hopper?: string;
+  partner?: string;
 }
 
 export interface BlockDraw {
@@ -55,6 +59,8 @@ export interface BlockDraw {
   openFlash?: boolean;
   /** Volo: la testa è in aria (posizione, scostamento, inclinazione): si disegna sopra a tutte le altre. */
   fly?: FlightPose;
+  /** Balzo: la testa che salta o quella che si scambia con lei (posa calcolata dal tempo). */
+  hop?: HopPose;
 }
 
 export interface DrawParams {
@@ -593,7 +599,8 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const vel = reduced ? 0 : speedOf(ctx, b.animal, b.angle, time);
           const moving = Math.abs(vel) > 0.6;
           const fl = b.fly;
-          const y0 = blockBaseYOf(SLIM_DIMS, fl ? fl.idx : i);
+          const hp = b.hop;
+          const y0 = blockBaseYOf(SLIM_DIMS, fl ? fl.idx : hp ? hp.idx : i);
           let dy = CAM_H - y0 - SPRITE_UNITS;
           let alpha = 1;
           if (fl) {
@@ -604,6 +611,20 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             ctx.rotate(fl.tilt);
             ctx.scale(fl.scale, fl.scale);
             ctx.translate(0, -cy);
+          }
+          // Balzo: la testa si schiaccia attorno ai piedi, si sposta di lato e si inclina; le ombre sono la stessa testa un attimo prima
+          const hopApply = (h: HopPose) => {
+            const d0 = CAM_H - blockBaseYOf(SLIM_DIMS, h.idx) - SPRITE_UNITS;
+            const py = d0 + SPRITE_UNITS * 0.95;
+            ctx.translate(h.x * tw, py);
+            ctx.rotate(h.tilt);
+            ctx.scale(h.sx, h.sy);
+            ctx.translate(0, -py);
+            return d0;
+          };
+          if (hp) {
+            ctx.save();
+            dy = hopApply(hp);
           }
           // preparazione: il blocco cade dall'alto con un piccolo rimbalzo
           if (p.intro) {
@@ -618,7 +639,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             alpha = q <= 0 ? 0 : Math.min(1, q / 0.06);
           }
           if (alpha <= 0) {
-            if (fl) ctx.restore();
+            if (fl || hp) ctx.restore();
             return;
           }
           const n = atlas.tiles.length;
@@ -657,7 +678,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           const trail = Math.min(0.32, Math.max(0, (Math.abs(vel) - 3) / 14));
           // animali vivi: a riposo, con la testa girata verso di noi
           const front = a === 0 ? 1 - blend : c === 0 ? blend : 0;
-          const alive = !reduced && plain && !b.lapPending && !moving && !p.intro && !fl && front > 0;
+          const alive = !reduced && plain && !b.lapPending && !moving && !p.intro && !fl && !hp && front > 0;
           // pose (ali, ciuffi, orecchie) e battito di ciglia: la tessera frontale si prende dai fotogrammi disegnati;
           // durante una posa niente battito (le due cose non si mescolano)
           const pf = alive && front > 0.5 ? poseFrame(b.animal, i, time) : -1;
@@ -720,8 +741,24 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
           // la testa lascia il Fuoco per la prima volta: riprende colore con un lampo caldo
           if (b.openFlash && opening > 0 && opening < 1) draw('lighter', Math.sin(Math.PI * (1 - opening)) * 0.45);
           };
+          if (hp?.ghosts) {
+            const dy0 = dy;
+            const a0 = alpha;
+            for (const g of hp.ghosts) {
+              ctx.restore();
+              ctx.save();
+              dy = hopApply(g.pose);
+              alpha = a0 * g.a;
+              draw();
+              ctx.restore();
+              ctx.save();
+              hopApply(hp);
+            }
+            dy = dy0;
+            alpha = a0;
+          }
           paint();
-          if (i !== topIndex && !fl)
+          if (i !== topIndex && !fl && !hp)
             earPass.push(() => {
               earMode = true;
               paint();
@@ -729,15 +766,15 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
             });
           if (moving) drawSpeedArcs(ctx, dy, vel, alpha);
           if (alive) drawIdle(ctx, b.animal, i, dy, time, front * alpha, bf >= 0);
-          if (fl) ctx.restore();
+          if (fl || hp) ctx.restore();
       };
       const sorted = [...p.blocks].sort((a, b) => a.stackIndex - b.stackIndex);
-      sorted.filter((b) => !b.fly).forEach(drawBlock);
+      sorted.filter((b) => !b.fly && !b.hop?.top).forEach(drawBlock);
       ctx.shadowBlur = 0;
       ctx.shadowColor = 'transparent';
       earPass.forEach((f) => f());
       // Volo: l'uccello in aria passa sopra a tutto il totem
-      sorted.filter((b) => b.fly).forEach(drawBlock);
+      sorted.filter((b) => b.fly || b.hop?.top).forEach(drawBlock);
       ctx.shadowBlur = 0;
       ctx.shadowColor = 'transparent';
       // rune di luce sui giunti allineati (sopra le teste); lampo quando il legame si chiude
@@ -784,7 +821,7 @@ export function drawCamp(ctx: CanvasRenderingContext2D, p: DrawParams): number {
     eyes: eyeSpots,
   };
   let shake = 0;
-  for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : e.kind === 'fly' ? drawFlight(env, e.id, e.bird as Bird, e.from ?? e.pos, e.pos, e.age) : drawFireFx(env, e.id, e.age));
+  for (const e of p.effects) shake = Math.max(shake, e.kind === 'glue' ? drawGlue(env, e.id, e.pos, e.age) : e.kind === 'fly' ? drawFlight(env, e.id, e.bird as Bird, e.from ?? e.pos, e.pos, e.age) : e.kind === 'balzo' ? drawBalzo(env, e.hopper as Hopper, e.pos, e.age) : drawFireFx(env, e.id, e.age));
   if (p.victoryAge !== null) shake = Math.max(shake, drawVictoryFx(env, p.victoryAge, time));
   if (p.ambient) drawAmbientFx(env, time);
   return shake;

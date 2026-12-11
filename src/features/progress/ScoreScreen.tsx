@@ -19,9 +19,9 @@ const fmt = (n: number) => n.toLocaleString('it-IT');
 
 type Tag = 'elo' | 'xp' | 'train' | 'none';
 const WHICH: { text: string; tag: Tag; label: string }[] = [
-  { text: `Tre Lune · ${RANKED_HEIGHT} teste · contro una persona`, tag: 'elo', label: 'Bravura e classifica' },
-  { text: 'Tre Lune · 4 o 5 teste · contro una persona', tag: 'xp', label: 'Solo esperienza' },
-  { text: 'Scintilla · contro una persona', tag: 'xp', label: 'Solo esperienza' },
+  { text: `Tre Lune · ${RANKED_HEIGHT} teste · «Cerca un avversario» (iscritti)`, tag: 'elo', label: 'Bravura e classifica' },
+  { text: 'Tre Lune · 4 o 5 teste, o Scintilla · contro una persona', tag: 'xp', label: 'Solo esperienza' },
+  { text: 'Sfide con gli amici', tag: 'xp', label: 'Solo esperienza' },
   { text: 'Contro gli spiriti del campo', tag: 'train', label: 'Allenamento' },
   { text: 'In due sullo stesso telefono', tag: 'none', label: 'Niente' },
   { text: 'Makoka del giorno', tag: 'xp', label: 'Esperienza e costanza' },

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { BoardRow } from '../../online/protocol';
-import { fetchBoard, useAccount } from '../../services/account';
+import { fetchBoard, subscribePremium, useAccount } from '../../services/account';
 import { useApp } from '../../app/AppContext';
 import { CampStage } from '../../components/CampStage';
 import { dateKeyOf } from '../../domain/interlock/puzzle';
@@ -48,7 +48,11 @@ export function BoardScreen() {
   const dayNo = Number(today.slice(8, 10));
   const daysLeft = new Date(Number(season.slice(0, 4)), Number(season.slice(5, 7)), 0).getDate() - dayNo;
   const activeDays = (pr.active[season] ?? []).length;
-  const mine = pr.rating.rating; // punteggio di classifica = bravura ufficiale (vedi myScore)
+  const acc = useAccount().me;
+  // iscritto (premium): posizione e bravura ufficiali. Chi non lo è vede una stima con la bravura di allenamento: non è ufficiale e la vede solo lui
+  const premium = !!acc?.premium;
+  const ratingOf = premium ? pr.rating : pr.training;
+  const mine = ratingOf.rating;
   const fmt = (n: number) => n.toLocaleString('it-IT');
   const sk = useMemo(() => streakState(loadDays(), today), [today]);
   const best = Math.max(pr.best, sk.best);
@@ -56,7 +60,6 @@ export function BoardScreen() {
   const [view, setView] = useState<View>('around');
   const [more, setMore] = useState({ up: 0, down: 0, all: PAGE });
   const [q, setQ] = useState('');
-  const acc = useAccount().me;
   const [server, setServer] = useState<BoardRow[]>([]);
   useEffect(() => {
     let live = true;
@@ -119,7 +122,7 @@ export function BoardScreen() {
       <Face src={r.src} size={38} style={r.me && frame ? { boxShadow: `0 0 0 3px ${frame.color}` } : undefined} />
       <span className="n-lrow__name">
         {r.me ? `${r.name} · tu` : r.name}
-        {(r.me || r.spirit) && <small>{r.me ? grade.name : SPIRIT_LABEL}</small>}
+        {(r.me || r.spirit) && <small>{r.me ? (premium ? grade.name : `${grade.name} · stima non ufficiale`) : SPIRIT_LABEL}</small>}
       </span>
       <i className="n-d">{fmt(r.points)}</i>
     </li>
@@ -164,14 +167,15 @@ export function BoardScreen() {
           </div>
 
           <section className="n-card n-glass n-mr" data-testid="board-mine" aria-label="La tua posizione">
-            <div className="n-mr__rank" data-testid="board-rank" aria-label={inBoard ? `Sei ${rank}° su ${Math.min(rows.length, BOARD_SIZE)}` : 'Non sei ancora in classifica'}>
+            <div className="n-mr__rank" data-testid="board-rank" data-official={premium ? 'true' : 'false'} aria-label={inBoard ? `Sei ${rank}° su ${Math.min(rows.length, BOARD_SIZE)}` : 'Non sei ancora in classifica'}>
               <b className="n-d">{inBoard ? `${rank}°` : '–'}</b>
               <small>{inBoard ? `su ${Math.min(rows.length, BOARD_SIZE)}` : 'fuori'}</small>
             </div>
             <div className="n-mr__txt">
               <b className="n-d">{fmt(mine)} punti</b>
               <small data-testid="board-points">
-                bravura{isProvisional(pr.rating) ? ' (provvisoria)' : ''}
+                {premium ? 'bravura' : 'bravura di allenamento'}
+                {isProvisional(ratingOf) ? ' (provvisoria)' : ''}
               </small>
               {!inBoard ? (
                 <em data-testid="board-outside">Ti mancano {fmt(missing)} punti per entrare nei primi {BOARD_SIZE}</em>
@@ -184,6 +188,17 @@ export function BoardScreen() {
               )}
             </div>
           </section>
+
+          {!premium && (
+            <p className="n-set__hint n-board__unofficial" data-testid="board-unofficial" role="note">
+              La tua posizione è una stima fatta con la bravura di allenamento: non è ufficiale e la vedi solo tu. Iscriviti per entrare in classifica e sfidare altri giocatori.
+            </p>
+          )}
+          {!premium && (
+            <button type="button" className="n-btn" onClick={() => void subscribePremium()} data-testid="board-subscribe">
+              <NIcon name="globe" size={18} /> Iscriviti
+            </button>
+          )}
 
           <section className="n-card n-glass n-const" data-testid="board-costanza" aria-label="La tua costanza">
             <div className="n-const__row">
@@ -202,7 +217,7 @@ export function BoardScreen() {
 
           <div className="n-rule" data-testid="board-rule">
             <NIcon name="help" size={18} stroke={2.4} />
-            <span>Contano solo le Tre Lune a 6 teste contro una persona.</span>
+            <span>Contano solo le Tre Lune a 6 teste trovate con «Cerca un avversario».</span>
             <button type="button" className="n-link" onClick={() => go('punteggio')} data-testid="board-how">
               Come funziona
               <NIcon name="chev" size={14} stroke={2.6} />

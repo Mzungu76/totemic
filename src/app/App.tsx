@@ -48,6 +48,10 @@ export function App() {
   // il giocatore sul server: registrazione, bravura, amici e sfide; nome e volto nuovi si mandano subito
   const profile = useProfile();
   useEffect(() => startAccountSync(), []);
+  // chiede al browser di non cancellare da solo i dati del gioco quando manca spazio (non protegge da «Cancella dati del sito»)
+  useEffect(() => {
+    void navigator.storage?.persist?.().catch(() => undefined);
+  }, []);
   const firstProfile = useRef(true);
   useEffect(() => {
     if (firstProfile.current) {

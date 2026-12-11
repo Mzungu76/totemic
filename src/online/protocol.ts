@@ -20,16 +20,21 @@ export interface MatchConfig {
   volo?: boolean;
   clockS?: number;
   incS?: number;
+  /**
+   * La stanza è nata dalla coda «Contro una persona» (la mette solo il server; `officialConfig` la toglie sempre). Solo le partite della coda
+   * contano per la bravura: nelle stanze con un amico si gioca per esperienza, così non si possono costruire partite finte.
+   */
+  queued?: boolean;
 }
 
 /** Altezza del totem delle partite che valgono per la bravura (Elo) e per la classifica. */
 export const RANKED_HEIGHT = 6;
 
 /**
- * La partita vale per la bravura ufficiale e la classifica? Solo Tre Lune a 6 teste tra due giocatori (la stanza online è sempre tra persone).
- * Tutte le altre partite online danno solo esperienza.
+ * La partita vale per la bravura ufficiale e la classifica? Solo Tre Lune a 6 teste trovate dalla coda «Contro una persona» (tra premium).
+ * Le stanze con un amico e tutte le altre partite online danno solo esperienza.
  */
-export const isRanked = (c: Pick<MatchConfig, 'height' | 'mode'>): boolean => c.mode === 'lune' && c.height === RANKED_HEIGHT;
+export const isRanked = (c: Pick<MatchConfig, 'height' | 'mode' | 'queued'>): boolean => c.queued === true && c.mode === 'lune' && c.height === RANKED_HEIGHT;
 
 export interface Profile {
   nick: string;
@@ -143,7 +148,7 @@ export type ServerMsg =
 /** Messaggi della coda per «Trova avversario». */
 export type QueueClientMsg = { t: 'join'; v: number; config: MatchConfig; profile: Profile; auth?: Auth } | { t: 'cancel' } | { t: 'ping' };
 /** `delayMs`: chi ha abbandonato molte partite di recente aspetta un po' prima di essere accoppiato. */
-export type QueueServerMsg = { t: 'waiting'; delayMs?: number } | { t: 'matched'; room: string } | { t: 'error'; message: string } | { t: 'pong' };
+export type QueueServerMsg = { t: 'waiting'; delayMs?: number } | { t: 'matched'; room: string } | { t: 'error'; message: string; code?: 'premium' } | { t: 'pong' };
 
 /** I messaggi rapidi della partita (gli stessi per tutti: viaggia solo l'indice). */
 export const QUICK_MESSAGES = ['Ciao!', 'Bella mossa!', 'Ben fatto', 'Uff…', 'Ci penso', 'Grazie!', 'Rivincita?'] as const;
@@ -225,6 +230,8 @@ export interface MeResponse {
   days: number;
   friends: FriendInfo[];
   invites: InviteInfo[];
+  /** Iscritto (premium): può giocare in coda contro sconosciuti, ha bravura e posizione ufficiali. */
+  premium: boolean;
 }
 /** POST /api/friends: `add` (codice) o `remove` (codice); risponde con gli amici. */
 export interface FriendsRequest extends Auth {

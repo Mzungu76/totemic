@@ -4,6 +4,7 @@
  * Tutto è calcolato dal tempo trascorso (nessuno stato), con numeri casuali riproducibili: gli stessi a ogni fotogramma,
  * così i fulmini cambiano forma a scatti (come un vero fulmine) e non tremolano a ogni disegno.
  */
+import { BALZO_TILE, balzoFxMs, balzoLandMs, balzoShake, balzoSpecies, type Hopper } from './balzo';
 import { FLIGHT_FX_MS, FLIGHT_MS, LANDING, flightPose, owlEyes, owlNight, type Bird, type EyeSpot } from './flight';
 
 export interface FxEnv {
@@ -594,3 +595,49 @@ export function drawFlight(env: FxEnv, id: string, bird: Bird, from: number, to:
   return 0;
 }
 
+
+/**
+ * Balzo: gli effetti dell'atterraggio (la testa e le sue ombre le disegna la scena, con la stessa posa): nuvolette di polvere,
+ * anello d'impatto, alone dorato del Puma, sassi dell'Orso. Restituisce lo scuotimento in pixel (Bisonte e Orso).
+ */
+export function drawBalzo(env: FxEnv, animal: Hopper, to: number, ageMs: number): number {
+  if (env.reduced || ageMs > balzoFxMs(animal)) return 0;
+  const q = ageMs - balzoLandMs(animal);
+  if (q <= 0) return 0;
+  const sp = balzoSpecies(animal);
+  const { ctx, tw } = env;
+  const k = tw / BALZO_TILE; // px del disegno di riferimento → unità del mondo
+  const feetY = env.headY(to) + env.S * 0.38;
+  ctx.save();
+  if (sp.glow) {
+    const t = clamp01(q / 760);
+    ctx.globalCompositeOperation = 'lighter';
+    glow(env, 0, feetY - 10 * k, 65 * k * (0.4 + 1.1 * t), '255,214,120', 0.6 * (1 - t) * Math.min(1, t * 6));
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (sp.ring) {
+    const t = q / 540;
+    ring(env, 0, feetY - 4 * k, t, sp.ring * 0.5 * k * 1.5, sp.ring * 0.5 * k * 1.5 * 0.34, '240,210,122', 3);
+  }
+  const d = sp.dust;
+  for (let i = 0; i < d.n; i++) {
+    const side = d.n > 1 ? (i / (d.n - 1)) * 2 - 1 : 0;
+    const t = (q - i * 18) / 560;
+    if (t <= 0 || t >= 1) continue;
+    const a = 0.55 * (t < 0.18 ? t / 0.18 : 1 - (t - 0.18) / 0.82);
+    const r = ((d.size * (0.35 + (1.5 + Math.abs(side) * 0.3 - 0.35) * t)) / 2) * k;
+    glow(env, (side * 14 + side * d.spread * t) * k, feetY - (d.up + Math.abs(side) * 4) * t * k, r, '236,224,196', a);
+  }
+  for (let i = 0; i < sp.stones; i++) {
+    const side = sp.stones > 1 ? (i / (sp.stones - 1)) * 2 - 1 : 0;
+    const t = (q - 10) / 640;
+    if (t <= 0 || t >= 1) continue;
+    const x = (side * 10 + side * 62 * t) * k;
+    const y = feetY + (-6 + 26 * t - (38 + Math.abs(side) * 8) * 4 * t * (1 - t)) * k;
+    ctx.globalAlpha = 1 - t * t;
+    ctx.fillStyle = '#6b5238';
+    ctx.fillRect(x - 4.5 * k, y - 4.5 * k, 9 * k, 9 * k);
+  }
+  ctx.restore();
+  return balzoShake(animal, ageMs);
+}
