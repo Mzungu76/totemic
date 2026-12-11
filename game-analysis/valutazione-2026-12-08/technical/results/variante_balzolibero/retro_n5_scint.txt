@@ -1,0 +1,10 @@
+posizioni 32062406, archi 495597133 (296 s)
+== retro: 5 teste, Scintilla, 3 Magie a testa, MAKOKA_VAR=balzolibero ==
+posizioni raggiungibili: 32062406 (apertura 4651, gioco 32057755); mosse medie per posizione di gioco 15.46
+partenza: PATTA (la Luna non finisce)
+posizioni di gioco VINTA per chi muove: 10075664 (31.43%)
+posizioni di gioco PERSA per chi muove: 3089688 (9.64%)
+posizioni di gioco PATTA (la Luna non finisce): 18892403 (58.93%)
+posizioni patte in cui la patta si tiene SOLO con un Balzo: 57621 (0.3%); mosse che tengono la patta: 13.83 per posizione, di cui Balzi 21.1%
+prime mosse: 25; per chi inizia vincono 0, pareggiano 25, perdono 0
+307.3 s
