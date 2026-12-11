@@ -50,6 +50,11 @@ struct Stats {
   long fk[7] = {0}, fkWin[7] = {0}, fkWin1[7] = {0}, fkWin3[7] = {0}, fkPl[7] = {0}, fkOrma[7] = {0};
   // stesso conteggio solo dove chi muove ha ancora l'Orma (variante Orma)
   long gk[7] = {0}, gkWin[7] = {0}, gkWin1[7] = {0}, gkWin3[7] = {0}, gkPl[7] = {0}, gkOrma[7] = {0};
+  // ribaltoni, per k collegamenti aperti: posizioni con una Magia giocabile (rbM); fra queste, quelle in cui nessuna mossa senza Magia
+  // vince (rbSv, «svantaggiose senza le Magie»); fra queste, quelle in cui una Magia vince (rbWin), un Sonno vince (rbS), una Rabbia vince (rbR)
+  long rbM[7] = {0}, rbSv[7] = {0}, rbWin[7] = {0}, rbS[7] = {0}, rbR[7] = {0};
+  // le stesse posizioni contate per Magie di chi muove (0..3) e dell'avversario (0..3), solo per k = 2
+  long rb2Sv[4][4] = {}, rb2Win[4][4] = {};
 };
 
 struct Solver {
@@ -108,7 +113,7 @@ struct Solver {
     if (frozen) { fprintf(stderr, "oracolo: posizione non in memoria\n"); exit(3); }
     std::vector<Mv> mv = moves(s, A);
     int bestWin = 1 << 30, worstLoss = 0, nWin = 0;
-    bool wRot = false, wFly = false, wMag = false, wOrm = false;
+    bool wRot = false, wFly = false, wMag = false, wOrm = false, wSlp = false, wRag = false;
     if (fast) {
       // ordine: prima le mosse che chiudono la Luna, poi le rotazioni, poi voli e Magie
       std::stable_sort(mv.begin(), mv.end(), [](const Mv& x, const Mv& y) { return (x.k == ROT || x.k == OPN ? 0 : x.k == FLY ? 1 : 2) < (y.k == ROT || y.k == OPN ? 0 : y.k == FLY ? 1 : 2); });
@@ -116,7 +121,7 @@ struct Solver {
     for (const Mv& m : mv) {
       Val v = evalMove(s, m, A);
       if (fast && v.win) { bestWin = 1; nWin = 1; break; }
-      if (v.win) { bestWin = std::min(bestWin, v.plies); nWin++; if (m.k == FLY) wFly = true; else if (isMagic(m)) wMag = true; else if (m.k == ORM || m.k == BLZ) wOrm = true; else wRot = true; }  // (con il Balzo: «Orma» = Balzo)
+      if (v.win) { bestWin = std::min(bestWin, v.plies); nWin++; if (m.k == FLY) wFly = true; else if (isMagic(m)) { wMag = true; wSlp |= m.k == SLP; wRag |= m.k == RAG; } else if (m.k == ORM || m.k == BLZ) wOrm = true; else wRot = true; }  // (con il Balzo: «Orma» = Balzo)
       else worstLoss = std::max(worstLoss, v.plies);
     }
     Val r = bestWin < (1 << 30) ? Val{true, bestWin} : Val{false, worstLoss};
@@ -130,6 +135,13 @@ struct Solver {
         st.mainWithFly += hasF; st.mainWithMagic += hasM; st.mainWithOrma += hasO;
         int kOpen = 0; for (int l = 0; l < s.n; l++) kOpen += !linkClosed(s.o, l);
         st.fk[kOpen]++;
+        if (hasM) {
+          st.rbM[kOpen]++;
+          if (!wRot && !wFly && !wOrm) {
+            st.rbSv[kOpen]++; st.rbWin[kOpen] += wMag; st.rbS[kOpen] += wSlp; st.rbR[kOpen] += wRag;
+            if (kOpen == 2) { int a = std::min<int>(s.tM & 3, 3), b = std::min<int>(s.tO & 3, 3); st.rb2Sv[a][b]++; st.rb2Win[a][b] += wMag; }
+          }
+        }
         if (ormaTok() && (s.tM & 4)) { st.gk[kOpen]++; if (r.win) { st.gkWin[kOpen]++; st.gkWin1[kOpen] += r.plies <= 1; st.gkWin3[kOpen] += r.plies <= 3; st.gkPl[kOpen] += r.plies; st.gkOrma[kOpen] += wOrm; } }
         if (r.win) { st.fkWin[kOpen]++; st.fkWin1[kOpen] += r.plies <= 1; st.fkWin3[kOpen] += r.plies <= 3; st.fkPl[kOpen] += r.plies; st.fkOrma[kOpen] += wOrm; }
         if (r.win) {

@@ -33,6 +33,11 @@ static void printStats(const char* tag, const Stats& s) {
     printf("[%s] finale k=%d collegamenti aperti: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f%s\n",
            tag, k, s.fk[k], 100.0 * s.fkWin[k] / s.fk[k], 100.0 * s.fkWin1[k] / s.fk[k], 100.0 * s.fkWin3[k] / s.fk[k], s.fkWin[k] ? (double)s.fkPl[k] / s.fkWin[k] : 0.0,
            balzo() ? (", vinte con un Balzo vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : orma() ? (", vinte con un'Orma vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : "");
+  for (int k = 1; k <= 6; k++) if (s.rbSv[k])
+    printf("[%s] ribaltoni k=%d: posizioni con una Magia giocabile %ld; senza le Magie chi muove perde in %ld (%.1f%%); una Magia ribalta %ld di queste (%.1f%%): un Sonno %.1f%%, una Rabbia %.1f%%\n",
+           tag, k, s.rbM[k], s.rbSv[k], 100.0 * s.rbSv[k] / s.rbM[k], s.rbWin[k], 100.0 * s.rbWin[k] / s.rbSv[k], 100.0 * s.rbS[k] / s.rbSv[k], 100.0 * s.rbR[k] / s.rbSv[k]);
+  for (int a = 1; a <= 3; a++) for (int b = 0; b <= 3; b++) if (s.rb2Sv[a][b])
+    printf("[%s] ribaltoni k=2, Magie %d contro %d: svantaggiose senza le Magie %ld, ribaltate %.1f%%\n", tag, a, b, s.rb2Sv[a][b], 100.0 * s.rb2Win[a][b] / s.rb2Sv[a][b]);
   if (ormaTok()) for (int k = 1; k <= 6; k++) if (s.gk[k])
     printf("[%s] finale con l'Orma in mano a chi muove, k=%d: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f, vinte con un'Orma vincente %.1f%%\n",
            tag, k, s.gk[k], 100.0 * s.gkWin[k] / s.gk[k], 100.0 * s.gkWin1[k] / s.gk[k], 100.0 * s.gkWin3[k] / s.gk[k], s.gkWin[k] ? (double)s.gkPl[k] / s.gkWin[k] : 0.0, 100.0 * s.gkOrma[k] / s.gk[k]);
