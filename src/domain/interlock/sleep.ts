@@ -38,8 +38,11 @@ export const TIEBREAK_REFILL = 1;
  * `tokens` effetti per tutta la partita, ciascuno a scelta Sonno o Rabbia; si usano dopo l'apertura, al posto di una mossa, uno alla volta,
  * e ogni animale ne riceve al massimo uno per giro. Allo spareggio un gettone in più a testa (fino a `TOKENS`). `tokens` 0 = gioco base senza effetti.
  */
-/** Il gioco ufficiale: Tre Lune (`target` 2) o Scintilla (1), con le Magie (gettoni) e, dal 07/12/2026, il Volo (`volo` = false solo per prove e misure). */
-export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true): IState => {
+/**
+ * Il gioco ufficiale: Tre Lune (`target` 2) o Scintilla (1), con le Magie (gettoni), dal 07/12/2026 il Volo e dal 12/12/2026 il Balzo
+ * (`volo` e `balzo` = false solo per prove e misure; senza Volo non c'è Balzo, salvo che lo si chieda).
+ */
+export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, balzo = volo): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, tokens > 0, false, false);
   const tk: [number, number] = [tokens, tokens];
   return {
@@ -50,7 +53,9 @@ export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true):
       ...(tokens > 0 ? { rageUsed: [true, true] as [boolean, boolean], tok: tk, tokG: tk } : {}),
       open: g.o.map(() => 0),
       rounds: { pts: [0, 0], lap: 1, ...(target !== 2 ? { target } : {}) },
-      ...(volo ? { volo: true, perm: g.o.map((_, i) => i) } : {}),
+      ...(volo || balzo ? { perm: g.o.map((_, i) => i) } : {}),
+      ...(volo ? { volo: true } : {}),
+      ...(balzo ? { balzo: true, jumped: [] } : {}),
     },
   };
 };
@@ -352,7 +357,7 @@ export const canVoloAnimal = (state: MoveCtx, pos: number): boolean => voloMoves
 
 // ───────────────────────────── Balzo ─────────────────────────────
 
-/** Modalità «Balzo» (in prova): vedi `SleepState.balzo`. */
+/** Modalità «Balzo» (gioco ufficiale): vedi `SleepState.balzo`. */
 export const withBalzo = (g: IState): IState => ({ ...g, sleep: { ...g.sleep!, balzo: true, jumped: [] } });
 export const isBalzoMove = (m: IMove): boolean => m.steps === -6;
 /** L'animale in `pos` ha già balzato in questa Luna (quindi è bloccato: nessun Balzo lo sposta più)? */

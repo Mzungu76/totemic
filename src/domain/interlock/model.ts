@@ -121,7 +121,7 @@ export interface SleepState {
    */
   volo?: boolean;
   /**
-   * Modalità «Balzo» (in prova, dall'11/12/2026; misure in game-analysis/valutazione-2026-12-08, variante «balzosalto»): dopo l'apertura, al
+   * Modalità «Balzo» (gioco ufficiale dal 12/12/2026; misure in game-analysis/valutazione-2026-12-08, variante «balzosalto»): dopo l'apertura, al
    * posto della mossa, un animale di terra (non aquila né gufo) sveglio e non allineato si scambia di posto con la testa subito sopra o sotto
    * (anche un uccello), mantenendo gli orientamenti. Ogni animale di terra balza una volta per Luna; poi resta bloccato: nessun Balzo lo
    * sposta più (il Volo sì). Chi balza scavalca gli animali bloccati (anche più di uno di fila) e si scambia con la prima testa libera; se

@@ -107,7 +107,7 @@ export interface LabRules {
    */
   owlFly?: 'short' | 'align' | 'up';
   /**
-   * Balzo (in prova nell'app dall'11/12/2026, come `SleepState.balzo`): dopo l'apertura un animale di terra non allineato e sveglio si scambia
+   * Balzo (nel gioco ufficiale dal 12/12/2026, come `SleepState.balzo`): dopo l'apertura un animale di terra non allineato e sveglio si scambia
    * con la testa subito sopra o sotto (anche un uccello), una volta per Luna; poi resta bloccato e chi balza lo scavalca (anche più di uno).
    */
   balzo?: boolean;

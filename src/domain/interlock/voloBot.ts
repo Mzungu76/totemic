@@ -13,7 +13,7 @@ import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from '
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
-/** Le stesse regole con il Balzo (modalità in prova, vedi `SleepState.balzo`). */
+/** Le stesse regole con il Balzo (gioco ufficiale, vedi `SleepState.balzo`). */
 export const BALZO_RULES: LabRules = { ...VOLO_RULES, id: 'balzo', name: 'Balzo', balzo: true };
 /** Le regole del laboratorio per questa partita. */
 export const rulesOf = (s: IState): LabRules => (s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
@@ -160,7 +160,7 @@ export const EXACT_PLAY = [0, 0, 0.85, 1] as const;
 
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
   const { ctx, meLeads } = openingCtx(state);
-  // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa (non con il Balzo, in prova: lì apertura e gioco li decide la ricerca)
+  // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa (non con il Balzo, che le rende false: lì apertura e gioco li decide la ricerca, finché non si ricalcolano)
   const balzo = !!state.sleep?.balzo;
   const standard = !!state.sleep?.volo && !balzo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
   if (inOpening(state)) return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);

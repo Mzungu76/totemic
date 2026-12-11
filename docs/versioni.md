@@ -493,3 +493,15 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   Gli abbandoni si contano (`PlayersDO`, tabella `played`): chi ne ha 2 nelle ultime 10 partite aspetta 30 secondi in più in coda, chi ne ha 3
   o più un minuto (`queueDelayMs` in `src/online/players.ts`).
 - **Regolamento** v1.1 (PDF) aggiornato con queste regole.
+
+## Il Balzo è ufficiale (12/12/2026)
+
+- **Balzo in ogni partita** (con il Volo; senza Volo, per le sessioni del playtest, non c'è). Dopo l'apertura, al posto di una mossa, un animale di
+  terra sveglio e non allineato si scambia con la testa subito sopra o sotto (anche un uccello), mantenendo gli orientamenti. Una volta per Luna per
+  animale: chi ha già balzato resta fermo (segno a sinistra) e gli altri lo scavalcano. Il Volo lo sposta come le altre teste. Non può allineare
+  la testa arrabbiata; non costa Magie. `withRounds(..., volo, balzo = volo)` in `src/domain/interlock/sleep.ts`; le prove sono in
+  `src/domain/test/balzo.test.ts` e `e2e/balzo.spec.ts`. Le misure sono in `game-analysis/valutazione-2026-12-08` (variante «balzosalto»).
+- **Protocollo 12** (`rules: 'balzo'`): le stanze online aperte con il protocollo 11 si chiudono; la mossa del Balzo è `steps −6` con `to`.
+- **Bot.** Il libro d'apertura e le tabelle esatte valgono solo senza Balzo: con il Balzo i bot giocano con la ricerca. Da ricalcolare.
+- **Playtest.** Le statistiche contano anche i Balzi (`balzi`). Le partite già archiviate si rigiocano come prima.
+- **Allenamento.** L'opzione «Balzo in prova» non c'è più. Le lezioni guidate non hanno il Balzo.

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Balzo (in prova, solo in Allenamento): un animale di terra non allineato si scambia con la testa sopra o sotto,
+// Balzo (gioco ufficiale dal 12/12/2026): un animale di terra non allineato si scambia con la testa sopra o sotto,
 // una volta per Luna; poi resta fermo, con il segno del Balzo sul lato sinistro della sua testa.
-test('Balzo in prova: il lupo o il puma si scambia con il vicino e riceve la doppia freccia barrata a sinistra', async ({ page }) => {
+test('Balzo: il lupo o il puma si scambia con il vicino e riceve la doppia freccia barrata a sinistra', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.secretSeed', '4');
     localStorage.setItem('totem.secretBotDelay', '40');
@@ -14,8 +14,6 @@ test('Balzo in prova: il lupo o il puma si scambia con il vicino e riceve la dop
   await page.getByTestId('play-training').click();
   await page.getByTestId('opp-0').click();
   await page.getByTestId('height-4').click();
-  await page.getByTestId('balzo-on').click();
-  await expect(page.getByTestId('balzo-hint')).toBeVisible();
   await page.getByTestId('incastro-start').click();
   const game = page.getByTestId('incastro');
   await expect(game).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
@@ -54,29 +52,4 @@ test('Balzo in prova: il lupo o il puma si scambia con il vicino e riceve la dop
   expect(bb.x + bb.width / 2).toBeLessThan(hb.x + hb.width / 2);
   expect(bb.width).toBeLessThan(hb.width * 0.3);
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/balzo.png' });
-});
-
-test('Balzo in prova: con le regole ufficiali non c’è', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('totem.secretSeed', '4');
-    localStorage.setItem('totem.secretBotDelay', '40');
-    localStorage.setItem('totem.secretStart', '1,2,3,4');
-    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
-  });
-  await page.goto('/');
-  await page.getByTestId('play').click();
-  await page.getByTestId('play-training').click();
-  await page.getByTestId('opp-0').click();
-  await page.getByTestId('height-4').click();
-  await expect(page.getByTestId('balzo-off')).toHaveAttribute('aria-checked', 'true');
-  await page.getByTestId('incastro-start').click();
-  const game = page.getByTestId('incastro');
-  await expect(game).toHaveAttribute('data-intro', 'false', { timeout: 10_000 });
-  await expect(page.getByTestId('turn-banner')).toHaveAttribute('data-who', 'me', { timeout: 20_000 });
-  const perm = (await game.getAttribute('data-perm'))!.split(',').map(Number);
-  for (let i = 0; i < perm.length; i++) {
-    if (perm[i] >= 2) continue;
-    await page.getByTestId(`hit-${i + 1}`).click({ force: true });
-    await expect(page.locator('.balzo-mark')).toHaveCount(0);
-  }
 });

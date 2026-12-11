@@ -11,7 +11,7 @@ import { apply, gen, keyOf, kindOf, ROT, type St } from '../interlock/voloFast';
 import { payoff } from '../interlock/voloPayoff';
 
 const key = (ms: IMove[]) => ms.map((m) => `${m.pos}:${m.steps}:${m.to ?? ''}`).sort().join(' ');
-const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target));
+const volo = (n: number, starter: 0 | 1 = 0, target = 1): IState => withVolo(withRounds(createGameFrom(new Array(n).fill(0), starter), target, undefined, false));
 /** Totem già oltre l'apertura (per i test sulle regole del volo). */
 const after = (o: number[], perm?: number[]): IState => {
   const g = volo(o.length);
