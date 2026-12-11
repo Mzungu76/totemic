@@ -1,0 +1,25 @@
+== MAKOKA esatto: 4 teste, modo scint, Volo sì ==
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 119 mezzi turni
+[scintilla] prime mosse: 20, vincenti per chi inizia: 4  0+5(119) 1+4(127) 2+5(125) 3+4(127) 
+[scintilla] posizioni raggiungibili: 3801391 (apertura 671, gioco 3800720)
+[scintilla] mosse medie per posizione: apertura 11.86, gioco 10.74
+[scintilla] posizioni di gioco con almeno un volo possibile: 64.7%, con una Magia possibile: 20.4%
+[scintilla] posizioni di gioco vinte da chi muove: 2619266 (68.9%)
+[scintilla] nelle posizioni vinte: una rotazione vince 97.7%, un volo vince 49.7%, una Magia vince 11.4%
+[scintilla] vincono SOLO rotazioni 33.0%, SOLO voli 1.2%, SOLO Magie 0.1%, serve un volo o una Magia (nessuna rotazione vince) 2.3%
+[scintilla] posizioni vinte con UNA sola mossa vincente: 15.9%
+[scintilla] Balzo: giocabile nel 53.9% delle posizioni di gioco; un Balzo vince nel 40.4% delle posizioni vinte, SOLO un Balzo nel 0.7%
+[scintilla] finale k=1 collegamenti aperti: posizioni 43824, vinte da chi muove 70.4%, vinte in 1 mezzo turno 39.4%, in al più 3 41.5%, durata media delle vittorie 7.1, vinte con un Balzo vincente 0%
+[scintilla] finale k=2 collegamenti aperti: posizioni 369098, vinte da chi muove 68.2%, vinte in 1 mezzo turno 7.0%, in al più 3 10.4%, durata media delle vittorie 14.5, vinte con un Balzo vincente 9%
+[scintilla] finale k=3 collegamenti aperti: posizioni 1386240, vinte da chi muove 68.6%, vinte in 1 mezzo turno 0.0%, in al più 3 2.0%, durata media delle vittorie 19.4, vinte con un Balzo vincente 22%
+[scintilla] finale k=4 collegamenti aperti: posizioni 2001558, vinte da chi muove 69.2%, vinte in 1 mezzo turno 0.0%, in al più 3 0.2%, durata media delle vittorie 25.8, vinte con un Balzo vincente 36%
+[scintilla] ribaltoni k=2: posizioni con una Magia giocabile 90000; senza le Magie chi muove perde in 18553 (20.6%); una Magia ribalta 2828 di queste (15.2%): un Sonno 14.3%, una Rabbia 3.9%
+[scintilla] ribaltoni k=3: posizioni con una Magia giocabile 300000; senza le Magie chi muove perde in 60392 (20.1%); una Magia ribalta 89 di queste (0.1%): un Sonno 0.1%, una Rabbia 0.0%
+[scintilla] ribaltoni k=4: posizioni con una Magia giocabile 374988; senza le Magie chi muove perde in 74188 (19.8%); una Magia ribalta 8 di queste (0.0%): un Sonno 0.0%, una Rabbia 0.0%
+[scintilla] ribaltoni k=2, Magie 1 contro 0: svantaggiose senza le Magie 485, ribaltate 49.3%
+[scintilla] ribaltoni k=2, Magie 1 contro 1: svantaggiose senza le Magie 4917, ribaltate 16.2%
+[scintilla] ribaltoni k=2, Magie 1 contro 2: svantaggiose senza le Magie 11491, ribaltate 7.0%
+[scintilla] ribaltoni k=2, Magie 2 contro 0: svantaggiose senza le Magie 390, ribaltate 100.0%
+[scintilla] ribaltoni k=2, Magie 2 contro 1: svantaggiose senza le Magie 428, ribaltate 97.9%
+[scintilla] ribaltoni k=2, Magie 2 contro 2: svantaggiose senza le Magie 842, ribaltate 21.0%
+memoria: 3801391 posizioni, 12.3 s

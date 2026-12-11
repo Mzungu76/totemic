@@ -1,0 +1,35 @@
+== MAKOKA esatto: 4 teste, modo match, Volo sì ==
+V3 calcolata (70.1 s, 19361373 posizioni)
+V2 calcolata (212.7 s, 38722506 posizioni)
+V2 (seconda Luna: chi l'inizia, cioè chi ha perso la prima, vince la partita? a = sue Magie, b = di chi è avanti):
+ - - - -   a=0
+ S - - -   a=1
+ S - - -   a=2
+ S S - -   a=3
+V3 (spareggio, dopo la ricarica: chi l'inizia vince? a,b = Magie dopo la ricarica):
+ S - - -   a=0
+ S S - -   a=1
+ S S S -   a=2
+ S S S S   a=3
+TRE LUNE: con gioco perfetto vince CHI INIZIA (prima Luna: 112 mezzi turni)
+[tre lune] prime mosse: 20, vincenti per chi inizia: 2  0+5(112) 3+4(124) 
+[prima luna] posizioni raggiungibili: 3801391 (apertura 671, gioco 3800720)
+[prima luna] mosse medie per posizione: apertura 11.86, gioco 10.74
+[prima luna] posizioni di gioco con almeno un volo possibile: 64.7%, con una Magia possibile: 20.4%
+[prima luna] posizioni di gioco vinte da chi muove: 2602594 (68.5%)
+[prima luna] nelle posizioni vinte: una rotazione vince 97.9%, un volo vince 50.7%, una Magia vince 10.9%
+[prima luna] vincono SOLO rotazioni 32.3%, SOLO voli 1.2%, SOLO Magie 0.0%, serve un volo o una Magia (nessuna rotazione vince) 2.1%
+[prima luna] posizioni vinte con UNA sola mossa vincente: 15.1%
+[prima luna] Balzo: giocabile nel 53.9% delle posizioni di gioco; un Balzo vince nel 41.1% delle posizioni vinte, SOLO un Balzo nel 0.7%
+[prima luna] finale k=1 collegamenti aperti: posizioni 43824, vinte da chi muove 67.2%, vinte in 1 mezzo turno 38.3%, in al più 3 51.2%, durata media delle vittorie 4.2, vinte con un Balzo vincente 2%
+[prima luna] finale k=2 collegamenti aperti: posizioni 369098, vinte da chi muove 67.0%, vinte in 1 mezzo turno 7.8%, in al più 3 38.5%, durata media delle vittorie 8.0, vinte con un Balzo vincente 11%
+[prima luna] finale k=3 collegamenti aperti: posizioni 1386240, vinte da chi muove 67.9%, vinte in 1 mezzo turno 0.0%, in al più 3 12.8%, durata media delle vittorie 12.4, vinte con un Balzo vincente 23%
+[prima luna] finale k=4 collegamenti aperti: posizioni 2001558, vinte da chi muove 69.1%, vinte in 1 mezzo turno 0.0%, in al più 3 0.7%, durata media delle vittorie 18.7, vinte con un Balzo vincente 36%
+[prima luna] ribaltoni k=2: posizioni con una Magia giocabile 90000; senza le Magie chi muove perde in 16922 (18.8%); una Magia ribalta 433 di queste (2.6%): un Sonno 2.4%, una Rabbia 1.3%
+[prima luna] ribaltoni k=3: posizioni con una Magia giocabile 300000; senza le Magie chi muove perde in 60368 (20.1%); una Magia ribalta 0 di queste (0.0%): un Sonno 0.0%, una Rabbia 0.0%
+[prima luna] ribaltoni k=4: posizioni con una Magia giocabile 374988; senza le Magie chi muove perde in 74052 (19.7%); una Magia ribalta 0 di queste (0.0%): un Sonno 0.0%, una Rabbia 0.0%
+[prima luna] ribaltoni k=2, Magie 1 contro 1: svantaggiose senza le Magie 4308, ribaltate 0.0%
+[prima luna] ribaltoni k=2, Magie 1 contro 2: svantaggiose senza le Magie 11517, ribaltate 0.0%
+[prima luna] ribaltoni k=2, Magie 2 contro 1: svantaggiose senza le Magie 262, ribaltate 99.6%
+[prima luna] ribaltoni k=2, Magie 2 contro 2: svantaggiose senza le Magie 835, ribaltate 20.6%
+memoria totale: 61885270 posizioni, 224.8 s
