@@ -128,7 +128,7 @@ export function MagicMedals({
   const start = useRef<{ k: MagicKind; x: number; y: number; id: number; moved: boolean } | null>(null);
   const suppress = useRef(false);
   const down = (k: MagicKind) => (e: RPointerEvent<HTMLButtonElement>) => {
-    if (!medals[k]?.available || k === 'orme') return; // le Orme non si trascinano: servono un gruppo, gli scatti e la testa che segue
+    if (!medals[k]?.available) return; // (le Orme si trascinano sulla testa che segue)
     start.current = { k, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -176,7 +176,7 @@ export function MagicMedals({
             className={`n-medal${m.available ? '' : ' off'}${m.offered ? ' offered' : ''}${m.chosen ? ' chosen' : ''}`}
             data-testid={testid}
             aria-pressed={m.offered ? m.chosen : undefined}
-            aria-label={m.chosen ? `Conferma: usa ${k === 'orme' ? 'le Orme' : EFFECT_LABEL[k]}` : !m.available ? `${EFFECT_LABEL[k]}: non disponibile ora` : k === 'orme' ? (m.offered ? 'Orme: poi tocca la testa che segue' : 'Orme: prima scegli il gruppo e gli scatti') : `${EFFECT_LABEL[k]}: trascinala su una testa`}
+            aria-label={m.chosen ? `Conferma: usa ${k === 'orme' ? 'le Orme' : EFFECT_LABEL[k]}` : !m.available ? `${EFFECT_LABEL[k]}: non disponibile ora` : k === 'orme' ? (m.offered ? 'Orme: trascinale sulla testa che segue, oppure toccale' : 'Orme: trascinale sulla testa che segue') : `${EFFECT_LABEL[k]}: trascinala su una testa`}
             onPointerDown={down(k)}
             onPointerMove={move}
             onPointerUp={up}
