@@ -106,12 +106,6 @@ export interface LabRules {
    * su (l'aquila resta solo in giù).
    */
   owlFly?: 'short' | 'align' | 'up';
-  /**
-   * Orme (in prova dall'11/12/2026, come nell'app: `SleepState.orme`): una terza Magia (con `magic`). Un gruppo ruota come sempre, poi
-   * un'altra testa senza Magie in questa Luna (che non guarda già da quella parte) si gira da sola dalla stessa parte. Nella mossa dopo
-   * l'avversario non può usare una Magia.
-   */
-  orme?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -120,9 +114,8 @@ export type LabMove =
   | { k: 'turn'; pos: number; steps: number }
   | { k: 'shift'; from: number; to: number }
   | { k: 'sleep'; pos: number }
-  | { k: 'rage'; pos: number }
-  | { k: 'orme'; pos: number; steps: number; by: number };
-export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage' || m.k === 'orme';
+  | { k: 'rage'; pos: number };
+export const isMagicMove = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage';
 const bitsOf = (mask: number): number[] => {
   const out: number[] = [];
   for (let i = 0; mask >> i; i++) if ((mask >> i) & 1) out.push(i);
@@ -162,8 +155,6 @@ export interface LabState {
   stuck?: boolean;
   /** Con `shiftRest`: posizione della testa che ciascun giocatore ha spostato nella sua ultima mossa (−1 = la sua ultima mossa non era uno spostamento). */
   moved?: [number, number];
-  /** Con `orme`: chi ha mosso ha appena giocato le Orme, quindi chi muove adesso non può usare una Magia. */
-  cc?: boolean;
 }
 
 export const MAX_PLY = 200;
@@ -295,7 +286,6 @@ export function detachAligns(o: readonly number[], i: number): boolean {
 export function magicNow(rules: LabRules, s: LabState): number {
   if (!((rules.magic ?? 0) > 0) || s.opening || isOver(s)) return 0;
   if ((rules.magicStack ?? 'one') === 'one' && (wallsOf(s) !== 0 || (s.aa ?? 0) !== 0)) return 0;
-  if (s.cc) return 0;
   return s.tok?.[s.cur] ?? 0;
 }
 const hasFx = (s: LabState, i: number): boolean => (((s.fx ?? 0) >> i) & 1) === 1;
@@ -408,35 +398,8 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     const types = rules.magicTypes ?? 'both';
     if (types !== 'rage') for (let i = 0; i < n; i++) if (!hasFx(s, i)) out.push({ k: 'sleep', pos: i });
     if (types !== 'sleep') for (let i = 0; i < n; i++) if (!hasFx(s, i) && !detachAligns(s.o, i)) out.push({ k: 'rage', pos: i });
-    if (rules.orme) out.push(...ormeMoves(s, walls));
   }
   return out.length || !held.length ? out : held;
-}
-
-/**
- * Orme: per ogni rotazione di un gruppo (che da sola non completa il totem) ogni testa senza Magie in questa Luna che non guarda già da
- * quella parte può seguirlo. Le Orme con lo stesso totem finale e la stessa testa che segue sono la stessa mossa: se ne tiene una.
- */
-function ormeMoves(s: LabState, walls: number): LabMove[] {
-  const out: LabMove[] = [];
-  const seen = new Set<number>();
-  const n = s.o.length;
-  for (const g of movableGroups(s.o, walls)) {
-    for (let k = 1; k <= g.max; k++) {
-      const o1 = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + k) : v));
-      if (allZero(o1)) continue;
-      const v = o1[g.lo];
-      for (let j = 0; j < n; j++) {
-        if (o1[j] === v || hasFx(s, j)) continue;
-        let c = j;
-        for (let i = n - 1; i >= 0; i--) c = c * 6 + (i === j ? v : o1[i]);
-        if (seen.has(c)) continue;
-        seen.add(c);
-        out.push({ k: 'orme', pos: g.lo, steps: k, by: j });
-      }
-    }
-  }
-  return out;
 }
 
 /** Il gruppo che contiene la posizione `pos` (fuori dall'apertura); la testa che dorme non fa gruppo con nessuno. */
@@ -473,17 +436,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let fx = s.fx ?? 0;
   // freno sulla testa appena spostata: chi muove ora dimentica la sua ultima (la rimette sotto se sposta)
   let moved: [number, number] | undefined = s.moved ? (me === 0 ? [-1, s.moved[1]] : [s.moved[0], -1]) : undefined;
-  let cc = false;
-  if (m.k === 'orme') {
-    // Orme: il gruppo ruota, la testa che segue si gira come lui e riceve la Magia
-    const g = groupOf(s.o, m.pos, walls);
-    o = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + m.steps) : v));
-    o[m.by] = o[g.lo];
-    fx |= 1 << m.by;
-    const t0 = tok ?? [0, 0];
-    tok = me === 0 ? [t0[0] - 1, t0[1]] : [t0[0], t0[1] - 1];
-    cc = true;
-  } else if (m.k === 'sleep' || m.k === 'rage') {
+  if (m.k === 'sleep' || m.k === 'rage') {
     // Magia: niente rotazione; agisce nella mossa dell'avversario (quella dell'avversario, se c'era, finisce adesso come nell'app: dura una mossa)
     o = [...s.o];
     zz = m.k === 'sleep' ? 1 << m.pos : 0;
@@ -521,7 +474,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   const winner: -1 | 0 | 1 = done ? (closerWins ? me : other) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
-  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}), ...(cc && !done ? { cc: true } : {}) };
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
   if (!isOver(next) && aa && labMoves(rules, next).length === 0) {
     // Rabbia: l'avversario non ha mosse che non chiudano un collegamento della testa arrabbiata, quindi perde
@@ -530,7 +483,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   // chi dovrebbe muovere non ha mosse: salta il turno (la testa che dorme si sveglia) e muove ancora chi ha appena mosso
   if (!isOver(next) && labMoves(rules, next).length === 0) {
     // chi salta il turno non ha spostato niente
-    next = { ...next, cur: me, sleeper: -1, skipped: true, cc: undefined, ...(mg ? { zz: 0, aa: 0 } : {}), ...(next.moved ? { moved: (other === 0 ? [-1, next.moved[1]] : [next.moved[0], -1]) as [number, number] } : {}) };
+    next = { ...next, cur: me, sleeper: -1, skipped: true, ...(mg ? { zz: 0, aa: 0 } : {}), ...(next.moved ? { moved: (other === 0 ? [-1, next.moved[1]] : [next.moved[0], -1]) as [number, number] } : {}) };
     // nemmeno chi ha mosso ha mosse: totem bloccato, patta
     if (labMoves(rules, next).length === 0) next = { ...next, draw: true, blocked: true };
   }
@@ -549,7 +502,7 @@ function negamax(rules: LabRules, s: LabState, depth: number, memo: Map<string, 
   if (s.draw || depth === 0) return 0;
   if (lim && (++lim.nodes & 255) === 0 && performance.now() > lim.until) throw TIMEOUT;
   const who = rules.shift !== 'none' && (rules.shiftWho === 'birds' || (rules.eagle ?? 'free') !== 'free') ? s.perm.join('') : '';
-  const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}${s.cc ? 'c' : ''}.${depth}`;
+  const key = `${who}${s.o.join('')}${s.opening ? 'a' : 'g'}${s.shifts[s.cur]}.${s.shifts[s.cur === 0 ? 1 : 0]}.${s.sleeper ?? -1}.${s.tok ? `${s.tok[s.cur]}.${s.tok[1 - s.cur]}.${s.fx}.${s.zz}.${s.aa}` : ''}.${s.moved ? `${s.moved[s.cur]}.${s.moved[1 - s.cur]}` : ''}.${depth}`;
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   let best = -1;

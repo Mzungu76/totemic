@@ -30,12 +30,10 @@ export const MIN_BLOCKS = 3;
 export interface IMove {
   /** Un blocco qualsiasi del gruppo che gira (0 = base): si normalizza al blocco più basso del gruppo. */
   pos: number;
-  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti); −4 = Volo (l'uccello in `pos` scende in `to`); −5 = Orme (il gruppo `pos` ruota di `to` scatti, poi la testa `by` si gira dalla stessa parte). */
+  /** ≥ 1 = rotazione; 0 = addormenta l'animale `pos`; −1 = fa arrabbiare l'animale `pos` (variante Rabbia); −3 = Spezza (la testa `pos` e quelle incollate sopra girano di `to` scatti); −4 = Volo (l'uccello in `pos` scende in `to`). */
   steps: number;
-  /** Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). Versione torneo 2, Rabbia: il vicino. Orme (steps = −5): scatti della rotazione del gruppo `pos`. */
+  /** Paura (steps = −2): posizione in cui la testa `pos` si sposta in verticale (le altre scivolano di conseguenza). Versione torneo 2, Rabbia: il vicino. */
   to?: number;
-  /** Orme (steps = −5): la testa che segue il gruppo appena ruotato (si gira da sola dalla stessa parte). */
-  by?: number;
 }
 
 /** Variante «Sonno» (docs/modalita-advanced.md): presente solo nelle partite che l'hanno scelta. */
@@ -48,8 +46,8 @@ export interface SleepState {
   used: [boolean, boolean];
   /** Animali (posizioni) già addormentati in questa partita: ciascuno si addormenta una sola volta, da chiunque. */
   slept: number[];
-  /** Effetto ricevuto da ciascun animale di `slept`, nello stesso ordine: 'z' sonno, 'r' rabbia, 'o' Orme (assente = tutti sonno). */
-  fx?: ('z' | 'r' | 'f' | 'c' | 'o')[];
+  /** Effetto ricevuto da ciascun animale di `slept`, nello stesso ordine: 'z' sonno, 'r' rabbia (assente = tutti sonno). */
+  fx?: ('z' | 'r' | 'f' | 'c')[];
   /**
    * Variante di prova «Il Fuoco per ultimo» (solo contro i bot e in due sullo stesso telefono): la base non si può allineare al Fuoco
    * finché le altre teste non sono tutte allineate; l'unica mossa che la porta sul Fuoco è quella che fa Makoka (se non c'è altro, si può).
@@ -122,16 +120,6 @@ export interface SleepState {
    * a ogni Luna il totem torna com'era.
    */
   volo?: boolean;
-  /**
-   * Modalità «Orme» (in prova, dall'11/12/2026; misure in game-analysis/valutazione-2026-12-08, variante «orme»): una terza Magia accanto a
-   * Sonno e Rabbia, con le stesse regole (costa una Magia, dopo l'apertura, al posto della mossa, mai mentre ne agisce un'altra). Un gruppo
-   * ruota come in una rotazione normale; poi un'altra testa qualsiasi (anche un uccello, anche lontana) si stacca e si gira da sola dalla
-   * stessa parte, saltando gli allineamenti in mezzo. Riceve la Magia solo la testa che segue (non deve averne già ricevuta una in questa
-   * Luna). Se il totem si completa vince chi ha giocato le Orme. Nella mossa subito dopo l'avversario non può usare una Magia (`chased`).
-   */
-  orme?: boolean;
-  /** Orme: chi ha mosso ha appena giocato le Orme, quindi chi muove adesso non può usare una Magia. */
-  chased?: boolean;
 }
 
 export interface IState {
@@ -141,7 +129,7 @@ export interface IState {
   over: boolean;
   winner: -1 | 0 | 1;
   /** Mosse giocate (per la didascalia). Con il Sonno una mossa con `steps` 0 e `sleep` = posizione è «addormenta»; `broke` = animale che dorme il cui legame con il gruppo che ruota si è spezzato; `skipped` = giocatore che non aveva mosse e ha saltato il turno dopo questa mossa. */
-  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; volo?: { animal: number; from: number; to: number }; orme?: { lo: number; hi: number; steps: number; by: number; animal: number; face: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
+  log: { player: 0 | 1; move: IMove; gluedBelow: boolean; gluedAbove: boolean; sleep?: number; rage?: number; rageWith?: number; detached?: boolean; wakeWin?: boolean; fear?: { animal: number; from: number; to: number }; volo?: { animal: number; from: number; to: number }; stuck?: 0 | 1; broke?: number; skipped?: 0 | 1; timeout?: boolean; lapWin?: 0 | 1; lapPts?: [number, number]; lapRefill?: boolean; split?: number }[];
   sleep?: SleepState;
 }
 
