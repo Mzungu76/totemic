@@ -4,7 +4,7 @@
  * già decodificate in memoria: niente elementi HTML che si spostano, quindi niente sfarfallii e rotazione fluida come in 3D.
  * Sopra il canvas restano soltanto gli elementi interattivi (aree di tocco dei blocchi, effetti, fumetti, pulsanti).
  */
-import { BALZO_SRC, EffectMedal } from '../../components/EffectIcon';
+import { BALZO_DONE_SRC, EffectMedal } from '../../components/EffectIcon';
 import { memo, useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { RenderBlock } from '../components/TotemRenderer';
 import { blockBaseYOf, SLIM_DIMS } from '../geometry/hexPrism';
@@ -364,7 +364,7 @@ function CampSceneImpl({ blocks, yawDeg, yawRef, width, height, onTurn, fireLit 
               )}
               {b.jumped && (
                 <span className="camp-fx camp-fx--balzo" data-testid={`balzo-${b.stackIndex + 1}`} aria-label="ha già balzato" style={{ left: -W * 0.05, top: H * 0.5, width: Math.max(16, W * 0.2), height: Math.max(16, W * 0.2) }}>
-                  <img src={BALZO_SRC} alt="ha già balzato" width={Math.max(16, W * 0.2)} height={Math.max(16, W * 0.2)} draggable={false} style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }} />
+                  <img src={BALZO_DONE_SRC} alt="ha già balzato" width={Math.max(16, W * 0.2)} height={Math.max(16, W * 0.2)} draggable={false} style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }} />
                 </span>
               )}
               {b.angry && (

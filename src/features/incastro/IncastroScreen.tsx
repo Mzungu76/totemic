@@ -38,7 +38,7 @@ import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
 import { useEffectHelp, type SeatInfo } from './Seats';
-import { EFFECT_SRC } from '../../components/EffectIcon';
+import { BALZO_DOWN_SRC, BALZO_SRC, BALZO_UP_SRC, EFFECT_SRC } from '../../components/EffectIcon';
 import { Bubble, Dots, FirstTimeCard, QUICK_MESSAGES, firstTimeSeen, MagicMedals, markFirstTime, PlayerBar, QuickMessages, type MagicKind } from './MatchHud';
 import { NIcon, useSafeInsets } from '../../components/night';
 import { TurnStage } from './TurnStage';
@@ -211,14 +211,9 @@ function testClassic(): boolean {
 
 const steps = (n: number) => `${n} ${n === 1 ? 'scatto' : 'scatti'}`;
 
-/** Balzo (in prova): il segno sulla testa che può balzare (frecce su e giù) e, scelto il posto, quello di conferma (una freccia sola). */
-function BalzoArrows({ up }: { up?: boolean }) {
-  return (
-    <svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden style={{ display: 'block', borderRadius: '50%', background: '#1f3a6b' }}>
-      {up !== false && <path d={up === undefined ? 'M24 7 L34 18 H27 V23 H21 V18 H14 Z' : 'M24 8 L36 22 H28 V40 H20 V22 H12 Z'} fill="#ffd77a" stroke="#1d130d" strokeWidth="1.6" strokeLinejoin="round" />}
-      {up !== true && <path d={up === undefined ? 'M24 41 L34 30 H27 V25 H21 V30 H14 Z' : 'M24 40 L36 26 H28 V8 H20 V26 H12 Z'} fill="#ffd77a" stroke="#1d130d" strokeWidth="1.6" strokeLinejoin="round" />}
-    </svg>
-  );
+/** Balzo (in prova): le illustrazioni del Balzo (doppia freccia per l'azione, freccia su o giù per il posto). */
+function BalzoIcon({ src }: { src: string }) {
+  return <img src={src} alt="" aria-hidden width="100%" height="100%" draggable={false} style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }} />;
 }
 
 
@@ -1259,7 +1254,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // (nel Volo si illuminano l'uccello e il posto dove scenderà)
   const voloRules = !!game.sleep?.volo;
   const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : ui.jump ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules, ui.jump, game]);
-  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
+  /** Balzo: scelta la doppia freccia, si illuminano solo le teste con cui può scambiarsi (le altre, tranne la sua, diventano grigie). */
+  const jumpTargets = useMemo(() => (ui.fearing && ui.jump && ui.fearHead != null ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : null), [ui.fearing, ui.jump, ui.fearHead, game]);
+  const lit: number[] | null = jumpTargets ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
@@ -1334,10 +1331,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     if (ui.fearing && ui.jump && ui.fearHead != null) {
       // Balzo: l'animale scelto resta al suo posto fino alla conferma; si tocca uno dei posti illuminati (sopra o sotto)
-      if (pos === ui.fearHead) patch(ui.fearTo == null ? { fearing: false, jump: false, fearHead: null } : { fearTo: null });
-      else if (pos === ui.fearTo) return;
-      else if (balzoMoves(game, ui.fearHead).some((m) => m.to === pos)) patch({ fearTo: pos });
-      else setNotice('Il Balzo scambia con la testa subito sopra o sotto (scavalcando gli animali che hanno già balzato): tocca uno dei posti illuminati.');
+      if (pos === ui.fearHead) patch({ fearing: false, jump: false, fearHead: null, fearTo: null });
+      else if (balzoMoves(game, ui.fearHead).some((m) => m.to === pos)) doBalzo(ui.fearHead, pos);
+      else setNotice('Il Balzo scambia con la testa subito sopra o sotto (scavalcando gli animali che hanno già balzato): tocca la freccia su o giù.');
       return;
     }
     if (ui.fearing) {
@@ -1417,6 +1413,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     patch({ steps: st, sleepPick: null });
   };
   const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined, jump: false });
+  /** Balzo: la freccia su o giù (o il posto illuminato) fa subito lo scambio. */
+  const doBalzo = (from: number, to: number) => {
+    const m: IMove = { pos: from, steps: -6, to };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, jump: false });
+    if (remote) remote.send(m);
+    else commit(game, m);
+  };
   const startBalzo = (p: number) => patch({ steps: null, sleepPick: null, fearing: true, jump: true, fearHead: p, fearTo: null });
   // con il Volo l'uccello toccato è già scelto: si sceglie subito dove scende
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: isVolo && tapPos !== null && canShiftAnimal(game, tapPos) ? tapPos : null, fearTo: null });
@@ -1777,7 +1780,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-lit={lit ? lit.join(',') : undefined} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
@@ -1801,7 +1804,6 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           if (ui.fearing && myTurn) {
             // Paura: niente anello; in basso la pietra «Paura» (scegli la testa → scegli il posto → conferma) e «annulla»
             const phaseLabel = ui.fearHead == null ? (isVolo ? 'Uccello?' : 'Testa?') : ui.fearTo == null ? 'Dove?' : 'Conferma';
-            const jumpMark = ui.jump && ui.fearHead != null && ui.fearTo != null ? api.blockRect(ui.fearTo) : null;
             body = (
               <SpiritRing
                 dockOnly
@@ -1820,23 +1822,28 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 fear={isVolo ? undefined : { chosen: true, ready: ui.fearHead != null && ui.fearTo != null, name: '', label: phaseLabel, onPick: () => undefined }}
               />
             );
-            // Balzo: scelto il posto, sopra la testa di destinazione compare il segno del Balzo; toccandolo si conferma
-            if (jumpMark && ui.fearHead != null && ui.fearTo != null) {
-              const d = Math.max(30, jumpMark.width * 0.34);
+            // Balzo: toccata la doppia freccia, sulla testa compaiono la freccia su (in alto) e la freccia giù (in basso), dove il Balzo è possibile
+            if (ui.jump && ui.fearHead != null) {
+              const head = ui.fearHead;
+              const r = api.blockRect(head);
+              const d = Math.max(30, r.width * 0.3);
+              const dirs = [...new Set(balzoMoves(game, head).map((m) => (m.to! > head ? 'up' : 'down')))].map((dir) => ({ dir, to: balzoMoves(game, head).find((m) => (m.to! > head) === (dir === 'up'))!.to! }));
               body = (
                 <>
                   {body}
-                  <button
-                    key={`balzo-ok-${ui.fearTo}`}
-                    type="button"
-                    className="volo-mark volo-mark--ok balzo-mark"
-                    data-testid="balzo-confirm"
-                    aria-label={`Conferma: ${withArticle(nameAt(game, ui.fearHead))} balza qui`}
-                    style={{ left: jumpMark.left + jumpMark.width / 2 - d / 2, top: jumpMark.top + jumpMark.height * 0.5 - d / 2, width: d, height: d }}
-                    onClick={confirm}
-                  >
-                    <BalzoArrows up={ui.fearTo > ui.fearHead} />
-                  </button>
+                  {dirs.map(({ dir, to }) => (
+                    <button
+                      key={`balzo-${dir}`}
+                      type="button"
+                      className="volo-mark balzo-mark"
+                      data-testid={`balzo-${dir}`}
+                      aria-label={`${withArticle(nameAt(game, head)).replace(/^./, (c) => c.toUpperCase())} balza ${dir === 'up' ? 'in su' : 'in giù'}`}
+                      style={{ left: r.left + r.width / 2 - d / 2, top: dir === 'up' ? r.top - d * 0.55 : r.top + r.height - d * 0.45, width: d, height: d }}
+                      onClick={() => doBalzo(head, to)}
+                    >
+                      <BalzoIcon src={dir === 'up' ? BALZO_UP_SRC : BALZO_DOWN_SRC} />
+                    </button>
+                  ))}
                 </>
               );
             }
@@ -1907,7 +1914,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                     style={{ left: r.left + r.width / 2 - d / 2, top: r.top + r.height * 0.5, width: d, height: d }}
                     onClick={() => startBalzo(p)}
                   >
-                    <BalzoArrows />
+                    <BalzoIcon src={BALZO_SRC} />
                   </button>
                 </>
               );
@@ -2113,9 +2120,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           <div className="n-dock__status sleepstat festat" data-testid="fear-status" role="status" data-phase={ui.fearHead == null ? 'head' : ui.fearTo == null ? 'dest' : 'ready'}>
             <b>{ui.jump ? 'Balzo' : isVolo ? 'Volo' : 'Paura'}</b>{' '}
             {ui.jump && ui.fearHead != null
-              ? ui.fearTo == null
-                ? `Tocca il posto illuminato, sopra o sotto, con cui ${withArticle(nameAt(game, ui.fearHead))} si scambia.`
-                : `${withArticle(nameAt(game, ui.fearHead)).replace(/^./, (c) => c.toUpperCase())} si scambierà con ${withArticle(nameAt(game, ui.fearTo))} e per questa Luna non balzerà più. Tocca il segno del Balzo per confermare, oppure un altro posto per cambiare.`
+              ? `Tocca la freccia su o giù: ${withArticle(nameAt(game, ui.fearHead))} si scambia con la testa sopra o sotto e per questa Luna non balzerà più.`
               : ui.fearHead == null
               ? isVolo
                 ? 'Tocca l’Aquila o il Gufo: vola solo un uccello non allineato.'
