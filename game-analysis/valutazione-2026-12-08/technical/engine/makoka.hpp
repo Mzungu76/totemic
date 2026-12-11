@@ -125,9 +125,15 @@ inline int caccia() {
 //   ormaCm: l'Orma C come terza Magia, con le regole delle Magie: costa una delle 3 Magie (si ricarica come le altre), mai mentre
 //   agisce Sonno o Rabbia, nella mossa dopo l'avversario non può usare Magie, e i due animali scelti (le teste più basse dei due
 //   gruppi) contano come colpiti da una Magia in questa Luna (devono non esserlo già). Nessuna risorsa a parte: tM/tO sono Magie.
+// Variante «Orme» (MAKOKA_VAR=orme): terza Magia con le regole delle Magie (costa una delle 3 Magie, si ricarica come le altre, mai
+// mentre agisce Sonno o Rabbia, nella mossa dopo l'avversario non può usare Magie). Un gruppo ruota normalmente; poi una testa
+// qualsiasi (anche un uccello, anche lontana) che non guarda già da quella parte si stacca e si gira da sola nella stessa direzione
+// della prima, saltando gli allineamenti intermedi. Solo questa seconda testa («chi insegue») conta come colpita da una Magia nella
+// Luna, e non deve esserlo già. Chi completa il totem con una delle due parti vince la Luna. Mossa: a, b = gruppo e scatti; c = chi
+// insegue; d = nuovo orientamento + 1 (0: nessuno, quando la prima rotazione completa il totem).
 inline int orma() {
   static const int t = [] { const char* e = std::getenv("MAKOKA_VAR"); if (!e) return 0; std::string v(e);
-    return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : v == "ormaCm" ? 4 : 0; }();
+    return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : v == "ormaCm" ? 4 : v == "orme" ? 5 : 0; }();
   return t;
 }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
@@ -257,7 +263,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   }
   // Orma: doppia rotazione (vedi orma())
   if (orma() && s.sl < 0 && s.an < 0 && !(R && R->noHunt) &&
-      (orma() == 4 ? (!s.ca && s.tM > 0 && !(R && R->noMagic)) : (s.tM & 4) != 0)) {
+      (orma() >= 4 ? (!s.ca && s.tM > 0 && !(R && R->noMagic)) : (s.tM & 4) != 0)) {
     const int mxs = R ? R->maxSteps : 5, V = orma();
     auto code = [&](const uint8_t* o) { uint32_t c = 0; for (int i = n - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
     std::vector<uint32_t> seenO;  // stati finali già offerti (mosse diverse con lo stesso risultato)
@@ -266,6 +272,17 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
       uint8_t o1[6]; memcpy(o1, s.o, 6); rotGroup(o1, n, m1.a, m1.b);
       bool done1 = allZeroO(o1, n);
       if (done1) { if (V != 2 && !(V == 4 && ((s.fx >> m1.a) & 1))) out.push_back({ORM, m1.a, m1.b, 0, 0}); continue; }  // completa con la prima rotazione (A, C: vince)
+      if (V == 5) {  // Orme: una testa che non guarda già da quella parte si gira da sola come il gruppo appena ruotato
+        const uint8_t v = o1[m1.a];
+        for (int j = 0; j < n; j++) {
+          if (o1[j] == v || ((s.fx >> j) & 1)) continue;
+          uint8_t o2[6]; memcpy(o2, o1, 6); o2[j] = v;
+          bool done = allZeroO(o2, n);
+          if (!done) { uint32_t c2 = code(o2) | (uint32_t)(1u << j) << 24; if (std::find(seenO.begin(), seenO.end(), c2) != seenO.end()) continue; seenO.push_back(c2); }
+          out.push_back({ORM, m1.a, m1.b, (uint8_t)j, (uint8_t)(v + 1)});
+        }
+        continue;
+      }
       r2.clear(); genRotPlain(o1, n, r2, mxs);
       for (auto& m2 : r2) {
         if (m2.a <= m1.a && m1.a <= groupHi(o1, n, m2.a)) continue;          // il secondo gruppo non contiene il primo
@@ -336,9 +353,10 @@ inline Next applyRaw(const St& s, const Mv& m) {
     case ORM: {
       rotGroup(t.o, n, m.a, m.b);
       bool done = allZeroO(t.o, n);
-      if (!done && m.d) { rotGroup(t.o, n, m.c, m.d); done = allZeroO(t.o, n); }
-      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(orma() == 4 ? s.tM - 1 : s.tM & ~4); nx.kOther = s.tO; return nx; }
+      if (!done && m.d) { if (orma() == 5) t.o[m.c] = (uint8_t)(m.d - 1); else rotGroup(t.o, n, m.c, m.d); done = allZeroO(t.o, n); }
+      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(orma() >= 4 ? s.tM - 1 : s.tM & ~4); nx.kOther = s.tO; return nx; }
       t.sl = -1; t.an = -1;
+      if (orma() == 5) { t.fx |= (uint8_t)(1 << m.c); t.ca = true; spent = 1; }
       if (orma() == 4) { t.fx |= (uint8_t)((1 << m.a) | (m.d ? 1 << m.c : 0)); t.ca = true; spent = 1; }
       break;
     }
@@ -382,7 +400,7 @@ inline std::string mvStr(const Mv& m) {
     case OPN: snprintf(b, sizeof b, "%d+%d", m.a, m.b); break;
     case SLP: snprintf(b, sizeof b, "S%d", m.a); break;
     case RAG: snprintf(b, sizeof b, "R%d", m.a); break;
-    case ORM: snprintf(b, sizeof b, "O%d+%d/%d+%d", m.a, m.b, m.c, m.d); break;
+    case ORM: if (orma() == 5) snprintf(b, sizeof b, "O%d+%d/%d=%d", m.a, m.b, m.c, m.d - 1); else snprintf(b, sizeof b, "O%d+%d/%d+%d", m.a, m.b, m.c, m.d); break;
     case CAC: if (m.d) snprintf(b, sizeof b, "C%d+%d/%d+%d", m.a, m.b, m.c, m.d); else snprintf(b, sizeof b, "C%d+%d", m.a, m.b); break;
     default: snprintf(b, sizeof b, "V%d>%d", m.a, m.b); break;
   }

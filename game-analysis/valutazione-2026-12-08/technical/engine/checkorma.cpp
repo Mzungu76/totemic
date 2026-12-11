@@ -27,7 +27,7 @@ static void rot(uint8_t* o, int lo, int st) { int hi = lo; while (hi + 1 < N && 
 static bool done(const uint8_t* o) { for (int i = 0; i < N; i++) if (o[i]) return false; return true; }
 int main(int argc, char** argv) {
   const int V = orma(); if (!V) { printf("serve MAKOKA_VAR=ormaA|ormaB|ormaC|ormaCm\n"); return 2; }
-  const bool M = V == 4;
+  const bool M = V >= 4, E = V == 5;  // M: l'Orma è una Magia (ormaCm, orme); E: variante Orme
   int games = argc > 1 ? atoi(argv[1]) : 3000; long bad = 0, played = 0, offers = 0, checked = 0, afterMagic = 0;
   auto err = [&](const char* w) { bad++; if (bad < 10) printf("ERRORE: %s\n", w); };
   for (N = 4; N <= 6; N++) {
@@ -53,14 +53,23 @@ int main(int argc, char** argv) {
               offers++;
               if (win) { mine.insert(WIN); return; }
               St e = s; memcpy(e.o, o, 6); e.sl = -1; e.an = -1; e.ca = M; e.tM = s.tO; e.tO = (uint8_t)(M ? s.tM - 1 : s.tM & 3);
-              if (M) e.fx |= (uint8_t)((1 << curA) | (1 << curB));
+              if (M) e.fx |= (uint8_t)(E ? (1 << curB) : (1 << curA) | (1 << curB));
               if (!hasMoves(e)) { mine.insert(key(St()) ^ 7); return; }  // turno saltato: confronto solo il fatto
               mine.insert(key(e));
             };
             for (int lo1 = 0; lo1 < N; lo1++) for (int b1 = 1; b1 <= 5; b1++) {
               if (!legalRot(s.o, lo1, b1)) continue;
-              if (M && ((s.fx >> lo1) & 1)) continue;
+              if (M && !E && ((s.fx >> lo1) & 1)) continue;
               curA = lo1; curB = lo1;
+              if (E) {  // Orme: una testa che non guarda da quella parte, non ancora colpita, si gira da sola come il gruppo ruotato
+                uint8_t o1[6]; memcpy(o1, s.o, 6); rot(o1, lo1, b1);
+                if (done(o1)) { add(o1, true); continue; }
+                for (int j = 0; j < N; j++) {
+                  if (o1[j] == o1[lo1] || ((s.fx >> j) & 1)) continue;
+                  uint8_t o2[6]; memcpy(o2, o1, 6); o2[j] = o1[lo1]; curB = j; add(o2, done(o2));
+                }
+                continue;
+              }
               uint8_t o1[6]; memcpy(o1, s.o, 6); rot(o1, lo1, b1);
               if (done(o1)) { if (V != 2) add(o1, true); continue; }
               for (int lo2 = 0; lo2 < N; lo2++) for (int b2 = 1; b2 <= 5; b2++) {
@@ -80,7 +89,18 @@ int main(int argc, char** argv) {
             if (eng != mine) { err("insieme dei risultati dell'Orma diverso"); if (bad < 4) { printf("  eng %zu mine %zu o=", eng.size(), mine.size()); for (int i = 0; i < N; i++) printf("%d", s.o[i]); printf(" fx=%d tM=%d win_eng=%d win_mine=%d\n", s.fx, s.tM, (int)eng.count(WIN), (int)mine.count(WIN)); } }
           }
           Mv m = mv[rng() % mv.size()];
-          if (m.k == ORM) {
+          if (m.k == ORM && E) {
+            played++;
+            if (!legalRot(s.o, m.a, m.b)) err("prima rotazione non legale");
+            uint8_t o1[6]; memcpy(o1, s.o, 6); rot(o1, m.a, m.b);
+            if (m.d) {
+              if (o1[m.c] == o1[m.a]) err("chi insegue guardava già da quella parte");
+              if (m.d - 1 != o1[m.a]) err("chi insegue non si gira come la prima testa");
+              if ((s.fx >> m.c) & 1) err("chi insegue era già colpito in questa Luna");
+              Next tx = apply(s, m);
+              if (!tx.res && !((tx.s.fx >> m.c) & 1)) err("chi insegue non risulta colpito");
+            } else if (!done(o1)) err("Orme senza la seconda testa");
+          } else if (m.k == ORM) {
             played++;
             if (!legalRot(s.o, m.a, m.b)) err("prima rotazione non legale");
             uint8_t o1[6]; memcpy(o1, s.o, 6); rot(o1, m.a, m.b);
@@ -113,6 +133,6 @@ int main(int argc, char** argv) {
     }
   }
   printf("versione %s: partite %d per altezza (4, 5, 6 teste), Orme giocate %ld, posizioni controllate %ld, combinazioni legali %ld, "
-         "posizioni dopo un'Orma con Magie disponibili %ld, errori %ld\n", (const char*[]){"?", "A", "B", "C", "C come Magia"}[V], games, played, checked, offers, afterMagic, bad);
+         "posizioni dopo un'Orma con Magie disponibili %ld, errori %ld\n", (const char*[]){"?", "A", "B", "C", "C come Magia", "Orme"}[V], games, played, checked, offers, afterMagic, bad);
   return bad ? 1 : 0;
 }
