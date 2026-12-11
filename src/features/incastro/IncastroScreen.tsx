@@ -33,7 +33,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, canOrme, isOrmeMove, ormeFollowers, ormeResult, withOrme, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -165,7 +165,8 @@ interface SeriesRules {
 const useTrainingSessions: () => PtSession[] = TESTER_BUILD ? usePtSessions : () => NO_SESSIONS;
 /** Icone del Volo (aquila e gufo in volo). */
 const VOLO_SRC = { eagle: voloEagle, owl: voloOwl } as const;
-/** Regole della partita di allenamento: le ufficiali o «Volo» (in prova: aquila e gufo possono scendere). */
+/** Regole della partita di allenamento: le ufficiali o «Orme» (in prova: la terza Magia, vedi `SleepState.orme`). */
+const ORME_KEY = 'totem.incastro.orme.v1';
 export const MODE_NAME: Record<Mode, string> = { lune: 'Tre Lune', scintilla: 'Scintilla' };
 export interface Series {
   fmt: Fmt;
@@ -223,6 +224,9 @@ export function IncastroScreen() {
   const [mode, setMode] = useState<Mode>(() => (readJSON<string>(MODE_KEY, 'lune') === 'scintilla' ? 'scintilla' : 'lune'));
   /** Modalità della partita in corso (fissata quando si preme «Gioca»). */
   const seriesMode = useRef<Mode>('lune');
+  /** Orme (in prova): scelta qui, fissata all'avvio della serie; non dà punti e non va nell'archivio del playtest. */
+  const [orme, setOrme] = useState<boolean>(() => readJSON<boolean>(ORME_KEY, false) === true);
+  const seriesOrme = useRef(false);
   const [series, setSeries] = useState<Series>(() => NEW_SERIES('single'));
   const [award, setAward] = useState<EndAward | null>(null);
   /** Ritmo (secondi per mossa, 0 = libero): scelto qui, fissato all'avvio della serie. */
@@ -266,8 +270,9 @@ export function IncastroScreen() {
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
     const rc = rules.config;
-    const g = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
-    setRecordable(!forced);
+    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
+    const g = seriesOrme.current ? withOrme(g0) : g0;
+    setRecordable(!forced && !seriesOrme.current);
     if (TESTER_BUILD) setGameClient(newClientId());
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -279,6 +284,8 @@ export function IncastroScreen() {
       ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
       : { session: null, config: { height: gameHeight, mode } };
     setSeriesRules(rules);
+    seriesOrme.current = !ptSession && orme;
+    writeJSON(ORME_KEY, orme);
     // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
     setSeriesTime(timeLimit === 0 ? 0 : (testNumber('totem.secretTimeMs') ?? matchTimeMs(timeLimit, effHeight, effMode))); // (solo per i test: `totem.secretTimeMs`)
@@ -299,7 +306,7 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
-    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || testClassic()) return;
+    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || seriesOrme.current || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
@@ -419,12 +426,28 @@ export function IncastroScreen() {
                   </button>
                 ))}
               </div>
+              {!ptSession && <span className="n-lbl">Regole</span>}
+              {!ptSession && (
+                <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Regole">
+                  <button type="button" role="radio" aria-checked={!orme} onClick={() => setOrme(false)} data-testid="orme-off">
+                    Ufficiali
+                  </button>
+                  <button type="button" role="radio" aria-checked={orme} onClick={() => setOrme(true)} data-testid="orme-on">
+                    Orme <small>in prova</small>
+                  </button>
+                </div>
+              )}
               {timeLimit > 0 && (
                 <p className="n-set__hint" data-testid="time-hint">
                   <b data-testid="time-total">{clockText(matchTimeMs(timeLimit, effHeight, effMode))}</b> a testa per tutta la partita, come agli scacchi: scorre mentre scegli, si ferma quando muovi. Chi lo finisce perde.
                 </p>
               )}
             </div>
+            {!ptSession && orme && (
+              <p className="n-set__hint n-train__rule" data-testid="orme-hint">
+                <b>Orme</b> (in prova): una terza Magia, con le regole di Sonno e Rabbia. Un gruppo ruota come sempre, poi un’altra testa a scelta (anche lontana, anche un uccello) lo segue: si gira da sola dalla stessa parte, saltando gli allineamenti in mezzo. Riceve la Magia la testa che segue. Dopo le Orme l’avversario non può usare Magie per una mossa. Non dà punti.
+              </p>
+            )}
           </div>
         </div>
         <div className="n-train__go">
@@ -659,20 +682,22 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   /** Il volto arrabbiato resta finché l'avversario ha finito la sua mossa (anche dopo che lo stato l'ha già calmato). */
   // interfaccia legata al turno: cambiando turno si azzera
   /** `tap`: l'animale toccato (può non essere la base del gruppo); `sleepPick`: animale pronto a essere addormentato (da confermare). */
-  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind };
+  type Ui = { turn: number; sel: number | null; steps: number | null; intent: IMove | null; tap: number | null; sleepPick: number | null; spKind?: 'sleep' | 'rage' | 'fear'; fearing?: boolean; fearHead?: number | null; fearTo?: number | null; /** Spezza: `sel` è la testa da cui si spezza */ split?: boolean; /** Magia toccata nella barra: la prossima testa toccata la riceve */ want?: MagicKind; /** Orme: il gruppo `sel` ruota di `steps` e si sceglie la testa che segue (`ormeBy`) */ orme?: boolean; ormeBy?: number | null };
   const [uiRaw, setUi] = useState<Ui>({ turn: -1, sel: null, steps: null, intent: null, tap: null, sleepPick: null });
   const ui: Ui = uiRaw.turn === game.turn ? uiRaw : { turn: game.turn, sel: null, steps: null, intent: null, tap: null, sleepPick: null };
   const patch = (p: Partial<typeof ui>) => setUi({ ...ui, ...p, turn: game.turn });
   /** Paura: durante la scelta si vede subito l'anteprima del totem con la testa nel posto scelto (le altre scivolano); a conferma lo stato è già questo. */
   // (nel Volo niente anteprima: la testa non scivola in verticale, si illuminano l'uccello e il posto; alla conferma vola)
   const view: IState = useMemo(() => {
+    // Orme: si vede subito il gruppo ruotato e, scelta, la testa che lo segue
+    if (ui.orme && ui.sel !== null && ui.steps !== null) return { ...game, o: ormeResult(game, ui.sel, ui.steps, ui.ormeBy) };
     if (!ui.fearing || ui.fearHead == null || ui.fearTo == null || game.sleep?.volo) return game;
     try {
       return applySleepMove(game, { pos: ui.fearHead, steps: game.sleep?.volo ? -4 : -2, to: ui.fearTo });
     } catch {
       return game;
     }
-  }, [game, ui.fearing, ui.fearHead, ui.fearTo]);
+  }, [game, ui.fearing, ui.fearHead, ui.fearTo, ui.orme, ui.sel, ui.steps, ui.ormeBy]);
   /**
    * Rabbia scelta (non ancora confermata): dove va la testa. Si stacca di uno scatto solo se è allineata; altrimenti resta ferma.
    * Il totem mostra subito lo scatto come anteprima, la riga in basso lo dice a parole.
@@ -841,6 +866,35 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         setFx([flies ? { id: `${next.turn}-volo`, pos: f.to, kind: 'fly', bird, from: f.from } : { id: `${next.turn}-volo`, pos: f.to, kind: 'touch' }]);
         if (fxTimer.current) clearTimeout(fxTimer.current);
         fxTimer.current = setTimeout(() => setFx([]), flies ? FLIGHT_FX_MS[bird] + 150 : 1600);
+      } else if (state && next.log.at(-1)?.orme !== undefined) {
+        // Orme: il gruppo ruota, poi una testa lo segue girandosi dalla stessa parte (al posto della mossa, costa una Magia)
+        const ev = next.log.at(-1)!;
+        const f = ev.orme!;
+        const cap1 = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+        const group = f.hi > f.lo ? ' (con i blocchi già allineati)' : '';
+        const won = next.over || ev.lapWin !== undefined;
+        const skip = ev.skipped !== undefined ? ` ${names[ev.skipped]} non ha mosse e salta il turno.` : '';
+        setCaption({ text: `${names[ev.player]} usa le Orme: ruota ${withArticle(nameAt(state, f.lo))}${group} di ${steps(f.steps)} e ${withArticle(nameAt(state, f.by))} lo segue, girandosi dalla stessa parte.${won ? '' : ` ${cap1(names[next.current])} per questa mossa non può usare Magie.`}${skip}`, key: next.turn });
+        firstRef.current('orme', ev.player, nameAt(state, f.by));
+        const animMs = stepMs === 0 ? 0 : spinMs(Math.max(1, f.steps), stepMs) + 80;
+        if (oppGlowTimer.current) clearTimeout(oppGlowTimer.current);
+        if (ev.player === 1) {
+          setOppGlow({ lo: f.lo, hi: f.hi });
+          oppGlowTimer.current = setTimeout(() => setOppGlow(null), animMs + 450);
+        } else setOppGlow(null);
+        setLinger(null);
+        setFx([{ id: `${next.turn}-orme`, pos: f.by, kind: 'touch' }]);
+        if (fxTimer.current) clearTimeout(fxTimer.current);
+        fxTimer.current = setTimeout(() => {
+          if (next.over) vibrate('end', vibRef.current);
+          setFx(won ? [{ id: `${next.turn}-end`, pos: 0, kind: 'fire' }] : []);
+          fxTimer.current = setTimeout(() => setFx([]), next.over ? 4200 : 2600);
+        }, Math.max(animMs, 1200));
+        if (next.over) {
+          onGameOver(next.winner as 0 | 1);
+          timers.current.push(setTimeout(() => setCelebrate(true), animMs));
+          timers.current.push(setTimeout(() => setShowEnd(true), animMs + Math.max(150, 3000 * k)));
+        }
       } else if (state && next.over && next.log.at(-1)?.wakeWin) {
         // Sonno: tutto si allinea mentre un animale dorme, quindi il totem è completo solo al suo risveglio, all'inizio del turno di chi l'ha addormentato: vince lui
         const ev = next.log.at(-1)!;
@@ -1202,7 +1256,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const provisional = openNow ? locksFromOrientations(lockO) : undefined;
   const sel = ui.sel;
   const info = sel === null ? null : ui.split ? splitGrp(game, sel) : grpOf(game, sel);
-  const intentIsSleep = !!ui.intent && ui.intent.steps <= 0 && !isSplitMove(ui.intent); // sonno o rabbia
+  const intentIsOrme = !!ui.intent && isOrmeMove(ui.intent);
+  const intentIsSleep = !!ui.intent && ui.intent.steps <= 0 && !isSplitMove(ui.intent) && !intentIsOrme; // sonno o rabbia
   const intentInfo = ui.intent && !intentIsSleep ? (isSplitMove(ui.intent) ? splitGrp(game, ui.intent.pos) : grpOf(game, ui.intent.pos)) : null;
   /** Spezza e Sigilla: giunti sigillati (cartello di divieto accanto al giunto). */
   const sealed = game.sleep?.spezza ? sealedJoints(view) : undefined;
@@ -1212,7 +1267,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // (nel Volo si illuminano l'uccello e il posto dove scenderà)
   const voloRules = !!game.sleep?.volo;
   const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules]);
-  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
+  /** Orme: le teste che possono seguire il gruppo scelto (con gli scatti scelti). */
+  const ormeFol = ui.orme && sel !== null && ui.steps !== null ? ormeFollowers(game, sel, ui.steps) : [];
+  const ormeLit = ui.orme && active ? [...active.members, ...(ui.ormeBy != null ? [ui.ormeBy] : ormeFol)] : intentIsOrme && active && ui.intent!.by !== undefined ? [...active.members, ui.intent!.by] : null;
+  const lit: number[] | null = fearLit ?? ormeLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
@@ -1233,6 +1291,10 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const fearOffered = fearAvailable && tapPos !== null && canShiftAnimal(game, tapPos);
   /** Volo: adesso posso far scendere un uccello (sul cerchio dell’aquila e del gufo compare la loro icona). */
   const voloNow = isVolo && fearAvailable && voloMoves(game).length > 0;
+  /** Orme (in prova): si possono giocare adesso, e con il gruppo e gli scatti scelti c'è almeno una testa che può seguire. */
+  const isOrmeGame = !!game.sleep?.orme;
+  const ormeAvailable = isOrmeGame && myTurn && canOrme(game);
+  const ormeOk = ormeAvailable && sel !== null && ui.steps !== null && !ui.split && (ui.orme ? ormeFol.length > 0 : ormeFollowers(game, sel, ui.steps).length > 0);
 
   const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
   const the = (pos: number) => withArticle(nameAt(game, pos));
@@ -1279,6 +1341,13 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
 
   const onBlock = (pos: number) => {
     if (!myTurn) return;
+    if (ui.orme && sel !== null && ui.steps !== null) {
+      // Orme: si tocca la testa che segue il gruppo (toccandola di nuovo si cambia idea)
+      if (ormeFol.includes(pos)) patch({ ormeBy: ui.ormeBy === pos ? null : pos });
+      else if (info?.members.includes(pos)) setNotice('Questa testa ruota già con il gruppo: tocca la testa che deve seguirlo.');
+      else setNotice(`${withArticle(nameAt(game, pos)).replace(/^./, (c) => c.toUpperCase())} non può seguire: guarda già da quella parte, oppure ha già ricevuto una Magia in questa Luna.`);
+      return;
+    }
     if (gForced && lguide?.heads && !lguide.heads.includes(pos)) {
       nudgeGuide();
       return;
@@ -1349,7 +1418,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     // un gruppo fermo (allineato al Fuoco) si può comunque addormentare: il cerchio mostra solo la pietra «Zz»
     const w = ui.want;
     const wantOk = w === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : w === 'rage' ? rageAvailable && canRageAnimal(game, pos) : false;
-    if (w && wantOk) patch({ sel: g.lo, steps: null, tap: pos, sleepPick: pos, spKind: w, split: false, want: undefined });
+    if (w && w !== 'orme' && wantOk) patch({ sel: g.lo, steps: null, tap: pos, sleepPick: pos, spKind: w, split: false, want: undefined });
     else if (sel !== g.lo || ui.tap !== pos || ui.split || w) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false, want: undefined });
   };
   const pick = (st: number) => {
@@ -1357,9 +1426,21 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       nudgeGuide();
       return;
     }
-    patch({ steps: st, sleepPick: null });
+    // (con le Orme in corso, cambiando gli scatti si sceglie di nuovo la testa che segue)
+    patch({ steps: st, sleepPick: null, ...(ui.orme ? { ormeBy: null } : {}) });
   };
-  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined });
+  const cancel = () => patch({ sel: null, steps: null, tap: null, sleepPick: null, fearing: false, fearHead: null, fearTo: null, split: false, want: undefined, orme: false, ormeBy: null });
+  const startOrme = () => patch({ orme: true, ormeBy: null, sleepPick: null, fearing: false });
+  const confirmOrme = () => {
+    if (sel === null || ui.steps === null) return;
+    if (ui.ormeBy == null) {
+      setNotice('Tocca la testa che segue il gruppo: si girerà da sola dalla stessa parte.');
+      return;
+    }
+    const m: IMove = { pos: sel, steps: -5, to: ui.steps, by: ui.ormeBy };
+    patch({ sel: null, steps: null, tap: null, sleepPick: null, orme: false, ormeBy: null });
+    commit(game, m); // (le Orme si giocano solo contro i bot o in due sullo stesso telefono)
+  };
   // con il Volo l'uccello toccato è già scelto: si sceglie subito dove scende
   const pickFear = () => patch({ steps: null, sleepPick: null, fearing: true, fearHead: isVolo && tapPos !== null && canShiftAnimal(game, tapPos) ? tapPos : null, fearTo: null });
   const confirmFear = () => {
@@ -1384,7 +1465,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (remote) remote.send(m); // online: la mossa va al server, che la rimanda a entrambi
     else commit(game, m);
   };
-  const confirm = () => (ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
+  const confirm = () => (ui.orme ? confirmOrme() : ui.fearing ? confirmFear() : ui.sleepPick !== null ? confirmSleep() : rotate());
   const rotate = () => {
     if (sel === null || ui.steps === null) return;
     if (gForced && lguide?.steps !== ui.steps) {
@@ -1406,6 +1487,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const showSleepMedal = !!game.sleep && !game.sleep.spezza && (!!game.sleep.tok || !game.sleep.rounds);
   const showRageMedal = !!game.sleep?.rage;
   const medalState = (k: MagicKind) => {
+    if (k === 'orme') return { available: ormeAvailable, offered: ringShown && ormeOk, chosen: ringShown && !!ui.orme };
     const available = k === 'sleep' ? sleepAvailable : rageAvailable;
     const offered = ringShown && (k === 'sleep' ? sleepOffered : rageOffered);
     return { available, offered, chosen: offered && ui.sleepPick !== null && ui.spKind === k };
@@ -1432,11 +1514,12 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     }
     return best;
   };
-  const magicOk = (k: MagicKind, pos: number) => (k === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : rageAvailable && canRageAnimal(game, pos));
+  const magicOk = (k: MagicKind, pos: number) => (k === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : k === 'rage' ? rageAvailable && canRageAnimal(game, pos) : false);
   const magicWhyNot = (k: MagicKind): string => {
     const sl = game.sleep;
-    const name = k === 'sleep' ? 'il Sonno' : 'la Rabbia';
+    const name = k === 'sleep' ? 'il Sonno' : k === 'rage' ? 'la Rabbia' : 'le Orme';
     if (opening) return 'Le Magie si usano dopo l’apertura, al posto di ruotare.';
+    if (sl?.chased) return 'Dopo le Orme dell’avversario, per questa mossa niente Magie.';
     if (game.turn === 0) return 'Alla prima mossa non si usano le Magie.';
     if (sl && (sl.sleeper >= 0 || (sl.angry ?? -1) >= 0)) return 'Una testa dorme o è arrabbiata per questa mossa: non puoi usare un’altra Magia adesso.';
     if (sl?.tok && sl.tok[game.current] === 0) return 'Hai finito le Magie per questa partita.';
@@ -1449,6 +1532,15 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       return;
     }
     const m = medalState(k);
+    if (k === 'orme') {
+      if (!myTurn) return;
+      if (m.chosen) confirmOrme();
+      else if (m.offered) startOrme();
+      else if (!m.available) setNotice(magicWhyNot(k));
+      else if (sel !== null && ui.steps !== null) setNotice('Con questa rotazione basta ruotare, oppure nessuna testa può seguire: scegli altri scatti o un altro gruppo.');
+      else setNotice('Orme: tocca il gruppo che ruota e scegli gli scatti, poi tocca le Orme e la testa che lo segue.');
+      return;
+    }
     if (m.offered) {
       if (m.chosen) confirmSleep();
       else patch({ sleepPick: ui.tap ?? sel, spKind: k, steps: null, fearing: false, fearTo: null });
@@ -1463,6 +1555,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   };
   const dropMedal = (k: MagicKind, at: { x: number; y: number }) => {
     setDragMagic(null);
+    if (k === 'orme') return; // le Orme non si trascinano: si toccano
     const pos = headAt(at.x, at.y);
     if (pos === null || !myTurn) return;
     if (gForced && (lguide?.medal !== k || (lguide.heads && !lguide.heads.includes(pos)))) {
@@ -1681,6 +1774,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     if (!m || game.current !== 1) return null;
     if (m.steps === 0) return `${names[1]} addormenta ${withArticle(nameAt(game, m.pos))}`;
     if (m.steps === -1) return `${names[1]} fa arrabbiare ${withArticle(nameAt(game, m.pos))}`;
+    if (isOrmeMove(m) && m.by !== undefined) return `${names[1]} usa le Orme: ruota ${withArticle(nameAt(game, m.pos))} di ${steps(m.to ?? 1)} e ${withArticle(nameAt(game, m.by))} lo segue`;
     if (m.steps < 0) return null;
     const g = grpOf(game, m.pos);
     return `${names[1]} ruota ${withArticle(nameAt(game, g ? g.lo : m.pos))} di ${steps(m.steps)}`;
@@ -1940,7 +2034,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         <PlayerBar side="bottom" seat={seatInfos[0]} index={0} active={showTurn && game.current === 0} moons={moonsOf(0)} clock={clockOf(0)} open={effHelp.open} tag={showTurn && game.current === 0 && !game.over ? turnTag : undefined}>
           {(showSleepMedal || showRageMedal) && (
             <MagicMedals
-              medals={{ ...(showSleepMedal ? { sleep: medalState('sleep') } : {}), ...(showRageMedal ? { rage: medalState('rage') } : {}) }}
+              medals={{ ...(showSleepMedal ? { sleep: medalState('sleep') } : {}), ...(showRageMedal ? { rage: medalState('rage') } : {}), ...(isOrmeGame ? { orme: medalState('orme') } : {}) }}
               onTap={tapMedal}
               onDrag={(mk, at) => setDragMagic(at ? { k: mk, pos: headAt(at.x, at.y) } : null)}
               onDrop={dropMedal}
@@ -1962,7 +2056,14 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
           </div>
         ) : ringShown ? (
           <div className="n-dock__turn" data-testid="dock-choice">
-            {armedMagic ? (
+            {ui.orme && ui.steps !== null && sel !== null ? (
+              <span className="n-dock__line n-dock__line--magic" data-testid="orme-line">
+                <b>Orme</b> ·{' '}
+                {ui.ormeBy == null
+                  ? `${withArticle(nameAt(game, sel)).replace(/^./, (c) => c.toUpperCase())} ruota di ${ui.steps}: tocca la testa che lo segue (si girerà da sola dalla stessa parte).`
+                  : `${withArticle(nameAt(game, ui.ormeBy)).replace(/^./, (c) => c.toUpperCase())} segue ${withArticle(nameAt(game, sel))}${ormeResult(game, sel, ui.steps, ui.ormeBy).every((v) => v === 0) ? ': chiude il totem!' : `. Per una mossa ${names[1]} non potrà usare Magie.`}`}
+              </span>
+            ) : armedMagic ? (
               <>
                 <span className="n-dock__line n-dock__line--magic">
                   <b>
@@ -1987,9 +2088,16 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
               <button type="button" className="n-round n-dock__cancel" aria-label="Annulla" onClick={cancel} data-testid="stone-0">
                 <NIcon name="undo" size={24} />
               </button>
+              {ormeOk && !ui.orme && !armedMagic && (
+                <button type="button" className="n-round n-dock__orme" aria-label="Usa le Orme: poi scegli la testa che segue" onClick={startOrme} data-testid="orme-start">
+                  <img src={EFFECT_SRC.orme} alt="" width={36} height={36} draggable={false} />
+                </button>
+              )}
               {(armedMagic || ui.steps !== null) && (
-                <button type="button" className="n-cta n-cta--gold n-dock__go" onClick={confirm} data-testid="confirm-move">
-                  {armedMagic ? (
+                <button type="button" className="n-cta n-cta--gold n-dock__go" onClick={confirm} data-testid="confirm-move" disabled={!!ui.orme && ui.ormeBy == null}>
+                  {ui.orme ? (
+                    'USA LE ORME'
+                  ) : armedMagic ? (
                     `USA ${armedMagic === 'sleep' ? 'IL SONNO' : 'LA RABBIA'}`
                   ) : (
                     <>
@@ -2151,7 +2259,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
       )}
 
       {notice && (
-        <Modal title={notice === 'Azione non possibile.' ? 'Azione non possibile' : 'Gruppo fermo'} onClose={() => setNotice(null)}>
+        <Modal title={notice === 'Azione non possibile.' ? 'Azione non possibile' : /Orme|segu/.test(notice) ? 'Orme' : 'Gruppo fermo'} onClose={() => setNotice(null)}>
           <p>{notice}</p>
           <MButton tone="pri" onClick={() => setNotice(null)}>Ok</MButton>
         </Modal>
