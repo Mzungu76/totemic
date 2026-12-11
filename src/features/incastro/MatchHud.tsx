@@ -1,7 +1,8 @@
 /**
  * La partita in stile notte (mockup M08–M11): l'avversario in alto, tu in basso, in mezzo il totem.
  * - `PlayerBar`: volto, nome, Lune vinte, Magie rimaste (gemme), orologio; si illumina di chi è il turno (oro = tu, azzurro = avversario).
- * - `MagicMedals`: i medaglioni Sonno e Rabbia nella tua barra: si trascinano su una testa (o si toccano dopo aver scelto la testa).
+ * - `MagicMedals`: i medaglioni Sonno e Rabbia nella tua barra: si trascinano su una testa (o si toccano dopo aver scelto la testa). Le Orme
+ *   (modalità in prova) non si trascinano: si toccano dopo aver scelto il gruppo e gli scatti, poi si tocca la testa che segue.
  * - `TurnDock`: sopra la tua barra; di chi è il turno, la scelta degli scatti con «GIRA DI N», i messaggi rapidi mentre gioca l'altro.
  * - `QuickMessages` e `Bubble`: frasi brevi da mandare all'avversario.
  * - `FirstTimeCard`: la prima volta che l'avversario usa una Magia su di te, una scheda spiega cosa succede (una volta sola).
@@ -14,7 +15,8 @@ import { Face } from '../profile/profile';
 import { QUICK_MESSAGES } from '../../online/protocol';
 import { SeatChips, type SeatInfo } from './Seats';
 
-export type MagicKind = 'sleep' | 'rage';
+/** Le Magie della tua barra: Sonno, Rabbia e, nella modalità in prova, le Orme. */
+export type MagicKind = 'sleep' | 'rage' | 'orme';
 
 export interface BarClock {
   ms: number;
@@ -126,7 +128,7 @@ export function MagicMedals({
   const start = useRef<{ k: MagicKind; x: number; y: number; id: number; moved: boolean } | null>(null);
   const suppress = useRef(false);
   const down = (k: MagicKind) => (e: RPointerEvent<HTMLButtonElement>) => {
-    if (!medals[k]?.available) return;
+    if (!medals[k]?.available || k === 'orme') return; // le Orme non si trascinano: servono un gruppo, gli scatti e la testa che segue
     start.current = { k, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -163,10 +165,10 @@ export function MagicMedals({
   };
   return (
     <>
-      {(['sleep', 'rage'] as const).map((k) => {
+      {(['sleep', 'rage', 'orme'] as const).map((k) => {
         const m = medals[k];
         if (!m) return null;
-        const testid = m.offered ? (k === 'sleep' ? 'stone-zz' : 'stone-rage') : `medal-${k}`;
+        const testid = m.offered ? (k === 'sleep' ? 'stone-zz' : k === 'rage' ? 'stone-rage' : 'stone-orme') : `medal-${k}`;
         return (
           <button
             key={k}
@@ -174,7 +176,7 @@ export function MagicMedals({
             className={`n-medal${m.available ? '' : ' off'}${m.offered ? ' offered' : ''}${m.chosen ? ' chosen' : ''}`}
             data-testid={testid}
             aria-pressed={m.offered ? m.chosen : undefined}
-            aria-label={m.chosen ? `Conferma: usa ${EFFECT_LABEL[k]}` : m.available ? `${EFFECT_LABEL[k]}: trascinala su una testa` : `${EFFECT_LABEL[k]}: non disponibile ora`}
+            aria-label={m.chosen ? `Conferma: usa ${k === 'orme' ? 'le Orme' : EFFECT_LABEL[k]}` : !m.available ? `${EFFECT_LABEL[k]}: non disponibile ora` : k === 'orme' ? (m.offered ? 'Orme: poi tocca la testa che segue' : 'Orme: prima scegli il gruppo e gli scatti') : `${EFFECT_LABEL[k]}: trascinala su una testa`}
             onPointerDown={down(k)}
             onPointerMove={move}
             onPointerUp={up}
@@ -189,7 +191,7 @@ export function MagicMedals({
             style={drag?.k === k ? { opacity: 0.35 } : undefined}
           >
             <img src={EFFECT_SRC[k]} alt="" draggable={false} />
-            <span className="sr-only">{m.chosen ? 'Conferma' : k === 'sleep' ? 'Dormi' : 'Rabbia'}</span>
+            <span className="sr-only">{m.chosen ? 'Conferma' : k === 'sleep' ? 'Dormi' : k === 'rage' ? 'Rabbia' : 'Orme'}</span>
           </button>
         );
       })}
@@ -295,20 +297,24 @@ export function FirstTimeCard({ kind, who, animal, article, onClose }: { kind: M
         <div className={`n-first__tile n-first__tile--${kind}`}>
           <img src={EFFECT_SRC[kind]} alt="" width={84} height={84} />
           <span>
-            <b>{kind === 'rage' ? `${Cap} si arrabbia` : `${Cap} dorme`}</b>
-            <small>{kind === 'rage' ? 'e per un turno nessuno lo riallinea' : 'non ruota e non si allinea'}</small>
+            <b>{kind === 'rage' ? `${Cap} si arrabbia` : kind === 'orme' ? `${Cap} segue le orme` : `${Cap} dorme`}</b>
+            <small>{kind === 'rage' ? 'e per un turno nessuno lo riallinea' : kind === 'orme' ? 'si gira come il gruppo appena ruotato' : 'non ruota e non si allinea'}</small>
           </span>
         </div>
         {kind === 'rage' ? (
           <p>
             {who} ha usato la Rabbia {sul(article)}. In questo turno <b>nessuna rotazione può allinearlo</b>.
           </p>
+        ) : kind === 'orme' ? (
+          <p>
+            {who} ha usato le Orme: ha ruotato un gruppo e {article} <b>si è girato da solo dalla stessa parte</b>, saltando gli allineamenti in mezzo. In questo turno <b>non puoi usare Magie</b>.
+          </p>
         ) : (
           <p>
             {who} ha addormentato {article}. In questo turno <b>non ruota e non conta per gli allineamenti</b>: si sveglia al turno di {who}.
           </p>
         )}
-        <small className="n-first__muted">{kind === 'rage' ? `Se non hai mosse valide, la Luna va a ${who}.` : `Se allinei tutto mentre ${animal} dorme, il totem è completo solo al suo risveglio.`}</small>
+        <small className="n-first__muted">{kind === 'rage' ? `Se non hai mosse valide, la Luna va a ${who}.` : kind === 'orme' ? `${Cap} ha ricevuto una Magia: in questa Luna non ne riceve altre.` : `Se allinei tutto mentre ${animal} dorme, il totem è completo solo al suo risveglio.`}</small>
         <button ref={ok} type="button" className="n-cta n-cta--gold" onClick={onClose} data-testid="first-time-ok">
           HO CAPITO
         </button>

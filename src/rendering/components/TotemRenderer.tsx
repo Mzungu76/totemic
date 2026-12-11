@@ -48,7 +48,7 @@ export interface RenderBlock {
   /** Testa «spenta» (grigia): non è quella su cui si sta agendo. */
   dim?: boolean;
   /** Effetto che l'animale ha ricevuto in questa partita (resta segnato vicino al muso anche dopo che è passato). */
-  effect?: 'sleep' | 'rage' | 'fear' | null;
+  effect?: 'sleep' | 'rage' | 'fear' | 'orme' | null;
   /** Variante «Due giri»: la testa non ha ancora fatto uno scatto oltre il Fuoco (colori un po' desaturati). */
   lapPending?: boolean;
   /** Fase di apertura: la testa non ha ancora lasciato il Fuoco (colori un po' spenti; riprende colore con una dissolvenza quando parte). */

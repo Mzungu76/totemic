@@ -134,12 +134,12 @@ export const isFearMove = (m: IMove): boolean => m.steps === -2;
 export const animalAt = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.perm?.[pos] ?? pos;
 export const isSleepMove = (m: IMove): boolean => m.steps === 0;
 /** Quale effetto ha ricevuto l'animale `pos` in questa partita (null = nessuno). */
-export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'fear' | null {
+export function effectOfAnimal(state: Pick<IState, 'sleep'>, pos: number): 'sleep' | 'rage' | 'fear' | 'orme' | null {
   const s = state.sleep;
   const k = s ? s.slept.indexOf(pos) : -1;
   if (!s || k < 0) return null;
   const f = s.fx?.[k] ?? 'z';
-  return f === 'r' ? 'rage' : f === 'f' ? 'fear' : 'sleep';
+  return f === 'r' ? 'rage' : f === 'f' ? 'fear' : f === 'o' ? 'orme' : 'sleep';
 }
 export const isRageMove = (m: IMove): boolean => m.steps === -1;
 
@@ -350,6 +350,48 @@ export function shiftClosesAngry(o: readonly number[], o2: readonly number[], id
 /** Quell'uccello può volare (c'è almeno un posto dove scendere)? */
 export const canVoloAnimal = (state: MoveCtx, pos: number): boolean => voloMoves(state, pos).length > 0;
 
+// ───────────────────────────── Orme ─────────────────────────────
+
+/** Modalità «Orme» (in prova): la terza Magia, vedi `SleepState.orme`. */
+export const withOrme = (g: IState): IState => ({ ...g, sleep: { ...g.sleep!, orme: true } });
+export const isOrmeMove = (m: IMove): boolean => m.steps === -5;
+/** Si possono giocare le Orme adesso? Come Sonno e Rabbia: una Magia in mano, dopo l'apertura, nessuna Magia che agisce, e non subito dopo le Orme dell'avversario. */
+export function canOrme(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
+  const s = state.sleep;
+  return !!s?.orme && !state.over && state.turn > 0 && hasEffect(state) && s.sleeper < 0 && (s.angry ?? -1) < 0 && !s.chased;
+}
+/**
+ * Le teste che possono seguire il gruppo `pos` ruotato di `steps` scatti (una rotazione legale): tutte quelle che dopo la rotazione non
+ * guardano già da quella parte e che non hanno ricevuto una Magia in questa Luna. Vuoto se la rotazione da sola completa il totem (basta
+ * ruotare) o se le Orme ora non si possono giocare.
+ */
+export function ormeFollowers(state: MoveCtx, pos: number, steps: number): number[] {
+  if (!canOrme(state)) return [];
+  const g = sleepGroupInfo(state.o, sleeperOf(state), pos);
+  if (!g || g.anchored || steps < 1 || steps > sleepMaxSteps(state, pos)) return [];
+  const o1 = rotated(state.o, g.members, steps);
+  if (allZero(o1)) return [];
+  const v = o1[g.lo];
+  const out: number[] = [];
+  for (let j = 0; j < o1.length; j++) if (o1[j] !== v && !state.sleep!.slept.includes(j)) out.push(j);
+  return out;
+}
+/** Tutte le Orme possibili: `pos` = testa più bassa del gruppo, `to` = scatti, `by` = la testa che segue. */
+export function ormeMoves(state: MoveCtx): IMove[] {
+  if (!canOrme(state)) return [];
+  const out: IMove[] = [];
+  for (const m of rotationMoves(state, false)) for (const j of ormeFollowers(state, m.pos, m.steps)) out.push({ pos: m.pos, steps: -5, to: m.steps, by: j });
+  return out;
+}
+/** Il totem dopo le Orme (o dopo la sola rotazione, se `by` manca): per l'anteprima. */
+export function ormeResult(state: Pick<IState, 'o' | 'sleep'>, pos: number, steps: number, by?: number | null): number[] {
+  const g = sleepGroupInfo(state.o, state.sleep?.sleeper ?? -1, pos);
+  if (!g) return [...state.o];
+  const o1 = rotated(state.o, g.members, steps);
+  if (by != null && by >= 0 && by < o1.length) o1[by] = o1[g.lo];
+  return o1;
+}
+
 // ───────────────────────────── Azioni degli effetti ─────────────────────────────
 
 function sleepActions(state: MoveCtx): IMove[] {
@@ -401,7 +443,7 @@ export function sleepLocked(o: readonly number[], sleeper: number): boolean[] {
 /** Può addormentare un animale adesso chi sta per muovere? (Poi non ogni animale: vedi `canSleepAnimal`.) */
 export function canSleep(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s && !s.spezza && !state.over && state.turn > 0 && hasEffect(state) && s.sleeper < 0 && (s.angry ?? -1) < 0;
+  return !!s && !s.spezza && !state.over && state.turn > 0 && hasEffect(state) && s.sleeper < 0 && (s.angry ?? -1) < 0 && !s.chased;
 }
 /** Ha ancora il Sonno (o, con i gettoni, almeno un gettone e l'apertura è finita)? */
 function hasEffect(state: Pick<IState, 'current' | 'over' | 'sleep'>, rage = false): boolean {
@@ -413,7 +455,7 @@ function hasEffect(state: Pick<IState, 'current' | 'over' | 'sleep'>, rage = fal
 /** Variante Rabbia: può far arrabbiare un animale adesso chi sta per muovere? (Una volta per giocatore; mai alla prima mossa; solo se non c'è già un sonno o una rabbia.) */
 export function canRage(state: Pick<IState, 'turn' | 'current' | 'over' | 'sleep'>): boolean {
   const s = state.sleep;
-  return !!s?.rage && !state.over && state.turn > 0 && hasEffect(state, true) && s.sleeper < 0 && (s.angry ?? -1) < 0;
+  return !!s?.rage && !state.over && state.turn > 0 && hasEffect(state, true) && s.sleeper < 0 && (s.angry ?? -1) < 0 && !s.chased;
 }
 /** Può far arrabbiare proprio quell'animale? Ogni animale riceve un solo effetto (sonno o rabbia) per partita, da chiunque. */
 /**
@@ -461,7 +503,7 @@ export function canSleepAnimal(state: Pick<IState, 'turn' | 'current' | 'over' |
 }
 
 export function sleepMoves(state: MoveCtx): IMove[] {
-  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state), ...voloMoves(state)];
+  return [...rotationMoves(state, fireRuleBinds(state)), ...splitMoves(state), ...sleepActions(state), ...voloMoves(state), ...ormeMoves(state)];
 }
 
 function rotated(o: readonly number[], members: readonly number[], steps: number): number[] {
@@ -519,14 +561,16 @@ function afterRound(next: IState): IState {
     over: false,
     winner: -1,
     log,
-    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), ...(sl.volo ? { perm: next.o.map((_, i) => i) } : {}), sleeper: -1, left: 0, slept: [], fx: [], ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
+    sleep: { ...sl, rounds: { ...sl.rounds!, pts, lap: sl.rounds!.lap + 1 }, open: next.o.map(() => 0), ...(sl.volo ? { perm: next.o.map((_, i) => i) } : {}), sleeper: -1, left: 0, slept: [], fx: [], chased: undefined, ...(sl.rage ? { angry: -1 } : {}), ...(sl.spezza ? { seals: [], hot: undefined } : {}), ...(tok ? { tok, tokG: tok } : {}) },
   };
 }
 
 function applySleepMoveCore(state: IState, m: IMove): IState {
   if (isPassMove(m)) return passTurn(state);
   // la testa impaurita (versione torneo 2) resta bloccata solo per la mossa dell'avversario: dopo ogni mossa si sblocca
-  const sl = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
+  const sl0 = state.sleep?.frightened?.length ? { ...state.sleep, frightened: undefined } : state.sleep;
+  // Orme: il divieto di usare una Magia vale solo per la mossa subito dopo
+  const sl = sl0?.chased ? { ...sl0, chased: undefined } : sl0;
   if (!sl) throw new Error('Partita senza Sonno');
   if (state.over) throw new Error('Partita finita');
   const me = state.current;
@@ -547,7 +591,7 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       ...next,
       current: me,
       turn: next.turn + 1,
-      sleep: { ...next.sleep!, hot: undefined, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined, frightened: undefined } : {}) },
+      sleep: { ...next.sleep!, hot: undefined, chased: undefined, sleeper: -1, left: 0, ...(next.sleep!.rage ? { angry: -1 } : {}), ...(next.sleep!.v2 ? { angryAll: undefined, frightened: undefined } : {}) },
       log: [...next.log.slice(0, -1), { ...last, skipped: skipper }],
     };
     const passed = passed0;
@@ -583,6 +627,24 @@ function applySleepMoveCore(state: IState, m: IMove): IState {
       turn: state.turn + 1,
       sleep: { ...sl, perm: ids.map((k) => perm0[k]), slept: sl.slept.map((p) => ids.indexOf(p)), sleeper: left > 0 ? ids.indexOf(sl.sleeper) : -1, left: Math.max(0, left), ...(sl.rage ? { angry: -1 } : {}), hot: undefined },
       log: [...state.log, { player: me, move: { pos: m.pos, steps: -4, to: m.to }, gluedBelow: false, gluedAbove: false, volo: { animal: perm0[m.pos], from: m.pos, to: m.to } }],
+    });
+  }
+  if (isOrmeMove(m)) {
+    // Orme: il gruppo ruota come sempre, poi la testa che segue si gira da sola dalla stessa parte (salta gli allineamenti in mezzo)
+    const g = sleepGroupInfo(state.o, sl.sleeper, m.pos);
+    const k = m.to ?? 0;
+    if (!g || m.by === undefined || !ormeFollowers(state, g.lo, k).includes(m.by)) throw new Error(`Orme non permesse: ${JSON.stringify(m)}`);
+    const o = ormeResult(state, g.lo, k, m.by);
+    const done = allZero(o);
+    const fxList = sl.fx ?? sl.slept.map(() => 'z' as const);
+    return finish({
+      o,
+      current: done ? me : other,
+      turn: state.turn + 1,
+      over: done,
+      winner: done ? me : -1,
+      sleep: { ...sl, slept: [...sl.slept, m.by], fx: [...fxList, 'o'], chased: done ? undefined : true, ...(sl.tok ? { tok: spendTok(sl.tok, me) } : {}), ...(sl.rage ? { angry: -1 } : {}), hot: undefined },
+      log: [...state.log, { player: me, move: { pos: g.lo, steps: -5, to: k, by: m.by }, gluedBelow: false, gluedAbove: false, orme: { lo: g.lo, hi: g.hi, steps: k, by: m.by, animal: animalAt(state, m.by), face: o[g.lo] } }],
     });
   }
   if (m.steps === -1) {
@@ -722,6 +784,9 @@ interface St {
   kO?: number;
   /** Volo (dopo l'apertura): maschera delle posizioni degli uccelli (assente = niente Volo). */
   bd?: number;
+  /** Orme: 1 = attive; `ca` 1 = chi ha mosso ha appena giocato le Orme (chi muove adesso non può usare una Magia). */
+  oc?: 1;
+  ca?: 1;
 }
 /** I gettoni passano all'altro giocatore a ogni mossa; chi ha appena usato un effetto ne spende uno (`spend`). */
 const TK = (st: St, spend = 0): { tk?: 1; kM?: number; kO?: number } => (st.tk ? { tk: 1, kM: st.kO!, kO: st.kM! - spend } : {});
@@ -730,6 +795,8 @@ const TK = (st: St, spend = 0): { tk?: 1; kM?: number; kO?: number } => (st.tk ?
 const V2F = (st: St): { v2?: 1 } => (st.v2 ? { v2: 1 as const } : {});
 /** Il Volo si porta dietro la posizione degli uccelli (che cambia solo con un volo). */
 const BD = (st: St): { bd?: number } => (st.bd !== undefined ? { bd: st.bd } : {});
+/** Le Orme si portano dietro; il divieto di Magie dopo le Orme dura una mossa sola (`ca` lo mette solo la mossa delle Orme). */
+const OC = (st: St): { oc?: 1 } => (st.oc ? { oc: 1 } : {});
 
 /** Gruppi che si muovono (lo..hi, scatti massimi) senza costruire oggetti: serve alla ricerca. Stesse regole di `awakeGroups`. */
 function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: number, max: number) => void) {
@@ -753,8 +820,8 @@ function eachMovable(o: readonly number[], sl: number, cb: (lo: number, hi: numb
 }
 
 function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IMove) => void) {
-  const canSleepHere = canSleepNow && (st.tk ? st.kM! > 0 : !st.uM) && st.sl < 0 && st.an < 0;
-  const canRageHere = canSleepNow && st.rg === 1 && (st.tk ? st.kM! > 0 : !st.rM) && st.sl < 0 && st.an < 0;
+  const canSleepHere = canSleepNow && (st.tk ? st.kM! > 0 : !st.uM) && st.sl < 0 && st.an < 0 && !st.ca;
+  const canRageHere = canSleepNow && st.rg === 1 && (st.tk ? st.kM! > 0 : !st.rM) && st.sl < 0 && st.an < 0 && !st.ca;
   // Fuoco per ultimo: le rotazioni che portano la base sul Fuoco senza fare Makoka si tengono da parte (permesse solo se non c'è altro)
   const held: { n: St; mv: IMove }[] = [];
   let any = false;
@@ -763,14 +830,14 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     for (let s = 1; s <= max; s++) {
       const r = st.o.slice();
       for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
-      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), ...BD(st) };
+      const n: St = { o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), ...BD(st), ...OC(st) };
       if (st.sl >= 0 && allZero(r)) n.lw = 1;
       if (st.fl && lo === 0 && r[0] === 0 && !allZero(r)) held.push({ n, mv: { pos: lo, steps: s } });
       else if (st.an >= 0 && (closesAngryLink(st.o, r, st.an) || ((st.an2 ?? -1) >= 0 && closesAngryLink(st.o, r, st.an2!)))) continue; // Rabbia: nessuna eccezione, la mossa non è legale
       else { any = true; cb(n, false, { pos: lo, steps: s }); }
     }
   });
-  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st) }, true, { pos: i, steps: 0 }); }
+  if (canSleepHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i))) { any = true; cb({ o: st.o, sl: i, uM: st.uO, uO: 1, sm: st.sm | (1 << i), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st), ...OC(st) }, true, { pos: i, steps: 0 }); }
   if (canRageHere && st.v2) {
     // versione torneo 2: la testa e un vicino ruotano insieme di uno scatto
     const n = st.o.length;
@@ -783,7 +850,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
         const hi = Math.max(i, p);
         if ((lo > 0 && r[lo - 1] === r[lo]) || (hi < n - 1 && r[hi + 1] === r[hi]) || (lo === 0 && r[0] === 0)) continue;
         any = true;
-        cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i) | (1 << p), fl: st.fl, rg: 1, an: i, an2: p, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, v2: 1, ...BD(st) }, true, { pos: i, steps: -1, to: p });
+        cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i) | (1 << p), fl: st.fl, rg: 1, an: i, an2: p, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, v2: 1, ...BD(st), ...OC(st) }, true, { pos: i, steps: -1, to: p });
       }
     }
   } else if (canRageHere) for (let i = 0; i < st.o.length; i++) if (!(st.sm & (1 << i)) && !detachAligns(st.o, i)) {
@@ -791,7 +858,7 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
     const n = st.o.length;
     const glued = (i > 0 && st.o[i - 1] === st.o[i]) || (i < n - 1 && st.o[i + 1] === st.o[i]) || (i === 0 && st.o[0] === 0);
     const r = glued ? st.o.map((v, k) => (k === i ? mod6(v + 1) : v)) : st.o;
-    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st) }, true, { pos: i, steps: -1 });
+    cb({ o: r, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << i), fl: st.fl, rg: 1, an: i, rM: st.rO, rO: 1, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st), ...OC(st) }, true, { pos: i, steps: -1 });
   }
   if (st.fe === 1 && !st.fM && st.sl < 0 && st.an < 0) {
     // Paura: una testa si sposta in verticale (senza mosse a vuoto), può rompere e creare allineamenti; porta con sé il suo segno di effetto
@@ -827,9 +894,34 @@ function succ(st: St, canSleepNow: boolean, cb: (n: St, isSleep: boolean, mv: IM
           if (st.bd & (1 << ids[k])) bd2 |= 1 << k;
         }
         any = true;
-        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), bd: bd2 }, false, { pos: i, steps: -4, to: j });
+        cb({ o: o2, sl: -1, uM: st.uO, uO: st.uM, sm: sm2, fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st), bd: bd2, ...OC(st) }, false, { pos: i, steps: -4, to: j });
       }
     }
+  }
+  if (st.oc && canSleepNow && st.tk && st.kM! > 0 && st.sl < 0 && st.an < 0 && !st.ca) {
+    // Orme: un gruppo ruota, poi una testa senza Magie in questa Luna (che non guarda già da quella parte) si gira da sola come lui.
+    // Le Orme con lo stesso totem finale e la stessa testa che segue sono la stessa mossa: se ne tiene una.
+    const n = st.o.length;
+    const seen = new Set<number>();
+    eachMovable(st.o, st.sl, (lo, hi, max) => {
+      for (let s = 1; s <= max; s++) {
+        const r = st.o.slice();
+        for (let j = lo; j <= hi; j++) r[j] = mod6(r[j] + s);
+        if (allZero(r)) continue; // basta la rotazione
+        const v = r[lo];
+        for (let j = 0; j < n; j++) {
+          if (r[j] === v || st.sm & (1 << j)) continue;
+          const r2 = r.slice();
+          r2[j] = v;
+          let c = j;
+          for (let i = n - 1; i >= 0; i--) c = c * 6 + r2[i];
+          if (seen.has(c)) continue;
+          seen.add(c);
+          any = true;
+          cb({ o: r2, sl: -1, uM: st.uO, uO: st.uM, sm: st.sm | (1 << j), fl: st.fl, rg: st.rg, an: -1, rM: st.rO, rO: st.rM, fe: st.fe, fM: st.fO, fO: st.fM, ...V2F(st), ...TK(st, 1), ...BD(st), oc: 1, ca: 1 }, true, { pos: lo, steps: -5, to: s, by: j });
+        }
+      }
+    });
   }
   if (!any) for (const h of held) cb(h.n, false, h.mv);
 }
@@ -850,9 +942,11 @@ const memo0 = new Map<number, number>(); // plies·2 + (1 se chi muove vince)
 /** Con il Volo una memoria per ogni posizione degli uccelli (la chiave numerica non ha spazio per altri bit). */
 const memoV = new Map<number, Map<number, number>>();
 const memoOf = <T,>(base: Map<number, T>, byBirds: Map<number, Map<number, T>>, st: St): Map<number, T> => {
-  if (st.bd === undefined) return base;
-  let m = byBirds.get(st.bd);
-  if (!m) byBirds.set(st.bd, (m = new Map()));
+  if (st.bd === undefined && !st.oc) return base;
+  // (con le Orme una memoria a parte, anche per chi ha appena giocato le Orme: la chiave numerica non ha spazio)
+  const id = st.oc ? (st.bd ?? 128) + 256 * (1 + (st.ca ?? 0)) : st.bd!;
+  let m = byBirds.get(id);
+  if (!m) byBirds.set(id, (m = new Map()));
   return m;
 };
 
@@ -876,7 +970,7 @@ function hasMoves(st: St): boolean {
   return false;
 }
 /** Se chi deve muovere in `n` non ha mosse salta il turno: l'animale che dormiva si sveglia e muove ancora chi ha appena mosso. */
-const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n), ...TK(n), ...BD(n) });
+const passed = (n: St): St => ({ o: n.o, sl: -1, uM: n.uO, uO: n.uM, sm: n.sm, fl: n.fl, rg: n.rg, an: -1, rM: n.rO, rO: n.rM, fe: n.fe, fM: n.fO, fO: n.fM, ...V2F(n), ...TK(n), ...BD(n), ...OC(n) });
 
 /** Esito (dal punto di vista di chi ha appena mosso e ha lasciato `n`) con il salto del turno incluso. */
 /** Chi deve muovere in `n` non ha mosse a causa della Rabbia: perde (la partita finisce subito). */
@@ -912,7 +1006,7 @@ function solveSt(st: St): number {
 
 function stOf(state: Pick<IState, 'o' | 'current' | 'sleep'>): St {
   const sl = state.sleep!;
-  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.tok ? { tk: 1 as const, kM: sl.tok[state.current], kO: sl.tok[state.current === 0 ? 1 : 0] } : {}), ...(sl.volo && !inOpening({ sleep: sl, over: false }) ? { bd: birdMask(state) } : {}) };
+  return { o: [...state.o], sl: sl.sleeper, uM: sl.used[state.current] ? 1 : 0, uO: sl.used[state.current === 0 ? 1 : 0] ? 1 : 0, sm: sl.slept.reduce((m, p) => m | (1 << p), 0), fl: sl.fireLast ? 1 : 0, rg: sl.rage ? 1 : 0, an: sl.angry ?? -1, rM: sl.rageUsed?.[state.current] ? 1 : 0, rO: sl.rageUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, fe: sl.fear ? 1 : 0, fM: sl.fearUsed?.[state.current] ? 1 : 0, fO: sl.fearUsed?.[state.current === 0 ? 1 : 0] ? 1 : 0, ...(sl.v2 ? { v2: 1 as const, an2: sl.angryAll?.find((q) => q !== sl.angry) ?? -1, fz: sl.frightened?.[0]?.pos ?? -1 } : {}), ...(sl.tok ? { tk: 1 as const, kM: sl.tok[state.current], kO: sl.tok[state.current === 0 ? 1 : 0] } : {}), ...(sl.volo && !inOpening({ sleep: sl, over: false }) ? { bd: birdMask(state) } : {}), ...(sl.orme ? { oc: 1 as const, ...(sl.chased ? { ca: 1 as const } : {}) } : {}) };
 }
 /** Posizioni degli uccelli (gufo e aquila) come maschera. */
 const birdMask = (state: Pick<IState, 'o' | 'sleep'>): number => state.o.reduce((m, _, i) => (isBirdAt(state, i) ? m | (1 << i) : m), 0);
