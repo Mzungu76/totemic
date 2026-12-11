@@ -1,0 +1,27 @@
+== MAKOKA esatto: 4 teste, modo restrict, Volo sì ==
+-- Luna con 3 Magie a testa --
+nessuna restrizione: vince chi inizia
+senza Volo                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Magie                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Sonno                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Rabbia                 | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Orma                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+solo rotazioni               | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+-- Luna con 1 Magie a testa --
+nessuna restrizione: vince chi inizia
+senza Volo                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Magie                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Sonno                  | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Rabbia                 | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+senza Orma                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+solo rotazioni               | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+-- Luna con 0 Magie a testa --
+nessuna restrizione: vince chi inizia
+senza Volo                   | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni di 1 scatto        | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+rotazioni fino a 2 scatti    | chi inizia ristretto: vince il secondo | il secondo ristretto: vince chi inizia
+594.9 s

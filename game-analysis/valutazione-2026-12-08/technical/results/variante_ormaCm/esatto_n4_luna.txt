@@ -1,0 +1,39 @@
+== MAKOKA esatto: 4 teste, modo luna, Volo sì ==
+Tabella delle Lune (chi INIZIA la Luna la vince con gioco perfetto? a = sue Magie, b = dell'avversario):
+     b=0 b=1 b=2 b=3
+a=0   S   -   -   - 
+a=1   S   S   -   - 
+a=2   S   S   S   - 
+a=3   S   S   S   S 
+(S = vince chi inizia)
+luna 0 0 1 73
+luna 0 1 0 14
+luna 0 2 0 14
+luna 0 3 0 14
+luna 1 0 1 11
+luna 1 1 1 79
+luna 1 2 0 24
+luna 1 3 0 22
+luna 2 0 1 11
+luna 2 1 1 23
+luna 2 2 1 85
+luna 2 3 0 42
+luna 3 0 1 11
+luna 3 1 1 21
+luna 3 2 1 41
+luna 3 3 1 87
+SCINTILLA (3 Magie a testa): vince CHI INIZIA in 87 mezzi turni di gioco perfetto
+[scintilla] prime mosse: 20, vincenti per chi inizia: 1  3+5(87) 
+[luna] posizioni raggiungibili: 6074303 (apertura 10736, gioco 6063567)
+[luna] mosse medie per posizione: apertura 11.86, gioco 10.17
+[luna] posizioni di gioco con almeno un volo possibile: 64.7%, con una Magia possibile: 20.2%
+[luna] posizioni di gioco vinte da chi muove: 4099328 (67.6%)
+[luna] nelle posizioni vinte: una rotazione vince 96.1%, un volo vince 42.5%, una Magia vince 12.5%
+[luna] vincono SOLO rotazioni 49.9%, SOLO voli 2.2%, SOLO Magie 0.8%, serve un volo o una Magia (nessuna rotazione vince) 3.9%
+[luna] posizioni vinte con UNA sola mossa vincente: 24.3%
+[luna] Orma: giocabile nel 4.4% delle posizioni di gioco; un'Orma vince nel 4.6% delle posizioni vinte, SOLO un'Orma nel 0.8%
+[luna] finale k=1 collegamenti aperti: posizioni 77019, vinte da chi muove 73.8%, vinte in 1 mezzo turno 50.8%, in al più 3 52.6%, durata media delle vittorie 6.2, vinte con un'Orma vincente 14%
+[luna] finale k=2 collegamenti aperti: posizioni 621611, vinte da chi muove 66.0%, vinte in 1 mezzo turno 10.1%, in al più 3 13.7%, durata media delle vittorie 15.8, vinte con un'Orma vincente 4%
+[luna] finale k=3 collegamenti aperti: posizioni 2239928, vinte da chi muove 67.5%, vinte in 1 mezzo turno 0.4%, in al più 3 2.8%, durata media delle vittorie 21.4, vinte con un'Orma vincente 2%
+[luna] finale k=4 collegamenti aperti: posizioni 3125009, vinte da chi muove 67.9%, vinte in 1 mezzo turno 0.0%, in al più 3 0.5%, durata media delle vittorie 26.7, vinte con un'Orma vincente 3%
+memoria: 6074303 posizioni, 73.3 s
