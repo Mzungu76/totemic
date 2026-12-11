@@ -1,0 +1,7 @@
+6 teste, target 2: ab1 contro ab2, 200 partite: ab1 vince 0 (0.0%), chi inizia vince 100 (50.0%)
+6 teste, target 2: ab2 contro ab3, 200 partite: ab2 vince 3 (1.5%), chi inizia vince 101 (50.5%)
+6 teste, target 2: ab3 contro ab4, 200 partite: ab3 vince 7 (3.5%), chi inizia vince 99 (49.5%)
+6 teste, target 2: ab4 contro ab5, 200 partite: ab4 vince 4 (2.0%), chi inizia vince 102 (51.0%)
+6 teste, target 2: ab5 contro ab6, 200 partite: ab5 vince 33 (16.5%), chi inizia vince 115 (57.5%)
+6 teste, target 2: ab6 contro ab7, 200 partite: ab6 vince 40 (20.0%), chi inizia vince 114 (57.0%)
+6 teste, target 2: ab7 contro ab8, 200 partite: ab7 vince 47 (23.5%), chi inizia vince 99 (49.5%)
