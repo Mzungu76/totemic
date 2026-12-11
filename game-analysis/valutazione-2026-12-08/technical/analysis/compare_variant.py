@@ -3,7 +3,9 @@ Senza argomenti: regole attuali contro variante «animali di terra», uscite in 
 Con MAKOKA_CMP=terramagie: tre regolamenti (attuali, «terra», «terra con Magie»), uscite in reports/variante_terra_magie/figures/.
 Con MAKOKA_CMP=terrapartita: quattro regolamenti (in più «una volta a partita»), uscite in reports/variante_terra_partita/figures/.
 Con MAKOKA_CMP=terragiocatore: attuali, «terra», «una volta a partita», «una volta per giocatore»; uscite in
-reports/variante_terra_giocatore/figures/ (la via intermedia resta nelle tabelle del confronto, non nei grafici: quattro serie al massimo)."""
+reports/variante_terra_giocatore/figures/ (la via intermedia resta nelle tabelle del confronto, non nei grafici: quattro serie al massimo).
+Con MAKOKA_CMP=caccia1 o caccia2: regole attuali e varianti Caccia (caccia2 mostra anche la Caccia 1); uscite in reports/variante_<cmp>/figures/.
+Per la Caccia il restricted play usa AB4, e per le regole attuali il riferimento è simulations/riferimento_ab4 (stessi semi e numeri)."""
 import os
 import pandas as pd
 import matplotlib
@@ -23,14 +25,20 @@ if CMP == "terrapartita":
 if CMP == "terragiocatore":
     SETS += [("«Una volta a partita»", "#f2a600", os.path.join(SIM, "variante_terra_partita"), "^"),
              ("«Una volta per giocatore»", "#00b894", os.path.join(SIM, "variante_terra_giocatore"), "D")]
-OUT = {"terramagie": "variante_terra_magie", "terrapartita": "variante_terra_partita", "terragiocatore": "variante_terra_giocatore"}.get(CMP, "variante_terra")
+CAC = CMP in ("caccia1", "caccia2")
+if CAC:
+    SETS = [("Regole attuali", "#257de0", SIM, "o"), ("Caccia 1 («ruota e poi un altro»)", "#f47230", os.path.join(SIM, "variante_caccia1"), "s")]
+    if CMP == "caccia2":
+        SETS.append(("Caccia 2 («due rotazioni»)", "#00b894", os.path.join(SIM, "variante_caccia2"), "D"))
+OUT = {"caccia1": "variante_caccia1", "caccia2": "variante_caccia2", "terramagie": "variante_terra_magie", "terrapartita": "variante_terra_partita", "terragiocatore": "variante_terra_giocatore"}.get(CMP, "variante_terra")
 FIG = os.path.join(BASE, "reports", OUT, "figures"); os.makedirs(FIG, exist_ok=True)
 TXT, TXT2, GRID = "#191919", "#666666", "#e5e5e5"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.edgecolor": "#bbbbbb", "axes.labelcolor": TXT, "xtick.color": TXT2,
                      "ytick.color": TXT2, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.titlesize": 10.5, "axes.titleweight": "bold", "axes.titlecolor": TXT, "figure.dpi": 150})
-LAB = {"rand": "Casuale", "greedy": "Greedy", "tact": "Tattico (AB3)", "mcts1000": "MCTS 1000", "mcts5000": "MCTS 5000",
+LAB0 = {"rand": "Casuale", "greedy": "Greedy", "tact": "Tattico (AB3)", "mcts1000": "MCTS 1000", "mcts5000": "MCTS 5000",
        "ab4": "Alpha-beta 4", "ab6": "Alpha-beta 6", "ab8": "Alpha-beta 8"}
+LAB = {k: v for k, v in LAB0.items() if not (CAC and k == "ab8")}  # AB8 non gioca con la Caccia (troppo lento)
 ORDER = list(LAB)
 
 
@@ -71,9 +79,11 @@ panels([(a, LAB[a]) for a in ORDER], g1, "Rimonte: chi ha perso una Luna e inizi
        "% Lune 2–3 vinte da chi le inizia (IC 95%)", "confronto_rimonte.png", (10, 70))
 
 # 2. Restricted play tra agenti
-RS = [pd.read_csv(os.path.join(d, "restricted_summary.csv")) for _, _, d, _ in SETS]
-RR = [("ab6-nofly", "senza Volo"), ("ab6-nosleep", "senza Sonno"), ("ab6-norage", "senza Rabbia"), ("ab6-nomagic", "senza Sonno né Rabbia"),
-      ("ab6-onlyrot", "solo rotazioni"), ("ab6-step2", "rotazioni ≤ 2 scatti"), ("ab6-step1", "rotazioni di 1 scatto")]
+RB = "ab4" if CAC else "ab6"
+RS = [pd.read_csv(os.path.join(os.path.join(SIM, "riferimento_ab4") if (CAC and i == 0) else d, "restricted_summary.csv")) for i, (_, _, d, _) in enumerate(SETS)]
+RR = [(f"{RB}-nofly", "senza Volo"), (f"{RB}-nosleep", "senza Sonno"), (f"{RB}-norage", "senza Rabbia")] + ([(f"{RB}-nohunt", "senza Caccia")] if CAC else []) + \
+     [(f"{RB}-nomagic", "senza Magie" if CAC else "senza Sonno né Rabbia"), (f"{RB}-onlyrot", "solo rotazioni"), (f"{RB}-step2", "rotazioni ≤ 2 scatti"),
+      (f"{RB}-step1", "rotazioni di 1 scatto")]
 
 
 def g2(src, n, r):
@@ -83,6 +93,6 @@ def g2(src, n, r):
     x = d.iloc[0]; return x.A_score, x.ci_lo, x.ci_hi
 
 
-panels(RR, g2, "Restricted play: AB6 con una restrizione contro AB6 completo", "% vittorie del giocatore ristretto (IC 95%)",
+panels(RR, g2, f"Restricted play: {RB.upper()} con una restrizione contro {RB.upper()} completo", "% vittorie del giocatore ristretto (IC 95%)",
        "confronto_restricted.png", (-2, 70))
 print("figure di confronto scritte")

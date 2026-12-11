@@ -12,6 +12,9 @@ LAB = {"rand": "Casuale", "greedy": "Greedy", "tact": "Tattico (AB3)", "ab1": "A
        "ab6": "AB6", "ab7": "AB7", "ab8": "AB8", "ab9": "AB9", "mcts1000": "MCTS 1000", "mcts5000": "MCTS 5000", "eps20": "Perfetto ε=20%",
        "eps5": "Perfetto ε=5%", "perf": "Perfetto", "ab6-nofly": "AB6 senza Volo", "ab6-nomagic": "AB6 senza Magie", "ab6-nosleep": "AB6 senza Sonno",
        "ab6-norage": "AB6 senza Rabbia", "ab6-onlyrot": "AB6 solo rotazioni", "ab6-step1": "AB6 rotazioni di 1 scatto", "ab6-step2": "AB6 rotazioni ≤ 2 scatti"}
+for _k, _v in [("nofly", "senza Volo"), ("nomagic", "senza Magie"), ("nosleep", "senza Sonno"), ("norage", "senza Rabbia"), ("nohunt", "senza Caccia"),
+               ("onlyrot", "solo rotazioni"), ("step1", "rotazioni di 1 scatto"), ("step2", "rotazioni ≤ 2 scatti")]:
+    LAB.setdefault(f"ab6-{_k}", f"AB6 {_v}"); LAB[f"ab4-{_k}"] = f"AB4 {_v}"  # AB4: restricted play delle varianti Caccia
 ORDER = ["rand", "greedy", "tact", "mcts1000", "mcts5000", "ab4", "ab6", "ab8", "eps20", "eps5", "perf"]
 
 
@@ -75,13 +78,15 @@ dep = P[P.A.str.match(r"^ab\d$") & P.B.str.match(r"^ab\d$")].copy()
 dep["dA"] = dep.A.str[2:].astype(int); dep["dB"] = dep.B.str[2:].astype(int); dep = dep[dep.dB == dep.dA + 1].sort_values(["n", "dA"])
 rows = [[r.n, f"AB{r.dB} contro AB{r.dA}", int(r.games), pc(1 - r.A_score), ci(1 - r.ci_hi, 1 - r.ci_lo), num(r.msB_per_game / max(1, r.plies_mean / 2), 2), num(r.nodesB_per_game / max(1, r.plies_mean / 2), 0)] for _, r in dep.iterrows()]
 w("tab_depth.md", md(rows, ["Teste", "Confronto", "Partite", "Vince il più profondo %", "IC 95%", "ms per mossa (più profondo)", "nodi per mossa (più profondo)"]))
-lad = P[~P.index.isin(dep.index) & ~P.A.str.startswith("ab6-")].copy()
+RSTR = P.A.str.match(r"^ab\d-")
+RB = "AB4" if P.A.str.startswith("ab4-").any() else "AB6"
+lad = P[~P.index.isin(dep.index) & ~RSTR].copy()
 lad["o"] = lad.A.map(order_key) * 100 + lad.B.map(order_key); lad = lad.sort_values(["n", "o"])
 rows = [[r.n, LAB.get(r.A, r.A), LAB.get(r.B, r.B), int(r.games), pc(r.A_score), ci(r.ci_lo, r.ci_hi), pv(r.p_value)] for _, r in lad.iterrows()]
 w("tab_ladder.md", md(rows, ["Teste", "Agente A", "Agente B", "Partite", "Punteggio di A %", "IC 95%", "p"]))
-rs = P[P.A.str.startswith("ab6-")].copy(); rs["o"] = rs.A.map(list(LAB).index); rs = rs.sort_values(["n", "o"])
+rs = P[RSTR].copy(); rs["o"] = rs.A.map(list(LAB).index); rs = rs.sort_values(["n", "o"])
 rows = [[r.n, LAB.get(r.A, r.A), int(r.games), pc(r.A_score), ci(r.ci_lo, r.ci_hi), pv(r.p_value), num(r.plies_mean, 0)] for _, r in rs.iterrows()]
-w("tab_restricted.md", md(rows, ["Teste", "Agente ristretto (contro AB6 completo)", "Partite", "Punteggio del ristretto %", "IC 95%", "p", "Mezzi turni"]))
+w("tab_restricted.md", md(rows, ["Teste", f"Agente ristretto (contro {RB} completo)", "Partite", "Punteggio del ristretto %", "IC 95%", "p", "Mezzi turni"]))
 
 # rating
 B = pd.read_csv(os.path.join(SIM, "ratings_bradley_terry.csv")); B["o"] = B.agent.map(order_key); B = B.sort_values(["n", "o"])

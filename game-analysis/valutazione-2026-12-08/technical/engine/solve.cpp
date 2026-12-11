@@ -159,7 +159,9 @@ int main(int argc, char** argv) {
       Solver base; base.ctx = LUNA;
       auto b0 = base.solve(lunaStart(n, tk, tk, volo), false);
       printf("nessuna restrizione: vince %s\n", b0.win ? "chi inizia" : "il secondo");
+      int rfrom = getenv("MAKOKA_RFROM") ? atoi(getenv("MAKOKA_RFROM")) : 0, ri = 0;  // per riprendere un calcolo interrotto
       for (auto& x : rs) {
+        if (ri++ < rfrom) continue;
         if (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt)) continue;
         Solver a; a.ctx = LUNA; a.collect = false; a.restrictA = true; a.RA = x.r;  // A = chi inizia
         auto va = a.solve(lunaStart(n, tk, tk, volo), true);

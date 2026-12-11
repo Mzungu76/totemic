@@ -325,8 +325,10 @@ def figures(S1, P, rs):
     if len(rs):
         RS = pair_summary(rs)
         RS = RS[RS.A != RS.B]
-        lab = {"ab6-nofly": "senza Volo", "ab6-nosleep": "senza Sonno", "ab6-norage": "senza Rabbia", "ab6-nomagic": "senza Magie",
-               "ab6-onlyrot": "solo rotazioni", "ab6-step2": "rotazioni ≤ 2 scatti", "ab6-step1": "rotazioni di 1 scatto"}
+        # agente di base del restricted play: AB6 (regole attuali e varianti «terra»), AB4 (varianti Caccia, più lente)
+        rb = "ab4" if any(str(a).startswith("ab4-") for a in RS.A) else "ab6"
+        lab = {f"{rb}-{k}": v for k, v in [("nofly", "senza Volo"), ("nosleep", "senza Sonno"), ("norage", "senza Rabbia"), ("nohunt", "senza Caccia"),
+               ("nomagic", "senza Magie"), ("onlyrot", "solo rotazioni"), ("step2", "rotazioni ≤ 2 scatti"), ("step1", "rotazioni di 1 scatto")]}
         rows = [k for k in lab if k in set(RS.A)]
         fig, ax = plt.subplots(figsize=(7.6, 0.5 * len(rows) + 1.6))
         for j, (n, c) in enumerate(zip([4, 5, 6], [C1, C2, C3])):
@@ -338,7 +340,7 @@ def figures(S1, P, rs):
             ax.plot(t.A_score * 100, y, "o", color=c, ms=6, mec="white", mew=1.5, label=f"{n} teste")
         ax.axvline(50, color=TXT2, lw=1, ls="--")
         ax.set_yticks(range(len(rows))); ax.set_yticklabels([lab[k] for k in rows]); ax.invert_yaxis()
-        ax.set_xlim(-2, 75); ax.set_xlabel("% vittorie dell'agente ristretto contro AB6 completo (IC 95%)")
+        ax.set_xlim(-2, 75); ax.set_xlabel(f"% vittorie dell'agente ristretto contro {rb.upper()} completo (IC 95%)")
         ax.set_title("Restricted play: quanto vale ogni possibilità (Tre Lune)", pad=28)
         ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3); ax.grid(axis="y", visible=False)
         fig.tight_layout(); fig.savefig(os.path.join(FIG, "restricted_play.png")); plt.close(fig)
