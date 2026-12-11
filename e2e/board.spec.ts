@@ -48,7 +48,7 @@ test('classifica da visitatore: posizione stimata e non ufficiale, con la bravur
   // le regole stanno in una pagina a parte
   await page.getByTestId('board-how').click();
   await expect(page.getByTestId('score')).toBeVisible();
-  await expect(page.getByTestId('score-which')).toContainText('Tre Lune · 6 teste · contro una persona');
+  await expect(page.getByTestId('score-which')).toContainText('Tre Lune · 6 teste · «Cerca un avversario»');
   await expect(page.getByTestId('score-costanza')).toContainText('5 punti per ogni giorno');
   await expect(page.getByTestId('score-costanza')).toContainText('non entra nei punti');
   await expect(page.getByTestId('score-grades')).toContainText('Cacciatore');

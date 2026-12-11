@@ -89,6 +89,7 @@ export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchCo
   if (clockS !== undefined && (clockS === 0 || clockS >= 30)) out.clockS = clockS;
   const incS = intIn(c?.incS, 0, 60);
   if (incS !== undefined) out.incS = incS;
+  if (c?.queued === true) out.queued = true; // lo mette solo il lobby sul server: `officialConfig` lo toglie da ogni richiesta dei client
   return out;
 }
 

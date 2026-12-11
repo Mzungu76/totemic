@@ -83,6 +83,7 @@ describe('MatchCore (Tre giri)', () => {
     expect(cleanConfig({ height: 5, magie: 7, clockS: 0 })).toEqual({ height: 5, mode: 'lune', clockS: 0 });
     expect(officialConfig({ height: 5, mode: 'lune', magie: 1, volo: false, clockS: 0 })).toEqual({ height: 5, mode: 'lune' });
     expect(officialConfig({ height: 6, mode: 'lune', queued: true })).toEqual({ height: 6, mode: 'lune' }); // «queued» lo mette solo il server
+    expect(cleanConfig({ height: 6, mode: 'lune', queued: true }).queued).toBe(true); // la stanza della coda lo conserva
   });
 
   it('una stanza con regole di sessione le applica alla partita e senza orologio non ha tempo', () => {
