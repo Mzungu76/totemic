@@ -11,6 +11,7 @@ import { gradeOf } from '../../domain/progress/rules';
 import { canVibrate } from '../../services/haptics';
 import { systemPrefersReducedMotion, type AnimationSpeed } from '../../services/settings';
 import { PlaySheet } from '../home/PlaySheet';
+import { subscribePremium, usePremium } from '../../services/account';
 import { myScore, useProgress } from '../progress/progressStore';
 import { Face, PLAYER_FACES, ProfileModal, useHasProfile, useProfile } from './profile';
 
@@ -23,6 +24,7 @@ export function ProfileScreen() {
   const pr = useProgress();
   const { grade } = gradeOf(pr.total);
   const score = myScore(pr);
+  const premium = usePremium();
   const [editing, setEditing] = useState(false);
   const [play, setPlay] = useState(false);
   const reducedEffective = settings.reducedMotion ?? systemPrefersReducedMotion();
@@ -63,6 +65,22 @@ export function ProfileScreen() {
               <button type="button" className="n-cta n-cta--gold" onClick={() => setEditing(true)} data-testid="settings-profile">
                 Scegli nome e volto
               </button>
+            )}
+          </section>
+
+          <section className="n-card n-glass" aria-label="I tuoi dati" data-testid="profile-data" data-premium={premium ? 'true' : 'false'}>
+            <span className="n-lbl">{premium ? 'Iscritto' : 'Visitatore'}</span>
+            {premium ? (
+              <p className="n-set__hint">Sei in classifica e puoi sfidare altri giocatori. La tua bravura ufficiale è salvata sul server.</p>
+            ) : (
+              <>
+                <p className="n-set__hint">
+                  I tuoi progressi sono salvati solo su questo telefono: se cancelli i dati del sito li perdi. Iscriviti per sfidare altri giocatori ed entrare nella classifica ufficiale.
+                </p>
+                <button type="button" className="n-btn" onClick={() => void subscribePremium().then((r) => toast(r.ok ? 'Sei iscritto' : r.error))} data-testid="profile-subscribe">
+                  <NIcon name="globe" size={18} /> Iscriviti
+                </button>
+              </>
             )}
           </section>
 

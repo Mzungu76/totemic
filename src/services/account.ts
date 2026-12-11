@@ -125,6 +125,18 @@ async function authed<T>(path: string, extra: object): Promise<{ ok: true; data:
   return r.ok ? r : { ok: false, error: r.error };
 }
 
+/** Iscritto (premium)? Per ora l'iscrizione è gratuita: abilita la coda contro sconosciuti, la bravura e la posizione ufficiali. */
+export const usePremium = (): boolean => !!useAccount().me?.premium;
+
+/** Iscrizione: la bravura ufficiale riparte da 1000 (quella dichiarata dal browser non conta). */
+export async function subscribePremium(): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await authed<MeResponse>('/api/premium', {});
+  if (!r.ok) return r;
+  setOfficialRating({ rating: r.data.rating, games: r.data.games });
+  set({ me: { ...r.data, secret: undefined }, offline: false });
+  return { ok: true };
+}
+
 /** Aggiunge un amico con il suo codice (l'amicizia è reciproca). */
 export async function addFriend(code: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await authed<{ friends: FriendInfo[] }>('/api/friends', { add: code.trim().toUpperCase() });

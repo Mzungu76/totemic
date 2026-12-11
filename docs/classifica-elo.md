@@ -5,16 +5,24 @@
 > possibile in futuro, per ritrovare l'account su un altro dispositivo.
 
 ## Cosa conta
-- **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune a 6 teste online** tra due giocatori (`isRanked` in
-  `src/online/protocol.ts`), sia dalla coda «Contro una persona» sia nelle stanze con un amico. Le partite online a 4 o 5 teste e la
-  Scintilla non cambiano né la bravura né la classifica (né la costanza): danno solo punti esperienza (gradi e cornici), che non entrano
-  mai nell'Elo. La calcola il server quando la stanza (`MatchDO`) gli manda il risultato: il browser non manda mai
-  punteggi.
+- **Iscritti (premium) e visitatori** (dal 11/12/2026). Per ora l'iscrizione è gratuita (`POST /api/premium`, bottone «Iscriviti» in Profilo, in
+  Classifica e nella pagina «Contro una persona»); quando ci saranno i pagamenti cambierà solo la condizione che la concede.
+  - **Visitatore**: bot, Makoka del giorno, amici (stanze private), Tutorial. **Non** può cercare avversari sconosciuti; vede la classifica
+    ufficiale e una **stima** della propria posizione, calcolata sul telefono con la bravura di allenamento: non è ufficiale, non va al
+    server e la vede solo lui.
+  - **Iscritto**: tutto quanto sopra, più la coda «Cerca un avversario», la bravura ufficiale e la posizione in classifica, visibile a tutti.
+    Alla prima iscrizione la bravura ufficiale riparte da 1000 (quella dichiarata dal browser non conta). Chi aveva già giocato partite
+    classificate prima di questa regola (`games > 0`) resta iscritto.
+- **Bravura ufficiale** (stile Elo): cambia **solo** con le partite **Tre Lune a 6 teste online** trovate dalla coda «Cerca un avversario»
+  (`isRanked` in `src/online/protocol.ts`: richiede `config.queued`, che mette solo il server): **non** quelle delle stanze con un amico, così
+  non si possono costruire partite finte per spostare il punteggio. Le partite online a 4 o 5 teste, la Scintilla e le stanze con un amico
+  danno solo punti esperienza (gradi e cornici), che non entrano mai nell'Elo. La calcola il server quando la stanza (`MatchDO`) gli manda
+  il risultato: il browser non manda mai punteggi. In classifica compaiono solo gli iscritti.
 - **Tempo e abbandono** (dal 07/12/2026): un solo ritmo per la classifica, quindi una sola bravura (3/4/5 minuti a testa con 4/5/6 teste,
   +3 secondi a mossa). Chi finisce il tempo, chi preme «Abbandona» e chi resta scollegato oltre 90 secondi **perde** la partita, con la
   stessa variazione di bravura di una sconfitta. Se però non aveva ancora fatto **2 mosse**, la partita è **annullata**: la bravura non
   cambia per nessuno. Gli abbandoni si contano: 2 nelle ultime 10 partite = 30 s di attesa in più in coda, 3 o più = 60 s.
-- **Non contano** per la bravura ufficiale: Tre Lune a 4 o 5 teste, Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
+- **Non contano** per la bravura ufficiale: Tre Lune con un amico (anche a 6 teste), Tre Lune a 4 o 5 teste, Scintilla, partite contro gli spiriti, partite in due sullo stesso telefono, Makoka del giorno.
   Contro gli spiriti si muove una bravura di allenamento separata, che non entra in classifica; il Makoka del giorno non tocca nessuna
   delle due (conta solo come giorno di costanza, che è a parte).
 - **Costanza**: +5 punti per ogni giorno della stagione in cui si è giocato (partita classificata o Makoka del giorno ufficiale), al massimo

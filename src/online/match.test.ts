@@ -64,11 +64,12 @@ describe('MatchCore (Tre giri)', () => {
     expect(m.join(null, { nick: 'Carlo' }, 0, tok, seeded(0.2)).ok).toBe(false);
   });
 
-  it('vale per Elo e classifica solo la Tre Lune a 6 teste', () => {
-    expect(isRanked({ height: 6, mode: 'lune' })).toBe(true);
-    expect(isRanked({ height: 5, mode: 'lune' })).toBe(false);
-    expect(isRanked({ height: 4, mode: 'lune' })).toBe(false);
-    expect(isRanked({ height: 6, mode: 'scintilla' })).toBe(false);
+  it('vale per Elo e classifica solo la Tre Lune a 6 teste trovata dalla coda', () => {
+    expect(isRanked({ height: 6, mode: 'lune', queued: true })).toBe(true);
+    expect(isRanked({ height: 6, mode: 'lune' })).toBe(false); // stanza con un amico: solo esperienza
+    expect(isRanked({ height: 5, mode: 'lune', queued: true })).toBe(false);
+    expect(isRanked({ height: 4, mode: 'lune', queued: true })).toBe(false);
+    expect(isRanked({ height: 6, mode: 'scintilla', queued: true })).toBe(false);
   });
   it('configurazione: altezza 4–6 (altrimenti 6), Tre Lune salvo Scintilla esplicita', () => {
     expect(cleanConfig({ height: 3, mode: 'scintilla' })).toEqual({ height: 6, mode: 'scintilla' });
@@ -81,6 +82,7 @@ describe('MatchCore (Tre giri)', () => {
     expect(cleanConfig({ height: 5, magie: 3, volo: true, clockS: 10, incS: 99 })).toEqual({ height: 5, mode: 'lune' });
     expect(cleanConfig({ height: 5, magie: 7, clockS: 0 })).toEqual({ height: 5, mode: 'lune', clockS: 0 });
     expect(officialConfig({ height: 5, mode: 'lune', magie: 1, volo: false, clockS: 0 })).toEqual({ height: 5, mode: 'lune' });
+    expect(officialConfig({ height: 6, mode: 'lune', queued: true })).toEqual({ height: 6, mode: 'lune' }); // «queued» lo mette solo il server
   });
 
   it('una stanza con regole di sessione le applica alla partita e senza orologio non ha tempo', () => {

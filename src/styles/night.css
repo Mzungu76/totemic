@@ -167,6 +167,7 @@
 .n-row__ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: rgba(251, 241, 220, 0.08); }
 .n-row > span:not(.n-row__ico) { flex: 1; }
 .n-set { display: flex; flex-direction: column; gap: 8px; }
+.n-lock { display: grid; gap: 10px; }
 .n-set__hint { margin: 0; font-size: 0.8rem; color: var(--n-muted); }
 .n-me { display: flex; align-items: center; gap: 14px; }
 .n-me .face { border: 3px solid var(--n-ink); box-shadow: 0 0 0 3px var(--n-me); }

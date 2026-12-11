@@ -7,7 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { cleanProfile, officialConfig, publicNick } from '../src/online/match';
 import { acceptDays, newFriendCode, QUIT_WINDOW, queueDelayMs, rateMatch, seasonRange, seasonScore, signupBravura } from '../src/online/players';
 import { FRIEND_CODE_RE, INVITE_MS, ONLINE_MS, ROOM_CODE_RE, type Auth, type BoardResponse, type BoardRow, type FriendInfo, type FriendsRequest, type InviteInfo, type InviteRequest, type MeRequest, type MeResponse } from '../src/online/protocol';
-import type { Bravura } from '../src/domain/progress/score';
+import { START_RATING, type Bravura } from '../src/domain/progress/score';
 import { randomToken, randomUnit } from './util';
 
 /**
@@ -30,6 +30,7 @@ interface PlayerRow {
   rating: number;
   games: number;
   seen: number;
+  premium: number;
   [k: string]: SqlStorageValue;
 }
 
@@ -59,6 +60,11 @@ export class PlayersDO extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS played (id TEXT NOT NULL, at INTEGER NOT NULL, quit INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS played_id ON played (id, at);
     `);
+    // premium (dal 2026-12): chi aveva già giocato prima resta in classifica; gli altri si iscrivono con /api/premium
+    if (!this.sql.exec<{ name: string }>('PRAGMA table_info(players)').toArray().some((c) => c.name === 'premium')) {
+      this.sql.exec('ALTER TABLE players ADD COLUMN premium INTEGER NOT NULL DEFAULT 0');
+      this.sql.exec('UPDATE players SET premium = 1 WHERE games > 0');
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -73,6 +79,8 @@ export class PlayersDO extends DurableObject<Env> {
       if (path === 'friends') return await this.friends(body as unknown as FriendsRequest);
       if (path === 'invite') return await this.invite(body as unknown as InviteRequest);
       if (path === 'result') return Response.json(await this.result(body as unknown as MatchResult));
+      if (path === 'premium') return await this.subscribe(body as unknown as Auth);
+      if (path === 'status') return Response.json({ premium: (await this.verify(body as unknown as Auth))?.premium === 1 });
       if (path === 'penalty') return Response.json({ delayMs: await this.penalty(body as { auth?: Auth }) });
       return fail(404, 'Not found');
     } catch (e) {
@@ -129,7 +137,7 @@ export class PlayersDO extends DurableObject<Env> {
   }
 
   private meResponse(p: PlayerRow, secret?: string): MeResponse {
-    return { id: p.id, ...(secret ? { secret } : {}), code: p.code, rating: p.rating, games: p.games, days: this.seasonDays(p.id), friends: this.friendList(p.id), invites: this.inviteList(p.id) };
+    return { id: p.id, ...(secret ? { secret } : {}), code: p.code, rating: p.rating, games: p.games, days: this.seasonDays(p.id), friends: this.friendList(p.id), invites: this.inviteList(p.id), premium: p.premium === 1 };
   }
 
   private async me(req: MeRequest): Promise<Response> {
@@ -152,6 +160,19 @@ export class PlayersDO extends DurableObject<Env> {
     }
     for (const d of acceptDays(req.days, today())) this.sql.exec('INSERT OR IGNORE INTO days (id, day) VALUES (?, ?)', id, d);
     return Response.json(this.meResponse(this.row(id)!, secret));
+  }
+
+  /**
+   * Iscrizione (per ora gratuita): abilita la coda, la bravura e la classifica ufficiale. La bravura ufficiale parte sempre da 1000: quella
+   * dichiarata dal browser non conta, così non si «gonfia» giocando contro i bot.
+   */
+  private async subscribe(auth: Auth): Promise<Response> {
+    const p = await this.verify(auth);
+    if (!p) return fail(401, 'Giocatore sconosciuto');
+    if (p.premium !== 1) {
+      this.sql.exec('UPDATE players SET premium = 1, rating = ?, games = 0 WHERE id = ?', START_RATING, p.id);
+    }
+    return Response.json(this.meResponse(this.row(p.id)!));
   }
 
   private async friends(req: FriendsRequest): Promise<Response> {
@@ -209,12 +230,12 @@ export class PlayersDO extends DurableObject<Env> {
     if (players[0] && players[1] && players[0].id === players[1].id) return { ok: false }; // contro sé stessi non vale
     players.forEach((p, i) => p && this.sql.exec('INSERT INTO played (id, at, quit) VALUES (?, ?, ?)', p.id, now, r.quitter === i ? 1 : 0));
     if (r.winner === -1) return { ok: true }; // Scintilla o partita annullata: la bravura non cambia
-    const known: (Bravura | null)[] = players.map((p) => (p ? { rating: p.rating, games: p.games } : null));
+    const known: (Bravura | null)[] = players.map((p) => (p && p.premium === 1 ? { rating: p.rating, games: p.games } : null));
     const next = rateMatch(known, [0, 1].map((i) => r.seats[i]?.rating), r.winner);
     const d = today();
     players.forEach((p, i) => {
       const n = next[i];
-      if (!p || !n) return;
+      if (!p || p.premium !== 1 || !n) return;
       this.sql.exec('UPDATE players SET rating = ?, games = ? WHERE id = ?', n.rating, n.games, p.id);
       this.sql.exec('INSERT OR IGNORE INTO days (id, day) VALUES (?, ?)', p.id, d);
     });
@@ -234,7 +255,7 @@ export class PlayersDO extends DurableObject<Env> {
     const top = this.sql
       .exec<{ code: string; nick: string; face: number; rating: number; n: number }>(
         `SELECT p.code, p.nick, p.face, p.rating, COUNT(d.day) AS n FROM players p JOIN days d ON d.id = p.id AND d.day >= ? AND d.day < ?
-         GROUP BY p.id ORDER BY p.rating DESC LIMIT ?`,
+         WHERE p.premium = 1 GROUP BY p.id ORDER BY p.rating DESC LIMIT ?`,
         from,
         to,
         BOARD_TOP,

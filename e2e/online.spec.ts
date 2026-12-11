@@ -154,6 +154,8 @@ test.describe('Makoka online', () => {
       await p.getByTestId('home-online').click();
       await p.getByTestId('o-height-4').click();
       await p.getByTestId('o-mode-scintilla').click();
+      await p.getByTestId('queue-subscribe').click(); // la coda è per gli iscritti
+      await expect(p.getByTestId('queue-start')).toBeVisible();
     }
     await a.getByTestId('queue-start').click();
     await expect(a.getByTestId('queue-waiting')).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', async ({ page }) => {
+test('classifica da visitatore: posizione stimata e non ufficiale, con la bravura di allenamento', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
     const d = new Date().toISOString().slice(0, 7);
@@ -11,13 +11,15 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await page.getByTestId('home-board').click();
   await expect(page.getByTestId('board')).toBeVisible();
   await expect(page.getByTestId('board-rank')).toContainText('su 500');
-  await expect(page.getByTestId('board-mine')).toContainText(/1\.?250 punti/);
-  await expect(page.getByTestId('board-points')).toContainText('bravura');
+  await expect(page.getByTestId('board-mine')).toContainText(/1\.?100 punti/);
+  await expect(page.getByTestId('board-rank')).toHaveAttribute('data-official', 'false');
+  await expect(page.getByTestId('board-unofficial')).toContainText('non è ufficiale');
+  await expect(page.getByTestId('board-points')).toContainText('bravura di allenamento');
   await expect(page.getByTestId('board-costanza-pts')).toContainText('90'); // 18 giorni × 5: a parte, non somma ai punti
   await expect(page.getByTestId('board-costanza-days')).toContainText('18 giorni giocati');
   await expect(page.getByTestId('board-training')).toContainText('Allenamento (simulato): 1100');
   await expect(page.getByTestId('board-grade')).toHaveText('Cacciatore');
-  await expect(page.getByTestId('board-rule')).toContainText('Tre Lune a 6 teste contro una persona');
+  await expect(page.getByTestId('board-rule')).toContainText('Cerca un avversario');
   await expect(page.getByText('competitor').first()).toBeVisible(); // gli spiriti hanno l'etichetta (docs/campo.md)
   // di partenza: intorno a me (5 sopra, io, 5 sotto), con me evidenziato
   await expect(page.getByTestId('board-view-around')).toHaveAttribute('aria-checked', 'true');
@@ -55,6 +57,20 @@ test('classifica: spiriti del campo dichiarati, posizione, grado e traguardi', a
   await expect(page.getByTestId('board')).toBeVisible();
   await page.getByTestId('board-back').click();
   await expect(page.getByTestId('home')).toBeVisible();
+});
+
+test('classifica da iscritto: posizione e bravura ufficiali, nessuna dicitura «non ufficiale»', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('totem.settings.v1', JSON.stringify({ animationSpeed: 'instant', tutorialSeen: true }));
+    localStorage.setItem('makoka.progress.v1', JSON.stringify({ total: 800, seasons: {}, day: { date: '', bot: 0, online: 0 }, awarded: [], best: 7, claimed: [], rating: { rating: 1250, games: 30 }, training: { rating: 1100, games: 30 }, active: {} }));
+  });
+  await page.route('**/api/me', (r) => r.fulfill({ json: { id: 'x', secret: 'y', code: 'ABCDEF', rating: 1250, games: 30, days: 0, friends: [], invites: [], premium: true } }));
+  await page.goto('/');
+  await page.getByTestId('home-board').click();
+  await expect(page.getByTestId('board-rank')).toHaveAttribute('data-official', 'true');
+  await expect(page.getByTestId('board-mine')).toContainText(/1\.?250 punti/);
+  await expect(page.getByTestId('board-points')).toHaveText('bravura');
+  await expect(page.getByTestId('board-unofficial')).toHaveCount(0);
 });
 
 test('album delle stelle: calendario del mese, giorni risolti e giorno passato in allenamento', async ({ page }) => {

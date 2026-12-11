@@ -53,8 +53,11 @@ ogni mossa con il motore (turno, legalità, Magie): un client non può barare. L
 - **Account senza registrazione**: alla prima apertura il browser chiede `/api/me` e riceve un **id**, un **segreto** (sul server se ne
   salva solo l'hash SHA-256) e un **codice amico** pubblico di sei caratteri. Li tiene in `localStorage` (`makoka.account.v1`). Senza rete
   tutto il resto funziona in locale.
-- **Bravura ufficiale**: parte da quella del browser (al massimo 1600, `SIGNUP_RATING_MAX`); poi cambia solo con le partite **Tre Lune
-  online**, quando la stanza manda il risultato (una volta sola per partita: chiave `stanza-partita`). Regole in `docs/classifica-elo.md`.
+- **Iscrizione (premium)**: colonna `premium` di `players`. `/api/premium` la concede (per ora gratis) e riporta la bravura ufficiale a 1000;
+  `/status` (interno) la dice alla coda, che rifiuta con `code: 'premium'` chi non è iscritto (il playtest ha i suoi accessi: `PtLobbyDO.admits`).
+  La classifica (`/api/board`) mostra solo gli iscritti.
+- **Bravura ufficiale**: parte da 1000 all'iscrizione (chi giocava già resta com'è); poi cambia solo con le partite **Tre Lune a 6 teste della coda**
+  (`config.queued`, messo dal lobby), non con quelle delle stanze con un amico, quando la stanza manda il risultato (una volta sola per partita: chiave `stanza-partita`). Regole in `docs/classifica-elo.md`.
 - **Costanza**: il browser dichiara i giorni in cui ha giocato; il server accetta solo quelli a un giorno da oggi.
 - **Amici**: si aggiungono con il codice (o il link `#/friends/CODICE`); l'amicizia è reciproca, al massimo 100. Un amico è «in linea» se si
   è fatto sentire negli ultimi 75 secondi.

@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { applySleepMove, sleepMoves } from '../src/domain/interlock/sleep';
 import { replay } from '../src/online/match';
-import { PROTOCOL_VERSION, type MatchView, type MeResponse, type ServerMsg } from '../src/online/protocol';
+import { PROTOCOL_VERSION, type MatchView, type MeResponse, type QueueServerMsg, type ServerMsg } from '../src/online/protocol';
 
 async function newPlayer(browser: Browser, nick: string, face: number): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: false });
@@ -85,10 +85,31 @@ test.describe('Amici', () => {
   });
 
   /** Gioca una Tre Lune completa tra due account contro il Worker e restituisce i giocatori dopo la partita. */
-  const playMatch = async (request: APIRequestContext, baseURL: string, height: number) => {
+  const playMatch = async (request: APIRequestContext, baseURL: string, height: number, via: 'queue' | 'room' = 'queue') => {
     const reg = async (nick: string) => (await (await request.post('/api/me', { data: { nick, face: 1, rating: 1000, games: 0 } })).json()) as MeResponse;
     const p = [await reg('Uno'), await reg('Due')];
-    const { room } = (await (await request.post('/api/rooms', { data: { config: { height, mode: 'lune' } } })).json()) as { room: string };
+    let room: string;
+    if (via === 'room') {
+      room = ((await (await request.post('/api/rooms', { data: { config: { height, mode: 'lune' } } })).json()) as { room: string }).room;
+    } else {
+      // «Cerca un avversario»: serve l'iscrizione; la stanza nasce dalla coda
+      for (const x of p) expect((await request.post('/api/premium', { data: { id: x.id, secret: x.secret } })).ok()).toBe(true);
+      const found = await Promise.all(
+        p.map(
+          (x, i) =>
+            new Promise<string>((ok, ko) => {
+              const q = new WebSocket(`${baseURL.replace('http', 'ws')}/api/queue/ws`);
+              q.onopen = () => q.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config: { height, mode: 'lune' }, profile: { nick: i ? 'Due' : 'Uno', face: 1, rating: 1000 }, auth: { id: x.id, secret: x.secret } }));
+              q.onmessage = (ev) => {
+                const m = JSON.parse(String(ev.data)) as QueueServerMsg;
+                if (m.t === 'matched') ok(m.room);
+                if (m.t === 'error') ko(new Error(m.message));
+              };
+            }),
+        ),
+      );
+      room = found[0];
+    }
     const ws = p.map(() => new WebSocket(`${baseURL.replace('http', 'ws')}/api/rooms/${room}/ws`));
     const views: (MatchView | null)[] = [null, null];
     const seats = [-1, -1];
@@ -137,7 +158,7 @@ test.describe('Amici', () => {
     return { after, winnerIdx };
   };
 
-  test('a fine partita Tre Lune a 6 teste la bravura la aggiorna il server, per entrambi', async ({ request, baseURL }) => {
+  test('a fine partita Tre Lune a 6 teste trovata dalla coda la bravura la aggiorna il server, per entrambi', async ({ request, baseURL }) => {
     test.setTimeout(120_000);
     const { after, winnerIdx } = await playMatch(request, baseURL!, 6);
     expect(after[winnerIdx].rating).toBe(1020);
@@ -154,5 +175,30 @@ test.describe('Amici', () => {
       expect(x.games).toBe(0);
       expect(x.days).toBe(0);
     }
+  });
+
+  test('una Tre Lune a 6 teste in una stanza con un amico non cambia la bravura', async ({ request, baseURL }) => {
+    test.setTimeout(120_000);
+    const { after } = await playMatch(request, baseURL!, 6, 'room');
+    for (const x of after) {
+      expect(x.rating).toBe(1000);
+      expect(x.games).toBe(0);
+    }
+  });
+
+  test('la coda è per gli iscritti: chi non lo è riceve «premium» e non entra', async ({ request, baseURL }) => {
+    const me = (await (await request.post('/api/me', { data: { nick: 'Visitatore', face: 1, rating: 1000, games: 0 } })).json()) as MeResponse;
+    expect(me.premium).toBe(false);
+    const code = await new Promise<string | undefined>((ok) => {
+      const q = new WebSocket(`${baseURL!.replace('http', 'ws')}/api/queue/ws`);
+      q.onopen = () => q.send(JSON.stringify({ t: 'join', v: PROTOCOL_VERSION, config: { height: 6, mode: 'lune' }, profile: { nick: 'Visitatore', face: 1 }, auth: { id: me.id, secret: me.secret } }));
+      q.onmessage = (ev) => ok((JSON.parse(String(ev.data)) as QueueServerMsg).t === 'error' ? (JSON.parse(String(ev.data)) as { code?: string }).code : 'ammesso');
+    });
+    expect(code).toBe('premium');
+    const board = (await (await request.get('/api/board')).json()) as { top: { nick: string }[] };
+    expect(board.top.some((r) => r.nick === 'Visitatore')).toBe(false);
+    const sub = (await (await request.post('/api/premium', { data: { id: me.id, secret: me.secret } })).json()) as MeResponse;
+    expect(sub.premium).toBe(true);
+    expect(sub.rating).toBe(1000);
   });
 });

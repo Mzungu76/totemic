@@ -103,6 +103,11 @@ export class PtLobbyDO extends LobbyDO {
     return queueKey((att as QueueAtt | null)?.session ?? 0, config);
   }
 
+  /** Il playtest ha i suoi accessi: ogni tester può cercare un avversario, senza iscrizione premium. */
+  protected async admits(): Promise<boolean> {
+    return true;
+  }
+
   protected roomExtra(w: Waiter): Record<string, unknown> {
     const s = (w as Waiter & Partial<QueueAtt>).session;
     return { session: s && s > 0 ? s : null, origin: 'queue' };

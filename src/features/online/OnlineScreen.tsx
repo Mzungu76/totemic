@@ -12,7 +12,7 @@ import { derive } from '../../online/derive';
 import { MatchClient, forgetRoom } from '../../client/matchClient';
 import { PROTOCOL_VERSION, ROOM_CODE_RE, isRanked, searchWindow, type CreateRoomResponse, type MatchConfig, type Mode, type Profile, type QueueServerMsg } from '../../online/protocol';
 import { readJSON, writeJSON } from '../../services/localStorage';
-import { accountAuth, addFriend, myFriendCode, syncAccount, useAccount } from '../../services/account';
+import { accountAuth, addFriend, myFriendCode, subscribePremium, syncAccount, useAccount, usePremium } from '../../services/account';
 import { Play, type EndAward, type RemotePlay } from '../incastro/IncastroScreen';
 import { NIcon } from '../../components/night';
 import { Face, PLAYER_FACES, getProfile, useProfile } from '../profile/profile';
@@ -176,6 +176,15 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'create' | 'queue' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // la coda contro sconosciuti è per gli iscritti (premium); il playtest ha i suoi accessi
+  const premium = usePremium() || tester;
+  const [joining, setJoining] = useState(false);
+  const subscribe = async () => {
+    setJoining(true);
+    const r = await subscribePremium();
+    setJoining(false);
+    setError(r.ok ? null : r.error);
+  };
   const [since, setSince] = useState(0);
   /** Attesa in più (chi abbandona spesso): fino a quest'ora non si viene accoppiati. */
   const [holdUntil, setHoldUntil] = useState(0);
@@ -412,10 +421,22 @@ function Hub({ sessions }: { sessions?: PtSession[] } = {}) {
                 </div>
               </>
             )}
-            <button type="button" className="n-cta" onClick={search} disabled={busy !== null} data-testid="queue-start">
-              <NIcon name="globe" size={24} />
-              {tester ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
-            </button>
+            {premium ? (
+              <button type="button" className="n-cta" onClick={search} disabled={busy !== null} data-testid="queue-start">
+                <NIcon name="globe" size={24} />
+                {tester ? 'CERCA UN TESTER' : 'CERCA UN AVVERSARIO'}
+              </button>
+            ) : (
+              <div className="n-lock" data-testid="queue-locked">
+                <p className="n-set__hint" style={{ textAlign: 'center' }}>
+                  Le sfide con altri giocatori contano per la classifica ufficiale: servono l'iscrizione e la tua bravura vera. Intanto puoi allenarti con gli spiriti e con gli amici.
+                </p>
+                <button type="button" className="n-cta" onClick={() => void subscribe()} disabled={joining} data-testid="queue-subscribe">
+                  <NIcon name="globe" size={24} />
+                  ISCRIVITI
+                </button>
+              </div>
+            )}
           </section>
 
           <span className="n-lbl">{tester ? 'Sfida un tester' : 'Sfida un amico'}</span>
