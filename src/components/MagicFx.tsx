@@ -16,7 +16,7 @@ export interface MagicShot {
 
 // ───────────────────────── effetti scenici delle Magie ─────────────────────────
 
-const COL: Record<EffectKind, [number, number, number]> = { sleep: [154, 140, 255], rage: [255, 80, 50], fear: [80, 220, 255], orme: [255, 196, 70] };
+const COL: Record<EffectKind, [number, number, number]> = { sleep: [154, 140, 255], rage: [255, 80, 50], fear: [80, 220, 255] };
 const rnd = (s: number) => {
   const x = Math.sin(s * 9301.7) * 43758.5453;
   return x - Math.floor(x);
