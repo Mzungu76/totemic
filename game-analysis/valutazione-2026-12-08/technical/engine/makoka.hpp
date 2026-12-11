@@ -142,10 +142,13 @@ inline int orma() {
 // allineato si scambia con il vicino sopra o sotto (anche un uccello, allineato o no). Ogni animale balza una sola volta per Luna (il
 // vicino scambiato non consuma il suo Balzo). Come il Volo: mai a vuoto, mai chiudendo un collegamento della testa arrabbiata; non
 // costa Magie. Volo, Sonno e Rabbia come oggi. (Uno scambio non cambia gli orientamenti, quindi da solo non completa il totem.)
-inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzo" || std::string(e) == "balzolibero"); }(); return t; }
+inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzo" || std::string(e) == "balzolibero" || std::string(e) == "balzoallinea"); }(); return t; }
 // MAKOKA_VAR=balzolibero: Balzo senza il limite di una volta per Luna (ogni animale di terra può balzare quante volte vuole). Le Lune
 // possono non finire (posizioni ripetute): va studiata solo con un calcolo che riconosce i cicli (retro.cpp), non con solve/sim.
-inline bool balzoLibero() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzolibero"; }(); return t; }
+inline bool balzoLibero() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzolibero" || std::string(e) == "balzoallinea"); }(); return t; }
+// MAKOKA_VAR=balzoallinea: Balzo senza limite per Luna, ma solo se l'animale, nella nuova posizione, si allinea (con il vicino o con
+// il Fuoco). Ogni Balzo aumenta allora il numero di collegamenti chiusi, che le rotazioni non diminuiscono mai: la Luna finisce sempre.
+inline bool balzoAllinea() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzoallinea"; }(); return t; }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
 // 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
@@ -336,6 +339,9 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
         uint8_t o2[6] = {0};
         for (int k = 0; k < n; k++) o2[k] = s.o[ids[k]];
         if (s.an >= 0 && shiftClosesAngry(s.o, o2, ids, n, s.an)) continue;
+        if (balzoAllinea() && !alignedAt(o2, n, j)) continue;
+        if (balzoAllinea() && std::getenv("MAKOKA_BZ_NOBIRD") && ((s.birds >> j) & 1)) continue;  // prova: mai scambi con un uccello
+        if (balzoAllinea() && std::getenv("MAKOKA_BZ_BIRDDOWN") && ((s.birds >> j) & 1) && j < i) continue;  // prova: l'uccello non risale mai
         out.push_back({BLZ, (uint8_t)i, (uint8_t)j});
       }
     }

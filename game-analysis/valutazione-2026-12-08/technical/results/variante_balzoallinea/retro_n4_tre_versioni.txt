@@ -1,0 +1,30 @@
+### Balzo che allinea, scambi con gli uccelli in entrambe le direzioni
+== retro: 4 teste, Scintilla, 3 Magie a testa, MAKOKA_VAR=balzoallinea ==
+posizioni raggiungibili: 1267894 (apertura 671, gioco 1267223); mosse medie per posizione di gioco 10.08
+partenza: PATTA (la Luna non finisce)
+posizioni di gioco VINTA per chi muove: 719459 (56.77%)
+posizioni di gioco PERSA per chi muove: 144976 (11.44%)
+posizioni di gioco PATTA (la Luna non finisce): 402788 (31.79%)
+posizioni patte in cui la patta si tiene SOLO con un Balzo: 870 (0.2%); mosse che tengono la patta: 5.93 per posizione, di cui Balzi 2.2%
+prime mosse: 20; per chi inizia vincono 0, pareggiano 20, perdono 0
+5.3 s
+
+### Balzo che allinea, mai scambi con un uccello (MAKOKA_BZ_NOBIRD=1)
+== retro: 4 teste, Scintilla, 3 Magie a testa, MAKOKA_VAR=balzoallinea ==
+posizioni raggiungibili: 1267894 (apertura 671, gioco 1267223); mosse medie per posizione di gioco 9.92
+partenza: VINTA per chi muove
+posizioni di gioco VINTA per chi muove: 1003942 (79.22%)
+posizioni di gioco PERSA per chi muove: 263281 (20.78%)
+posizioni di gioco PATTA (la Luna non finisce): 0 (0.00%)
+prime mosse: 20; per chi inizia vincono 3, pareggiano 0, perdono 17
+5.6 s
+
+### Balzo che allinea, l'uccello può solo scendere (MAKOKA_BZ_BIRDDOWN=1)
+== retro: 4 teste, Scintilla, 3 Magie a testa, MAKOKA_VAR=balzoallinea ==
+posizioni raggiungibili: 1267894 (apertura 671, gioco 1267223); mosse medie per posizione di gioco 9.98
+partenza: VINTA per chi muove
+posizioni di gioco VINTA per chi muove: 1004059 (79.23%)
+posizioni di gioco PERSA per chi muove: 263164 (20.77%)
+posizioni di gioco PATTA (la Luna non finisce): 0 (0.00%)
+prime mosse: 20; per chi inizia vincono 3, pareggiano 0, perdono 17
+5.7 s
