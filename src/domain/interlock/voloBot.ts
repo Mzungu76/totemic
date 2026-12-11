@@ -13,6 +13,10 @@ import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from '
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
+/** Le stesse regole con il Balzo (modalità in prova, vedi `SleepState.balzo`). */
+export const BALZO_RULES: LabRules = { ...VOLO_RULES, id: 'balzo', name: 'Balzo', balzo: true };
+/** Le regole del laboratorio per questa partita. */
+export const rulesOf = (s: IState): LabRules => (s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
 
 const maskOf = (ps: readonly number[]): number => ps.reduce((m, p) => (p >= 0 ? m | (1 << p) : m), 0);
 
@@ -33,6 +37,7 @@ export function toLab(s: IState): LabState {
     fx: maskOf(sl.slept),
     zz: maskOf([sl.sleeper]),
     aa: maskOf([sl.angry ?? -1]),
+    ...(sl.balzo ? { bz: maskOf(sl.jumped ?? []) } : {}),
   };
 }
 
@@ -40,6 +45,7 @@ export function fromLab(m: LabMove): IMove {
   if (m.k === 'turn') return { pos: m.pos, steps: m.steps };
   if (m.k === 'sleep') return { pos: m.pos, steps: 0 };
   if (m.k === 'rage') return { pos: m.pos, steps: -1 };
+  if (m.k === 'balzo') return { pos: m.from, steps: -6, to: m.to };
   return { pos: m.from, steps: -4, to: m.to };
 }
 
@@ -70,20 +76,20 @@ const isMagic = (m: LabMove): boolean => m.k === 'sleep' || m.k === 'rage';
  * Giudizio di una mossa quando la ricerca non trova né vittorie né sconfitte: meno risposte «sicure» lasciate all'avversario (quelle dopo
  * cui non si vince subito) è meglio, come nel Nim. Magie e voli si tengono per quando servono.
  */
-export function judge(s: LabState): (m: LabMove) => number {
+export function judge(s: LabState, rules: LabRules = VOLO_RULES): (m: LabMove) => number {
   const me = s.cur;
-  const winsNow = (t: LabState) => labMoves(VOLO_RULES, t).some((x) => labApply(VOLO_RULES, t, x).winner === me);
+  const winsNow = (t: LabState) => labMoves(rules, t).some((x) => labApply(rules, t, x).winner === me);
   return (m) => {
-    const n = labApply(VOLO_RULES, s, m);
+    const n = labApply(rules, s, m);
     if (n.winner !== -1) return n.winner === me ? 1000 : -1000;
     let safe = 0;
     if (n.cur !== me)
-      for (const r of labMoves(VOLO_RULES, n)) {
-        const a = labApply(VOLO_RULES, n, r);
+      for (const r of labMoves(rules, n)) {
+        const a = labApply(rules, n, r);
         if (a.winner !== -1) continue;
         if (a.cur !== me || !winsNow(a)) safe++;
       }
-    return -safe - (isMagic(m) ? MAGIC_COST : 0) - (m.k === 'shift' ? FLY_COST : 0);
+    return -safe - (isMagic(m) ? MAGIC_COST : 0) - (m.k === 'shift' || m.k === 'balzo' ? FLY_COST : 0);
   };
 }
 
@@ -113,7 +119,7 @@ function baseSolution(n: number): Solution | null {
 export function baseValue(s: LabState): number {
   const sol = baseSolution(s.o.length);
   if (!sol || s.opening) return 0;
-  const plain: LabState = { ...s, tok: undefined, fx: undefined, zz: undefined, aa: undefined, sleeper: -1 };
+  const plain: LabState = { ...s, tok: undefined, fx: undefined, zz: undefined, aa: undefined, bz: undefined, sleeper: -1 };
   const u = indexOf(sol, codeOf(plain, sol.lay));
   return u < 0 ? 0 : sol.value[u];
 }
@@ -121,10 +127,10 @@ export function baseValue(s: LabState): number {
  * Giudizio con il gioco base (dall'08/12/2026): prima la mossa dopo cui, senza più Magie né voli, l'avversario perderebbe; a parità, il
  * giudizio di `judge`. A 4 teste, in posizioni vinte, la ricerca tiene la vittoria nel 90% dei casi invece dell'84%.
  */
-export function baseJudge(s: LabState): (m: LabMove) => number {
-  const j = judge(s);
+export function baseJudge(s: LabState, rules: LabRules = VOLO_RULES): (m: LabMove) => number {
+  const j = judge(s, rules);
   return (m) => {
-    const t = labApply(VOLO_RULES, s, m);
+    const t = labApply(rules, s, m);
     if (t.winner !== -1) return t.winner === s.cur ? 1e6 : -1e6;
     const v = baseValue(t);
     return (t.cur === s.cur ? v : -v) * 100 + j(m);
@@ -154,17 +160,18 @@ export const EXACT_PLAY = [0, 0, 0.85, 1] as const;
 
 export function voloBotMove(state: IState, level: number, rand: () => number, clockMs = 0, withBase = true): IMove {
   const { ctx, meLeads } = openingCtx(state);
-  // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa
-  const standard = !!state.sleep?.volo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
-  if (inOpening(state)) return (bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
-  return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null));
+  // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa (non con il Balzo, in prova: lì apertura e gioco li decide la ricerca)
+  const balzo = !!state.sleep?.balzo;
+  const standard = !!state.sleep?.volo && !balzo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
+  if (inOpening(state)) return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
+  return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null, rulesOf(state)));
 }
 
 /**
  * La scelta del bot sullo stato del laboratorio: la usano l'app e le misure. `match`: dove si gioca nella Tre Lune (null = regole diverse da
  * quelle delle tabelle: niente calcolo esatto).
  */
-export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true, match: { ctx: OpeningCtx['kind']; lead: boolean } | null = { ctx: 'luna', lead: false }): LabMove {
+export function voloLabMove(s: LabState, level: number, rand: () => number, clockMs = 0, withBase = true, match: { ctx: OpeningCtx['kind']; lead: boolean } | null = { ctx: 'luna', lead: false }, rules: LabRules = VOLO_RULES): LabMove {
   const L = Math.max(0, Math.min(3, level));
   const lv = VOLO_LEVELS[L];
   if (s.opening && s.tok && match && bookTurn(level, rand)) {
@@ -189,20 +196,20 @@ export function voloLabMove(s: LabState, level: number, rand: () => number, cloc
     if (r?.win) return r.move;
     // se il calcolo non finisce si ragiona come prima, con tutto il tempo del livello (la mossa dura al più il doppio)
   }
-  if (rand() < lv.smart) return labSearchMove(VOLO_RULES, s, ms, rand, withBase ? baseJudge(s) : judge(s));
-  return instinctMove(s, rand, lv.instinct);
+  if (rand() < lv.smart) return labSearchMove(rules, s, ms, rand, withBase ? baseJudge(s, rules) : judge(s, rules));
+  return instinctMove(s, rand, lv.instinct, rules);
 }
 
 /**
  * D'istinto: prende la vittoria e non la regala subito (`depth` 1: guarda la risposta; 2: tre mezze mosse); una Magia solo se vince subito
  * (altrimenti si tiene per dopo).
  */
-function instinctMove(s: LabState, rand: () => number, depth: number): LabMove {
-  const win = labMoves(VOLO_RULES, s).find((m) => labApply(VOLO_RULES, s, m).winner === s.cur);
+function instinctMove(s: LabState, rand: () => number, depth: number, rules: LabRules = VOLO_RULES): LabMove {
+  const win = labMoves(rules, s).find((m) => labApply(rules, s, m).winner === s.cur);
   if (win) return win;
-  if (!s.tok || s.tok[s.cur] === 0) return labBotMove(VOLO_RULES, s, depth, rand);
+  if (!s.tok || s.tok[s.cur] === 0) return labBotMove(rules, s, depth, rand);
   const noMagic: LabState = { ...s, tok: s.cur === 0 ? [0, s.tok[1]] : [s.tok[0], 0] };
-  return labBotMove(VOLO_RULES, labMoves(VOLO_RULES, noMagic).length ? noMagic : s, depth, rand);
+  return labBotMove(rules, labMoves(rules, noMagic).length ? noMagic : s, depth, rand);
 }
 
 /** Il bot di prima (per i confronti): profondità 2 e 3 per Facile e Medio, poi ricerca a tempo senza giudizio. */

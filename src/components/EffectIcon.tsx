@@ -14,6 +14,9 @@ export const EFFECT_SRC: Record<EffectKind, string> = {
   fear: FILES['../assets/effects/fear.webp'],
 };
 
+/** Balzo (in prova): il segno dell'animale di terra che ha già balzato in questa Luna (lupo barrato). */
+export const BALZO_SRC: string = FILES['../assets/effects/balzo.webp'];
+
 /** Medaglione tondo con l'illustrazione. `used` lo spegne (effetto già usato o già ricevuto). */
 export function EffectMedal({ kind, size = 24, used = false, title }: { kind: EffectKind; size?: number; used?: boolean; title?: string }) {
   return (
