@@ -1,0 +1,1 @@
+../../variante_caccia2/games/selfplay_n4_t2_eps20_vs_eps20.txt

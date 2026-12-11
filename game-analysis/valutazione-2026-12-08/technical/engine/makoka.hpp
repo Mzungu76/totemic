@@ -29,7 +29,7 @@ struct St {
   bool ca = false;       // variante Caccia: chi ha mosso ha appena giocato la Caccia, quindi chi muove adesso non può usare una Magia
 };
 
-enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5 };
+enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5, ORM = 6 };  // ORM: Orma (a, b = primo gruppo e scatti; c, d = secondo)
 struct Mv {
   uint8_t k, a, b;  // ROT: a = testa più bassa del gruppo, b = scatti; OPN: a = testa, b = scatti; SLP/RAG: a = testa; FLY: a = da, b = a
   uint8_t c = 0, d = 0;  // CAC (variante Caccia): a = testa cacciata, b = scatti della sua rotazione; c, d = seconda rotazione (gruppo che
@@ -114,11 +114,24 @@ inline int caccia() {
   static const int t = [] { const char* e = std::getenv("MAKOKA_VAR"); if (!e) return 0; std::string v(e); return v == "caccia1" ? 1 : v == "caccia2" ? 2 : 0; }();
   return t;
 }
+// Variante «Orma» (MAKOKA_VAR=ormaA, ormaB, ormaC): oltre alle 3 Magie, ogni giocatore ha UNA Orma per partita (una per Luna nella
+// Scintilla), che non è una Magia: non costa Magie, non si ricarica, non conta per «una Magia per animale per Luna» e dopo un'Orma
+// l'avversario può usare una Magia. Come le Magie si gioca solo dopo l'apertura, al posto della mossa e mai mentre agisce Sonno o Rabbia.
+// L'Orma è una doppia rotazione obbligatoria: un gruppo ruota normalmente, poi ruota normalmente un altro gruppo che non lo contiene.
+//   ormaA: la seconda rotazione ha lo stesso numero di scatti della prima; chi completa il totem con una delle due vince la Luna;
+//   ormaB: come A, ma l'Orma non può completare il totem (né dopo la prima né dopo la seconda rotazione);
+//   ormaC: scatti liberi, ma i due gruppi devono avere, prima dell'Orma, facce opposte (orientamenti che differiscono di 3).
+// La risorsa di un giocatore è codificata in tM/tO come Magie (bit 0-1) + Orma ancora disponibile (bit 2).
+inline int orma() {
+  static const int t = [] { const char* e = std::getenv("MAKOKA_VAR"); if (!e) return 0; std::string v(e);
+    return v == "ormaA" ? 1 : v == "ormaB" ? 2 : v == "ormaC" ? 3 : 0; }();
+  return t;
+}
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
-inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : 3; }
-inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : 4; }
-inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : t; }
-inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : std::min(3, t + 1); }
+inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : orma() ? 7 : 3; }
+inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : orma() ? 8 : 4; }
+inline int tokCount(int t) { return maskTok() ? __builtin_popcount((unsigned)t) : orma() ? (t & 3) + 2 * ((t >> 2) & 1) : t; }
+inline int tokRecharge(int t) { return (maskTok() || senza(SENZA_RICARICA)) ? t : orma() ? std::min(3, (t & 3) + 1) | (t & 4) : std::min(3, t + 1); }
 inline bool detachAligns(const uint8_t* o, int n, int i) {
   int v = mod6(o[i] + 1);
   return (i > 0 && o[i - 1] == v) || (i < n - 1 && o[i + 1] == v) || (i == 0 && v == 0);
@@ -207,7 +220,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Magie: una alla volta (mai mentre ne agisce una), su una testa che non ne ha ricevuta una in questa Luna
   // Variante «terra»: nessun conteggio di Magie, solo animali di terra (non uccelli).
   const bool T = terra(), P = maskTok();
-  if (s.sl < 0 && s.an < 0 && !s.ca && (T || s.tM > 0) && !(R && R->noMagic)) {
+  if (s.sl < 0 && s.an < 0 && !s.ca && (T || (orma() ? (s.tM & 3) : s.tM) > 0) && !(R && R->noMagic)) {
     uint8_t no = (uint8_t)(((perGiocatore() || senza(SENZA_LIMITE_LUNA)) ? 0 : s.fx) | ((T || terraMagie() || P) ? s.birds : 0));
     if (P) for (int i = 0, id = 0; i < n; i++) if (!((s.birds >> i) & 1)) { if (!((s.tM >> id) & 1)) no |= (uint8_t)(1 << i); id++; }
     if (!(R && R->noSleep)) for (int i = 0; i < n; i++) if (!((no >> i) & 1)) out.push_back({SLP, (uint8_t)i, 0});
@@ -235,6 +248,29 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
             out.push_back({CAC, (uint8_t)h, m1.b, m2.a, m2.b});
           }
         }
+      }
+    }
+  }
+  // Orma: doppia rotazione (vedi orma())
+  if (orma() && s.sl < 0 && s.an < 0 && (s.tM & 4) && !(R && R->noHunt)) {
+    const int mxs = R ? R->maxSteps : 5, V = orma();
+    auto code = [&](const uint8_t* o) { uint32_t c = 0; for (int i = n - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
+    std::vector<uint32_t> seenO;  // stati finali già offerti (mosse diverse con lo stesso risultato)
+    std::vector<Mv> r1, r2; genRotPlain(s.o, n, r1, mxs);
+    for (auto& m1 : r1) {
+      uint8_t o1[6]; memcpy(o1, s.o, 6); rotGroup(o1, n, m1.a, m1.b);
+      bool done1 = allZeroO(o1, n);
+      if (done1) { if (V != 2) out.push_back({ORM, m1.a, m1.b, 0, 0}); continue; }  // completa con la prima rotazione (A, C: vince)
+      r2.clear(); genRotPlain(o1, n, r2, mxs);
+      for (auto& m2 : r2) {
+        if (m2.a <= m1.a && m1.a <= groupHi(o1, n, m2.a)) continue;          // il secondo gruppo non contiene il primo
+        if (V != 3 && m2.b != m1.b) continue;                                 // A, B: stessi scatti
+        if (V == 3 && mod6(s.o[m1.a] - s.o[m2.a]) != 3) continue;             // C: facce opposte prima dell'Orma
+        uint8_t o2[6]; memcpy(o2, o1, 6); rotGroup(o2, n, m2.a, m2.b);
+        bool done = allZeroO(o2, n);
+        if (done && V == 2) continue;
+        if (!done) { uint32_t c2 = code(o2); if (std::find(seenO.begin(), seenO.end(), c2) != seenO.end()) continue; seenO.push_back(c2); }
+        out.push_back({ORM, m1.a, m1.b, m2.a, m2.b});
       }
     }
   }
@@ -290,6 +326,14 @@ inline Next applyRaw(const St& s, const Mv& m) {
       t.fx |= (uint8_t)(1 << m.a); t.sl = -1; t.an = -1; t.ca = true; spent = 1;
       break;
     }
+    case ORM: {
+      rotGroup(t.o, n, m.a, m.b);
+      bool done = allZeroO(t.o, n);
+      if (!done && m.d) { rotGroup(t.o, n, m.c, m.d); done = allZeroO(t.o, n); }
+      if (done) { nx.s = t; nx.res = +1; nx.kMover = (uint8_t)(s.tM & ~4); nx.kOther = s.tO; return nx; }
+      t.sl = -1; t.an = -1;
+      break;
+    }
     case SLP: t.sl = (int8_t)m.a; t.an = -1; t.fx |= (uint8_t)(1 << m.a); spent = terra() ? 0 : 1; break;
     case RAG: {
       if (alignedAt(s.o, n, m.a) && !senza(SENZA_STACCO)) t.o[m.a] = (uint8_t)mod6(t.o[m.a] + 1);
@@ -310,6 +354,7 @@ inline Next applyRaw(const St& s, const Mv& m) {
   }
   // passa la mano: punto di vista dell'avversario
   uint8_t tm = (uint8_t)(s.tM - spent);
+  if (m.k == ORM) tm = (uint8_t)(s.tM & ~4);
   if (maskTok() && isMagic(m)) tm = (uint8_t)(s.tM & ~(1 << __builtin_popcount(~s.birds & ((1u << m.a) - 1))));  // l'animale usato non torna
   nx.kMover = tm; nx.kOther = s.tO;
   t.tM = s.tO; t.tO = tm;
@@ -329,6 +374,7 @@ inline std::string mvStr(const Mv& m) {
     case OPN: snprintf(b, sizeof b, "%d+%d", m.a, m.b); break;
     case SLP: snprintf(b, sizeof b, "S%d", m.a); break;
     case RAG: snprintf(b, sizeof b, "R%d", m.a); break;
+    case ORM: snprintf(b, sizeof b, "O%d+%d/%d+%d", m.a, m.b, m.c, m.d); break;
     case CAC: if (m.d) snprintf(b, sizeof b, "C%d+%d/%d+%d", m.a, m.b, m.c, m.d); else snprintf(b, sizeof b, "C%d+%d", m.a, m.b); break;
     default: snprintf(b, sizeof b, "V%d>%d", m.a, m.b); break;
   }
@@ -347,7 +393,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   uint64_t c = 0;
   for (int i = s.n - 1; i >= 0; i--) c = c * 6 + s.o[i];
   const bool T = terra();
-  uint64_t fx = perGiocatore() ? 0 : (T || (s.tM | s.tO)) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
+  uint64_t fx = perGiocatore() ? 0 : (T || ((s.tM | s.tO) & (orma() ? 3 : 7))) ? s.fx : 0;  // nella variante «terra» le Magie dei giocatori non esistono: conta solo fx
   uint64_t k = c;                    // < 6^6 = 46656 < 2^16
   k |= (uint64_t)s.open << 16;
   k |= (uint64_t)s.birds << 17;
@@ -357,6 +403,10 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   k |= (uint64_t)s.ca << 50;  // variante Caccia (0 altrimenti: chiavi invariate)
   if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
+    return k;
+  }
+  if (orma()) {  // risorsa di 3 bit (Magie + Orma)
+    k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 38; k |= (uint64_t)s.n << 41; k |= extra << 44;
     return k;
   }
   if (!T) { k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 37; }

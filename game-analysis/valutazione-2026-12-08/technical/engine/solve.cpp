@@ -3,6 +3,7 @@
 //   modo luna   : tabella delle Lune (chi inizia vince la Luna, per ogni coppia di Magie a,b in 0..3) + Scintilla (3,3)
 //   modo match  : Tre Lune esatta (V3, V2, prima Luna) e prime mosse vincenti
 //   modo restrict: restricted play esatto sulla Scintilla e sulla Luna (3,3)
+#include <cmath>
 #include "solver.hpp"
 #include <chrono>
 #include <cstdio>
@@ -23,7 +24,16 @@ static void printStats(const char* tag, const Stats& s) {
     printf("[%s] vincono SOLO rotazioni %.1f%%, SOLO voli %.1f%%, SOLO Magie %.1f%%, serve un volo o una Magia (nessuna rotazione vince) %.1f%%\n", tag, 100 * s.winOnlyRot / W, 100 * s.winOnlyFly / W, 100 * s.winOnlyMagic / W, 100 * s.winNeedsSpecial / W);
     long one = s.histWin[1];
     printf("[%s] posizioni vinte con UNA sola mossa vincente: %.1f%%\n", tag, 100.0 * one / W);
+    if (orma()) printf("[%s] Orma: giocabile nel %.1f%% delle posizioni di gioco; un'Orma vince nel %.1f%% delle posizioni vinte, SOLO un'Orma nel %.1f%%\n", tag,
+                       100.0 * s.mainWithOrma / std::max(1L, s.mainStates), 100 * s.winHasOrma / W, 100 * s.winOnlyOrma / W);
   }
+  for (int k = 1; k <= 6; k++) if (s.fk[k])
+    printf("[%s] finale k=%d collegamenti aperti: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f%s\n",
+           tag, k, s.fk[k], 100.0 * s.fkWin[k] / s.fk[k], 100.0 * s.fkWin1[k] / s.fk[k], 100.0 * s.fkWin3[k] / s.fk[k], s.fkWin[k] ? (double)s.fkPl[k] / s.fkWin[k] : 0.0,
+           orma() ? (", vinte con un'Orma vincente " + std::to_string((int)std::lround(100.0 * s.fkOrma[k] / s.fk[k]))+ "%").c_str() : "");
+  if (orma()) for (int k = 1; k <= 6; k++) if (s.gk[k])
+    printf("[%s] finale con l'Orma in mano a chi muove, k=%d: posizioni %ld, vinte da chi muove %.1f%%, vinte in 1 mezzo turno %.1f%%, in al più 3 %.1f%%, durata media delle vittorie %.1f, vinte con un'Orma vincente %.1f%%\n",
+           tag, k, s.gk[k], 100.0 * s.gkWin[k] / s.gk[k], 100.0 * s.gkWin1[k] / s.gk[k], 100.0 * s.gkWin3[k] / s.gk[k], s.gkWin[k] ? (double)s.gkPl[k] / s.gkWin[k] : 0.0, 100.0 * s.gkOrma[k] / s.gk[k]);
 }
 
 static void rootReport(Solver& S, const St& s0, bool A, const char* tag) {
@@ -35,6 +45,7 @@ static void rootReport(Solver& S, const St& s0, bool A, const char* tag) {
 
 // Nome di un valore della risorsa: numero di Magie, oppure (variante terrapartita) iniziali degli animali di terra ancora usabili.
 static std::string tokName(int n, int t) {
+  if (orma()) return std::to_string(t & 3) + ((t & 4) ? "+O" : "");
   if (!maskTok()) return std::to_string(t);
   const char* nm = "OBLP"; std::string r;
   for (int k = 0; k < n - 2; k++) if ((t >> k) & 1) r += nm[6 - n + k];
@@ -62,7 +73,7 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "opening")) {
     // Chi chiude l'apertura: per ogni totem che chiude l'apertura (ogni testa a 1..5 scatti), muove l'avversario di chi l'ha chiusa.
     Solver S; S.ctx = LUNA; S.collect = false;
-    for (int t : maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 2, 1, 0}) {
+    for (int t : maskTok() ? std::vector<int>{tokFull(n), 0} : orma() ? std::vector<int>{7, 6, 5, 4, 3, 0} : std::vector<int>{3, 2, 1, 0}) {
       long tot = 0, moverWins = 0; int o[6];
       int total = 1; for (int i = 0; i < n; i++) total *= 5;
       for (int c = 0; c < total; c++) {
@@ -151,10 +162,11 @@ int main(int argc, char** argv) {
     { Restrict r; r.noSleep = true; rs.push_back({"senza Sonno", r}); }
     { Restrict r; r.noRage = true; rs.push_back({"senza Rabbia", r}); }
     if (caccia()) { Restrict r; r.noHunt = true; rs.push_back({"senza Caccia", r}); }
-    { Restrict r; r.noFly = true; r.noMagic = true; rs.push_back({"solo rotazioni", r}); }
+    if (orma()) { Restrict r; r.noHunt = true; rs.push_back({"senza Orma", r}); }
+    { Restrict r; r.noFly = true; r.noMagic = true; r.noHunt = orma() != 0; rs.push_back({"solo rotazioni", r}); }
     { Restrict r; r.maxSteps = 1; rs.push_back({"rotazioni di 1 scatto", r}); }
     { Restrict r; r.maxSteps = 2; rs.push_back({"rotazioni fino a 2 scatti", r}); }
-    std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : std::vector<int>{3, 1, 0};
+    std::vector<int> tks = maskTok() ? std::vector<int>{tokFull(n), 0} : orma() ? std::vector<int>{7, 5, 4} : std::vector<int>{3, 1, 0};
     if (getenv("MAKOKA_RTK")) { tks.clear(); for (const char* c = getenv("MAKOKA_RTK"); *c; c++) if (*c >= '0' && *c <= '9') tks.push_back(*c - '0'); }  // solo questi livelli di Magie
     for (int tk : tks) {
       printf("-- Luna con %s Magie a testa --\n", tokName(n, tk).c_str());
@@ -165,7 +177,8 @@ int main(int argc, char** argv) {
       for (auto& x : rs) {
         int rto = getenv("MAKOKA_RTO") ? atoi(getenv("MAKOKA_RTO")) : 99;  // si ferma prima di questa restrizione
         if (ri++ < rfrom || ri > rto) continue;
-        if (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt)) continue;
+        if (orma() ? (((tk & 3) == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage) && !x.r.noHunt) || (!(tk & 4) && x.r.noHunt && !x.r.noFly))
+                   : (tk == 0 && (x.r.noMagic || x.r.noSleep || x.r.noRage || x.r.noHunt))) continue;
         Solver a; a.ctx = LUNA; a.collect = false; a.restrictA = true; a.RA = x.r;  // A = chi inizia
         auto va = a.solve(lunaStart(n, tk, tk, volo), true);
         Solver b; b.ctx = LUNA; b.collect = false; b.restrictB = true; b.RB = x.r;  // B = il secondo

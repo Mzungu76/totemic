@@ -1,0 +1,1 @@
+../../variante_caccia2/games/selfplay_n4_t2_mcts5000_vs_mcts5000.txt

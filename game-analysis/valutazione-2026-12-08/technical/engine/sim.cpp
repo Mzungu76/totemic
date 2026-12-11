@@ -18,7 +18,7 @@ static std::unique_ptr<Agent> make(const std::string& nm0, Oracle* O) {
     auto a = std::make_unique<ABAgent>(std::stoi(base.substr(2)));
     a->restricted = true; a->name = nm0;
     if (r == "nofly") a->R.noFly = true; else if (r == "nomagic") a->R.noMagic = true; else if (r == "nosleep") a->R.noSleep = true;
-    else if (r == "norage") a->R.noRage = true; else if (r == "onlyrot") { a->R.noFly = true; a->R.noMagic = true; }
+    else if (r == "norage") a->R.noRage = true; else if (r == "onlyrot") { a->R.noFly = true; a->R.noMagic = true; a->R.noHunt = true; }
     else if (r == "nohunt") a->R.noHunt = true; else if (r == "step1") a->R.maxSteps = 1; else if (r == "step2") a->R.maxSteps = 2; else { fprintf(stderr, "restrizione sconosciuta %s\n", r.c_str()); exit(2); }
     return a;
   }
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
             R.judged[cur]++;
             if (before.win && !after.win) { R.err[cur]++; if (s.open) R.errOpen[cur]++; }
           }
-          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++; else if (m.k == CAC) R.hunt[cur]++;
+          if (m.k == FLY) R.fly[cur]++; else if (m.k == SLP) R.slp[cur]++; else if (m.k == RAG) R.rag[cur]++; else if (m.k == CAC || m.k == ORM) R.hunt[cur]++;
           Next nx = apply(s, m); R.plies++;
           os << mvStr(m) << ' ';
           if (s.open && !nx.s.open && !nx.res) closer = cur;

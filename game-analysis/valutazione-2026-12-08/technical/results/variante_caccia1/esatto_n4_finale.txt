@@ -1,0 +1,4 @@
+[scintilla] finale k=1 collegamenti aperti: posizioni 18240, vinte da chi muove 67.2%, vinte in 1 mezzo turno 50.6%, in al più 3 53.9%, durata media delle vittorie 4.2
+[scintilla] finale k=2 collegamenti aperti: posizioni 150343, vinte da chi muove 58.9%, vinte in 1 mezzo turno 21.4%, in al più 3 27.8%, durata media delle vittorie 8.8
+[scintilla] finale k=3 collegamenti aperti: posizioni 553692, vinte da chi muove 60.3%, vinte in 1 mezzo turno 5.5%, in al più 3 19.2%, durata media delle vittorie 11.8
+[scintilla] finale k=4 collegamenti aperti: posizioni 782050, vinte da chi muove 57.5%, vinte in 1 mezzo turno 0.6%, in al più 3 11.4%, durata media delle vittorie 14.8

@@ -1,0 +1,1 @@
+../../variante_caccia2/games/restricted_n4_t2_ab4_vs_ab4.txt

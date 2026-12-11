@@ -1,0 +1,1 @@
+../../variante_caccia2/games/selfplay_n4_t2_rand_vs_rand.txt

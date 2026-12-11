@@ -1,0 +1,1 @@
+../../variante_caccia2/games/depth_n4_t2_ab1_vs_ab2.txt
