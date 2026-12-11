@@ -1,0 +1,9 @@
+partenza: PATTA (la Luna non finisce)
+posizioni di gioco PATTA (la Luna non finisce): 4920 (63.32%)
+prime mosse: 20; per chi inizia vincono 0, pareggiano 20, perdono 0
+partenza: PATTA (la Luna non finisce)
+posizioni di gioco PATTA (la Luna non finisce): 53567 (30.88%)
+prime mosse: 20; per chi inizia vincono 0, pareggiano 20, perdono 0
+partenza: PATTA (la Luna non finisce)
+posizioni di gioco PATTA (la Luna non finisce): 301794 (31.76%)
+prime mosse: 20; per chi inizia vincono 0, pareggiano 20, perdono 0

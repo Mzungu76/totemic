@@ -142,7 +142,10 @@ inline int orma() {
 // allineato si scambia con il vicino sopra o sotto (anche un uccello, allineato o no). Ogni animale balza una sola volta per Luna (il
 // vicino scambiato non consuma il suo Balzo). Come il Volo: mai a vuoto, mai chiudendo un collegamento della testa arrabbiata; non
 // costa Magie. Volo, Sonno e Rabbia come oggi. (Uno scambio non cambia gli orientamenti, quindi da solo non completa il totem.)
-inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzo"; }(); return t; }
+inline bool balzo() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && (std::string(e) == "balzo" || std::string(e) == "balzolibero"); }(); return t; }
+// MAKOKA_VAR=balzolibero: Balzo senza il limite di una volta per Luna (ogni animale di terra può balzare quante volte vuole). Le Lune
+// possono non finire (posizioni ripetute): va studiata solo con un calcolo che riconosce i cicli (retro.cpp), non con solve/sim.
+inline bool balzoLibero() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzolibero"; }(); return t; }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
 // 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
@@ -326,7 +329,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Balzo: un animale di terra sveglio, non allineato, che non ha ancora balzato in questa Luna, si scambia con un vicino
   if (balzo() && !(R && R->noHunt)) {
     for (int i = 0; i < n; i++) {
-      if (((s.birds >> i) & 1) || ((s.bz >> i) & 1) || i == s.sl || alignedAt(s.o, n, i)) continue;
+      if (((s.birds >> i) & 1) || (!balzoLibero() && ((s.bz >> i) & 1)) || i == s.sl || alignedAt(s.o, n, i)) continue;
       for (int j = i - 1; j <= i + 1; j += 2) {
         if (j < 0 || j >= n) continue;
         int ids[6]; shiftIds(n, i, j, ids);
@@ -467,7 +470,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   k |= (uint64_t)(s.an + 1) << 32;
   k |= (uint64_t)s.ca << 50;  // variante Caccia (0 altrimenti: chiavi invariate)
   if (attesa()) k |= (uint64_t)std::min<int>(s.po, attesa()) << 51;  // solo con la correzione per l'apertura
-  if (balzo()) k |= (uint64_t)(s.bz & ~s.birds & 63) << 53;          // solo con il Balzo (bit 53–58)
+  if (balzo() && !balzoLibero()) k |= (uint64_t)(s.bz & ~s.birds & 63) << 53;  // solo con il Balzo (bit 53–58); senza limite non conta
   if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;
