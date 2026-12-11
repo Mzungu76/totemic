@@ -20,6 +20,7 @@ function moveText(m: LabMove, n: number, names: readonly string[]): string {
   if (m.k === 'turn') return `${names[m.pos]} gira di ${Math.abs(m.steps)} ${Math.abs(m.steps) === 1 ? 'scatto' : 'scatti'}${m.steps < 0 ? ' all’indietro' : ''}`;
   if (m.k === 'sleep') return `Sonno su ${names[m.pos]}`;
   if (m.k === 'rage') return `Rabbia su ${names[m.pos]}`;
+  if (m.k === 'orme') return `Orme: ${names[m.pos]} gira di ${m.steps} e ${names[m.by]} lo segue`;
   return `${names[m.from]} si sposta ${posName(m.to, n)}`;
 }
 

@@ -10,6 +10,7 @@ const BLURB: Record<EffectKind, string> = {
   sleep: 'Una volta, al posto di ruotare, addormenta un animale: per la mossa dell’avversario è come se non ci fosse.',
   rage: 'Una volta, al posto di ruotare, fa arrabbiare un animale.',
   fear: 'Una volta, al posto di ruotare, spaventa un animale.',
+  orme: 'Al posto di ruotare soltanto: un gruppo ruota e un’altra testa lo segue, girandosi dalla stessa parte.',
 };
 
 /**

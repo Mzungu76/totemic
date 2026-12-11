@@ -503,3 +503,21 @@ resta. Scala rimisurata (`scripts/lab/voloLadder.ts`, 5 teste, Tre Lune, posti a
 
 Più tempo da solo serve poco; tra Falco e Luna Grigia conta quanto spesso il bot ragiona. I bot forti spendono ancora circa 2 Magie
 nella prima Luna, ma ora quasi sempre per una vittoria trovata dalla ricerca.
+
+## Modalità «Orme» nell'app (11/12/2026)
+Le Orme si provano nell'app, in **Allenamento → Regole → Orme (in prova)**, contro gli spiriti o in due sullo stesso telefono, a Tre Lune o
+Scintilla, con le regole ufficiali (Volo compreso) più una terza Magia. Le Orme seguono le regole di Sonno e Rabbia: costano una delle
+Magie, si usano dopo l'apertura al posto della mossa, mai mentre agisce un'altra Magia. Un gruppo ruota come in una rotazione normale
+(fino al primo allineamento); poi un'altra testa qualsiasi, anche un uccello o una testa lontana, si stacca e si gira da sola dalla
+stessa parte, saltando gli allineamenti in mezzo. Riceve la Magia solo la testa che segue, che non deve averne già ricevuta una in questa
+Luna. Se il totem si completa vince chi ha giocato le Orme. Nella mossa subito dopo l'avversario non può usare Magie. Non dà punti, e
+nell'app dei tester queste partite non vanno nell'archivio del playtest.
+- Misure (calcolo esatto a 4, 5 e 6 teste, partite tra programmi): `game-analysis/valutazione-2026-12-08`, variante «orme».
+- Motore: `ormeMoves`, `ormeFollowers`, mossa con `steps` −5, `to` = scatti del gruppo, `by` = la testa che segue
+  (`src/domain/interlock/sleep.ts`); `chased` vieta le Magie nella mossa dopo. Anche il solutore compatto (che il bot usa per giudicare
+  l'apertura) conosce le Orme.
+- Bot: gli stessi livelli del gioco ufficiale; dopo l'apertura cercano con il motore del laboratorio (`orme` in `LabRules`,
+  `ORME_RULES` in `voloBot.ts`), con le Orme tra le mosse e lo stesso costo delle altre Magie quando non cambiano l'esito. Le Orme
+  aumentano le mosse possibili, quindi nello stesso tempo i bot vedono un po' meno lontano.
+- Test (`src/domain/test/orme.test.ts`): regole; ogni mossa del laboratorio porta alla stessa posizione dell'app (partite a caso a 4, 5
+  e 6 teste); il solutore compatto dà gli stessi esiti delle regole dell'app (3 teste); incontri interi dei bot con le Orme.

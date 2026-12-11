@@ -1,10 +1,11 @@
 /**
- * Icone degli effetti sugli animali: tre illustrazioni circolari (lupo che dorme per il Sonno, puma ringhiante per la Rabbia, gufo spaventato per la Paura),
+ * Icone degli effetti sugli animali: illustrazioni circolari (lupo che dorme per il Sonno, puma ringhiante per la Rabbia, gufo spaventato per la Paura,
+ * lupo che fiuta le orme per le Orme, in prova),
  * da `src/assets/effects/`. `EffectMedal` è il medaglione tondo, per le sedie, il popup, le pietre del cerchio degli spiriti e il segno vicino al muso dell'animale.
  */
-export type EffectKind = 'sleep' | 'rage' | 'fear';
+export type EffectKind = 'sleep' | 'rage' | 'fear' | 'orme';
 
-export const EFFECT_LABEL: Record<EffectKind, string> = { sleep: 'Sonno', rage: 'Rabbia', fear: 'Paura' };
+export const EFFECT_LABEL: Record<EffectKind, string> = { sleep: 'Sonno', rage: 'Rabbia', fear: 'Paura', orme: 'Orme' };
 
 const FILES = import.meta.glob('../assets/effects/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** L'illustrazione di ogni effetto (circolare, con sfondo trasparente). */
@@ -12,6 +13,7 @@ export const EFFECT_SRC: Record<EffectKind, string> = {
   sleep: FILES['../assets/effects/sleep.webp'],
   rage: FILES['../assets/effects/rage.webp'],
   fear: FILES['../assets/effects/fear.webp'],
+  orme: FILES['../assets/effects/orme.webp'],
 };
 
 /** Medaglione tondo con l'illustrazione. `used` lo spegne (effetto già usato o già ricevuto). */
