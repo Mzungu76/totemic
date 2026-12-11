@@ -36,11 +36,11 @@ int main(int argc, char** argv) {
       int mag[2] = {3, 3}, hasO[2] = {M ? 0 : 1, M ? 0 : 1}, pts[2] = {0, 0}, starter = g % 2;
       while (true) {
         int cur = starter; St s = lunaStart(N, mag[cur] | (hasO[cur] << 2), mag[1 - cur] | (hasO[1 - cur] << 2)); std::vector<Mv> mv; int w = -1;
-        bool prevOrma = false;
+        bool prevOrma = false; int since = 0;  // since: mosse giocate dopo la fine dell'apertura (per MAKOKA_ATTESA)
         for (int ply = 0; ply < 5000 && w < 0; ply++) {
           gen(s, mv);
           bool offered = false, magicOffered = false; for (auto& m : mv) { if (m.k == ORM) offered = true; if (isMagic(m)) magicOffered = true; }
-          bool may = !s.open && s.sl < 0 && s.an < 0 && (M ? mag[cur] > 0 && !prevOrma : hasO[cur] != 0);
+          bool may = !s.open && s.sl < 0 && s.an < 0 && since >= attesa() && (M ? mag[cur] > 0 && !prevOrma : hasO[cur] != 0);
           if (offered && !may) err("Orma offerta quando non è permessa");
           if ((s.tM >> 2) != hasO[cur] || (s.tM & 3) != mag[cur]) err("risorse del giocatore sbagliate");
           if (M && prevOrma && magicOffered) err("Magia offerta subito dopo un'Orma");
@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
           if (isMagic(m) || (M && m.k == ORM)) mag[cur]--;
           if (nx.res) { w = nx.res > 0 ? cur : 1 - cur; break; }
           prevOrma = m.k == ORM && !nx.again;
+          if (!s.open) since++;
           if (!nx.again) cur = 1 - cur;
           s = nx.s;
         }

@@ -27,6 +27,7 @@ struct St {
   uint8_t tM = 3, tO = 3; // Magie di chi muove / dell'avversario
   bool volo = true;      // regola del Volo attiva
   bool ca = false;       // variante Caccia: chi ha mosso ha appena giocato la Caccia, quindi chi muove adesso non può usare una Magia
+  uint8_t po = 0;        // mosse giocate dopo la fine dell'apertura (fino a 2): serve solo con MAKOKA_ATTESA
 };
 
 enum Kind : uint8_t { ROT = 0, OPN = 1, SLP = 2, RAG = 3, FLY = 4, CAC = 5, ORM = 6 };  // ORM: Orma (a, b = primo gruppo e scatti; c, d = secondo)
@@ -137,6 +138,9 @@ inline int orma() {
   return t;
 }
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
+// Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
+// 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
+inline int attesa() { static const int t = [] { const char* e = std::getenv("MAKOKA_ATTESA"); return e ? atoi(e) : 0; }(); return t; }
 // Risorsa di un giocatore a inizio partita, valori possibili, quantità, ricarica allo spareggio (regole attuali: 3 Magie, 0..3, +1 fino a 3).
 inline int tokFull(int n) { return maskTok() ? (1 << (n - 2)) - 1 : ormaTok() ? 7 : 3; }
 inline int tokRange(int n) { return maskTok() ? (1 << (n - 2)) : ormaTok() ? 8 : 4; }
@@ -262,7 +266,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
     }
   }
   // Orma: doppia rotazione (vedi orma())
-  if (orma() && s.sl < 0 && s.an < 0 && !(R && R->noHunt) &&
+  if (orma() && s.sl < 0 && s.an < 0 && !(R && R->noHunt) && s.po >= attesa() &&
       (orma() >= 4 ? (!s.ca && s.tM > 0 && !(R && R->noMagic)) : (s.tM & 4) != 0)) {
     const int mxs = R ? R->maxSteps : 5, V = orma();
     auto code = [&](const uint8_t* o) { uint32_t c = 0; for (int i = n - 1; i >= 0; i--) c = c * 6 + o[i]; return c; };
@@ -325,11 +329,12 @@ inline Next applyRaw(const St& s, const Mv& m) {
   Next nx; St t = s; const int n = s.n;
   int spent = 0;
   t.ca = false;
+  if (!s.open) t.po = (uint8_t)std::min(2, s.po + 1);
   switch (m.k) {
     case OPN: {
       t.o[m.a] = (uint8_t)(t.o[m.a] + m.b);
       bool all = true; for (int i = 0; i < n; i++) if (!t.o[i]) all = false;
-      if (all) t.open = false;
+      if (all) { t.open = false; t.po = 0; }
       t.sl = -1; t.an = -1;
       break;
     }
@@ -427,6 +432,7 @@ inline uint64_t key(const St& s, uint64_t extra = 0) {
   k |= (uint64_t)(s.sl + 1) << 29;
   k |= (uint64_t)(s.an + 1) << 32;
   k |= (uint64_t)s.ca << 50;  // variante Caccia (0 altrimenti: chiavi invariate)
+  if (attesa()) k |= (uint64_t)std::min<int>(s.po, attesa()) << 51;  // solo con la correzione per l'apertura
   if (maskTok()) {  // maschere di 4 bit
     k |= (uint64_t)s.tM << 35; k |= (uint64_t)s.tO << 39; k |= (uint64_t)s.n << 43; k |= extra << 46;
     return k;
