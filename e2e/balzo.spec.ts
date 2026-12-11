@@ -36,6 +36,8 @@ test('Balzo in prova: il lupo o il puma si scambia con il vicino e riceve la dop
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/balzo-anello.png' });
   await page.getByTestId(`balzo-start-${i + 1}`).click({ force: true });
   if (process.env.SHOTS) await page.screenshot({ path: 'test-results/balzo-frecce.png' });
+  // si illuminano solo le teste verso cui può balzare; le altre, tranne la sua, sono grigie
+  await expect(game).toHaveAttribute('data-lit', String(to));
   await expect(page.getByTestId('fear-status')).toContainText('Balzo');
   // compaiono le frecce su e giù (solo dove il Balzo è possibile); la freccia fa subito lo scambio
   await expect(page.getByTestId(to > i ? 'balzo-up' : 'balzo-down')).toBeVisible();

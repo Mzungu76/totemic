@@ -1254,7 +1254,9 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   // (nel Volo si illuminano l'uccello e il posto dove scenderà)
   const voloRules = !!game.sleep?.volo;
   const fearLit = useMemo(() => (!ui.fearing ? null : ui.fearHead == null ? [] : voloRules ? [ui.fearHead, ...(ui.fearTo != null ? [ui.fearTo] : ui.jump ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : [])] : [ui.fearTo ?? ui.fearHead]), [ui.fearing, ui.fearHead, ui.fearTo, voloRules, ui.jump, game]);
-  const lit: number[] | null = fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
+  /** Balzo: scelta la doppia freccia, si illuminano solo le teste con cui può scambiarsi (le altre, tranne la sua, diventano grigie). */
+  const jumpTargets = useMemo(() => (ui.fearing && ui.jump && ui.fearHead != null ? balzoMoves(game, ui.fearHead).map((m) => m.to!) : null), [ui.fearing, ui.jump, ui.fearHead, game]);
+  const lit: number[] | null = jumpTargets ?? fearLit ?? (ui.sleepPick !== null ? [ui.sleepPick] : active ? active.members : intentIsSleep ? [ui.intent!.pos, ...(ui.intent!.to !== undefined && ui.intent!.to >= 0 ? [ui.intent!.to] : [])] : null);
   /** Un solo messaggio di stato alla volta (istruzione della Paura, rabbia, sonno): se c'è, non si mostra anche la didascalia dell'ultima mossa. */
   const angryIdx = game.sleep?.angry ?? -1;
   const statusKind: 'fear' | 'rage' | 'sleep' | null = intro || game.over ? null : myTurn && ui.fearing ? 'fear' : angryIdx >= 0 ? 'rage' : sleeper >= 0 ? 'sleep' : null;
@@ -1778,7 +1780,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     </div>
   );
   return (
-    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
+    <main ref={mainRef} className={`mscreen n-match n-match--${vk}${(game.over && showEnd) || stopped ? ' n-match--end' : ''}${lapPop?.shown ? ' n-match--lap' : ''}`} data-who={showTurn ? (game.current === 0 ? 'me' : 'opp') : undefined} data-testid="incastro" data-turn={game.turn} data-over={game.over ? 'true' : 'false'} data-current={game.current} data-intro={intro ? 'true' : 'false'} data-o={game.o.join(',')} data-lit={lit ? lit.join(',') : undefined} data-perm={game.sleep?.volo ? game.sleep.perm?.join(',') : undefined} data-g-stone={lguide?.stoneHl ?? undefined} data-g-confirm={lguide?.confirmHl ? '1' : undefined} data-g-volo={lguide?.voloHl ? '1' : undefined} data-g-volook={lguide?.voloOkHl ? '1' : undefined} data-g-medal={lguide?.medalHl ?? undefined}>
       <TurnStage
         reduced={reduced}
         onFirstDrag={onFirstDrag}
