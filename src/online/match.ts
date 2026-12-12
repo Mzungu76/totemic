@@ -41,6 +41,8 @@ export interface MatchData {
     /** Regole diverse dalle ufficiali (sessioni del playtest): Magie a testa e Volo. Assenti = 3 Magie e Volo. */
     magie?: number;
     volo?: boolean;
+    /** «Variante libera» (solo senza Magie): Volo e Balzo anche da allineati. */
+    libera?: boolean;
     /** Ora del server di ogni mossa (ms), per i tempi di riflessione dell'archivio del playtest; `startedAt` = inizio della partita. */
     at?: number[];
     startedAt?: number;
@@ -85,6 +87,7 @@ export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchCo
   const magie = intIn(c?.magie, 0, TOKENS);
   if (magie !== undefined && magie !== TOKENS) out.magie = magie;
   if (c?.volo === false) out.volo = false;
+  if (c?.libera === true && out.magie === 0) out.libera = true;
   const clockS = intIn(c?.clockS, 0, 3600);
   if (clockS !== undefined && (clockS === 0 || clockS >= 30)) out.clockS = clockS;
   const incS = intIn(c?.incS, 0, 60);
@@ -94,8 +97,9 @@ export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchCo
 }
 
 /** La partita Tre giri all'inizio (identità del giocatore = numero del posto). */
-export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target' | 'magie' | 'volo'>): IState =>
-  withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target, game.magie ?? TOKENS, game.volo ?? true, game.volo ?? true, game.magie === 0); // senza Magie: apertura «dal Fuoco»
+export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target' | 'magie' | 'volo' | 'libera'>): IState =>
+  // senza Magie: apertura «dal Fuoco»; «variante libera»: Volo e Balzo anche da allineati
+  withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target, game.magie ?? TOKENS, game.volo ?? true, game.volo ?? true, game.magie === 0, game.magie === 0 && game.libera === true);
 
 /** Lo stato del motore per una partita, rigiocando le mosse. */
 export function replay(game: NonNullable<MatchData['game']>): IState {
@@ -188,6 +192,7 @@ export class MatchCore {
       rules: 'balzo',
       ...(d.config.magie !== undefined ? { magie: d.config.magie } : {}),
       ...(d.config.volo === false ? { volo: false } : {}),
+      ...(d.config.libera === true ? { libera: true } : {}),
       // senza orologio (`clockS` 0) la partita non ha tempo: niente `clock`
       ...(base > 0 ? { clock: { bank: [base, base] as [number, number], turn: starter, since: now + START_GRACE_MS } } : {}),
     };
@@ -372,6 +377,7 @@ export class MatchCore {
             moves: d.game.moves.map((m) => ({ ...m })),
             ...(d.game.magie !== undefined ? { magie: d.game.magie } : {}),
             ...(d.game.volo === false ? { volo: false } : {}),
+            ...(d.game.libera === true ? { libera: true } : {}),
           }
         : null,
       ready: [d.ready[0], d.ready[1]],

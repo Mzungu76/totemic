@@ -163,3 +163,25 @@ Regola: solo teste ancora al Fuoco, e nessuna testa girata può fermarsi nella s
   a 5 teste arriva al 34% (5 punti sopra il caso, poco).
 - Classi riconoscibili: nessuna trappola. La classe peggiore per chi riparte (almeno 20 totem a 5 teste) lascia a chi riparte il 71%;
   con al massimo 1 collegamento il 67%. A 4 teste, classi piccole (almeno 10 totem): 50% contro 61%.
+
+## Variante «sciolta»: Volo e Balzo anche da animale allineato (12/12/2026)
+
+Regole: come oggi (Volo solo verso il basso, ogni animale balza una volta per Luna, eccetera), ma un animale allineato può volare o
+balzare. Apertura dal Fuoco senza collegamenti, nessuna Magia, una Luna. Calcolo esatto con il motore della valutazione
+(`engine/sciolto.cpp`, `engine/trappole.cpp` con `SCIOLTO=1 LINK=0`; risultati in `results/sciolto_n*.txt` e `results/trappole/*_sciolto_link0.csv`).
+
+- **Nessun ciclo né patta**: il solutore si ferma se ritrova una posizione sul proprio cammino; non è mai successo a 4 e 5 teste.
+- **Valore dell'apertura invariato**: chi riparte vince l'89,1% (4 teste, prima 87,5%) e il 90,3% (5 teste, prima 90,6%) delle chiusure.
+  Con gioco perfetto vince chi inizia a 4 teste e il secondo a 5, come prima.
+- **Partite più lunghe**: a 5 teste una Luna perfetta dura 15,5 mezze mosse invece di 11,1 (+40%); a 4 teste 11,3 invece di 8,9.
+  Spostamenti per Luna: 4,8 invece di 2,5. Scelte per turno: 14,1 invece di 13,2.
+- **La chiusura è meno definitiva**: con un solo collegamento aperto, oggi chi è in vantaggio ha sempre una sola mossa (la rotazione);
+  nella variante nel 25% di queste posizioni vince anche uno spostamento (5 teste).
+- **Le riserve non dominano il finale**: le posizioni vinte in cui vincono *solo* Volo o Balzo sono il 9–10% a ogni numero di
+  collegamenti aperti (oggi 0,5% con 2 aperti, 4–8% con 3–5). Non c'è un picco alla chiusura come per le Magie (Sonno vincente nel
+  18–22% delle posizioni con 2 aperti).
+- **Il gioco resta più aperto con gli errori**: chi è in vantaggio alla chiusura vince il 77% / 64% / 54% con il 5% / 10% / 20% di
+  mosse a caso (oggi 82% / 70% / 58%), 5 teste.
+- **Nessuna ricetta d'apertura nuova**: le sette ricette semplici valgono quanto il ruolo (contro un avversario perfetto perdono sempre);
+  l'ultima mossa d'apertura non ha scorciatoie (le scelte semplici trovano la chiusura vincente nel 23–35% dei casi, a caso il 30%).
+- Non misurato: 6 teste; la Tre Lune (senza Magie le Lune sono indipendenti, quindi conta poco).

@@ -553,3 +553,25 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   delle chiusure non cambiano. Bot (5 teste, 1 000 decisioni per livello): con una posizione vinta la tiene Lepre il 75%, Fiume l'83%,
   Falco il 96%, Luna Grigia il 100%; nessuna mossa non legale su 968 posizioni a 4, 5 e 6 teste.
 - **Protocollo 14**: i client con il protocollo 13 si fermano («aggiorna la pagina»).
+
+## Variante libera e bot senza Magie ricalibrati (12/12/2026)
+
+- **Variante libera** (in prova, solo partite senza Magie: allenamento con «Regole: Libera», sessioni del playtest con «Variante libera»,
+  stanze online del playtest con `libera: true`). Come «Senza Magie» (apertura dal Fuoco senza collegamenti, Volo e Balzo), ma aquila e
+  gufo volano e gli animali di terra balzano **anche quando sono allineati**. Tutti gli altri limiti restano (Volo solo verso il basso,
+  un Balzo per animale per Luna). Nessun ciclo né patta (calcolo esatto a 4 e 5 teste). Misure:
+  `game-analysis/valutazione-2026-12-11/reports/senza_magie.md`, «Variante sciolta». Codice: `SleepState.libera`,
+  `withRounds(..., libera)`, `voloMoves`/`balzoMoves` in `sleep.ts`; `LabRules.shiftAligned` e `LIBERA_RULES` per i bot.
+  Protocollo online 15.
+- **Il problema dei bot.** Dopo l'apertura, a 5 e 6 teste, i bot senza Magie cercavano senza valutazione (la ricerca vedeva solo le
+  vittorie sicure entro l'orizzonte): Luna Grigia teneva il 55% delle posizioni vinte a 5 teste, il 10% con tutti i collegamenti aperti
+  (quanto a caso). Misura: `scripts/lab/senzaBotStudy.ts 5 0 vecchio`.
+- **Bot nuovo** (`senzaBot.ts`). Tabelle esatte di tutta la Luna a 4 e 5 teste (`senzaTables.ts`, generate dal motore della valutazione:
+  `tabella_dump.cpp` → `scripts/solver/makeSenzaTables.py`; 5 teste 180–195 KB compressi, scaricate dal worker solo quando servono), per le
+  regole attuali e la variante libera; a 6 teste i finali esatti (`senzaEndgame.ts`, posizioni con al più 3 collegamenti aperti) e una
+  ricerca a profondità crescente che si ferma su di loro. Da una posizione persa il bot gioca la mossa più difficile da punire (meno
+  risposte vincenti all'avversario). Apertura dal Fuoco: tabelle delle chiusure per entrambe le varianti.
+- **Livelli** (`SENZA_ERR`): probabilità di una mossa a caso 25% Lepre, 12% Fiume, 5% Falco, 0 Luna Grigia; la stessa scala nell'apertura.
+  A 4–5 teste Luna Grigia gioca perfetto. Lune fra livelli (5 teste, 200 per coppia, `scripts/lab/senzaLevels.ts`): Luna Grigia batte
+  Falco il 70%, Fiume l'84%, Lepre il 97%; Falco batte Fiume il 65% e Lepre l'83%; Fiume batte Lepre l'82% (variante libera: 73%, 85%,
+  99%, 66%, 85%, 76%).

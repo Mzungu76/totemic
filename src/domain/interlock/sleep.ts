@@ -41,9 +41,10 @@ export const TIEBREAK_REFILL = 1;
 /**
  * Il gioco ufficiale: Tre Lune (`target` 2) o Scintilla (1), con le Magie (gettoni), dal 07/12/2026 il Volo e dal 12/12/2026 il Balzo
  * (`volo` e `balzo` = false solo per prove e misure; senza Volo non c'è Balzo, salvo che lo si chieda). `fireOpen`: apertura «dal Fuoco»,
- * la usano le partite senza Magie dell'app e dell'online (vedi `SleepState.fireOpen`).
+ * la usano le partite senza Magie dell'app e dell'online (vedi `SleepState.fireOpen`). `libera`: Volo e Balzo anche da allineati
+ * (`SleepState.libera`, «variante libera» delle partite senza Magie).
  */
-export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, balzo = volo, fireOpen = false): IState => {
+export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, balzo = volo, fireOpen = false, libera = false): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, tokens > 0, false, false);
   const tk: [number, number] = [tokens, tokens];
   return {
@@ -58,6 +59,7 @@ export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, 
       ...(volo ? { volo: true } : {}),
       ...(balzo ? { balzo: true, jumped: [] } : {}),
       ...(fireOpen ? { fireOpen: true } : {}),
+      ...(libera ? { libera: true } : {}),
     },
   };
 };
@@ -353,8 +355,9 @@ export function voloMoves(state: MoveCtx, pos?: number): IMove[] {
   if (!canVolo(state)) return out;
   const o = state.o;
   const angry = angrySet(state);
+  const free = !!state.sleep?.libera;
   for (let i = 0; i < o.length; i++) {
-    if ((pos !== undefined && i !== pos) || i === state.sleep!.sleeper || !isBirdAt(state, i) || isAlignedAt(o, i)) continue;
+    if ((pos !== undefined && i !== pos) || i === state.sleep!.sleeper || !isBirdAt(state, i) || (!free && isAlignedAt(o, i))) continue;
     for (let j = 0; j < i; j++) {
       if (isBirdAt(state, j)) continue;
       const { o: o2, ids } = fearShift(o, i, j);
@@ -409,8 +412,9 @@ export function balzoMoves(state: MoveCtx, pos?: number): IMove[] {
   if (!canBalzo(state)) return out;
   const o = state.o;
   const angry = angrySet(state);
+  const free = !!state.sleep?.libera;
   for (let i = 0; i < o.length; i++) {
-    if ((pos !== undefined && i !== pos) || i === state.sleep!.sleeper || isBirdAt(state, i) || hasJumped(state, i) || isAlignedAt(o, i)) continue;
+    if ((pos !== undefined && i !== pos) || i === state.sleep!.sleeper || isBirdAt(state, i) || hasJumped(state, i) || (!free && isAlignedAt(o, i))) continue;
     for (const d of [-1, 1] as const) {
       const j = balzoTarget(state, i, d);
       if (j < 0) continue;
@@ -429,7 +433,7 @@ export function whyCannotBalzo(state: MoveCtx, pos: number): BalzoWhy {
   if (isBirdAt(state, pos)) return 'bird';
   if (hasJumped(state, pos)) return 'jumped';
   if (pos === state.sleep?.sleeper) return 'sleeper';
-  if (isAlignedAt(state.o, pos)) return 'aligned';
+  if (!state.sleep?.libera && isAlignedAt(state.o, pos)) return 'aligned';
   return balzoTarget(state, pos, -1) < 0 && balzoTarget(state, pos, 1) < 0 ? 'noSpot' : 'rage';
 }
 
@@ -1505,7 +1509,7 @@ export type FlyWhy = { kind: 'notBird' | 'sleeper' | 'aligned' | 'noSpot' | 'oth
 export function whyCannotFly(state: MoveCtx, pos: number): FlyWhy {
   if (!isBirdAt(state, pos)) return { kind: 'notBird' };
   if (pos === state.sleep?.sleeper) return { kind: 'sleeper' };
-  if (isAlignedAt(state.o, pos)) return { kind: 'aligned' };
+  if (!state.sleep?.libera && isAlignedAt(state.o, pos)) return { kind: 'aligned' };
   const open: { o: number[]; ids: number[] }[] = [];
   for (let j = 0; j < pos; j++) {
     if (isBirdAt(state, j)) continue;

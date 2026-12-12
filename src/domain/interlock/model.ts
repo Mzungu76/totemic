@@ -136,6 +136,12 @@ export interface SleepState {
   balzo?: boolean;
   /** Balzo: animali (indici nell'ordine di partenza) che hanno già balzato in questa Luna. */
   jumped?: number[];
+  /**
+   * «Variante libera» (dal 12/12/2026, partite senza Magie): Volo e Balzo anche per un animale allineato; tutti gli altri limiti restano
+   * (il Volo solo verso il basso, un Balzo per animale per Luna). Le Lune finiscono sempre (nessun ciclo: verificato col calcolo esatto).
+   * Misure: game-analysis/valutazione-2026-12-11/reports/senza_magie.md, «Variante sciolta».
+   */
+  libera?: boolean;
 }
 
 export interface IState {

@@ -2,7 +2,7 @@
  * Protocollo di Makoka online. Il gioco ha informazioni pubbliche (niente segreti): la stanza tiene solo il seme del totem,
  * chi inizia e l'elenco delle mosse; ogni client rigioca le mosse con il motore e ottiene lo stesso stato. Solo tipi e costanti.
  */
-export const PROTOCOL_VERSION = 14; // 14: apertura «dal Fuoco» senza collegamenti fra teste girate; 13: apertura «dal Fuoco» nelle partite senza Magie (solo playtest); 12: Balzo nel gioco ufficiale (steps −6 con `to`); 11: regole della partita nella configurazione (Magie, Volo, orologio: solo il playtest le cambia); 10: Volo nel gioco ufficiale (steps −4 con `to`), orologio del server, «Abbandona» e partite annullate; 9: 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
+export const PROTOCOL_VERSION = 15; // 15: «variante libera» (Volo e Balzo anche da allineati, solo playtest senza Magie); 14: apertura «dal Fuoco» senza collegamenti fra teste girate; 13: apertura «dal Fuoco» nelle partite senza Magie (solo playtest); 12: Balzo nel gioco ufficiale (steps −6 con `to`); 11: regole della partita nella configurazione (Magie, Volo, orologio: solo il playtest le cambia); 10: Volo nel gioco ufficiale (steps −4 con `to`), orologio del server, «Abbandona» e partite annullate; 9: 9: Tre giri con i gettoni (3 effetti per la partita, Sonno o Rabbia: steps 0 sonno, −1 rabbia; +1 allo spareggio); 8: Tre giri con il gioco base, senza effetti e senza Spezza (solo rotazioni); 7: Tre giri con Spezza e Sigilla, senza effetti (steps −3 = Spezza, `to` = scatti); 6: Tre giri (Tre Lune o Scintilla) con Sonno, Rabbia e Paura (steps 0 sonno, −1 rabbia, −2 paura con `to`); 5: classico con Sonno, Rabbia, Inseguimento
 
 /** Modalità: Tre Lune (al meglio di tre giri, la normale: l'unica che vale per la classifica) o Scintilla (un giro solo). */
 export type Mode = 'lune' | 'scintilla';
@@ -18,6 +18,8 @@ export interface MatchConfig {
    */
   magie?: number;
   volo?: boolean;
+  /** «Variante libera» (solo con `magie` 0): Volo e Balzo anche per un animale allineato (`SleepState.libera`). */
+  libera?: boolean;
   clockS?: number;
   incS?: number;
   /**
@@ -80,7 +82,7 @@ export interface MatchView {
   /** Partita in corso o appena finita. `id` cambia a ogni nuova partita. */
   /** `target` = giri da vincere (2 = Tre Lune, 1 = Scintilla): il totem parte allineato, lo stato si ottiene rigiocando le mosse.
    *  `magie` e `volo` ci sono solo se diversi dalle regole ufficiali (3 Magie, Volo). */
-  game: { id: number; starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; magie?: number; volo?: boolean } | null;
+  game: { id: number; starter: 0 | 1; blocks: number; target: number; moves: MoveRec[]; magie?: number; volo?: boolean; libera?: boolean } | null;
   /** Chi ha già premuto «pronto» per la rivincita. */
   ready: [boolean, boolean];
 }

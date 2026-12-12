@@ -114,7 +114,7 @@ const moveKind = (m: MoveRec) => (m.steps > 0 ? 'rotazione' : isMagia(m) ? 'magi
 /** Lune giocate: si rigiocano le mosse (null se non si può, per esempio una partita con mosse non valide). */
 function lunes(g: GameRow, c: MatchConfig, moves: MoveRec[]): number | null {
   try {
-    let s = startState({ starter: g.starter as 0 | 1, blocks: c.height, target: c.mode === 'scintilla' ? 1 : 2, magie: c.magie, volo: c.volo });
+    let s = startState({ starter: g.starter as 0 | 1, blocks: c.height, target: c.mode === 'scintilla' ? 1 : 2, magie: c.magie, volo: c.volo, libera: c.libera });
     for (const m of moves) s = applySleepMove(s, m);
     const r = s.sleep?.rounds;
     return r ? r.pts[0] + r.pts[1] : null;
@@ -288,10 +288,10 @@ async function exportCsv(db: D1Database, name: string): Promise<Response | null>
     if (name === 'partite')
       return csvResponse(
         'partite',
-        ['partita', 'blocco', 'avversario', 'spirito', 'tester0', 'tester1', 'teste', 'modalita', 'magie', 'volo', 'chi_inizia', 'vincitore', 'motivo', 'annullata', 'lasciata', 'mosse', 'inizio', 'fine', 'minuti', 'versione_app', 'parametri_spirito'],
+        ['partita', 'blocco', 'avversario', 'spirito', 'tester0', 'tester1', 'teste', 'modalita', 'magie', 'volo', 'chi_inizia', 'vincitore', 'motivo', 'annullata', 'lasciata', 'mosse', 'inizio', 'fine', 'minuti', 'versione_app', 'parametri_spirito', 'libera'],
         games.map((g) => {
           const c = parse<Partial<MatchConfig>>(g.config, {});
-          return [g.id, blockOf(g), g.opponent ?? 'tester', g.bot ?? '', code(g.num0), code(g.num1), c.height ?? '', c.mode ?? '', c.magie ?? '', c.volo ?? '', g.starter, g.winner, g.reason, g.void, g.abandoned ?? 0, parse<MoveRec[]>(g.moves, []).length, iso(g.started_at), iso(g.ended_at), round1((g.ended_at - g.started_at) / 60_000), g.app_version ?? '', g.bot_params ?? ''];
+          return [g.id, blockOf(g), g.opponent ?? 'tester', g.bot ?? '', code(g.num0), code(g.num1), c.height ?? '', c.mode ?? '', c.magie ?? '', c.volo ?? '', g.starter, g.winner, g.reason, g.void, g.abandoned ?? 0, parse<MoveRec[]>(g.moves, []).length, iso(g.started_at), iso(g.ended_at), round1((g.ended_at - g.started_at) / 60_000), g.app_version ?? '', g.bot_params ?? '', c.libera ? 1 : ''];
         }),
       );
     const rows: unknown[][] = [];

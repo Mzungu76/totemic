@@ -71,12 +71,13 @@ double ev(const St& s, int me, const Pol* pol, bool oppPerf) {
 int main(int argc, char** argv) {
   N = atoi(argv[1]); std::string out = argv[3];
   R.target = 1; R.tokens = 0; R.maxLink = N == 6 ? 2 : 1;
+  if (getenv("SCIOLTO") && atoi(getenv("SCIOLTO"))) R.shiftAligned = true;  // Volo e Balzo anche da allineati
   if (getenv("LINK")) R.maxLink = atoi(getenv("LINK"));  // LINK=9: nessun limite (regola attuale con RIGIRA=1)
   // RIGIRA=1: si può rigirare una testa già girata (niente regola del Fuoco), resta il limite dei collegamenti
   bool rig = getenv("RIGIRA") && atoi(getenv("RIGIRA"));
   R.deny[0] = R.deny[1] = rig ? (uint32_t)D_OPEN_MAXLINK : (uint32_t)(D_OPEN_REPEAT | D_OPEN_MAXLINK);
   if (getenv("BLOCCA") && atoi(getenv("BLOCCA"))) { R.deny[0] |= D_OPEN_LOCK; R.deny[1] |= D_OPEN_LOCK; }
-  std::string suf = std::string(getenv("BLOCCA") ? "_blocca" : "") + std::string(rig ? "_rigira" : "") + (getenv("LINK") ? std::string("_link") + getenv("LINK") : "");
+  std::string suf = std::string(getenv("SCIOLTO") && atoi(getenv("SCIOLTO")) ? "_sciolto" : "") + std::string(getenv("BLOCCA") ? "_blocca" : "") + std::string(rig ? "_rigira" : "") + (getenv("LINK") ? std::string("_link") + getenv("LINK") : "");
   S = new Solver(R, atoi(argv[2]));
   // 1) totem di chiusura
   FILE* f = fopen((out + "/totem_n" + std::to_string(N) + suf + ".csv").c_str(), "w");

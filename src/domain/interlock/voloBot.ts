@@ -12,6 +12,7 @@ import { EXACT_MAX_HEADS, senzaMagieExact } from './senzaMagie';
 import { quietMove, quietValue } from './voloQuiet';
 import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from './voloOpening';
 import { fireOpeningMoveFor } from './fireOpening';
+import { SENZA_ERR, senzaBotMove } from './senzaBot';
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
@@ -22,7 +23,9 @@ export const BALZO_RULES: LabRules = { ...VOLO_RULES, id: 'balzo', name: 'Balzo'
 export const SENZA_MAGIE_RULES: LabRules = { ...BALZO_RULES, id: 'senza-magie', name: 'Senza Magie', magic: 0 };
 /** Partita senza Magie (`withRounds` con 0 gettoni: lo stato non ha `tok`). */
 export const isSenzaMagie = (s: IState): boolean => !!s.sleep?.rounds && !!s.sleep.balzo && !s.sleep.tok;
-export const rulesOf = (s: IState): LabRules => (isSenzaMagie(s) ? SENZA_MAGIE_RULES : s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
+/** «Variante libera» (12/12/2026): senza Magie, Volo e Balzo anche da allineati (`SleepState.libera`). */
+export const LIBERA_RULES: LabRules = { ...SENZA_MAGIE_RULES, id: 'libera', name: 'Libera', shiftAligned: true };
+export const rulesOf = (s: IState): LabRules => (isSenzaMagie(s) ? (s.sleep?.libera ? LIBERA_RULES : SENZA_MAGIE_RULES) : s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
 
 const maskOf = (ps: readonly number[]): number => ps.reduce((m, p) => (p >= 0 ? m | (1 << p) : m), 0);
 
@@ -158,10 +161,9 @@ let lastExactResult: 'win' | 'lost' | 'timeout' | 'none' = 'none';
 export const lastExact = (): typeof lastExactResult => lastExactResult;
 /**
  * Apertura dal Fuoco: probabilità di giocare la mossa esatta per livello (altrimenti il modello compatto, che in apertura sceglie quasi a
- * caso). Misura del 12/12/2026 (`scripts/lab/fireOpeningStudy.ts`, 5 teste, 200 aperture): con [0, 0.25, 0.9, 1] chi ha una posizione
- * vinta la tiene il 70%, 73%, 96%, 100% delle volte (Fiume quasi come Lepre); con 0.5 per Fiume la scala è 70%, 81%, 96%, 100%.
+ * caso). Dal 12/12/2026 (ricalibrazione) la stessa scala del resto della partita: 1 − `SENZA_ERR`.
  */
-export const FIRE_BOOK = [0, 0.5, 0.9, 1] as const;
+export const FIRE_BOOK = [1 - SENZA_ERR[0], 1 - SENZA_ERR[1], 1 - SENZA_ERR[2], 1 - SENZA_ERR[3]] as const;
 const bookTurn = (level: number, rand: () => number) => voloLab.book && rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
 
 /**
@@ -178,7 +180,7 @@ export function voloBotMove(state: IState, level: number, rand: () => number, cl
   // supererebbe il limite dei collegamenti: la mossa non è legale e la partita si blocca). Si gioca con le tabelle esatte di chiusura
   // (con Volo e Balzo); quando il livello non le usa, col modello compatto, che conosce la regola.
   if (inOpening(state) && state.sleep?.fireOpen) return (voloLab.book && rand() < FIRE_BOOK[Math.max(0, Math.min(3, level))] ? fireOpeningMoveFor(state, rand) : null) ?? botSleepMove(state, level, rand);
-  if (isSenzaMagie(state)) return fromLab(senzaMagieMove(toLab(state), level, rand, clockMs));
+  if (isSenzaMagie(state)) return fromLab(senzaMagieMove(toLab(state), level, rand, clockMs, !!state.sleep?.libera));
   const standard = !!state.sleep?.volo && !balzo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
   if (inOpening(state)) {
     return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
@@ -196,7 +198,13 @@ export const SENZA_MAGIE_EXACT = [0, 0, 0.85, 1] as const;
  * esatto (la prima volta il calcolo può prendere fino a 3 volte il tempo del livello); altrimenti ricerca a tempo con il giudizio di
  * `judge` (meno risposte sicure all'avversario, il Balzo tenuto per quando serve), oppure d'istinto, come con le Magie.
  */
-export function senzaMagieMove(s: LabState, level: number, rand: () => number, clockMs = 0): LabMove {
+export function senzaMagieMove(s: LabState, level: number, rand: () => number, clockMs = 0, libera = false): LabMove {
+  // dal 12/12/2026: tabelle esatte (4–5 teste), finali esatti e ricerca (6 teste), errori per livello (`senzaBot.ts`)
+  return senzaBotMove(libera ? LIBERA_RULES : SENZA_MAGIE_RULES, s, level, rand, thinkMs(level, clockMs), libera);
+}
+
+/** Il bot senza Magie di prima del 12/12/2026 (solo 4 teste esatte; ricerca a tempo altrimenti), per i confronti. */
+export function senzaMagieMoveOld(s: LabState, level: number, rand: () => number, clockMs = 0): LabMove {
   const L = Math.max(0, Math.min(3, level));
   const lv = VOLO_LEVELS[L];
   const rules = SENZA_MAGIE_RULES;

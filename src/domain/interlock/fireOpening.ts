@@ -11,27 +11,29 @@
  * Balzo: giudicava i totem di chiusura con le regole sbagliate.
  */
 import type { IMove, IState } from './model';
-import { FIRE_CLOSING_TABLES } from './fireOpeningTables';
+import { FIRE_CLOSING_TABLES, FIRE_CLOSING_TABLES_LIBERA } from './fireOpeningTables';
 
-const decoded = new Map<number, Uint8Array>();
-function table(n: number): Uint8Array | null {
-  const b64 = FIRE_CLOSING_TABLES[n];
+const decoded = new Map<string, Uint8Array>();
+/** Tabella delle chiusure: regole attuali o «variante libera» (Volo e Balzo anche da allineati). */
+function table(n: number, libera = false): Uint8Array | null {
+  const b64 = (libera ? FIRE_CLOSING_TABLES_LIBERA : FIRE_CLOSING_TABLES)[n];
   if (!b64) return null;
-  if (!decoded.has(n)) {
+  const k = `${libera ? 'l' : 's'}${n}`;
+  if (!decoded.has(k)) {
     const bin = atob(b64);
     const t = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) t[i] = bin.charCodeAt(i);
-    decoded.set(n, t);
+    decoded.set(k, t);
   }
-  return decoded.get(n)!;
+  return decoded.get(k)!;
 }
 
 /** Collegamenti permessi in apertura fra teste già girate (come `fireOpenLinks` in `sleep.ts`: nessuno). */
 const maxLinks = (_n: number): number => 0;
 
 /** Chi muove dopo la chiusura (totem `o`, ogni testa su 1..5) vince la Luna? null se per quest'altezza non c'è tabella. */
-export function fireClosingWins(o: readonly number[]): boolean | null {
-  const t = table(o.length);
+export function fireClosingWins(o: readonly number[], libera = false): boolean | null {
+  const t = table(o.length, libera);
   if (!t) return null;
   let c = 0;
   for (let i = o.length - 1; i >= 0; i--) c = c * 5 + (o[i] - 1);
@@ -60,42 +62,43 @@ export function fireMoves(o: readonly number[]): IMove[] {
 const after = (o: readonly number[], m: IMove): number[] => o.map((v, i) => (i === m.pos ? m.steps : v));
 const closed = (o: readonly number[]) => o.every((v) => v > 0);
 
-const memo = new Map<number, Uint8Array>();
+const memo = new Map<string, Uint8Array>();
 const code = (o: readonly number[]) => o.reduce((c, v, i) => c + v * 6 ** i, 0);
 
 /** Chi muove nell'apertura (stato compatto `o`) vince la Luna con gioco perfetto? */
-export function fireOpeningWins(o: readonly number[]): boolean {
+export function fireOpeningWins(o: readonly number[], libera = false): boolean {
   const n = o.length;
-  if (!memo.has(n)) memo.set(n, new Uint8Array(6 ** n));
-  const m = memo.get(n)!;
+  const mk = `${libera ? 'l' : 's'}${n}`;
+  if (!memo.has(mk)) memo.set(mk, new Uint8Array(6 ** n));
+  const m = memo.get(mk)!;
   const k = code(o);
   if (m[k]) return m[k] === 2;
-  const win = fireMoves(o).some((mv) => moveWins(o, mv));
+  const win = fireMoves(o).some((mv) => moveWins(o, mv, libera));
   m[k] = win ? 2 : 1;
   return win;
 }
 /** La mossa `mv` vince per chi la gioca? (Chiudere l'apertura lascia la mossa all'avversario.) */
-function moveWins(o: readonly number[], mv: IMove): boolean {
+function moveWins(o: readonly number[], mv: IMove, libera = false): boolean {
   const o2 = after(o, mv);
-  return closed(o2) ? !fireClosingWins(o2)! : !fireOpeningWins(o2);
+  return closed(o2) ? !fireClosingWins(o2, libera)! : !fireOpeningWins(o2, libera);
 }
 
 /**
  * Mossa d'apertura esatta: una a caso tra quelle vincenti. Se sono tutte perse, quella che lascia all'avversario la frazione più piccola di
  * risposte vincenti (più facile che sbagli); chiudere da perdente è l'ultima scelta. null se non c'è la tabella o lo stato non torna.
  */
-export function fireOpeningMove(o: readonly number[], rand: () => number): IMove | null {
-  if (!table(o.length) || closed(o)) return null;
+export function fireOpeningMove(o: readonly number[], rand: () => number, libera = false): IMove | null {
+  if (!table(o.length, libera) || closed(o)) return null;
   const moves = fireMoves(o);
   if (!moves.length) return null;
   const pick = <T,>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
-  const wins = moves.filter((mv) => moveWins(o, mv));
+  const wins = moves.filter((mv) => moveWins(o, mv, libera));
   if (wins.length) return pick(wins);
   const score = (mv: IMove): number => {
     const o2 = after(o, mv);
     if (closed(o2)) return 2;
     const replies = fireMoves(o2);
-    return replies.filter((r) => moveWins(o2, r)).length / replies.length;
+    return replies.filter((r) => moveWins(o2, r, libera)).length / replies.length;
   };
   const s = moves.map(score);
   const min = Math.min(...s);
@@ -108,5 +111,5 @@ export function fireOpeningMoveFor(state: IState, rand: () => number): IMove | n
   // le tabelle sono del gioco con Volo e Balzo, senza Magie
   if (!sl?.fireOpen || !sl.open || !sl.volo || !sl.balzo || (sl.tok ?? [0, 0]).some((k) => k > 0)) return null;
   // in apertura nessuno vola: la testa in p è l'animale p, e il suo orientamento è il numero di scatti fatti
-  return fireOpeningMove(state.o, rand);
+  return fireOpeningMove(state.o, rand, !!sl.libera);
 }

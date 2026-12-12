@@ -6,6 +6,7 @@
 import type { IMove, IState } from '../domain/interlock/model';
 import { botSleepMove } from '../domain/interlock/sleep';
 import { voloBotMove } from '../domain/interlock/voloBot';
+import { ensureSenzaData } from '../domain/interlock/senzaTables';
 import { createRng } from '../domain/model/rng';
 
 export interface SleepBotRequest {
@@ -19,9 +20,11 @@ export interface SleepBotRequest {
 export type SleepBotResponse = { id: number; move: IMove } | { id: number; error: string };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
-ctx.onmessage = (ev: MessageEvent<SleepBotRequest>) => {
+ctx.onmessage = async (ev: MessageEvent<SleepBotRequest>) => {
   const { id, state, level, seed, clockMs = 0 } = ev.data;
   try {
+    // partite senza Magie: le tabelle esatte (si scaricano la prima volta, poi restano nel worker)
+    await ensureSenzaData(state);
     const rng = createRng(seed >>> 0);
     ctx.postMessage({ id, move: state.sleep?.volo && state.sleep.rounds ? voloBotMove(state, level, () => rng.next(), clockMs) : botSleepMove(state, level, () => rng.next()) } satisfies SleepBotResponse);
   } catch (e) {

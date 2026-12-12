@@ -1,0 +1,17 @@
+strategia,ruolo,contro_perfetto,contro_caso
+perfetta,inizia,1.0000,1.0000
+tutto_a_5_dal_basso,inizia,0.0000,0.9048
+tutto_a_5_dall_alto,inizia,0.0000,0.8631
+tutto_a_1,inizia,0.0000,0.9643
+copia_la_vicina,inizia,0.0000,0.9048
+scala,inizia,0.0000,0.8750
+valori_diversi,inizia,0.0000,0.8631
+lontano_dalle_vicine,inizia,0.0000,0.9643
+perfetta,secondo,0.0000,0.6957
+tutto_a_5_dal_basso,secondo,0.0000,0.1170
+tutto_a_5_dall_alto,secondo,0.0000,0.1470
+tutto_a_1,secondo,0.0000,0.0681
+copia_la_vicina,secondo,0.0000,0.1170
+scala,secondo,0.0000,0.0618
+valori_diversi,secondo,0.0000,0.1250
+lontano_dalle_vicine,secondo,0.0000,0.0929

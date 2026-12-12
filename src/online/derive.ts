@@ -26,7 +26,7 @@ export function derive(view: MatchView, mySeat: number): Derived | null {
   if (!view.game) return null;
   const g = view.game;
   // gli indici dei giocatori sono quelli del mio punto di vista (io = 0): effetti usati e punti dei giri seguono
-  const initial = startState({ starter: flip(g.starter, mySeat), blocks: g.blocks, target: g.target, magie: g.magie, volo: g.volo });
+  const initial = startState({ starter: flip(g.starter, mySeat), blocks: g.blocks, target: g.target, magie: g.magie, volo: g.volo, libera: g.libera });
   let state = initial;
   for (const m of g.moves) state = applySleepMove(state, m);
   const w = view.series.wins;

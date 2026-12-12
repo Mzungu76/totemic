@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include <unordered_set>
 
 namespace mk {
 
@@ -47,6 +48,7 @@ struct Solver {
   Rules R;
   Table T;
   long nodes = 0;
+  std::unordered_set<uint64_t> stack;  // posizioni sul cammino: un ritorno vorrebbe dire un ciclo (non deve succedere)
   Solver(const Rules& r, int bits) : R(r), T(bits) {}
 
   // true se chi muove in `s` vince la partita con gioco perfetto
@@ -55,6 +57,8 @@ struct Solver {
     int c = T.get(k);
     if (c >= 0) return c;
     nodes++;
+    if (!stack.insert(k).second) { fprintf(stderr, "CICLO: posizione ripetuta sul cammino\n"); exit(4); }
+    struct Pop { std::unordered_set<uint64_t>& s; uint64_t k; ~Pop() { s.erase(k); } } pop{stack, k};
     Mv buf[160];
     int nm = moves(s, R, buf);
     St nx[160];

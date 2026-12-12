@@ -266,7 +266,7 @@ describe('export CSV', () => {
   it('partite, mosse (una riga per mossa), risposte, segnalazioni', async () => {
     const { s, A } = await fixture();
     const partite = await csv(s, 'partite');
-    expect(partite[0]).toBe('partita;blocco;avversario;spirito;tester0;tester1;teste;modalita;magie;volo;chi_inizia;vincitore;motivo;annullata;lasciata;mosse;inizio;fine;minuti;versione_app;parametri_spirito');
+    expect(partite[0]).toBe('partita;blocco;avversario;spirito;tester0;tester1;teste;modalita;magie;volo;chi_inizia;vincitore;motivo;annullata;lasciata;mosse;inizio;fine;minuti;versione_app;parametri_spirito;libera');
     expect(partite).toHaveLength(1 + 7);
     const mosse = await csv(s, 'mosse');
     expect(mosse[0]).toBe('partita;n;posto;tester;pos;steps;to;tipo;ora;riflessione_ms');
