@@ -8,11 +8,13 @@ SET = os.environ.get("MAKOKA_SET", "variante_terra")
 NOME = {"variante_terra": "variante «animali di terra», 9/12/2026", "variante_terra_magie": "via intermedia «terra con Magie», 9/12/2026",
         "variante_terra_partita": "variante «una volta a partita», 9/12/2026",
         "variante_terra_giocatore": "variante «una volta per giocatore», 9/12/2026",
+        "confronto_magie": "confronto attuali, Balzo, 2 Magie e senza Magie, 12/12/2026",
         "variante_caccia1": "Magia Caccia 1 «ruota e poi un altro», 11/12/2026", "variante_caccia2": "Magia Caccia 2 «due rotazioni», 11/12/2026"}[SET]
 REP = os.path.join(BASE, "reports", SET); PARTI = os.path.join(REP, "parti")
 RAW = os.path.join(BASE, "simulations", SET, "raw")
+RAWS = [os.path.join(BASE, "simulations", d, "raw") if d else os.path.join(BASE, "simulations", "raw") for d in ("", "variante_balzosalto", "variante_balzosalto_magie2", "variante_balzosenzamagie")] if SET == "confronto_magie" else [RAW]
 src = open(os.path.join(REP, "confronto.md")).read()
-n_games = sum(len(pd.read_csv(f)) for f in glob.glob(os.path.join(RAW, "*", "n*_t*.csv")))
+n_games = sum(len(pd.read_csv(f)) for r in RAWS for f in glob.glob(os.path.join(r, "*", "n*_t*.csv")))
 doc = src.replace("{{N_PARTITE}}", f"{n_games:,}".replace(",", "."))
 doc = re.sub(r"\{\{(tab_[a-z_]+)\}\}", lambda m: open(os.path.join(PARTI, m.group(1) + ".md")).read(), doc)
 md = os.path.join(REP, "confronto_completo.md"); open(md, "w").write(doc)
