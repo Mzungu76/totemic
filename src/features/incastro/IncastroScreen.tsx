@@ -156,6 +156,8 @@ type Fmt = 'bo3' | 'single';
 /** Modalità: Tre Lune (la normale, al meglio di tre Lune, l'unica che vale per la classifica) o Scintilla (una Luna sola, allenamento). */
 type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
+/** Allenamento senza Magie (in prova dal 12/12/2026: Volo e Balzo, niente Sonno né Rabbia). */
+const SENZA_MAGIE_KEY = 'totem.incastro.senzaMagie.v1';
 const NO_SESSIONS: PtSession[] = [];
 /** Regole di una serie di allenamento: sessione del playtest (null = ufficiali) e regole di gioco. */
 interface SeriesRules {
@@ -252,6 +254,9 @@ export function IncastroScreen() {
   /** Regole della serie in corso (fissate a «Gioca»); all'inizio quelle della partita guidata: Scintilla, 4 teste, regole ufficiali. */
   const [seriesRules, setSeriesRules] = useState<SeriesRules>({ session: null, config: { height: 4, mode: 'scintilla' } });
   const [recordable, setRecordable] = useState(false);
+  /** Senza Magie (in prova): scelto qui, fissato all'avvio della serie; non dà punti e non va nell'archivio del playtest. */
+  const [senzaMagie, setSenzaMagie] = useState<boolean>(() => readJSON<boolean>(SENZA_MAGIE_KEY, false) === true);
+  const seriesSenza = useRef(false);
   /** Id della partita in corso per l'archivio del playtest (dall'inizio, così «Segnala» sa di quale partita si parla). */
   const [gameClient, setGameClient] = useState(() => (TESTER_BUILD ? newClientId() : ''));
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
@@ -273,7 +278,7 @@ export function IncastroScreen() {
     const rc = rules.config;
     const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
     const g = g0;
-    setRecordable(!forced);
+    setRecordable(!forced && !seriesSenza.current);
     if (TESTER_BUILD) setGameClient(newClientId());
     setGame(forced ? { ...g, o: forced, turn: 2, sleep: { ...g.sleep!, open: forced.map(() => 1) } } : g);
   };
@@ -281,9 +286,11 @@ export function IncastroScreen() {
   const start = (nextOpp = opp) => {
     const sr = NEW_SERIES('single');
     seriesMode.current = effMode;
+    seriesSenza.current = !ptSession && senzaMagie;
+    writeJSON(SENZA_MAGIE_KEY, senzaMagie);
     const rules: SeriesRules = ptSession
       ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
-      : { session: null, config: { height: gameHeight, mode } };
+      : { session: null, config: { height: gameHeight, mode, ...(seriesSenza.current ? { magie: 0 } : {}) } };
     setSeriesRules(rules);
     // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
@@ -305,7 +312,7 @@ export function IncastroScreen() {
   // serie finita contro un bot: punti (non contro l'Ospite sullo stesso telefono)
   useEffect(() => {
     // punti e classifica solo nella modalità normale (Tre Lune); Scintilla e le partite di prova del classico sono allenamento
-    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || testClassic()) return;
+    if (!series.done || opp >= 4 || seriesMode.current !== 'lune' || seriesSenza.current || testClassic()) return;
     const a = awardSeries(`bot-${seriesStamp.current}`, { kind: 'bot', level: opp }, series.wins[0] > series.wins[1], true, dateKeyOf());
     // il risultato si legge nella scheda di fine partita (il messaggio a comparsa coprirebbe i pulsanti)
     if (a.points > 0 || a.delta !== 0) setAward({ ...a, label: 'Allenamento' });
@@ -416,6 +423,22 @@ export function IncastroScreen() {
                   </button>
                 ))}
               </div>
+              )}
+              {!ptSession && <span className="n-lbl">Regole</span>}
+              {!ptSession && (
+                <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Regole">
+                  <button type="button" role="radio" aria-checked={!senzaMagie} onClick={() => setSenzaMagie(false)} data-testid="senza-magie-off">
+                    Ufficiali
+                  </button>
+                  <button type="button" role="radio" aria-checked={senzaMagie} onClick={() => setSenzaMagie(true)} data-testid="senza-magie-on">
+                    Senza Magie <small>in prova</small>
+                  </button>
+                </div>
+              )}
+              {!ptSession && senzaMagie && (
+                <p className="n-set__hint" data-testid="senza-magie-hint">
+                  <b>Senza Magie</b> (in prova): niente Sonno né Rabbia. Restano il Volo di aquila e gufo e il Balzo degli animali di terra. Le partite non danno punti.
+                </p>
               )}
               <span className="n-lbl">Orologio</span>
               <div className="n-seg n-seg--sm" role="radiogroup" aria-label="Orologio">

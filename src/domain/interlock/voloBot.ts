@@ -8,6 +8,7 @@ import { codeOf, indexOf, solve, type Solution } from '../../lab/solver';
 import type { IMove, IState } from './model';
 import { botSleepMove, inOpening } from './sleep';
 import { exactMove } from './voloExact';
+import { EXACT_MAX_HEADS, senzaMagieExact } from './senzaMagie';
 import { quietMove, quietValue } from './voloQuiet';
 import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from './voloOpening';
 
@@ -16,7 +17,11 @@ export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', ope
 /** Le stesse regole con il Balzo (gioco ufficiale, vedi `SleepState.balzo`). */
 export const BALZO_RULES: LabRules = { ...VOLO_RULES, id: 'balzo', name: 'Balzo', balzo: true };
 /** Le regole del laboratorio per questa partita. */
-export const rulesOf = (s: IState): LabRules => (s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
+/** Variante «senza Magie» (in prova dal 12/12/2026): Volo e Balzo, niente Sonno né Rabbia (partite iniziate con 0 Magie). */
+export const SENZA_MAGIE_RULES: LabRules = { ...BALZO_RULES, id: 'senza-magie', name: 'Senza Magie', magic: 0 };
+/** Partita senza Magie (`withRounds` con 0 gettoni: lo stato non ha `tok`). */
+export const isSenzaMagie = (s: IState): boolean => !!s.sleep?.rounds && !!s.sleep.balzo && !s.sleep.tok;
+export const rulesOf = (s: IState): LabRules => (isSenzaMagie(s) ? SENZA_MAGIE_RULES : s.sleep?.balzo ? BALZO_RULES : VOLO_RULES);
 
 const maskOf = (ps: readonly number[]): number => ps.reduce((m, p) => (p >= 0 ? m | (1 << p) : m), 0);
 
@@ -162,9 +167,36 @@ export function voloBotMove(state: IState, level: number, rand: () => number, cl
   const { ctx, meLeads } = openingCtx(state);
   // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa (non con il Balzo, che le rende false: lì apertura e gioco li decide la ricerca, finché non si ricalcolano)
   const balzo = !!state.sleep?.balzo;
+  if (isSenzaMagie(state)) return fromLab(senzaMagieMove(toLab(state), level, rand, clockMs));
   const standard = !!state.sleep?.volo && !balzo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
   if (inOpening(state)) return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
   return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null, rulesOf(state)));
+}
+
+/**
+ * Probabilità di giocare esatto senza Magie (a 4 teste, `senzaMagie.ts`), per livello, se il calcolo finisce nel tempo della mossa.
+ */
+export const SENZA_MAGIE_EXACT = [0, 0, 0.85, 1] as const;
+
+/**
+ * Bot della variante senza Magie (anche in apertura: le tabelle d'apertura valgono solo con le Magie). A 4 teste Difficile e Maestro giocano
+ * esatto (la prima volta il calcolo può prendere fino a 3 volte il tempo del livello); altrimenti ricerca a tempo con il giudizio di
+ * `judge` (meno risposte sicure all'avversario, il Balzo tenuto per quando serve), oppure d'istinto, come con le Magie.
+ */
+export function senzaMagieMove(s: LabState, level: number, rand: () => number, clockMs = 0): LabMove {
+  const L = Math.max(0, Math.min(3, level));
+  const lv = VOLO_LEVELS[L];
+  const rules = SENZA_MAGIE_RULES;
+  const ms = thinkMs(level, clockMs);
+  lastExactResult = 'none';
+  if (voloLab.exact && rand() < SENZA_MAGIE_EXACT[L]) {
+    const budget = clockMs > 0 ? Math.max(ms, Math.min(ms * 3, Math.floor(clockMs / 4))) : ms * 3;
+    const r = senzaMagieExact(rules, s, budget, rand);
+    lastExactResult = r ? 'win' : s.o.length <= EXACT_MAX_HEADS ? 'lost' : 'none';
+    if (r) return r.move;
+  }
+  if (rand() < lv.smart) return labSearchMove(rules, s, ms, rand, judge(s, rules));
+  return instinctMove(s, rand, lv.instinct, rules);
 }
 
 /**
