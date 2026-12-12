@@ -1,0 +1,10 @@
+archivio,agente,fase,mosse,in_vinta,errori,tasso_errore,critiche,scelte_medie,vincenti_medie
+simulations/games/senzamagie/n4_tact_self.txt,tact,apertura,10344,9002,7380,0.8198,9002,14.14,2.17
+simulations/games/senzamagie/n4_tact_self.txt,tact,dopo,24802,18990,11458,0.6034,18026,6.97,1.12
+simulations/games/senzamagie/n4_tact_self.txt,tact,tutte,35146,27992,18838,0.6730,27028,9.08,1.43
+simulations/games/senzamagie/n4_ab4_self.txt,ab4,apertura,10384,9038,7400,0.8188,9038,14.12,2.17
+simulations/games/senzamagie/n4_ab4_self.txt,ab4,dopo,26448,19920,11684,0.5865,19534,7.36,1.11
+simulations/games/senzamagie/n4_ab4_self.txt,ab4,tutte,36832,28958,19084,0.6590,28572,9.27,1.41
+simulations/games/senzamagie/n4_ab6_self.txt,ab6,apertura,3224,2756,2206,0.8004,2756,13.87,2.12
+simulations/games/senzamagie/n4_ab6_self.txt,ab6,dopo,8508,6346,3666,0.5777,6260,7.79,1.11
+simulations/games/senzamagie/n4_ab6_self.txt,ab6,tutte,11732,9102,5872,0.6451,9016,9.46,1.38

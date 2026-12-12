@@ -60,7 +60,7 @@ export function OnlineScreen() {
 /** Le regole della partita in gettoni: modalità e teste sempre, il resto solo se diverso dalle regole ufficiali. */
 export function RuleChips({ config }: { config: MatchConfig }) {
   const extra: string[] = [];
-  if (config.magie !== undefined && config.magie !== 3) extra.push(config.magie === 0 ? 'Senza Magie' : `${config.magie} ${config.magie === 1 ? 'Magia' : 'Magie'}`);
+  if (config.magie !== undefined && config.magie !== 3) extra.push(config.magie === 0 ? 'Senza Magie · apertura dal Fuoco' : `${config.magie} ${config.magie === 1 ? 'Magia' : 'Magie'}`);
   if (config.volo === false) extra.push('Senza Volo');
   if (config.clockS === 0) extra.push('Senza orologio');
   else if (config.clockS !== undefined) extra.push(`${clock(config.clockS * 1000)} a testa${config.incS ? ` +${config.incS}s` : ''}`);

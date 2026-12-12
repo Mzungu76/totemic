@@ -1,0 +1,10 @@
+partite 1800, stati confrontati 81518, differenze 0, mosse legali confrontate 1077460
+  mosse giocate di tipo A: 4301
+  mosse giocate di tipo B: 6388
+  mosse giocate di tipo R: 55207
+  mosse giocate di tipo S: 6167
+  mosse giocate di tipo V: 7655
+  mosse giocate di tipo ~fine Luna normale: 3118
+  mosse giocate di tipo ~fine Luna per blocco da Rabbia: 8
+  mosse giocate di tipo ~fine Luna per risveglio: 32
+  mosse giocate di tipo ~turno saltato: 8

@@ -24,6 +24,8 @@ interface Props {
   stageWidth: number;
   /** Scatti possibili (1…max): le pietre fuori portata non si disegnano. */
   max: number;
+  /** Scatti dentro 1…max che non si possono fare (apertura «dal Fuoco»): quelle pietre non si disegnano. */
+  blocked?: readonly number[];
   /** Direzione (gradi, 0 = verso chi guarda, positivo = verso sinistra) verso cui guarda ora la testa: le pietre stanno dove arriverà la faccia. */
   facing: number;
   /** Scatti scelti (evidenziati); null = nessuno. */
@@ -84,7 +86,7 @@ function arrowRing() {
 const ARROWS = arrowRing();
 /** Dove arriva la faccia dopo k scatti: la direzione attuale più k passi da 60°. */
 
-export function SpiritRing({ head, group, stageWidth, max, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, noDock = false, ringId }: Props) {
+export function SpiritRing({ head, group, stageWidth, max, blocked, facing, steps, below, above, winning = null, watch = false, holdMs, onPick, onCancel, onConfirm, sleep, rage, fear, stageHeight, dockTop = 200, dockOnly = false, bare = false, noDock = false, ringId }: Props) {
   // c'è qualcosa da confermare (scatti, sonno, rabbia; con la Paura solo dopo aver scelto il posto)
   const armed = fear?.chosen ? fear.ready : steps !== null || !!sleep?.chosen || !!rage?.chosen;
   const cx = head.left + head.width / 2;
@@ -266,7 +268,7 @@ export function SpiritRing({ head, group, stageWidth, max, facing, steps, below,
       })()}
 
       {/* una pietra per ogni scatto possibile, nel punto in cui la faccia arriverebbe (6 = giro intero, solo in Speed) */}
-      {Array.from({ length: Math.max(0, Math.min(max, N)) }, (_, i) => i + 1).map((k) => {
+      {Array.from({ length: Math.max(0, Math.min(max, N)) }, (_, i) => i + 1).filter((k) => !blocked?.includes(k)).map((k) => {
         const p = at(k);
         const kind = k === winning ? 'win' : k === below && k === above ? 'both' : k === below ? 'below' : k === above ? 'above' : 'free';
         const size = p.back ? 34 : 40;

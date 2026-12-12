@@ -79,6 +79,12 @@ export interface SleepState {
    */
   open?: number[];
   /**
+   * Apertura «dal Fuoco» (dal 12/12/2026, partite senza Magie): in apertura si gira solo una testa ancora davanti al Fuoco (una volta, di
+   * 1..5 scatti) e non si possono creare più di 1 collegamento fra teste già girate (2 a 6 teste). Toglie l'attesa (rigirare le teste fino a
+   * 5 scatti) e le chiusure quasi tutte allineate (5-5-5-5…): game-analysis/valutazione-2026-12-11/reports/senza_magie.md.
+   */
+  fireOpen?: boolean;
+  /**
    * «Versione torneo 2»: come la variante da torneo (effetti mai in contemporanea), con due differenze: la Rabbia colpisce la testa scelta e un vicino a scelta
    * (mossa con `steps` −1 e `to` = il vicino), e la testa spostata dalla Paura resta bloccata (vedi `frightened`).
    */

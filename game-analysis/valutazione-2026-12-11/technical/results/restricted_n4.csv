@@ -1,0 +1,34 @@
+SEZIONE,posizioni vinte dopo l'apertura,1940
+SEZIONE,mosse legali medie / vincenti medie,11.05,3.61
+SEZIONE,posizioni vinte in cui esistono mosse perdenti,1794,0.9247
+VINCE_CON,balzo,396,0.2041
+VINCE_CON,rabbia,330,0.1701
+VINCE_CON,rotazione,1736,0.8948
+VINCE_CON,sonno,473,0.2438
+VINCE_CON,volo,484,0.2495
+SOLO_CON,balzo,18,0.0093
+SOLO_CON,rabbia,34,0.0175
+SOLO_CON,rotazione,828,0.4268
+SOLO_CON,sonno,83,0.0428
+SOLO_CON,volo,22,0.0113
+UNICA,una sola mossa vincente,717,0.3696
+BASE,3000,2201,0.7337
+RESTR,restrizione,chi,posizioni,vinte_senza,vinte_con,perse_per_la_restrizione,vinte_grazie
+RESTR,senza Sonno,chi muove,3000,2201,640,1561,0
+RESTR,senza Sonno,avversario,3000,2201,2852,0,651
+RESTR,senza Rabbia,chi muove,3000,2201,750,1451,0
+RESTR,senza Rabbia,avversario,3000,2201,2845,0,644
+RESTR,senza Magie,chi muove,3000,2201,512,1689,0
+RESTR,senza Magie,avversario,3000,2201,2911,0,710
+RESTR,senza Volo,chi muove,3000,2201,806,1395,0
+RESTR,senza Volo,avversario,3000,2201,2822,0,621
+RESTR,senza Balzo,chi muove,3000,2201,1022,1179,0
+RESTR,senza Balzo,avversario,3000,2201,2685,0,484
+RESTR,senza Volo e Balzo,chi muove,3000,2201,745,1456,0
+RESTR,senza Volo e Balzo,avversario,3000,2201,2836,0,635
+RESTR,rotazioni solo fino all'allineamento,chi muove,3000,2201,343,1858,0
+RESTR,rotazioni solo fino all'allineamento,avversario,3000,2201,2961,0,760
+RESTR,apertura: niente seconda rotazione della stessa testa,chi muove,3000,2201,2086,115,0
+RESTR,apertura: niente seconda rotazione della stessa testa,avversario,3000,2201,2226,0,25
+RESTR,apertura: un solo scatto,chi muove,3000,2201,1991,210,0
+RESTR,apertura: un solo scatto,avversario,3000,2201,2236,0,35

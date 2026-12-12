@@ -1,0 +1,8 @@
+ROOT,4,base,Scintilla,0,inizia,2,20,R0+2 R3+3 ,3641,0.8
+CTX,4,base,Scintilla,0,0,0,0,inizia
+CLOSE,4,base,519,625,0.8304
+ROOT,4,base,TreLune,0,inizia,2,20,R0+2 R3+3 ,11255,1.6
+CTX,4,base,TreLune,0,0,0,0,inizia
+CTX,4,base,TreLune,0,1,0,0,secondo
+CTX,4,base,TreLune,1,0,0,0,inizia
+CTX,4,base,TreLune,1,1,0,0,inizia

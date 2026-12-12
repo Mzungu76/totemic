@@ -16,6 +16,8 @@ interface C {
   hot: number;
   /** false = gioco base (niente Spezza) */
   split: boolean;
+  /** apertura «dal Fuoco» (partite senza Magie): solo teste ancora al Fuoco, al più 1 collegamento fra teste girate (2 a 6 teste) */
+  fire?: boolean;
 }
 interface Mv {
   /** 0 rotazione (anche in apertura), 1 spezza */
@@ -27,12 +29,26 @@ interface Mv {
 const m6 = (x: number) => ((x % 6) + 6) % 6;
 const allZero = (o: readonly number[]) => o.every((x) => x === 0);
 
+/** Collegamenti fra teste già girate (orientamento ≠ 0) dopo aver girato la testa `p` di `s` scatti in apertura. */
+function fireLinks(o: readonly number[], p: number, s: number): number {
+  let links = 0;
+  for (let q = 0; q + 1 < o.length; q++) {
+    const a = q === p ? o[q] + s : o[q];
+    const b = q + 1 === p ? o[q + 1] + s : o[q + 1];
+    if (a !== 0 && a === b) links++;
+  }
+  return links;
+}
+
 function gen(c: C): Mv[] {
   const out: Mv[] = [];
   const o = c.o;
   const n = o.length;
   if (c.op) {
-    for (let p = 0; p < n; p++) for (let s = 1; o[p] + s <= 5; s++) out.push({ k: 0, pos: p, s });
+    for (let p = 0; p < n; p++) {
+      if (c.fire && o[p] !== 0) continue;
+      for (let s = 1; o[p] + s <= 5; s++) if (!c.fire || fireLinks(o, p, s) <= (n >= 6 ? 2 : 1)) out.push({ k: 0, pos: p, s });
+    }
     return out;
   }
   let lo = 0;
@@ -62,19 +78,19 @@ function play(c: C, m: Mv): { c: C; win: boolean } {
   const n = o.length;
   if (c.op) {
     o[m.pos] += m.s;
-    return { c: { o, op: o.some((x) => x === 0), seal: c.seal, hot: -1, split: c.split }, win: false };
+    return { c: { o, op: o.some((x) => x === 0), seal: c.seal, hot: -1, split: c.split, fire: c.fire }, win: false };
   }
   let hi = m.pos;
   while (hi + 1 < n && c.o[hi + 1] === c.o[m.pos]) hi++;
   for (let j = m.pos; j <= hi; j++) o[j] = m6(o[j] + m.s);
   const seal = m.k === 1 ? c.seal | (1 << m.pos) : c.seal;
-  return { c: { o, op: false, seal, hot: m.k === 1 ? m.pos : -1, split: c.split }, win: allZero(o) };
+  return { c: { o, op: false, seal, hot: m.k === 1 ? m.pos : -1, split: c.split, fire: c.fire }, win: allZero(o) };
 }
 
 const keyOf = (c: C) => {
   let k = 0;
   for (let i = c.o.length - 1; i >= 0; i--) k = k * 6 + c.o[i];
-  return ((((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 7 + (c.hot + 1)) * 8 + c.o.length) * 2 + (c.split ? 1 : 0);
+  return (((((k * 2 + (c.op ? 1 : 0)) * 64 + c.seal) * 7 + (c.hot + 1)) * 8 + c.o.length) * 2 + (c.split ? 1 : 0)) * 2 + (c.fire ? 1 : 0);
 };
 
 // ───────── esatto (con memoria condivisa tra le mosse) ─────────
@@ -129,7 +145,7 @@ function nega(c: C, d: number): number {
 function fromState(state: IState): C {
   const op = !!state.sleep?.open && state.sleep.open.some((u) => u === 0);
   const seal = (state.sleep?.seals ?? []).reduce((m, j) => m | (1 << j), 0);
-  return { o: [...state.o], op, seal, hot: state.sleep?.hot ?? -1, split: !!state.sleep?.spezza };
+  return { o: [...state.o], op, seal, hot: state.sleep?.hot ?? -1, split: !!state.sleep?.spezza, ...(state.sleep?.fireOpen ? { fire: true } : {}) };
 }
 const toMove = (m: Mv): IMove => (m.k === 1 ? { pos: m.pos, steps: -3, to: m.s } : { pos: m.pos, steps: m.s });
 

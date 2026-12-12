@@ -1,0 +1,3226 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="it" xml:lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Valutazione indipendente MAKOKA</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="stile.css" />
+</head>
+<body>
+<h1
+id="valutazione-indipendente-del-gioco-rapporto-scientifico-e-comparativo">VALUTAZIONE
+INDIPENDENTE DEL GIOCO – RAPPORTO SCIENTIFICO E COMPARATIVO</h1>
+<h2 id="copertina-e-identificazione-del-progetto">1. Copertina e
+identificazione del progetto</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><strong>Gioco</strong></td>
+<td>MAKOKA (nel repository: progetto «totemic», pacchetto
+<code>totem-game</code> 0.1.0)</td>
+</tr>
+<tr class="even">
+<td><strong>Autore</strong></td>
+<td>D. Mansetti (© 2026)</td>
+</tr>
+<tr class="odd">
+<td><strong>Repository</strong></td>
+<td><code>mzungu76/totemic</code>, ramo analizzato
+<code>mzu/dazzling-euler-b5v71e</code>, identico a <code>main</code>
+(commit <code>94ddb89</code>, 11/12/2026)</td>
+</tr>
+<tr class="even">
+<td><strong>Versione delle regole</strong></td>
+<td>Regolamento ufficiale v1.1
+(<code>public/regolamento/index.html</code>) + Balzo (in
+<code>docs/versioni.md</code> datato «12/12/2026», già nel codice);
+protocollo online 12 (<code>rules: 'balzo'</code>)</td>
+</tr>
+<tr class="odd">
+<td><strong>Formato valutato</strong></td>
+<td>Tre Lune (al meglio di tre) e Scintilla (una Luna), 4, 5 e 6 teste;
+la partita che conta per la classifica è Tre Lune a 6 teste</td>
+</tr>
+<tr class="even">
+<td><strong>Data del rapporto</strong></td>
+<td>11 dicembre 2026</td>
+</tr>
+<tr class="odd">
+<td><strong>Laboratorio</strong></td>
+<td>Valutazione indipendente; nessuna modifica al codice del gioco,
+nessun commit, nessun push. Tutto il materiale è in
+<code>game-analysis/valutazione-2026-12-11/</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Come leggere il rapporto.</strong> Ogni risultato porta tra
+parentesi quadre la sua classe di evidenza (§ 27 del mandato):
+<strong>[A]</strong> dimostrato (esplorazione completa verificata),
+<strong>[B]</strong> computazionale (esplorazione automatica con limiti
+dichiarati), <strong>[C]</strong> statistico (simulazioni),
+<strong>[D]</strong> ipotesi, <strong>[E]</strong> valutazione
+soggettiva dell’analista. I termini tecnici sono spiegati la prima volta
+che compaiono; le sezioni marcate «Per l’autore» riassumono in
+linguaggio piano.</p>
+<hr />
+<h2 id="sintesi-esecutiva">2. Sintesi esecutiva</h2>
+<p><strong>Che cosa è stato fatto.</strong> Ho letto codice, regolamento
+e storia del progetto; ho scritto da zero un motore indipendente in C++
+e l’ho confrontato con quello del gioco su <strong>81 518 stati e 1 077
+460 mosse legali: zero differenze</strong> [B]. Con quel motore ho
+costruito un <strong>solutore esatto</strong> che, a 4 teste, calcola il
+valore perfetto di ogni posizione della partita intera (Tre Lune,
+gettoni, Volo, Balzo); sette agenti artificiali (da casuale a perfetto);
+oltre <strong>60 000 partite simulate</strong>; l’analisi esatta degli
+errori dei quattro bot del gioco; il <em>restricted play</em> di Jaffe
+et al. (2012) in forma esatta; il confronto con sei giochi
+esistenti.</p>
+<p><strong>I risultati principali.</strong></p>
+<ol type="1">
+<li><strong>Il gioco è risolto a 4 teste (soluzione debole, <em>weakly
+solved</em>): con gioco perfetto vince sempre chi inizia</strong>, in
+Tre Lune come in Scintilla, con le regole ufficiali e in tutte le 12
+varianti di regola provate [A/B]. Solo <strong>2 prime mosse su
+20</strong> vincono. 200 partite perfetto-contro-perfetto: 200 vittorie
+di chi inizia [B].</li>
+<li><strong>Ogni Luna la decide la contabilità delle Magie.</strong> A 4
+teste, chi comincia una Luna la vince <em>se e solo se</em> ha almeno
+tante Magie quante l’avversario (verificato per tutte le 16 combinazioni
+di gettoni, in Scintilla e nello spareggio) [A/B]. Una Magia in più al
+secondo giocatore ribalta il risultato. Il Balzo, l’ultima regola
+introdotta, <strong>non cambia questo schema</strong> [A/B].</li>
+<li><strong>Con giocatori imperfetti l’equilibrio è apparente.</strong>
+Gli agenti euristici vincono da primi tra il 47% e il 52% delle partite,
+ma un agente perfetto che sbaglia a caso il 2% delle mosse vince da
+primo il <strong>71%</strong>; con il 5% il 58% [C]. Il 50% misurato è
+il rumore degli errori che copre un vantaggio strutturale, non
+equilibrio.</li>
+<li><strong>L’apertura è il punto cieco del gioco.</strong> In apertura
+<strong>anche Luna Grigia, il bot più forte dell’app, perde la vittoria
+nel 43–53% delle mosse in cui ce l’ha in mano</strong>, contro il 12–13%
+dopo l’apertura [B, oracolo esatto su 40 partite]. In apertura tutti gli
+agenti euristici giocano, di fatto, a caso: nessuna valutazione a
+profondità limitata distingue le mosse buone [B/C].</li>
+<li><strong>Il nucleo regge.</strong> La rotazione a gruppi che si
+fermano al primo allineamento produce una vera lotta di parità: dopo la
+chiusura dell’apertura vince chi muove nell’<strong>87,7%</strong> dei
+totem [A]. Ogni livello di ricerca in più batte il precedente (ab7 batte
+ab6 l’80% delle volte) [C]: c’è profondità tattica reale, non esaurita
+da un calcolo breve.</li>
+<li><strong>Due regole non incidono sul valore</strong> delle partenze:
+la vittoria al risveglio e la sconfitta per blocco da Rabbia; né la
+scelta di chi inizia le Lune successive [A/B, solo posizioni di partenza
+a 4 teste].</li>
+<li><strong>Nessun dato su persone.</strong> Il repository contiene
+l’infrastruttura del playtest ma nessun dato raccolto: comprensibilità,
+divertimento, tensione e curva di apprendimento <strong>non sono stati
+misurati</strong>.</li>
+</ol>
+<p><strong>Verdetto: PROGETTO DA RIVEDERE</strong> (§ 23). Il nucleo è
+originale e matematicamente vivo; lo strato sopra (Magie a conteggio,
+Volo, Balzo, eccezioni) aggiunge regole più che decisioni, e
+l’equilibrio dichiarato non esiste con gioco esperto. Non è un progetto
+da abbandonare: è un progetto in cui il lavoro da fare è togliere e
+misurare, non aggiungere.</p>
+<hr />
+<h2 id="descrizione-del-gioco">3. Descrizione del gioco</h2>
+<p>MAKOKA è un gioco astratto per due giocatori, a informazione perfetta
+e senza caso, distribuito come app (PWA) con partite online, bot
+(«spiriti del campo») ed enigma quotidiano. Il materiale è un
+<strong>totem di 4, 5 o 6 teste</strong> di animali sopra un Fuoco: dal
+basso Orso, Bisonte, Lupo, Puma, Gufo, Aquila (con meno teste si tolgono
+le più basse; Gufo e Aquila sono sempre in cima e sono gli «uccelli»).
+Ogni testa guarda in una di <strong>6 direzioni</strong>; la direzione 0
+guarda il Fuoco. <strong>Vince la Luna chi fa l’ultima mossa che porta
+tutte le teste a guardare il Fuoco</strong> («fa Makoka»). Si gioca al
+meglio di tre Lune.</p>
+<p>L’esperienza proposta è quella di un abstract breve (pochi minuti per
+Luna; online 3–5 minuti a testa più 3 s a mossa), con un’estetica curata
+(stile «notte al campo», teste animate) e un sistema di classifica
+Elo.</p>
+<p><strong>Il progetto in numeri</strong> [B]: ~33 400 righe di
+TypeScript in <code>src/</code> e <code>worker/</code>; 334 test unitari
+nel motore, nei bot e nel server, tutti superati (<code>vitest</code>,
+eseguiti durante questa valutazione); 24 file di test end-to-end; 190
+commit visibili, 507 righe di storia delle regole con <strong>34 cambi
+di regola o varianti in 14 giorni</strong> (28/11–12/12/2026: Classico,
+Sonno, Rabbia, Paura, Fuoco per ultimo, Torneo 1 e 2, Inseguimento, Caos
+e Ordine, Due giri, Mix, Speed, Tre giri, Spezza e Sigilla, Teste in
+lite, gettoni, Volo, Balzo…).</p>
+<hr />
+<h2 id="regole-effettive">4. Regole effettive</h2>
+<h3
+id="le-regole-come-le-implementa-il-motore-srcdomaininterlocksleep.ts">4.1
+Le regole come le implementa il motore
+(<code>src/domain/interlock/sleep.ts</code>)</h3>
+<ol type="1">
+<li><strong>Inizio Luna.</strong> Tutte le teste a 0, ordine di
+partenza. Ogni giocatore ha i suoi gettoni-Magia (3 per la
+partita).</li>
+<li><strong>Apertura.</strong> A turno si gira <strong>una sola
+testa</strong> di 1–5 scatti in senso orario; ogni testa, in tutta
+l’apertura, al massimo 5 scatti dal Fuoco (non può tornarci); si può
+rigirare una testa già mossa. Niente allineamenti, Magie, Volo, Balzo.
+Finisce quando ogni testa si è mossa almeno una volta.</li>
+<li><strong>Gruppi.</strong> Dopo l’apertura, teste vicine con la stessa
+direzione formano un gruppo; il gruppo che contiene la base, se la base
+guarda il Fuoco, è fermo.</li>
+<li><strong>Rotazione.</strong> Si gira un gruppo libero di <em>k</em>
+scatti, 1 ≤ <em>k</em> ≤ min(scatti per allinearsi al vicino sotto o al
+Fuoco, scatti per allinearsi al vicino sopra, 5). Si può fermare prima;
+non si può oltrepassare il primo allineamento.</li>
+<li><strong>Magie</strong> (al posto della mossa, dopo l’apertura, una
+per volta, mai in risposta a una Magia, ogni animale al più una per
+Luna):
+<ul>
+<li><strong>Sonno</strong>: la testa non ruota e divide il totem in due
+tronconi indipendenti per la mossa dell’avversario (nessuno si allinea
+con lei; i gruppi sopra e sotto girano fino a 5 scatti). Se l’avversario
+completa il totem mentre lei dorme, la Luna va a chi l’ha
+addormentata.</li>
+<li><strong>Rabbia</strong>: se la testa è allineata ruota di uno
+scatto; per la mossa dell’avversario nessuna mossa può chiudere un
+legame che la riguarda. Vietata se uno scatto la allineerebbe (anche
+quando non è allineata e quindi non ruoterebbe). Se l’avversario resta
+senza mosse, perde la Luna.</li>
+</ul></li>
+<li><strong>Volo</strong>: un uccello non allineato e sveglio scende in
+una posizione più bassa (non quella dell’altro uccello); le teste in
+mezzo salgono.</li>
+<li><strong>Balzo</strong>: un animale di terra non allineato, sveglio,
+che non ha ancora balzato in questa Luna, si scambia con la prima testa
+sopra o sotto che non sia un animale di terra già balzato; gli
+orientamenti viaggiano con le teste.</li>
+<li><strong>Turno saltato</strong>: chi non ha mosse salta il turno
+(salvo il caso della Rabbia, punto 5).</li>
+<li><strong>Tre Lune</strong>: la Luna successiva la inizia chi ha
+perso; sull’1-1 ognuno riceve +1 Magia (massimo 3).</li>
+</ol>
+<h3 id="regolamento-e-codice-dove-coincidono-e-dove-no">4.2 Regolamento
+e codice: dove coincidono e dove no</h3>
+<p>Il confronto riga per riga tra regolamento v1.1 e codice ha dato
+questo quadro [B, lettura e prove sul motore]:</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Tema</th>
+<th>Regolamento</th>
+<th>Codice</th>
+<th>Giudizio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Sonno: chi gira libero</td>
+<td>«la testa sopra… può ruotare libera»</td>
+<td>anche il <strong>gruppo sotto</strong> perde il limite superiore (il
+Sonno divide il totem in due)</td>
+<td>Implicito in «nessuna testa può allinearsi con lei», ma l’esempio
+cita solo la testa sopra. <strong>Ambiguità</strong>.</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Blocco al Fuoco</td>
+<td>il gruppo alla base «può cambiare posto solo con un Volo o
+sbloccarsi con una Magia»</td>
+<td>anche un <strong>Balzo</strong> può entrare nel gruppo alla base e
+romperlo (es. 5 teste <code>0,0,3,1,2</code>: il Lupo balza in 1 e il
+totem diventa <code>0,3,0,1,2</code>)</td>
+<td><strong>Contraddizione documentale</strong> (il codice è coerente
+con la regola generale del Balzo).</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Elenco delle azioni (cap. 5)</td>
+<td>«ruoti, fai volare, usi una Magia»</td>
+<td>anche il Balzo</td>
+<td>Omissione.</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Rabbia su testa non allineata</td>
+<td>«Non si può far arrabbiare una testa che, ruotando di uno scatto, si
+allineerebbe»</td>
+<td>vale anche se la testa, non allineata, non ruoterebbe affatto</td>
+<td>Coerente ma <strong>controintuitivo</strong>: vieta un effetto che
+non c’è.</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Balzo sulla testa che dorme</td>
+<td>non detto</td>
+<td>permesso (chi è scambiato può dormire)</td>
+<td>Comportamento non documentato.</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Data del Balzo</td>
+<td><code>docs/versioni.md</code>: «12/12/2026»</td>
+<td>nel codice dall’11/12</td>
+<td>Errore di data.</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Bot e Balzo</td>
+<td>—</td>
+<td><code>voloBot.ts</code>: con il Balzo il libro d’apertura e le
+tabelle esatte sono spenti («Da ricalcolare»)</td>
+<td>I bot dell’app giocano la versione ufficiale <strong>senza</strong>
+il loro calcolo esatto.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bug del software.</strong> Il motore indipendente non ha
+trovato differenze di comportamento con quello dell’app (§ 7.1), e il
+motore del laboratorio usato dai bot genera le stesse mosse dell’app su
+58 362 stati controllati [B]. Il difetto più grave segnalato dalla
+valutazione dell’08/12 (il server accettava la mossa «passo»,
+<code>steps = −9</code>) è <strong>corretto</strong>:
+<code>src/online/match.ts</code> rifiuta ora quella mossa (riga 254).
+Non ho trovato altri bug che alterino le regole. Le discrepanze della
+tabella sono difetti di <strong>documentazione</strong>, non del
+motore.</p>
+<hr />
+<h2 id="formalizzazione-matematica">5. Formalizzazione matematica</h2>
+<p><strong>Classificazione</strong> [A]: due giocatori;
+<strong>informazione perfetta</strong>; <strong>nessun caso</strong> (la
+moneta iniziale a parte); mosse <strong>alternate</strong>; <strong>a
+somma zero</strong> (una vittoria per uno è una sconfitta per l’altro);
+<strong>senza patte</strong>.</p>
+<p><strong>Stato.</strong> <em>s</em> = (<em>o</em>, π, <em>F</em>,
+<em>J</em>, <em>z</em>, <em>a</em>, <em>t</em>₀, <em>t</em>₁,
+<em>p</em>₀, <em>p</em>₁, <em>c</em>, ω) dove <em>o</em> ∈ {0..5}ⁿ
+orientamenti per posizione; π permutazione posizioni→animali (cambia con
+Volo e Balzo); <em>F</em> ⊆ animali che hanno ricevuto una Magia in
+questa Luna; <em>J</em> ⊆ animali di terra che hanno balzato;
+<em>z</em>, <em>a</em> ∈ {−1, 0..n−1} testa che dorme / arrabbiata (al
+più una delle due); <em>t</em>ᵢ ∈ {0..3} Magie; <em>p</em>ᵢ ∈ {0,1} Lune
+vinte; <em>c</em> chi muove; ω indicatore di apertura (in apertura
+<em>o</em> coincide con i giri compiuti).</p>
+<p><strong>Azioni A(s)</strong>: Rot(<em>g</em>, <em>k</em>),
+Sonno(<em>i</em>), Rabbia(<em>i</em>), Volo(<em>i</em>→<em>j</em>),
+Balzo(<em>i</em>↔︎<em>j</em>), con i vincoli del § 4.1.
+<strong>Transizione T(s, a)</strong>: deterministica (implementata in
+<code>technical/engine/engine.hpp</code>, funzione <code>apply</code>).
+<strong>Terminal(s)</strong>: <em>p</em>ᵢ = 2 (Tre Lune) o 1
+(Scintilla). <strong>U(s)</strong> = +1 per chi ha vinto, −1 per
+l’altro.</p>
+<p><strong>Il gioco è finito</strong> [A, dimostrazione]. Per ogni
+legame aperto ℓ (ℓ = 0 è il legame tra base e Fuoco) sia <em>d</em>ₗ =
+(<em>o</em>ₗ − <em>o</em>ₗ₋₁) mod 6 ∈ {1..5} (con <em>o</em>₋₁ = 0). Una
+rotazione di <em>k</em> scatti del gruppo [lo, hi] porta <em>d</em>_lo a
+<em>d</em>_lo + <em>k</em> (verso 6, cioè la chiusura) e <em>d</em>_hi+1
+a <em>d</em>_hi+1 − <em>k</em> (verso 0), senza superare il primo
+allineamento; non apre alcun legame, perché il gruppo si muove intero.
+Quindi il numero <em>C</em> di legami chiusi non diminuisce; se
+<em>C</em> resta uguale, la quantità Ψ = Σₗ (n − ℓ)·<em>d</em>ₗ (somma
+sui legami aperti) cresce esattamente di <em>k</em>·(hi + 1 − lo) &gt; 0
+(o di <em>k</em>·(n − lo) se il gruppo è in cima), ed è limitata da
+5·n². La coppia (<em>C</em>, Ψ) cresce allora in ordine lessicografico
+ed è limitata: le rotazioni da sole terminano sempre. Le sole azioni che
+riaprono legami (Sonno, Rabbia, Volo, Balzo) sono in numero finito per
+Luna (al più 8 Magie per partita, e ogni mossa dopo una Magia è comunque
+una rotazione, un Volo o un Balzo; gli uccelli scendono soltanto; ogni
+animale di terra balza una volta). Dunque ogni Luna termina e la partita
+ha al più 3 Lune. Senza patte e senza caso, per il teorema di Zermelo
+uno dei due giocatori ha una strategia vincente da ogni posizione.</p>
+<p><strong>Metodi applicabili.</strong> Il gioco è a due, a somma zero,
+deterministico e finito: <strong>minimax/alfa-beta</strong> e
+<strong>ricerca esatta con memoria</strong> (induzione all’indietro)
+sono i metodi corretti; <strong>Expectimax</strong> non serve (niente
+caso); <strong>Max-N</strong> non serve (due giocatori);
+<strong>MCTS</strong> è utilizzabile ma, come mostrato al § 8, è debole
+in un gioco di parità dove i <em>rollout</em> casuali non distinguono le
+posizioni.</p>
+<hr />
+<h2 id="complessità">6. Complessità</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Grandezza</th>
+<th>4 teste</th>
+<th>5 teste</th>
+<th>6 teste</th>
+<th>Tipo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Configurazioni teoriche di una Luna (limite superiore:
+6ⁿ·n!·2ⁿ·2ⁿ⁻²·(2n+1)·16·2 + apertura)</td>
+<td>5,7·10⁸</td>
+<td>8,4·10¹⁰</td>
+<td>1,4·10¹³</td>
+<td>stima [A, conteggio]</td>
+</tr>
+<tr class="even">
+<td>… della partita Tre Lune (× 4 punteggi)</td>
+<td>2,3·10⁹</td>
+<td>3,4·10¹¹</td>
+<td>5,7·10¹³</td>
+<td>stima [A]</td>
+</tr>
+<tr class="odd">
+<td>Stati esplorati dal solutore (partita Tre Lune, regole
+ufficiali)</td>
+<td><strong>1,67·10⁸</strong></td>
+<td>non risolto</td>
+<td>non risolto</td>
+<td>esatto [B]</td>
+</tr>
+<tr class="even">
+<td>Stati del solo nucleo (niente Magie, Volo, Balzo), una Luna</td>
+<td>2 592 teorici</td>
+<td>15 552</td>
+<td>93 312</td>
+<td>esatto [A]</td>
+</tr>
+<tr class="odd">
+<td>Mosse legali per decisione: media (min–max)</td>
+<td>10,9 (1–27)</td>
+<td>12,8 (1–37)</td>
+<td>14,8 (1–45)</td>
+<td>[C], 1000 partite ab4</td>
+</tr>
+<tr class="even">
+<td>… in apertura</td>
+<td>14,1 (5–20)</td>
+<td>17,0 (5–25)</td>
+<td>19,8 (5–30)</td>
+<td>[C]</td>
+</tr>
+<tr class="odd">
+<td>… dopo l’apertura</td>
+<td>10,4 (1–27)</td>
+<td>12,0 (1–37)</td>
+<td>13,7 (1–45)</td>
+<td>[C]</td>
+</tr>
+<tr class="even">
+<td>Decisioni con ≤ 3 mosse legali</td>
+<td>7,5%</td>
+<td>6,1%</td>
+<td>5,2%</td>
+<td>[C]</td>
+</tr>
+<tr class="odd">
+<td>Mezze mosse per Luna (ab4)</td>
+<td>35,8</td>
+<td>41,2</td>
+<td>46,1</td>
+<td>[C]</td>
+</tr>
+<tr class="even">
+<td>Mezze mosse per partita Tre Lune (perfetto / ab6)</td>
+<td>88 / 94</td>
+<td>— / 103</td>
+<td>~108,6</td>
+<td>[B]/[C]</td>
+</tr>
+<tr class="odd">
+<td>Complessità dell’albero (≈ b^d, partita Tre Lune)</td>
+<td>~10⁹²</td>
+<td>~10¹¹³</td>
+<td>~10¹²⁷</td>
+<td>stima [C]</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/scelte.png"
+alt="Distribuzione delle mosse legali per decisione" />
+<figcaption aria-hidden="true">Distribuzione delle mosse legali per
+decisione</figcaption>
+</figure>
+<p><strong>Lettura.</strong> Lo spazio degli stati di MAKOKA a 6 teste è
+dell’ordine di 10¹³ — più di Forza 4 (≈ 4,5·10¹²) ma molto sotto la dama
+(≈ 5·10²⁰): un gioco piccolo per gli standard della ricerca, grande per
+una persona [D, confronto con valori pubblicati in Allis 1994]. Il
+grosso dello spazio viene dalle <strong>Magie</strong> (×2ⁿ·(2n+1)·16) e
+dalle <strong>permutazioni</strong> di Volo e Balzo (×n!), non dal
+nucleo, che a 6 teste ha meno di 10⁵ stati. Dopo l’apertura,
+<strong>circa il 40–50% delle mosse legali sono Magie</strong> (a 4
+teste in media 2,2 Sonni e 1,7 Rabbie su 10,4 mosse; Volo 0,57, Balzo
+0,39) [C]: la ricchezza apparente delle scelte è in buona parte offerta
+di Magie.</p>
+<p><strong>Mosse legali e mosse efficaci.</strong> Nelle posizioni vinte
+dopo l’apertura le mosse che conservano la vittoria sono in media ~3 su
+~10 [B, oracolo, <code>errori_n4.csv</code>]; in apertura ~4 su 14. Le
+posizioni con «una sola mossa vincente» sono frequenti (§ 9.2).</p>
+<h2 id="metodologie-applicate">7. Metodologie applicate</h2>
+<h3 id="isolamento-e-motore-indipendente">7.1 Isolamento e motore
+indipendente</h3>
+<p>Il codice del gioco non è stato modificato né eseguito fuori dal
+laboratorio: è stato letto, e usato soltanto come
+<strong>riferimento</strong> in due adattatori isolati
+(<code>technical/validation/dumpGames.ts</code>,
+<code>repoBots.ts</code>) eseguiti con <code>tsx</code>, senza rete,
+senza accesso a file fuori dalla cartella di lavoro e senza script di
+installazione (<code>npm ci --ignore-scripts</code>). Tutte le misure di
+questo rapporto usano un <strong>motore scritto da zero</strong> in C++
+(<code>technical/engine/engine.hpp</code>, ~600 righe) a partire dal
+regolamento e dalla lettura del codice.</p>
+<p><strong>Validazione</strong> [B]: l’adattatore fa giocare 1800
+partite casuali al motore dell’app (600 per altezza, con una spinta del
+35% verso le mosse speciali perché ogni regola venga esercitata) e
+scrive ogni stato e l’elenco delle mosse legali; il motore indipendente
+rigioca le partite e confronta tutto. Risultato
+(<code>technical/results/validazione_motore.txt</code>):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Controllo</th>
+<th>Quantità</th>
+<th>Differenze</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Stati confrontati</td>
+<td>81 518</td>
+<td><strong>0</strong></td>
+</tr>
+<tr class="even">
+<td>Mosse legali confrontate</td>
+<td>1 077 460</td>
+<td><strong>0</strong></td>
+</tr>
+<tr class="odd">
+<td>Mosse speciali giocate</td>
+<td>Balzo 4 301 · Volo 7 655 · Sonno 6 167 · Rabbia 6 388</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Lune chiuse in modo particolare</td>
+<td>risveglio 32 · blocco da Rabbia 8 · turni saltati 8</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>Motore «lab» dei bot dell’app contro l’app</td>
+<td>58 362 stati</td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Il resto del rapporto usa quindi un motore la cui equivalenza con il
+gioco è verificata su tutte le regole, anche le più rare.</p>
+<h3 id="solutore-esatto">7.2 Solutore esatto</h3>
+<p><code>technical/engine/solver.hpp</code>: ricerca in profondità con
+tabella di trasposizione (chiave dello stato a 60 bit, tabella ad
+indirizzamento aperto fino a 2²⁹ voci). Per ogni posizione calcola se
+chi muove vince con gioco perfetto. È la <strong>soluzione
+debole</strong> (valore della posizione iniziale e di tutte quelle
+raggiunte) nel senso di Allis (1994). Praticabile a 4 teste con tutte le
+regole (1,67·10⁸ stati, ~10 minuti) e a 5 teste senza Magie; non a 5 e 6
+teste con le Magie (limite superiore 10¹¹–10¹³ stati). I risultati del
+solutore sono [A] quando l’esplorazione è completa; la correttezza
+dipende dal motore, validato al § 7.1.</p>
+<h3 id="agenti">7.3 Agenti</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Agente</th>
+<th>Algoritmo</th>
+<th>Valutazione</th>
+<th>Profondità / budget</th>
+<th>Tempo medio per mossa (4 teste)</th>
+<th>Nodi per partita</th>
+<th>Limiti</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Casuale</strong> (<code>rand</code>)</td>
+<td>mossa uniforme tra le legali</td>
+<td>—</td>
+<td>—</td>
+<td>&lt; 1 µs</td>
+<td>—</td>
+<td>riferimento minimo</td>
+</tr>
+<tr class="even">
+<td><strong>Avido</strong> (<code>greedy</code>)</td>
+<td>vince la Luna se può, altrimenti a caso</td>
+<td>vittoria immediata</td>
+<td>1</td>
+<td>&lt; 1 µs</td>
+<td>~230</td>
+<td>ignora l’avversario</td>
+</tr>
+<tr class="odd">
+<td><strong>Tattico</strong> (<code>tact</code>)</td>
+<td>vince se può; scarta le mosse che danno all’avversario una vittoria
+immediata; non spende Magie se ha un’alternativa sicura</td>
+<td>regole fisse</td>
+<td>2</td>
+<td>20 µs</td>
+<td>~3 700</td>
+<td>nessun calcolo oltre la risposta</td>
+</tr>
+<tr class="even">
+<td><strong>Alfa-beta</strong> (<code>abN</code>)</td>
+<td>minimax con potatura alfa-beta, mosse a pari valore scelte a
+caso</td>
+<td>1000 × Lune vinte + 10 × Magie in mano; fine partita ±100 000; la
+fine di una Luna è una foglia</td>
+<td>N = 1…8 mezze mosse</td>
+<td>ab4 0,4 ms · ab6 5 ms · ab7 18 ms</td>
+<td>ab4 1,2·10⁴ · ab6 2·10⁵ · ab7 1,1·10⁶</td>
+<td>la valutazione è piatta finché non si chiude una Luna</td>
+</tr>
+<tr class="odd">
+<td><strong>MCTS</strong> (<code>mcts1000</code>)</td>
+<td>UCT, 1000 simulazioni per mossa, simulazioni «avide» fino a fine
+partita</td>
+<td>esito delle simulazioni</td>
+<td>1000 iterazioni</td>
+<td>40 ms</td>
+<td>6·10⁵</td>
+<td>i rollout quasi casuali non vedono la parità</td>
+</tr>
+<tr class="even">
+<td><strong>Perfetto</strong> (<code>perf</code>)</td>
+<td>mossa a caso tra le vincenti del solutore; da posizione persa,
+alfa-beta a 4</td>
+<td>valore esatto</td>
+<td>intera partita</td>
+<td>0,1 ms (tabella pronta)</td>
+<td>—</td>
+<td>solo 4 teste</td>
+</tr>
+<tr class="odd">
+<td><strong>Perfetto con errori</strong> (<code>epsX</code>)</td>
+<td>come il perfetto, ma con probabilità X sceglie una mossa a caso</td>
+<td>modello di giocatore forte ma fallibile</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>l’errore umano non è uniforme</td>
+</tr>
+<tr class="even">
+<td><strong>Bot dell’app</strong> (Lepre L0, Fiume L1, Falco L2, Luna
+Grigia L3)</td>
+<td><code>voloBotMove</code> del repository, eseguito
+nell’adattatore</td>
+<td>quella del gioco</td>
+<td>quella del gioco</td>
+<td>0,2–5 s per partita (L3: ~100 s)</td>
+<td>—</td>
+<td>con il Balzo, libro d’apertura e tabelle esatte spenti dal
+codice</td>
+</tr>
+</tbody>
+</table>
+<p>Il codice degli agenti è in <code>technical/engine/agents.hpp</code>.
+Il perfetto era stato scritto in una prima versione che, in posizione
+persa, giocava a caso: gli agenti <code>epsX</code> risultavano troppo
+deboli; l’ho corretto e <strong>ho rifatto tutte le serie</strong> (le
+vecchie sono conservate in <code>simulations/raw/perfetto_v1/</code> per
+trasparenza, non usate).</p>
+<h3 id="tornei-e-statistica">7.4 Tornei e statistica</h3>
+<ul>
+<li><strong>Partite a coppie</strong>: ogni coppia di partite usa lo
+stesso seme con i posti invertiti, così l’effetto del primo giocatore si
+annulla nel confronto tra agenti.</li>
+<li><strong>Intervalli di confidenza</strong> al 95% di Wilson;
+<strong>test binomiale esatto</strong> (scipy) contro il 50% per il
+vantaggio del primo.</li>
+<li><strong>Scala di forza</strong>: modello di
+<strong>Bradley–Terry</strong> stimato con l’algoritmo MM di Hunter
+(2004), espresso in punti Elo relativi all’agente tattico, con
+intervallo bootstrap (200 ricampionamenti). Elo incrementale e Glicko-2
+sono pensati per giocatori che cambiano nel tempo; per agenti fissi
+Bradley–Terry è il modello statico equivalente e più corretto (Glickman
+&amp; Jones 2025).</li>
+<li><strong>Analisi degli errori con oracolo</strong>: per ogni mossa
+delle partite archiviate a 4 teste, il solutore dice se la posizione era
+vinta e se la mossa scelta conservava la vittoria
+(<code>technical/engine/errors.cpp</code>).</li>
+<li><strong>Restricted play</strong> (Jaffe et al. 2012) in forma
+<strong>esatta</strong>: invece di confrontare agenti limitati in
+simulazione, il solutore ricalcola il valore di 3000 posizioni
+campionate quando a un giocatore è vietata una meccanica
+(<code>technical/engine/restricted.cpp</code>).</li>
+<li><strong>Entropia di Shannon</strong> delle prime mosse e delle prime
+coppie di mosse, per la varietà.</li>
+<li><strong>Seme fisso</strong> per ogni esperimento: tutto è
+riproducibile (<code>technical/engine/run_tornei*.sh</code>,
+Appendice).</li>
+</ul>
+<p><strong>Dimensione del campione.</strong> Con 2000 partite
+l’intervallo al 95% sulla quota del primo è ±2,2 punti; per distinguere
+52% da 50% con potenza 80% servirebbero ~4 900 partite. Le serie con
+ricerca più profonda sono più corte (ab7 – ab6: 200 partite; ab8 – ab7:
+100) e lo dichiaro dove compaiono.</p>
+<hr />
+<h2 id="risultati-delle-simulazioni">8. Risultati delle simulazioni</h2>
+<p>In totale: <strong>~66 000 partite</strong> tra agenti del
+laboratorio (CSV in <code>simulations/raw/</code>, archivio mossa per
+mossa in <code>simulations/games/</code>), <strong>70 partite</strong>
+tra i bot dell’app (<code>simulations/games/repobots/</code>),
+<strong>1800 partite</strong> di validazione. Nessun risultato è stimato
+a mano.</p>
+<h3 id="statistiche-descrittive-auto-gioco-tre-lune">8.1 Statistiche
+descrittive (auto-gioco, Tre Lune)</h3>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Agente</th>
+<th>Partite</th>
+<th>Mezze mosse per partita</th>
+<th>Lune</th>
+<th>Magie</th>
+<th>Voli</th>
+<th>Balzi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td>casuale</td>
+<td>2000</td>
+<td>50,6</td>
+<td>2,50</td>
+<td>6,6</td>
+<td>3,5</td>
+<td>2,4</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>tattico</td>
+<td>2000</td>
+<td>83,5</td>
+<td>2,46</td>
+<td>5,8</td>
+<td>5,4</td>
+<td>3,9</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>ab4</td>
+<td>2000</td>
+<td>88,8</td>
+<td>2,49</td>
+<td>6,3</td>
+<td>5,3</td>
+<td>3,9</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>ab6</td>
+<td>1000</td>
+<td>94,0</td>
+<td>2,52</td>
+<td>6,4</td>
+<td>6,0</td>
+<td>4,2</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>perfetto</td>
+<td>200</td>
+<td>87,9</td>
+<td>2,98</td>
+<td>7,7</td>
+<td>6,1</td>
+<td>4,2</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>ab6</td>
+<td>600</td>
+<td>102,5</td>
+<td>2,42</td>
+<td>6,4</td>
+<td>6,2</td>
+<td>5,2</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>ab4</td>
+<td>2000</td>
+<td>103,0</td>
+<td>2,26</td>
+<td>6,0</td>
+<td>5,9</td>
+<td>5,5</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>ab6</td>
+<td>600</td>
+<td>108,6</td>
+<td>2,28</td>
+<td>6,1</td>
+<td>6,5</td>
+<td>5,8</td>
+</tr>
+</tbody>
+</table>
+<p>Dati completi in <code>simulations/vantaggio_primo.csv</code>.
+<strong>Osservazioni</strong> [C]:</p>
+<ul>
+<li>Le partite fra agenti perfetti durano quasi sempre <strong>tre
+Lune</strong> (2,98) e usano quasi tutte le Magie disponibili (7,7 su 8
+possibili): con gioco perfetto la partita si decide all’ultima Luna e
+dopo l’ultimo gettone.</li>
+<li><strong>La Luna si chiude quasi sempre «normalmente».</strong> La
+vittoria al risveglio e la sconfitta per blocco da Rabbia sono rare tra
+agenti forti (ab4 a 4 teste: 64 risvegli e 130 blocchi in ~5000 Lune,
+meno del 4%; il tattico non le produce mai); il turno saltato è
+rarissimo.</li>
+</ul>
+<h3 id="scala-di-forza">8.2 Scala di forza</h3>
+<figure>
+<img src="figures/profondita.png"
+alt="Vittorie di ogni livello di ricerca contro il precedente" />
+<figcaption aria-hidden="true">Vittorie di ogni livello di ricerca
+contro il precedente</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Confronto (4 teste, 400 partite salvo indicazione)</th>
+<th>Vittorie del primo agente</th>
+<th>IC 95%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>avido – casuale</td>
+<td>90,3%</td>
+<td>87–93</td>
+</tr>
+<tr class="even">
+<td>tattico – avido</td>
+<td>99,8%</td>
+<td>98,6–100</td>
+</tr>
+<tr class="odd">
+<td>ab2 – tattico</td>
+<td><strong>44,0%</strong></td>
+<td>39–49</td>
+</tr>
+<tr class="even">
+<td>ab4 – ab2</td>
+<td>99,3%</td>
+<td>97,8–99,7</td>
+</tr>
+<tr class="odd">
+<td>ab6 – ab4</td>
+<td>96,5%</td>
+<td>94–98</td>
+</tr>
+<tr class="even">
+<td>ab7 – ab6 (200)</td>
+<td><strong>80,5%</strong></td>
+<td>74–85</td>
+</tr>
+<tr class="odd">
+<td>MCTS 1000 – tattico (100)</td>
+<td>60%</td>
+<td>50–69</td>
+</tr>
+<tr class="even">
+<td>MCTS 1000 – ab4 (100)</td>
+<td><strong>15%</strong></td>
+<td>9–23</td>
+</tr>
+<tr class="odd">
+<td>perfetto – ab6 (200)</td>
+<td>99,0%</td>
+<td>96–99,7</td>
+</tr>
+<tr class="even">
+<td>perfetto con 2% d’errori – ab6</td>
+<td>75,0%</td>
+<td>71–79</td>
+</tr>
+<tr class="odd">
+<td>perfetto con 5% d’errori – ab6</td>
+<td>45,8%</td>
+<td>41–51</td>
+</tr>
+<tr class="even">
+<td>perfetto con 10% d’errori – ab6</td>
+<td>22,3%</td>
+<td>18–27</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scala Bradley–Terry</strong> (Elo relativo al tattico, 4
+teste; <code>simulations/bradley_terry.csv</code>) [C]:</p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>perfetto</th>
+<th>ab7</th>
+<th>perf 2%</th>
+<th>ab6</th>
+<th>perf 5%</th>
+<th>ab5</th>
+<th>perf 10%</th>
+<th>ab4</th>
+<th>perf 20%</th>
+<th>ab3</th>
+<th>MCTS</th>
+<th>tattico</th>
+<th>ab2</th>
+<th>avido</th>
+<th>ab1</th>
+<th>casuale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>+1174</td>
+<td>+1082</td>
+<td>+1026</td>
+<td>+835</td>
+<td>+704</td>
+<td>+697</td>
+<td>+618</td>
+<td>+433</td>
+<td>+232</td>
+<td>+163</td>
+<td>+90</td>
+<td>0</td>
+<td>−151</td>
+<td>−977</td>
+<td>−1313</td>
+<td>−1363</td>
+</tr>
+</tbody>
+</table>
+<p>A 5 e 6 teste la scala ha la stessa forma, con distanze ancora
+maggiori tra i livelli di ricerca (ab6 – ab5: 88% a 5 teste) [C].</p>
+<p><strong>Lettura.</strong></p>
+<ol type="1">
+<li><strong>La scala è lunga e ripida</strong>: 2500 punti Elo tra
+casuale e perfetto, e ogni mezza mossa di ricerca vale centinaia di
+punti. Un gioco in cui il calcolo paga così a lungo <strong>non è
+banale</strong>.</li>
+<li><strong>MCTS è debole</strong> (sotto ab4, appena sopra il tattico;
+a 6 teste perde anche col tattico, 41%): le simulazioni casuali non
+distinguono le posizioni in un gioco di parità, dove l’esito dipende da
+<em>chi</em> farà l’ultima mossa. È un’indicazione indiretta che il
+gioco è <strong>combinatorio</strong>, non posizionale (§ 10).</li>
+<li><strong>ab2 non batte il tattico</strong>: guardare due mezze mosse
+avanti non aggiunge nulla alle regole «non regalare la vittoria, non
+sprecare Magie». Il salto arriva a 4 mezze mosse.</li>
+</ol>
+<h3 id="i-bot-dellapp-giudicati-dalloracolo-esatto">8.3 I bot dell’app
+giudicati dall’oracolo esatto</h3>
+<p>Partite Tre Lune a 4 teste fra i bot del repository, con il Balzo (la
+versione ufficiale), analizzate mossa per mossa con il solutore [B,
+campione piccolo]:</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Incontro</th>
+<th>Partite</th>
+<th>Esito</th>
+<th>Errori in apertura*</th>
+<th>Errori dopo l’apertura*</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lepre (L0) – Fiume (L1)</td>
+<td>20</td>
+<td>Fiume 15–5</td>
+<td>L0 58% · L1 51%</td>
+<td>L0 21% · L1 16%</td>
+</tr>
+<tr class="even">
+<td>Fiume (L1) – Falco (L2)</td>
+<td>20</td>
+<td>Falco 16–4</td>
+<td>L1 48% · L2 54%</td>
+<td>L1 16% · L2 10%</td>
+</tr>
+<tr class="odd">
+<td>Falco (L2) – Luna Grigia (L3)</td>
+<td>10</td>
+<td>Luna Grigia 6–4</td>
+<td>L2 47% · L3 53%</td>
+<td>L2 16% · L3 13%</td>
+</tr>
+<tr class="even">
+<td>Luna Grigia – Luna Grigia</td>
+<td>20</td>
+<td>chi inizia 12–8</td>
+<td>43%</td>
+<td>12%</td>
+</tr>
+<tr class="odd">
+<td><em>agenti del laboratorio (auto-gioco)</em></td>
+<td>2000/1000</td>
+<td>—</td>
+<td>tattico 54% · ab4 53% · ab6 54%</td>
+<td>tattico 30% · ab4 26% · ab6 27%</td>
+</tr>
+</tbody>
+</table>
+<p>* Quota delle mosse giocate <strong>in posizione vinta</strong> che
+consegnano la vittoria all’avversario.</p>
+<p><strong>I bot dell’app sono ordinati correttamente</strong> (ognuno
+batte il precedente) e <strong>dopo l’apertura giocano bene</strong>
+(Luna Grigia sbaglia una mossa su otto in posizione vinta, meglio di
+ab6). Ma <strong>in apertura giocano tutti quasi alla pari con un
+giocatore casuale</strong>: il libro d’apertura esatto c’era, e il
+codice lo spegne quando il Balzo è attivo («Da ricalcolare»,
+<code>voloBot.ts</code>). Nella fase in cui il gioco si decide, i bot
+dell’app giocano oggi senza il calcolo che l’autore aveva già
+costruito.</p>
+<hr />
+<h2 id="equilibrio-competitivo">9. Equilibrio competitivo</h2>
+<h3 id="vantaggio-della-prima-mossa-la-risposta-esatta">9.1 Vantaggio
+della prima mossa: la risposta esatta</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Teste</th>
+<th>Regole</th>
+<th>Formato</th>
+<th>Chi vince con gioco perfetto</th>
+<th>Prime mosse vincenti</th>
+<th>Evidenza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4</td>
+<td><strong>ufficiali</strong> (Magie, Volo, Balzo)</td>
+<td>Tre Lune</td>
+<td><strong>chi inizia</strong></td>
+<td><strong>2 su 20</strong> (R0+5, R3+4)</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>ufficiali</td>
+<td>Scintilla</td>
+<td>chi inizia</td>
+<td>2 su 20 (R0+5, R3+5)</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>senza Balzo</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>1 / 3 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>senza Magie (nucleo + Volo + Balzo)</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>4 / 4 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>1 Magia a testa</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 2 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>2 Magie a testa</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 4 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>solo Sonno</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>3 / 3 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>solo Rabbia</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>4 / 4 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>senza vittoria al risveglio</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 2 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>senza sconfitta per blocco da Rabbia</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 2 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>il vincitore inizia la Luna successiva</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 2 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Magia in risposta a una Magia permessa</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>4 / 4 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>senza Volo né Balzo (con Magie)</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>1 / 1 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>solo nucleo (niente Magie, Volo, Balzo)</td>
+<td>Tre Lune / Scintilla</td>
+<td>chi inizia</td>
+<td>2 / 2 su 20</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>nucleo + Volo + Balzo, senza Magie</td>
+<td>Tre Lune</td>
+<td>chi inizia</td>
+<td>2 su 25</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>solo nucleo</td>
+<td>Scintilla</td>
+<td>chi inizia</td>
+<td>5 su 25</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>5–6</td>
+<td>ufficiali</td>
+<td>—</td>
+<td><strong>non determinato</strong> (spazio troppo grande)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Il primo giocatore vince sempre con gioco perfetto a 4
+teste</strong>, con qualunque combinazione di regole provata. A 5 teste
+lo stesso vale per il gioco senza Magie. Un dato collaterale:
+<strong>senza Volo né Balzo</strong> il solutore visita 1,1·10⁶
+posizioni invece di 1,3·10⁸ (Tre Lune) — le due regole che spostano le
+teste moltiplicano per ~120 lo spazio esplorato [A]. Per 5–6 teste con
+le Magie non ho una dimostrazione: è un’<strong>ipotesi</strong> [D]
+sostenuta dalla regolarità del risultato.</p>
+<h3 id="perché-la-regola-delle-magie">9.2 Perché: la regola delle
+Magie</h3>
+<p>Il solutore ha calcolato il valore della posizione iniziale di una
+Luna per <strong>tutte le 16 combinazioni di Magie in mano</strong> (0–3
+ciascuno) [A, 4 teste, file
+<code>technical/results/exact/ex4_ufficiale.csv</code>, righe
+<code>CTX</code>]:</p>
+<blockquote>
+<p><strong>Sull’1-1 (o in Scintilla, o nella prima Luna) chi inizia la
+Luna la vince se e solo se ha almeno tante Magie quante
+l’avversario.</strong></p>
+</blockquote>
+<table>
+<thead>
+<tr class="header">
+<th>Magie di chi inizia → / dell’altro ↓</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>0</strong></td>
+<td>inizia</td>
+<td>inizia</td>
+<td>inizia</td>
+<td>inizia</td>
+</tr>
+<tr class="even">
+<td><strong>1</strong></td>
+<td>secondo</td>
+<td>inizia</td>
+<td>inizia</td>
+<td>inizia</td>
+</tr>
+<tr class="odd">
+<td><strong>2</strong></td>
+<td>secondo</td>
+<td>secondo</td>
+<td>inizia</td>
+<td>inizia</td>
+</tr>
+<tr class="even">
+<td><strong>3</strong></td>
+<td>secondo</td>
+<td>secondo</td>
+<td>secondo</td>
+<td>inizia</td>
+</tr>
+</tbody>
+</table>
+<p>Nelle Lune di una partita già avviata la tabella si sposta: chi
+inizia sotto 0-1 vince solo con 1-0, 2-0, 3-0 o 3-1 di Magie; chi inizia
+avanti 1-0 vince salvo con 0-2, 0-3 e 1-3. La conseguenza per il gioco
+reale è diretta: <strong>la gestione delle Magie tra una Luna e l’altra
+decide la partita</strong>, e dentro la Luna l’esito è già scritto dal
+conteggio. Il Balzo, che l’autore ha introdotto per arricchire il gioco,
+non cambia nessuna casella della tabella [A].</p>
+<p><strong>Dopo la chiusura dell’apertura</strong> chi muove vince
+nell’<strong>87,7%</strong> dei 625 totem possibili (4 teste; 84,8% a 5
+teste senza Magie) [A]: l’apertura è una lotta per decidere chi chiude,
+cioè <strong>una lotta di parità</strong>.</p>
+<h3 id="vantaggio-della-prima-mossa-quello-che-si-vede-giocando">9.3
+Vantaggio della prima mossa: quello che si vede giocando</h3>
+<figure>
+<img src="figures/vantaggio_primo.png"
+alt="Quota di vittorie di chi inizia" />
+<figcaption aria-hidden="true">Quota di vittorie di chi
+inizia</figcaption>
+</figure>
+<table>
+<thead>
+<tr class="header">
+<th>Giocatori</th>
+<th>4 teste</th>
+<th>5 teste</th>
+<th>6 teste</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>casuale</td>
+<td>51,9% (2000)</td>
+<td>48,2%</td>
+<td>51,1%</td>
+</tr>
+<tr class="even">
+<td>tattico</td>
+<td>50,4%</td>
+<td>49,5%</td>
+<td>49,4%</td>
+</tr>
+<tr class="odd">
+<td>ab4</td>
+<td>51,1%</td>
+<td>52,2%</td>
+<td>50,6%</td>
+</tr>
+<tr class="even">
+<td>ab6</td>
+<td>47,0% (1000)</td>
+<td>46,7% (600)</td>
+<td>52,3% (600)</td>
+</tr>
+<tr class="odd">
+<td>Scintilla, ab4</td>
+<td>48,2%</td>
+<td>51,8%</td>
+<td>51,3% (2000)</td>
+</tr>
+<tr class="even">
+<td><strong>perfetto con 20% d’errori</strong></td>
+<td>46,8%</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td><strong>perfetto con 10% d’errori</strong></td>
+<td>52,8%</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td><strong>perfetto con 5% d’errori</strong></td>
+<td><strong>57,6%</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td><strong>perfetto con 2% d’errori</strong></td>
+<td><strong>71,4%</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td><strong>perfetto</strong></td>
+<td><strong>100%</strong> (200)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Nessuna serie euristica si discosta significativamente dal 50% (test
+binomiale, p &gt; 0,05 per tutte) [C]. <strong>Il risultato è però
+fuorviante.</strong> L’equilibrio misurato tra agenti euristici è
+l’effetto del loro errore in apertura (§ 8.3), che è praticamente
+casuale: un giocatore che in apertura gioca a caso trasforma una
+posizione vinta in una lotteria. <strong>Appena l’errore scende</strong>
+(perfetto con il 2–5% di mosse sbagliate, cioè un giocatore che sbaglia
+una mossa ogni 20–50) <strong>il vantaggio del primo riemerge</strong>
+(57,6% e 71,4%, p &lt; 10⁻⁶) [C].</p>
+<p><strong>Per l’autore.</strong> Il 50% che il progetto ha misurato con
+i suoi bot non dimostra un gioco equilibrato: dimostra bot che non sanno
+aprire. Con giocatori che imparano, la moneta iniziale peserà sempre di
+più. È un problema che riguarda i giocatori <em>forti</em>, cioè proprio
+quelli della classifica competitiva.</p>
+<h3 id="rimedi-possibili-verificabili-con-il-solutore">9.4 Rimedi
+possibili (verificabili con il solutore)</h3>
+<p>La partita al meglio di tre Lune con il perdente che inizia la
+successiva <strong>non</strong> compensa (il valore resta «vince chi
+inizia la partita») [A]. Neanche far iniziare il vincitore cambia il
+valore della partenza [A]. Rimedi da verificare (§ 20): regola della
+torta/<em>pie rule</em> (il secondo sceglie se scambiare i posti dopo la
+prima mossa), una Magia in più al secondo giocatore (che a 4 teste
+<strong>ribalta</strong> il valore, quindi va calibrata: forse solo
+nella prima Luna), apertura simultanea o a scelta del secondo.</p>
+<hr />
+<h2 id="profondità-strategica">10. Profondità strategica</h2>
+<h3 id="quanto-paga-calcolare">10.1 Quanto paga calcolare</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Confronto</th>
+<th>4 teste</th>
+<th>5 teste</th>
+<th>6 teste</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ab2 – ab1</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr class="even">
+<td>ab3 – ab2</td>
+<td>98,0%</td>
+<td>99,3%</td>
+<td>99,0%</td>
+</tr>
+<tr class="odd">
+<td>ab4 – ab3</td>
+<td>94,5%</td>
+<td>96,3%</td>
+<td>97,5%</td>
+</tr>
+<tr class="even">
+<td>ab5 – ab4</td>
+<td>97,0%</td>
+<td>96,8%</td>
+<td>98,0%</td>
+</tr>
+<tr class="odd">
+<td>ab6 – ab5</td>
+<td>83,8%</td>
+<td>88,3%</td>
+<td>91,0% (400, IC 88%–93%)</td>
+</tr>
+<tr class="even">
+<td>ab7 – ab6</td>
+<td>80,5% (200)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>ab8 – ab7</td>
+<td>74,0% (100)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>[C], 400 partite a coppie salvo indicazione. <strong>Ogni mezza mossa
+di ricerca in più vince con margini netti fino ad almeno 8 mezze
+mosse</strong> (ab8 – ab7: 74%), e il margine si riduce lentamente: il
+gioco non si «esaurisce» con un calcolo breve. A 6 teste i margini sono
+maggiori che a 4: più teste, più profondità [C].</p>
+<h3 id="che-tipo-di-profondità">10.2 Che tipo di profondità</h3>
+<p>Profondità di ricerca e qualità strategica <strong>non sono la stessa
+cosa</strong>. Le evidenze dicono:</p>
+<ol type="1">
+<li><strong>Il gioco è prevalentemente combinatorio</strong> (calcolo di
+parità). L’esito di una Luna dipende da chi farà l’ultima mossa; la
+valutazione statica è piatta fino alla chiusura (il segnale arriva solo
+quando una Luna si chiude), MCTS con simulazioni casuali è debole, e
+l’87,7% delle posizioni dopo l’apertura è vinto da chi muove [A/B/C]. È
+il profilo di Nim e dei giochi di parità, non degli scacchi.</li>
+<li><strong>La tattica è lunga</strong>: le combinazioni utili durano
+4–8 mezze mosse (Sonno che spezza il totem, Rabbia che impedisce la
+chiusura, Volo che riapre un legame): il guadagno da ab4 ad ab7 lo
+dimostra [C].</li>
+<li><strong>La strategia è contabile</strong>: la sola decisione a lungo
+termine che conta è <em>quando</em> spendere le Magie e quante portarne
+alla Luna successiva (§ 9.2) [A]. È una decisione importante ma
+<strong>unica e calcolabile</strong>: non esistono «stili» o piani
+alternativi.</li>
+<li><strong>Le decisioni rilevanti sono poche e concentrate</strong>: in
+apertura ~4 mosse su 14 conservano la vittoria e nessun agente euristico
+le riconosce; dopo l’apertura ~3 su 10 [B]. Le «decisioni critiche»
+(posizioni in cui alcune mosse vincono e altre perdono) sono il 43%
+delle mosse in apertura e il 44% dopo (auto-gioco ab4) [B].</li>
+</ol>
+<p><strong>Classificazione</strong> [B/E]: <strong>combinatorio con
+tattica lunga</strong>; la componente strategica di lungo periodo esiste
+ma è ridotta alla contabilità delle Magie. Non è un gioco di
+pianificazione di lungo termine.</p>
+<h2 id="valutazione-scientifica-della-difficoltà">11. Valutazione
+scientifica della difficoltà</h2>
+<p><strong>Premessa.</strong> Non esistono dati di playtest umani nel
+repository (il portale del playtest esiste, ma le risposte vivono sul
+server e non sono nel codice;
+<code>docs/analisi-indipendente/05-giocatori-umani.md</code> usa bot che
+<em>imitano</em> persone, non persone). <strong>La difficoltà percepita
+e la curva di apprendimento non sono state misurate.</strong> Quello che
+segue è una stima teorica a partire da regole, struttura delle decisioni
+e comportamento degli agenti; per ogni dimensione indico il test che
+servirebbe.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dimensione</th>
+<th>Classe</th>
+<th>Evidenze</th>
+<th>Metodo / campione</th>
+<th>Affidabilità e limiti</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Apprendimento</strong></td>
+<td><strong>Impegnativa</strong></td>
+<td>Il nucleo si spiega in 4 frasi (gira, ti fermi al primo
+allineamento, i gruppi girano insieme, la base sul Fuoco è ferma). Il
+gioco completo ne richiede ~25: apertura (3 vincoli), Sonno (4 regole,
+tra cui il muro sopra <em>e</em> sotto e la vittoria al risveglio),
+Rabbia (4, tra cui il divieto sulla testa che non ruoterebbe), Volo (5),
+Balzo (6, tra cui lo scavalcamento dei già balzati), Magie (5 vincoli
+generali), Tre Lune (ricarica allo spareggio, chi inizia). L’app stessa
+insegna in <strong>4 livelli</strong> di «Come si gioca».</td>
+<td>Conteggio delle regole del regolamento v1.1 e del codice [B].</td>
+<td>Media. Il conteggio delle regole non è la difficoltà: va misurato il
+tempo per giocare senza errori di regola. <strong>Test</strong>: 20
+neofiti, tempo alla prima partita senza mosse illegali tentate e quiz di
+10 situazioni.</td>
+</tr>
+<tr class="even">
+<td><strong>Decisione</strong></td>
+<td><strong>Impegnativa</strong></td>
+<td>11–15 mosse legali in media, fino a 45; dopo l’apertura il 40–50%
+sono Magie. Nelle posizioni vinte ~3 mosse su 10 conservano la vittoria.
+Le conseguenze di una Magia (muro sopra e sotto, vincoli sulla mossa
+avversaria) cambiano il totem in modo non locale.</td>
+<td>Distribuzioni delle mosse (1000 partite per altezza) e oracolo
+esatto a 4 teste [B/C].</td>
+<td>Buona per la struttura, nulla per la percezione.</td>
+</tr>
+<tr class="odd">
+<td><strong>Tattica</strong></td>
+<td><strong>Impegnativa</strong></td>
+<td>Ogni mezza mossa di ricerca in più vince il 74–100% contro il
+livello precedente fino a 8 mezze mosse; dopo l’apertura l’errore di
+Luna Grigia scende al 12%: la tattica è calcolabile ma lunga.</td>
+<td>Scala ab1…ab8, oracolo [B/C].</td>
+<td>La forza degli agenti non misura la difficoltà umana; indica solo
+che il calcolo «paga» a lungo.</td>
+</tr>
+<tr class="even">
+<td><strong>Strategia</strong></td>
+<td><strong>Molto impegnativa</strong> (ma vedi § 14)</td>
+<td>La decisione strategica dominante è la gestione delle Magie tra le
+Lune (chi comincia una Luna con almeno tante Magie la vince). L’apertura
+richiede di prevedere chi dovrà chiuderla: è un calcolo di parità che
+nessun agente euristico risolve.</td>
+<td>Solutore esatto a 4 teste [A/B].</td>
+<td>La strategia «contabile» è difficile da <em>scoprire</em> ma, una
+volta nota, semplice da applicare: rischio che la padronanza si
+appiattisca (ipotesi [D]).</td>
+</tr>
+<tr class="odd">
+<td><strong>Padronanza</strong></td>
+<td><strong>Non determinabile</strong></td>
+<td>Gli agenti mostrano un ampio margine tra livelli (scala
+Bradley–Terry di ~2500 punti Elo tra casuale e perfetto a 4 teste) e
+un’apertura dove anche il bot migliore gioca quasi a caso.</td>
+<td>[C]</td>
+<td>Senza persone non si sa se il margine sia raggiungibile o
+percepibile. <strong>Test</strong>: 30 partite ripetute per giocatore
+(8–10 persone), curva delle vittorie contro Fiume Calmo e analisi degli
+errori con l’oracolo.</td>
+</tr>
+</tbody>
+</table>
+<p>Nessun indice sintetico: le dimensioni non sono omogenee.</p>
+<h3 id="esperienza-dei-giocatori-non-validata">11.1 Esperienza dei
+giocatori: non validata</h3>
+<p>Comprensibilità delle regole, divertimento, tensione, frustrazione,
+senso di controllo, soddisfazione, rigiocabilità, curva di apprendimento
+e percezione dell’equilibrio <strong>non sono stati misurati</strong>:
+non esistono dati raccolti da persone. Gli unici indizi indiretti sono
+strutturali [E]: Lune brevi (tensione concentrata), esito spesso deciso
+all’ultima Luna (2,98 Lune nelle partite perfette, 2,3–2,5 tra agenti
+euristici: le partite restano aperte), nessuna situazione di stallo, e
+una fase d’apertura in cui le scelte decisive non sono leggibili
+(rischio di frustrazione: si perde senza capire perché). Il questionario
+GUESS (Phan et al. 2016) è uno strumento validato adatto al playtest
+proposto al § 20 (A4).</p>
+<h2 id="confronto-della-difficoltà-con-i-giochi-comparabili">12.
+Confronto della difficoltà con i giochi comparabili</h2>
+<p>I giochi comparabili sono scelti al § 17; qui solo il confronto per
+dimensione. <strong>Fonti</strong>: regolamenti e letteratura (§ 24); i
+giudizi sono <strong>qualitativi non validati</strong> [E] salvo dove
+indicato.</p>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dimensione</th>
+<th>MAKOKA</th>
+<th>Nim</th>
+<th>Pentago</th>
+<th>Quarto</th>
+<th>Onitama</th>
+<th>Santorini (Dei)</th>
+<th>Tiki Topple</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Facilità di apprendimento</td>
+<td>bassa (~25 regole; 4 livelli di tutorial)</td>
+<td>altissima (1 regola)</td>
+<td>alta (2 regole)</td>
+<td>altissima (2 regole)</td>
+<td>alta (movimento da carta)</td>
+<td>media (base semplice + 1 potere per partita)</td>
+<td>alta (3 carte azione)</td>
+</tr>
+<tr class="even">
+<td>Difficoltà decisionale</td>
+<td>alta (11–15 opzioni, metà Magie)</td>
+<td>bassa in pratica, se si conosce la somma nim</td>
+<td>media (36 caselle × 8 rotazioni)</td>
+<td>media</td>
+<td>media (≤ 10 mosse)</td>
+<td>media-alta</td>
+<td>bassa</td>
+</tr>
+<tr class="odd">
+<td>Carico tattico/calcolo</td>
+<td>alto (vincoli non locali delle Magie)</td>
+<td>basso (formula)</td>
+<td>alto</td>
+<td>medio</td>
+<td>medio-alto</td>
+<td>alto</td>
+<td>basso</td>
+</tr>
+<tr class="even">
+<td>Profondità strategica</td>
+<td>dimostrata a 4 teste, ma dominata dal conteggio delle Magie</td>
+<td>nulla una volta nota la formula</td>
+<td>alta (risolto, ma oltre la portata umana)</td>
+<td>media</td>
+<td>alta</td>
+<td>alta</td>
+<td>bassa</td>
+</tr>
+<tr class="odd">
+<td>Pianificazione</td>
+<td>tra le Lune (Magie)</td>
+<td>nessuna</td>
+<td>media</td>
+<td>bassa</td>
+<td>media</td>
+<td>alta</td>
+<td>bassa</td>
+</tr>
+<tr class="even">
+<td>Divario principiante-esperto</td>
+<td>grande per gli agenti; non misurato su persone</td>
+<td>totale (chi conosce la formula vince sempre)</td>
+<td>grande</td>
+<td>medio</td>
+<td>grande</td>
+<td>grande</td>
+<td>piccolo (fortuna)</td>
+</tr>
+<tr class="odd">
+<td>Tempo per una buona padronanza</td>
+<td>non misurato</td>
+<td>minuti (la formula)</td>
+<td>non misurato</td>
+<td>non misurato</td>
+<td>non misurato</td>
+<td>non misurato</td>
+<td>breve</td>
+</tr>
+<tr class="even">
+<td>Accessibilità per il pubblico di un’app gratuita</td>
+<td>media: la grafica aiuta, le eccezioni no</td>
+<td>n.a.</td>
+<td>alta</td>
+<td>alta</td>
+<td>alta</td>
+<td>media</td>
+<td>alta</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Conclusione per dimensione</strong> [E]: MAKOKA è <strong>più
+impegnativo da imparare</strong> di tutti i comparabili; <strong>simile
+o più impegnativo</strong> di Pentago e Onitama nel calcolo tattico;
+<strong>più impegnativo</strong> di Quarto e Tiki Topple nelle
+decisioni; per la padronanza il confronto <strong>non è
+determinabile</strong> senza dati umani. Il dato più rilevante è che i
+comparabili più riusciti (Quarto, Pentago, Onitama) ottengono una
+difficoltà tattica simile con <strong>un decimo delle
+regole</strong>.</p>
+<h2 id="varietà-strategica">13. Varietà strategica</h2>
+<p><strong>Mosse disponibili e strategie competitive sono due cose
+diverse.</strong> Il gioco offre in media 11–15 mosse; quante di queste
+sono <em>competitive</em>?</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Misura (4 teste)</th>
+<th>Valore</th>
+<th>Evidenza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Prime mosse legali</td>
+<td>20</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>Prime mosse che vincono con gioco perfetto (Tre Lune)</td>
+<td><strong>2</strong> (R0+5, R3+4)</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>Entropia della prima mossa, agenti euristici (massimo log₂20 = 4,32
+bit)</td>
+<td>4,30 bit</td>
+<td>[C]</td>
+</tr>
+<tr class="even">
+<td>Entropia della prima mossa, agente perfetto</td>
+<td><strong>0,98 bit</strong> (R0+5 58%, R3+4 42%)</td>
+<td>[C]</td>
+</tr>
+<tr class="odd">
+<td>Prime coppie di mosse distinte (perfetto, 100 partite
+indipendenti)</td>
+<td>31 (4,75 bit)</td>
+<td>[C]</td>
+</tr>
+<tr class="even">
+<td>Partite perfette tutte diverse dopo 8 mezze mosse</td>
+<td>99 su 100</td>
+<td>[C]</td>
+</tr>
+<tr class="odd">
+<td>Mosse che conservano la vittoria in posizione vinta</td>
+<td>~4 su 14 in apertura, ~3 su 10 dopo</td>
+<td>[B]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Lettura</strong> [C/E].</p>
+<ul>
+<li>Gli agenti euristici aprono in modo <strong>uniforme</strong>
+(entropia quasi massima), ma non per varietà strategica: per
+<strong>indifferenza</strong>. La loro valutazione non distingue le
+aperture, e scelgono a caso tra mosse che giudicano uguali. Le
+archiviazioni degli agenti casuale, avido, tattico, ab2 e ab4 hanno
+addirittura le stesse aperture, partita per partita (stessi semi): prova
+che la valutazione non interviene.</li>
+<li>Il giocatore perfetto <strong>concentra tutto in due
+aperture</strong> (1 bit). Dopo le prime mosse le partite si
+diversificano rapidamente (99 partite perfette su 100 diverse dopo 8
+mezze mosse): la varietà c’è <strong>nel mezzo della partita</strong>,
+non nelle scelte di apertura.</li>
+<li>Nelle partite perfette le mosse sono per l’84% rotazioni; tra le
+speciali il Volo è la più usata (6,1 a partita), poi Sonno (4,4), Balzo
+(4,2), Rabbia (3,3) [C]. Le Magie sono usate quasi tutte (7,7 su 8).
+<strong>Non esistono strategie alternative</strong> «aggressive» o
+«difensive»: la strategia vincente è una, quella della tabella del §
+9.2, e la varietà è tattica.</li>
+</ul>
+<p>Non ho usato il <em>clustering</em> comportamentale: con una sola
+strategia vincente e agenti euristici che aprono a caso, non avrebbe
+avuto oggetto.</p>
+<hr />
+<h2 id="strategie-dominanti">14. Strategie dominanti</h2>
+<h3 id="strategie-dimostrate-a-4-teste">14.1 Strategie dimostrate [A, 4
+teste]</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Strategia</th>
+<th>Descrizione</th>
+<th>Posizioni</th>
+<th>Frequenza / effetto</th>
+<th>Gravità</th>
+<th>Rimedio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>Contabilità delle Magie</strong></td>
+<td>All’inizio di ogni Luna decisiva, chi inizia vince se ha ≥ Magie
+dell’avversario</td>
+<td>tutte le partenze di Luna, 16 combinazioni</td>
+<td>determina il vincitore di ogni Luna con gioco perfetto</td>
+<td><strong>alta</strong>: riduce la strategia a un conteggio</td>
+<td>Magie non simmetriche o non conservabili; vedi § 20</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><strong>Due aperture vincenti</strong></td>
+<td>R0+5 o R3+4 (Tre Lune), R0+5 o R3+5 (Scintilla)</td>
+<td>posizione iniziale</td>
+<td>2 su 20</td>
+<td>alta per i giocatori esperti, nulla per i principianti</td>
+<td>apertura variabile o pie rule</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><strong>Chi chiude l’apertura</strong></td>
+<td>dopo la chiusura dell’apertura, chi muove vince nell’87,7% dei
+totem</td>
+<td>625 totem a 4 teste</td>
+<td>l’apertura è una lotta di parità</td>
+<td>media: è il cuore del gioco, ma è sbilanciata</td>
+<td>nessuno necessario; documentarla nel tutorial</td>
+</tr>
+</tbody>
+</table>
+<p><em>Sequenza dimostrativa</em> (partita perfetta, archivio
+<code>simulations/games/perf_n4_perf_vs_perf.txt</code>, prima riga): si
+apre con <code>R0+5</code> e la partita arriva sempre alla terza Luna,
+decisa dalla Magia di vantaggio di chi la inizia.</p>
+<h3 id="strategie-empiricamente-superiori-c">14.2 Strategie
+empiricamente superiori [C]</h3>
+<ul>
+<li><strong>Non sprecare Magie</strong>: il tattico, che non spende
+Magie se ha un’alternativa sicura, batte l’avido 99,8% e pareggia con
+ab2.</li>
+<li><strong>Volo come mossa più usata tra le speciali</strong> nelle
+partite perfette: riapre un legame senza spendere gettoni.</li>
+</ul>
+<h3 id="restricted-play-quanto-pesa-ogni-meccanica">14.3 Restricted
+play: quanto pesa ogni meccanica</h3>
+<p>Metodo (Jaffe et al. 2012, in forma esatta) [B]: 3000 posizioni
+campionate da partite reali (Scintilla, 4 teste, dopo l’apertura e in
+apertura); per ognuna il solutore calcola il valore con le regole
+ufficiali e poi <strong>vietando una meccanica a uno dei due
+giocatori</strong>. Se il valore cambia, la meccanica era necessaria a
+quel giocatore in quella posizione.</p>
+<p>Campione: <strong>3000 posizioni</strong>, di cui vinte da chi muove
+2201 (73,4%).</p>
+<ul>
+<li>posizioni vinte dopo l’apertura: 1940</li>
+<li>mosse legali medie / vincenti medie: 11,05, 3,61</li>
+<li>posizioni vinte in cui esistono mosse perdenti: 1794, 0,9247</li>
+</ul>
+<p><strong>Quali mosse vincono</strong> (posizioni vinte dopo
+l’apertura):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tipo di mossa</th>
+<th>Posizioni in cui almeno una mossa di questo tipo vince</th>
+<th>Posizioni in cui <strong>solo</strong> questo tipo vince</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rotazione</td>
+<td>1736 (89,5%)</td>
+<td>828 (42,7%)</td>
+</tr>
+<tr class="even">
+<td>Volo</td>
+<td>484 (24,9%)</td>
+<td>22 (1,1%)</td>
+</tr>
+<tr class="odd">
+<td>Sonno</td>
+<td>473 (24,4%)</td>
+<td>83 (4,3%)</td>
+</tr>
+<tr class="even">
+<td>Balzo</td>
+<td>396 (20,4%)</td>
+<td>18 (0,9%)</td>
+</tr>
+<tr class="odd">
+<td>Rabbia</td>
+<td>330 (17,0%)</td>
+<td>34 (1,8%)</td>
+</tr>
+</tbody>
+</table>
+<p>Posizioni vinte con <strong>una sola mossa vincente</strong>: 717
+(37,0%).</p>
+<p><strong>Valore con una meccanica vietata</strong> (stesse
+posizioni):</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Restrizione</th>
+<th>A chi</th>
+<th>Vinte da chi muove senza restrizione</th>
+<th>Vinte con la restrizione</th>
+<th>Posizioni ribaltate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>senza Sonno</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>640 (21,3%)</td>
+<td>1561 (52,0%)</td>
+</tr>
+<tr class="even">
+<td>senza Sonno</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2852 (95,1%)</td>
+<td>651 (21,7%)</td>
+</tr>
+<tr class="odd">
+<td>senza Rabbia</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>750 (25,0%)</td>
+<td>1451 (48,4%)</td>
+</tr>
+<tr class="even">
+<td>senza Rabbia</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2845 (94,8%)</td>
+<td>644 (21,5%)</td>
+</tr>
+<tr class="odd">
+<td>senza Magie</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>512 (17,1%)</td>
+<td>1689 (56,3%)</td>
+</tr>
+<tr class="even">
+<td>senza Magie</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2911 (97,0%)</td>
+<td>710 (23,7%)</td>
+</tr>
+<tr class="odd">
+<td>senza Volo</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>806 (26,9%)</td>
+<td>1395 (46,5%)</td>
+</tr>
+<tr class="even">
+<td>senza Volo</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2822 (94,1%)</td>
+<td>621 (20,7%)</td>
+</tr>
+<tr class="odd">
+<td>senza Balzo</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>1022 (34,1%)</td>
+<td>1179 (39,3%)</td>
+</tr>
+<tr class="even">
+<td>senza Balzo</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2685 (89,5%)</td>
+<td>484 (16,1%)</td>
+</tr>
+<tr class="odd">
+<td>senza Volo e Balzo</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>745 (24,8%)</td>
+<td>1456 (48,5%)</td>
+</tr>
+<tr class="even">
+<td>senza Volo e Balzo</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2836 (94,5%)</td>
+<td>635 (21,2%)</td>
+</tr>
+<tr class="odd">
+<td>rotazioni solo fino all’allineamento</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>343 (11,4%)</td>
+<td>1858 (61,9%)</td>
+</tr>
+<tr class="even">
+<td>rotazioni solo fino all’allineamento</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2961 (98,7%)</td>
+<td>760 (25,3%)</td>
+</tr>
+<tr class="odd">
+<td>apertura: niente seconda rotazione della stessa testa</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>2086 (69,5%)</td>
+<td>115 (3,8%)</td>
+</tr>
+<tr class="even">
+<td>apertura: niente seconda rotazione della stessa testa</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2226 (74,2%)</td>
+<td>25 (0,8%)</td>
+</tr>
+<tr class="odd">
+<td>apertura: un solo scatto</td>
+<td>chi muove</td>
+<td>2201 (73,4%)</td>
+<td>1991 (66,4%)</td>
+<td>210 (7,0%)</td>
+</tr>
+<tr class="even">
+<td>apertura: un solo scatto</td>
+<td>avversario</td>
+<td>2201 (73,4%)</td>
+<td>2236 (74,5%)</td>
+<td>35 (1,2%)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Lettura</strong> [B].</p>
+<ul>
+<li><strong>Ogni meccanica è determinante se ce l’ha uno solo.</strong>
+Vietare a chi muove una qualsiasi meccanica ribalta tra il 39% (Balzo) e
+il 56% (tutte le Magie) delle posizioni; vietarla all’avversario ne
+regala il 16–24%. Non ci sono meccaniche <em>inutili</em> nel senso di
+Jaffe.</li>
+<li><strong>Ma se le perdono tutti e due, chi vince non cambia</strong>
+(§ 9.1: con ogni variante simmetrica vince sempre chi inizia). Le
+meccaniche contano come <strong>riserva di mosse in più</strong>
+rispetto all’avversario, non come fonte di strategie diverse: è lo
+stesso schema della contabilità delle Magie.</li>
+<li>La regola più importante di tutte è la <strong>rotazione
+parziale</strong> (fermarsi prima dell’allineamento): toglierla a un
+giocatore ribalta il 62% delle posizioni. È il nucleo, e conferma che il
+nucleo è il cuore del gioco.</li>
+<li><strong>Il Balzo è la meccanica meno incisiva</strong> (unica mossa
+vincente solo nello 0,9% delle posizioni vinte); Sonno è la Magia più
+decisiva (unica vincente nel 4,3%).</li>
+<li>Le restrizioni dell’apertura toccano solo le 302 posizioni del
+campione che sono in apertura, e lì pesano molto: vietare a chi muove di
+rigirare una testa già mossa ribalta 115 posizioni (38% di quelle in
+apertura); limitarlo a un solo scatto ne ribalta 210 (70%). La libertà
+di scegliere quanti scatti dare è decisiva in apertura.</li>
+<li>Nelle posizioni vinte dopo l’apertura, il <strong>92,5%</strong>
+contiene mosse che perdono e il <strong>37%</strong> ha <strong>una
+sola</strong> mossa vincente: le decisioni sono strette.</li>
+</ul>
+<h3 id="altre-verifiche-richieste">14.4 Altre verifiche richieste</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fenomeno</th>
+<th>Esito</th>
+<th>Evidenza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cicli di gioco</td>
+<td><strong>impossibili</strong>: la partita è finita (§ 5)</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>Stalli</td>
+<td>nessuno; turni saltati rarissimi (8 su 1800 partite casuali)</td>
+<td>[A]/[C]</td>
+</tr>
+<tr class="odd">
+<td>Posizioni irrecuperabili</td>
+<td>dopo la chiusura dell’apertura l’87,7% è già deciso per chi muove;
+la partita si recupera quindi solo con l’errore avversario</td>
+<td>[A]</td>
+</tr>
+<tr class="even">
+<td>Mosse troppo potenti</td>
+<td>nessuna mossa singola; il <strong>conteggio</strong> delle Magie,
+sì</td>
+<td>[A]</td>
+</tr>
+<tr class="odd">
+<td>Meccaniche marginali</td>
+<td><strong>vittoria al risveglio</strong> e <strong>sconfitta per
+blocco da Rabbia</strong>: togliendole il valore di ogni partenza resta
+identico; compaiono in meno del 4% delle Lune</td>
+<td>[A]/[C]</td>
+</tr>
+<tr class="even">
+<td>Regole irrilevanti per il valore</td>
+<td>chi inizia la Luna successiva (vincitore o perdente): stesso valore
+della partenza</td>
+<td>[A]</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="punti-di-forza">15. Punti di forza</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Punto di forza</th>
+<th>Evidenza</th>
+<th>Rilevanza / valore per il giocatore</th>
+<th>Vantaggio sui comparabili</th>
+<th>Originalità</th>
+<th>Classe</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>Nucleo di rotazione a gruppi</strong> con arresto al primo
+allineamento</td>
+<td>definito e finito (§ 5); genera una lotta di parità reale
+(87,7%)</td>
+<td>alta: è l’identità del gioco</td>
+<td>diverso da tutti i comparabili trovati</td>
+<td>probabilmente originale [D]</td>
+<td><strong>A</strong></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><strong>Profondità tattica</strong></td>
+<td>ogni mezza mossa di ricerca vale fino a 7–8 mezze mosse; scala di
+2500 Elo</td>
+<td>alta per giocatori che amano calcolare</td>
+<td>simile a Pentago/Onitama</td>
+<td>—</td>
+<td><strong>A</strong> (sugli agenti)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><strong>Software affidabile</strong></td>
+<td>0 differenze su 1 077 460 mosse; 334 test; bug del «passo»
+corretto</td>
+<td>alta: le regole sono quelle dichiarate</td>
+<td>—</td>
+<td>—</td>
+<td><strong>A</strong></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><strong>Scalabilità con l’altezza</strong></td>
+<td>4/5/6 teste cambiano la complessità (10⁸ → 10¹³ stati) senza
+cambiare regole</td>
+<td>media: offre una progressione naturale</td>
+<td>raro negli abstract</td>
+<td>originale nel modo</td>
+<td><strong>A</strong></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><strong>Durata breve</strong></td>
+<td>36–46 mezze mosse per Luna</td>
+<td>alta per il mobile</td>
+<td>come i comparabili</td>
+<td>—</td>
+<td><strong>A</strong></td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><strong>Identità visiva e tematica</strong></td>
+<td>totem, Fuoco, Magie con volti</td>
+<td>probabilmente alta</td>
+<td>superiore agli abstract astratti</td>
+<td>—</td>
+<td><strong>B</strong> (non misurata)</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><strong>Ordinamento corretto dei bot</strong></td>
+<td>ogni livello batte il precedente; dopo l’apertura Luna Grigia è più
+forte di ab6</td>
+<td>media: buona progressione per il giocatore solitario</td>
+<td>—</td>
+<td>—</td>
+<td><strong>A</strong></td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><strong>Potenziale di enigmi</strong></td>
+<td>posizioni con una sola mossa vincente frequenti; oracolo
+disponibile</td>
+<td>media</td>
+<td>come Nim/Quarto</td>
+<td>—</td>
+<td><strong>C</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Una buona idea non è una buona implementazione</strong>: il
+punto 1 è un’idea forte; la sua implementazione attuale è appesantita
+dalle regole che gli stanno sopra (§ 16).</p>
+<hr />
+<h2 id="criticità">16. Criticità</h2>
+<h3 id="critiche">CRITICHE</h3>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Criticità</th>
+<th>Evidenza</th>
+<th>Conseguenze</th>
+<th>Intervento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C1</td>
+<td><strong>Vantaggio strutturale del primo giocatore</strong></td>
+<td>a 4 teste vince sempre chi inizia, con tutte le regole e varianti
+provate [A]; 71% con il 2% d’errori [C]</td>
+<td>la classifica Elo misurerà anche la moneta; i giocatori forti lo
+scopriranno</td>
+<td>pie rule o compensazione calibrata col solutore (§ 20 A2)</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td><strong>Strategia ridotta al conteggio delle Magie</strong></td>
+<td>tabella del § 9.2 [A]</td>
+<td>la decisione di lungo periodo è una sola e calcolabile; rischio di
+appiattimento quando i giocatori la scoprono</td>
+<td>ripensare la simmetria delle Magie (§ 20 B1)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="importanti">IMPORTANTI</h3>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Criticità</th>
+<th>Evidenza</th>
+<th>Conseguenze</th>
+<th>Intervento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>I1</td>
+<td><strong>Regole inutilmente complicate</strong></td>
+<td>~25 regole; 4 livelli di tutorial; due regole senza effetto sul
+valore (risveglio, blocco da Rabbia) [A]; il Balzo non cambia la
+struttura del valore [A]</td>
+<td>barriera d’ingresso alta; il costo cognitivo non compra decisioni
+nuove</td>
+<td>togliere le regole marginali (§ 20 B2)</td>
+</tr>
+<tr class="even">
+<td>I2</td>
+<td><strong>Bot dell’app senza apertura</strong></td>
+<td>libro e tabelle spenti con il Balzo; errori in apertura 43–58%
+[B]</td>
+<td>i giocatori imparano da avversari che aprono a caso; l’enigma e i
+suggerimenti partono dalla fase peggiore</td>
+<td>ricalcolare le tabelle (§ 20 A1)</td>
+</tr>
+<tr class="odd">
+<td>I3</td>
+<td><strong>Instabilità del regolamento</strong></td>
+<td>34 cambi di regola in 14 giorni</td>
+<td>ogni misura (anche questa) invecchia in pochi giorni; impossibile
+accumulare esperienza di gioco</td>
+<td>congelare una versione</td>
+</tr>
+<tr class="even">
+<td>I4</td>
+<td><strong>Nessun dato umano</strong></td>
+<td>nessuna risposta di playtest nel repository</td>
+<td>divertimento, comprensione e tensione ignoti</td>
+<td>playtest strutturato (§ 20 A4)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="secondarie">SECONDARIE</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Criticità</th>
+<th>Evidenza</th>
+<th>Intervento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>S1</td>
+<td>Discrepanze regolamento/codice (Balzo che rompe il gruppo al Fuoco,
+Rabbia vietata su testa che non ruoterebbe, Sonno che libera anche
+sotto, Balzo assente dall’elenco delle azioni, data errata)</td>
+<td>§ 4.2 [B]</td>
+<td>correggere il regolamento (§ 20 A3)</td>
+</tr>
+<tr class="even">
+<td>S2</td>
+<td>Equilibrio apparente nelle misure del progetto</td>
+<td>i bot misurano ~50% solo perché sbagliano l’apertura [C]</td>
+<td>misurare con l’oracolo, non con i bot</td>
+</tr>
+<tr class="odd">
+<td>S3</td>
+<td>Apertura identica in ogni partita</td>
+<td>partenza fissa con tutte le teste a 0</td>
+<td>partenza variabile (§ 20 C2)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="opportunità">OPPORTUNITÀ</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Opportunità</th>
+<th>Evidenza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>O1</td>
+<td>Un oracolo esatto a 4 teste per enigmi, analisi post-partita,
+suggerimenti</td>
+<td>solutore in 10 minuti [B]</td>
+</tr>
+<tr class="even">
+<td>O2</td>
+<td>Il nucleo da solo come gioco «puro» (modalità Classica)</td>
+<td>nucleo finito, scalabile, con valore calcolabile [A]</td>
+</tr>
+<tr class="odd">
+<td>O3</td>
+<td>Altezza del totem come livello di difficoltà</td>
+<td>complessità che cresce di 100× per testa [A]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Problemi legati al numero di giocatori</strong>: non
+applicabile (gioco solo a due). <strong>Durata</strong>: adeguata.
+<strong>Stalli</strong>: assenti.</p>
+<h2 id="confronto-con-i-giochi-similari-individuati">17. Confronto con i
+giochi similari individuati</h2>
+<h3 id="ricerca-e-scelta-dei-comparabili">17.1 Ricerca e scelta dei
+comparabili</h3>
+<p>La ricerca (web, BoardGameGeek, regolamenti, letteratura; dettagli in
+<code>comparison/confronto.md</code> e <code>sources/fonti.md</code>) ha
+cercato giochi con almeno una di queste affinità: obiettivo di ultima
+mossa/parità; rotazione come azione principale; riordino di una colonna
+di pezzi; poteri che sospendono una regola; formato abstract breve a due
+giocatori. Non ho trovato un gioco pubblicato che combini rotazione di
+pezzi orientati, gruppi che si fondono all’allineamento e obiettivo di
+ultima mossa (la ricerca non è esaustiva: originalità
+<strong>probabile</strong>, [D]).</p>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Gioco</th>
+<th>Autore, anno</th>
+<th>Giocatori / durata</th>
+<th>Regole fondamentali</th>
+<th>Meccaniche</th>
+<th>Esperienza</th>
+<th>Somiglianze</th>
+<th>Differenze</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Nim</strong></td>
+<td>tradizionale; teoria C. L. Bouton, 1901–02</td>
+<td>2 / minuti</td>
+<td>si tolgono oggetti da un mucchio; chi prende l’ultimo vince</td>
+<td>sottrazione, parità</td>
+<td>puzzle matematico</td>
+<td>vince l’ultima mossa; il nucleo di MAKOKA nasce come «Nim a
+incastro»</td>
+<td>imparziale, soluzione chiusa (somma nim); niente gruppi né
+poteri</td>
+</tr>
+<tr class="even">
+<td><strong>Pentago</strong></td>
+<td>T. Flodén, 2005</td>
+<td>2 / ~10 min</td>
+<td>piazza una pedina, ruota un quadrante di 90°; 5 in fila vince</td>
+<td>piazzamento + rotazione</td>
+<td>abstract veloce, colpi di scena dalla rotazione</td>
+<td>la rotazione rimescola la posizione; risolto: vince il primo (Irving
+2014)</td>
+<td>obiettivo di allineamento spaziale, non di parità</td>
+</tr>
+<tr class="odd">
+<td><strong>Quarto</strong></td>
+<td>B. Müller, 1991</td>
+<td>2 / 10–20 min</td>
+<td>scegli il pezzo che l’avversario deve piazzare; 4 con un attributo
+comune vince</td>
+<td>scelta per l’avversario</td>
+<td>elegante, minimale</td>
+<td>breve, informazione perfetta, risolto (patta)</td>
+<td>patta possibile; nessuna rotazione</td>
+</tr>
+<tr class="even">
+<td><strong>Onitama</strong></td>
+<td>S. Sato, 2014 (Arcane Wonders 2016)</td>
+<td>2 / 15–20 min</td>
+<td>5 carte movimento su 16, che passano da un giocatore all’altro</td>
+<td>movimento da carte, partenza variabile</td>
+<td>scacchi tascabili</td>
+<td>abstract breve con «poteri» condivisi e contati (le carte)</td>
+<td>cattura su scacchiera; la variabilità viene dalla partenza</td>
+</tr>
+<tr class="odd">
+<td><strong>Santorini</strong> (Poteri degli Dei)</td>
+<td>G. Hamilton, 2004 / Roxley 2016</td>
+<td>2–4 / 20 min</td>
+<td>muovi e costruisci; vince chi sale al terzo piano</td>
+<td>movimento, costruzione, poteri</td>
+<td>abstract con identità forte</td>
+<td>poteri che rompono una regola, come Sonno e Rabbia</td>
+<td>poteri asimmetrici e permanenti (Dei) o monouso (Eroi), non
+contati</td>
+</tr>
+<tr class="even">
+<td><strong>Tiki Topple</strong></td>
+<td>K. Meyers, 2008 (Gamewright)</td>
+<td>2–4 / 20–30 min (le fonti divergono)</td>
+<td>carte che spostano su/giù o eliminano teste tiki in una fila</td>
+<td>riordino, obiettivi segreti</td>
+<td>family con bluff, molta fortuna</td>
+<td>riordino di una colonna di teste totem (Volo, Balzo) e stesso
+immaginario</td>
+<td>carte, informazione nascosta, punteggio</td>
+</tr>
+</tbody>
+</table>
+<h3 id="confronto-qualitativo">17.2 Confronto qualitativo</h3>
+<p>Nessun punteggio numerico: i giudizi sono qualitativi [E], con il
+dato misurato tra parentesi quando c’è.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dimensione</th>
+<th>MAKOKA</th>
+<th>Comparabili</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Originalità</td>
+<td>Nucleo probabilmente originale (rotazione a gruppi con arresto al
+primo allineamento); Volo/Balzo e poteri a gettone sono meccaniche
+note</td>
+<td>Quarto e Onitama: una sola idea originale, spinta fino in fondo</td>
+</tr>
+<tr class="even">
+<td>Semplicità delle regole</td>
+<td>Bassa (~25 regole, 4 livelli di tutorial)</td>
+<td>Nim, Quarto, Pentago: 1–3 regole; Onitama: regole semplici + 16
+carte</td>
+</tr>
+<tr class="odd">
+<td>Profondità strategica</td>
+<td>Esiste (scala di agenti ampia, ricerca che paga fino a 7–8 mezze
+mosse) ma la strategia di partita si riduce al conteggio delle Magie
+[A/B]</td>
+<td>Pentago, Onitama, Santorini: profondità riconosciuta senza un
+singolo fattore contabile dominante [E]</td>
+</tr>
+<tr class="even">
+<td>Varietà strategica</td>
+<td>Bassa all’inizio: partenza sempre identica, 2 prime mosse vincenti
+su 20 a 4 teste [A]</td>
+<td>Onitama e Santorini cambiano la partenza a ogni partita</td>
+</tr>
+<tr class="odd">
+<td>Equilibrio competitivo</td>
+<td>Vantaggio strutturale di chi inizia, totale con gioco perfetto (4
+teste) e del 71% con un errore ogni 50 mosse [A/C]</td>
+<td>Pentago: vince il primo (risolto), ma il vantaggio è invisibile a
+livello umano; Quarto: patta</td>
+</tr>
+<tr class="even">
+<td>Durata</td>
+<td>Breve (Luna di 36–46 mezze mosse; online 3–5 min a testa)</td>
+<td>Simile (10–20 min)</td>
+</tr>
+<tr class="odd">
+<td>Accessibilità</td>
+<td>Grafica e tutorial ottimi; regole d’eccezione numerose</td>
+<td>Superiore nei minimali</td>
+</tr>
+<tr class="even">
+<td>Rigiocabilità</td>
+<td>Non misurata su persone; partenza fissa; 3 altezze di totem e
+l’enigma del giorno aiutano</td>
+<td>Onitama e Santorini progettati per la rigiocabilità</td>
+</tr>
+<tr class="odd">
+<td>Interazione</td>
+<td>Alta: ogni mossa modifica il totem condiviso; le Magie colpiscono
+direttamente la mossa avversaria</td>
+<td>Alta in tutti gli abstract a due</td>
+</tr>
+<tr class="even">
+<td>Pianificazione</td>
+<td>Tra le Lune (Magie) e nell’apertura (parità)</td>
+<td>Santorini e Onitama: piani di posizione</td>
+</tr>
+<tr class="odd">
+<td>Complessità decisionale</td>
+<td>11–15 opzioni, metà Magie</td>
+<td>Pentago: ~36×8; Onitama: ≤ 10</td>
+</tr>
+</tbody>
+</table>
+<p>La popolarità dei comparabili non è stata usata come metro di
+qualità.</p>
+<h2 id="vantaggi-competitivi">18. Vantaggi competitivi</h2>
+<ol type="1">
+<li><strong>Un nucleo che non somiglia a nulla di quanto ho
+trovato.</strong> La rotazione di pezzi orientati che si fondono quando
+si allineano, con il vincolo dell’arresto al primo allineamento, genera
+una lotta di parità <em>visibile</em> (si vede il totem «chiudersi»),
+cosa che Nim non offre.</li>
+<li><strong>La forza della ricerca paga a lungo.</strong> A 4 e 5 teste
+ogni mezza mossa di calcolo in più vince l’80–98% contro il livello
+precedente fino a 6–7 mezze mosse [C]: il gioco premia il calcolo e
+distingue i livelli, una proprietà che molti abstract «leggeri» non
+hanno.</li>
+<li><strong>Durata e formato</strong> adatti al mobile: Lune brevi,
+partite di 5–10 minuti, enigma quotidiano.</li>
+<li><strong>Identità visiva forte</strong> (totem di animali, fuoco,
+Magie con faccia arrabbiata o addormentata): le regole hanno
+un’immagine.</li>
+<li><strong>Un oracolo perfetto a disposizione dell’autore</strong>
+(questo rapporto e la valutazione precedente): pochissimi progetti
+possono verificare ogni modifica di regola con un calcolo esatto prima
+di provarla.</li>
+</ol>
+<h2 id="svantaggi-competitivi">19. Svantaggi competitivi</h2>
+<ol type="1">
+<li><strong>Bilanciamento</strong>: Pentago ha un vantaggio teorico del
+primo giocatore ma è invisibile agli umani; in MAKOKA il vantaggio
+emerge già con giocatori che sbagliano una mossa su 50 (71%) [C].</li>
+<li><strong>Semplicità</strong>: i comparabili migliori hanno 1–3
+regole; MAKOKA ne ha un ordine di grandezza in più, quasi tutte negli
+strati aggiunti (Magie, Volo, Balzo) [B].</li>
+<li><strong>Varietà della partenza</strong>: Onitama (carte casuali) e
+Santorini (Dei) risolvono la ripetitività alla radice; MAKOKA parte
+sempre dallo stesso totem e a 4 teste ha 2 prime mosse vincenti su 20
+[A].</li>
+<li><strong>Leggibilità delle Magie</strong>: in Santorini un potere è
+un’identità per tutta la partita; in MAKOKA due poteri con quattro
+eccezioni ciascuno, che durano una mossa, cambiano il totem in modo non
+locale [E].</li>
+<li><strong>Il gioco a livello esperto si riduce a contare le
+Magie</strong> (§ 14): i comparabili non hanno un singolo fattore
+contabile che decida.</li>
+</ol>
+<p><strong>Posizionamento</strong> [E]: un abstract per giocatori
+pazienti che amano i rompicapi di parità e il calcolo, con un’estetica
+più calda della media degli abstract. Pubblico potenziale: giocatori di
+abstract su mobile, appassionati di enigmi quotidiani. Elementi
+riconoscibili: il totem che si chiude verso il Fuoco, l’enigma del
+giorno. Nessuna previsione commerciale: non ci sono dati.</p>
+<h2 id="proposte-di-miglioramento">20. Proposte di miglioramento</h2>
+<p>In ordine di priorità. Ogni proposta che tocca le regole si può
+<strong>verificare prima di provarla con le persone</strong>: il
+solutore a 4 teste calcola il valore della partenza in ~10 minuti
+(<code>technical/engine/exact.cpp</code>, una variante = poche righe in
+<code>Rules</code>).</p>
+<h3 id="a.-correzioni-necessarie">A. Correzioni necessarie</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Problema</th>
+<th>Regola / parte</th>
+<th>Modifica</th>
+<th>Motivazione e beneficio</th>
+<th>Effetti collaterali</th>
+<th>Esperimento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A1</td>
+<td>Bot senza apertura (I2)</td>
+<td><code>voloBot.ts</code>, tabelle esatte</td>
+<td><strong>ricalcolare libro d’apertura e tabelle con il
+Balzo</strong></td>
+<td>i bot tornano a insegnare l’apertura; enigmi e suggerimenti
+corretti</td>
+<td>nessuno</td>
+<td>errori in apertura con l’oracolo prima/dopo</td>
+</tr>
+<tr class="even">
+<td>A2</td>
+<td>Vantaggio del primo (C1)</td>
+<td>inizio partita</td>
+<td><strong>regola della torta</strong> (<em>pie rule</em>): dopo la
+prima mossa il secondo può scambiare i posti</td>
+<td>il primo deve scegliere un’apertura «giusta»; teoricamente elimina
+il vantaggio; non tocca nulla del nucleo</td>
+<td>rende ancora più importante conoscere le aperture; da spiegare</td>
+<td>solutore: esiste una prima mossa che il secondo non vuole scambiare?
+quante?</td>
+</tr>
+<tr class="odd">
+<td>A3</td>
+<td>Regolamento non allineato (S1)</td>
+<td>regolamento v1.1</td>
+<td>documentare: Balzo che entra nel gruppo al Fuoco; Rabbia vietata
+anche su testa ferma; Sonno come muro sopra <em>e</em> sotto; Balzo
+nell’elenco delle azioni; data</td>
+<td>le regole scritte devono essere quelle giocate</td>
+<td>nessuno</td>
+<td>rilettura con il motore</td>
+</tr>
+<tr class="even">
+<td>A4</td>
+<td>Nessun dato umano (I4)</td>
+<td>processo</td>
+<td><strong>playtest strutturato</strong>: 15–20 persone, 3 partite
+ciascuna con Fiume Calmo, questionario di 8 domande (comprensione,
+regole sbagliate, divertimento, tensione, voglia di rigiocare) e
+registrazione delle partite</td>
+<td>è l’unico modo di sapere se il gioco piace</td>
+<td>tempo</td>
+<td>analisi delle partite registrate con l’oracolo</td>
+</tr>
+<tr class="odd">
+<td>A5</td>
+<td>Regole che cambiano ogni giorno (I3)</td>
+<td>processo</td>
+<td><strong>congelare una versione</strong> per almeno 4 settimane</td>
+<td>permette di accumulare esperienza e confrontare</td>
+<td>rallenta le idee</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b.-miglioramenti-consigliati">B. Miglioramenti consigliati</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Problema</th>
+<th>Modifica</th>
+<th>Motivazione</th>
+<th>Effetti collaterali</th>
+<th>Esperimento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B1</td>
+<td>Strategia ridotta al conteggio (C2)</td>
+<td>provare <strong>Magie asimmetriche o non accumulabili</strong>: per
+esempio 1 gettone per Luna non conservabile, oppure Magie scelte da un
+piccolo mazzo pubblico</td>
+<td>spezza la regola «chi ha più Magie vince»; crea decisioni
+diverse</td>
+<td>possibile nuovo squilibrio</td>
+<td>solutore: tabella del § 9.2 per ogni variante</td>
+</tr>
+<tr class="even">
+<td>B2</td>
+<td>Regole marginali (I1)</td>
+<td><strong>togliere la vittoria al risveglio e la sconfitta per blocco
+da Rabbia</strong> (o almeno una delle due)</td>
+<td>non cambiano il valore di nessuna partenza [A], sono rare (&lt; 4%
+delle Lune) e costano due paragrafi di regolamento</td>
+<td>il motore ha casi limite (turno senza mosse) da rivedere</td>
+<td>solutore su posizioni campione, non solo partenze</td>
+</tr>
+<tr class="odd">
+<td>B3</td>
+<td>Complessità d’ingresso</td>
+<td>modalità di apprendimento a strati: nucleo → + Volo → + Magie → +
+Balzo, ognuna come gioco completo</td>
+<td>il nucleo è già un gioco [A]</td>
+<td>—</td>
+<td>playtest A4 per strato</td>
+</tr>
+<tr class="even">
+<td>B4</td>
+<td>Misure di equilibrio</td>
+<td>misurare l’equilibrio con agenti perfetti con errori (§ 9.3), non
+con i bot</td>
+<td>evita di confondere errore e equilibrio</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="c.-modifiche-sperimentali">C. Modifiche sperimentali</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Idea</th>
+<th>Perché provarla</th>
+<th>Come verificarla</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C1</td>
+<td>Una Magia in più al secondo giocatore <strong>solo nella prima
+Luna</strong></td>
+<td>a 4 teste una Magia di differenza ribalta la Luna: va calibrata</td>
+<td>solutore: valore di Tre Lune con la variante</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>Partenza variabile (orientamenti iniziali estratti, o scelti a
+turno)</td>
+<td>rompe la ripetitività delle aperture e le due mosse vincenti</td>
+<td>quota di partenze vinte dal primo con il solutore</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>Apertura con piazzamento alternato degli orientamenti invece delle
+rotazioni</td>
+<td>trasforma l’apertura in una scelta leggibile</td>
+<td>solutore + playtest</td>
+</tr>
+<tr class="even">
+<td>C4</td>
+<td>Togliere il Balzo</td>
+<td>non cambia la struttura del valore [A]; toglie 6 regole</td>
+<td>playtest: si sente la differenza?</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d.-modifiche-sconsigliate">D. Modifiche sconsigliate</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Modifica</th>
+<th>Perché no</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1</td>
+<td>Aggiungere nuove Magie, animali o poteri</td>
+<td>il gioco soffre di troppe regole, non di poche; ogni aggiunta finora
+non ha cambiato la struttura del valore</td>
+</tr>
+<tr class="even">
+<td>D2</td>
+<td>Eliminare la rotazione a gruppi o l’arresto al primo
+allineamento</td>
+<td>sono l’identità e la parte che funziona meglio</td>
+</tr>
+<tr class="odd">
+<td>D3</td>
+<td>Introdurre il caso (dadi, pesca segreta) per «equilibrare»</td>
+<td>cambierebbe la natura del gioco; il problema si risolve con la pie
+rule</td>
+</tr>
+<tr class="even">
+<td>D4</td>
+<td>Bilanciare guardando la quota di vittorie dei bot</td>
+<td>i bot sbagliano l’apertura: misura l’errore, non l’equilibrio</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="potenziale-di-sviluppo">21. Potenziale di sviluppo</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Aspetto</th>
+<th>Valutazione</th>
+<th>Dimostrato o teorico</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Miglioramento delle regole</td>
+<td>alto: i problemi principali (primo giocatore, regole marginali)
+hanno rimedi verificabili col solutore</td>
+<td>teorico, ma verificabile [B]</td>
+</tr>
+<tr class="even">
+<td>Spazio per strategie sofisticate</td>
+<td>tattica lunga sì; strategia di lungo periodo oggi ridotta</td>
+<td>dimostrato [A/C]</td>
+</tr>
+<tr class="odd">
+<td>Espansioni e varianti</td>
+<td>molte già esplorate (34 cambi); il valore del progetto sta nel
+togliere</td>
+<td>[E]</td>
+</tr>
+<tr class="even">
+<td>Adattabilità ai livelli</td>
+<td>buona: 4/5/6 teste + 4 bot ordinati</td>
+<td>dimostrato sugli agenti [C]</td>
+</tr>
+<tr class="odd">
+<td>Potenziale competitivo</td>
+<td>limitato finché il primo giocatore ha un vantaggio strutturale</td>
+<td>dimostrato a 4 teste [A], ipotesi a 6 [D]</td>
+</tr>
+<tr class="even">
+<td>Adattamento digitale</td>
+<td>già fatto e solido (app, online, Elo, enigmi)</td>
+<td>dimostrato [B]</td>
+</tr>
+<tr class="odd">
+<td>Interesse nel tempo</td>
+<td><strong>non determinabile</strong> senza dati umani</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Il miglior rapporto beneficio/costo</strong> [E]: (1)
+ricalcolare le tabelle dei bot (A1: lavoro già fatto una volta, alto
+beneficio); (2) pie rule (A2: una regola, una riga di codice,
+verificabile); (3) togliere le due regole marginali (B2: si accorcia il
+regolamento senza cambiare il gioco); (4) il playtest (A4).</p>
+<hr />
+<h2 id="giudizio-indipendente">22. Giudizio indipendente</h2>
+<p><strong>1. Il gioco è valido?</strong> Il <strong>nucleo</strong> sì:
+è un gioco di parità ben definito, finito, con profondità tattica
+misurata. Il <strong>gioco completo</strong> funziona ma non è
+equilibrato con gioco esperto, e una parte delle sue regole non produce
+decisioni.</p>
+<p><strong>2. Ha una propria identità?</strong> Sì: il totem che si
+chiude verso il Fuoco, con i gruppi che si fondono, non somiglia a
+nessun gioco trovato.</p>
+<p><strong>3. È originale o derivativo?</strong> Il nucleo è
+probabilmente originale [D, ricerca non esaustiva]; gli strati aggiunti
+(poteri a gettoni, riordino della colonna) sono meccaniche note.</p>
+<p><strong>4. Le meccaniche funzionano bene insieme?</strong> In parte.
+Rotazione, gruppi e Volo si integrano. Le Magie dominano: decidono la
+Luna per conteggio. Il Balzo e le due regole di fine Luna aggiungono
+regole senza cambiare l’esito delle partenze [A].</p>
+<p><strong>5. Le decisioni sono interessanti?</strong> Dopo l’apertura
+sì: ~3 mosse buone su 10, combinazioni di 4–8 mezze mosse, Magie che
+spezzano il totem. In apertura le decisioni sono decisive ma
+<strong>illeggibili</strong>: nessun agente euristico, né il bot
+migliore dell’app, le distingue.</p>
+<p><strong>6. La profondità strategica è adeguata?</strong> La
+profondità <strong>tattica</strong> è ampia; quella
+<strong>strategica</strong> è stretta (una sola decisione di lungo
+periodo, contabile).</p>
+<p><strong>7. L’equilibrio è soddisfacente?</strong>
+<strong>No.</strong> Vince sempre chi inizia con gioco perfetto (4
+teste, tutte le varianti) e il vantaggio emerge già con giocatori forti
+ma fallibili (71%).</p>
+<p><strong>8. È competitivo rispetto ai giochi similari?</strong> Per
+identità e profondità tattica regge il confronto con Pentago e Onitama;
+per semplicità e leggibilità no; per equilibrio ha un problema che
+Quarto non ha e che Pentago nasconde meglio.</p>
+<p><strong>9. Difetti che l’autore potrebbe non
+riconoscere.</strong></p>
+<ul>
+<li>Che il <strong>50% misurato coi bot sia un artefatto</strong>
+dell’errore in apertura.</li>
+<li>Che le <strong>Magie decidano per conteggio</strong> e che il Balzo,
+l’ultima aggiunta, non abbia cambiato nulla nella struttura del
+valore.</li>
+<li>Che i <strong>bot ufficiali aprano quasi a caso</strong> da quando
+c’è il Balzo.</li>
+<li>Che due regole (risveglio, blocco) siano <strong>senza
+effetto</strong> sul valore delle partenze.</li>
+<li>Che <strong>cambiare regole ogni giorno</strong> impedisca di sapere
+se il gioco funziona.</li>
+</ul>
+<p><strong>10. Modifiche indispensabili.</strong> Correggere il
+vantaggio del primo (pie rule o equivalente, verificata); ricalcolare le
+tabelle dei bot; allineare il regolamento; raccogliere dati umani.</p>
+<p><strong>11. Continuare o riprogettare?</strong> <strong>Continuare il
+nucleo, riprogettare lo strato sopra.</strong> Le Magie vanno ripensate
+per non ridursi a un conteggio; le regole marginali vanno tolte; le
+aggiunte vanno fermate finché non ci sono dati.</p>
+<p><strong>12. Potenziale reale.</strong> Un abstract di nicchia,
+digitale, con una buona identità e un nucleo che può reggere un pubblico
+di appassionati di rompicapi; non un gioco di massa. Il limite al
+potenziale oggi non è l’idea, è l’equilibrio e la quantità di
+regole.</p>
+<hr />
+<h2 id="verdetto-finale">23. Verdetto finale</h2>
+<h3 id="progetto-da-rivedere"><strong>PROGETTO DA RIVEDERE</strong></h3>
+<p><strong>Motivazione</strong> (nessuna media automatica: il verdetto
+segue dai problemi strutturali).</p>
+<ul>
+<li><em>Perché non «molto solido» o «promettente»</em>: due problemi
+<strong>strutturali</strong>, dimostrati e non di dettaglio: (1) chi
+inizia vince con gioco perfetto in ogni variante provata, e il vantaggio
+si vede già con giocatori forti; (2) la strategia si riduce al conteggio
+delle Magie. Un progetto promettente ha elementi interessanti e
+interventi da fare; qui l’intervento tocca la struttura di una delle due
+metà del gioco.</li>
+<li><em>Perché non «debole»</em>: il nucleo è originale, finito,
+profondo sul piano tattico; il software è affidabile; i rimedi esistono
+e sono verificabili col solutore prima di qualsiasi playtest. I punti di
+forza superano le criticità <strong>se</strong> lo strato superiore
+viene ripensato.</li>
+<li><em>Perché non «non ancora valutabile»</em>: le evidenze matematiche
+e computazionali sono sufficienti per giudicare struttura ed equilibrio.
+Resta <strong>non valutata l’esperienza umana</strong>: il verdetto
+riguarda il progetto come sistema di regole, non il divertimento.</li>
+</ul>
+<p><strong>Limiti del verdetto</strong>: i risultati esatti valgono per
+4 teste; per 5–6 teste con le Magie sono estrapolazione [D] sostenuta da
+simulazioni [C]. L’assenza di dati umani può cambiare il giudizio su
+accessibilità e divertimento, non su equilibrio e struttura.</p>
+<hr />
+<h2 id="il-verdetto-dellesperto">Il verdetto dell’esperto</h2>
+<p>Caro autore,</p>
+<p>ha costruito un’idea che non avevo mai visto: teste che girano
+insieme quando si allineano, che non possono oltrepassare il primo
+allineamento, che si chiudono verso il Fuoco. È un vero gioco di parità,
+finito, profondo nel calcolo: un agente che vede una mossa più avanti
+batte quello precedente fino a otto volte su dieci, anche a sette mezze
+mosse di profondità. Questo è il <strong>merito più importante</strong>
+del progetto, e il software che lo realizza è corretto: oltre un milione
+di mosse controllate senza una differenza.</p>
+<p>Il <strong>difetto più grave</strong> è che a 4 teste, con gioco
+perfetto, vince sempre chi inizia, con le sue regole e con ogni variante
+che ho provato. Il 50% che i bot misurano non lo smentisce: nasce dal
+fatto che i bot, in apertura, giocano quasi a caso. Un giocatore
+perfetto che sbaglia una mossa su cinquanta vince da primo sette partite
+su dieci. Insieme a questo, le Magie decidono le Lune per conteggio: chi
+inizia una Luna con almeno tante Magie quante l’avversario la vince. La
+parte del gioco che ha ricevuto più lavoro (Sonno, Rabbia, Volo, Balzo,
+risveglio, blocco) produce più regole che decisioni; il Balzo, l’ultima
+aggiunta, non ha cambiato una sola casella della tabella del valore.</p>
+<p>La <strong>distanza dai giochi similari</strong> non è nell’idea, che
+regge il confronto con Pentago e Onitama, ma nella forma: quei giochi
+ottengono una profondità simile con un decimo delle regole, e nessuno di
+loro chiede al giocatore di contare gettoni per sapere chi vincerà.</p>
+<p>Da <strong>preservare</strong> a ogni costo: la rotazione a gruppi
+con l’arresto al primo allineamento. È l’identità di MAKOKA e la parte
+che funziona meglio.</p>
+<p>La <strong>modifica più urgente</strong>: smetta di aggiungere
+regole. Congeli una versione, introduca una regola contro il vantaggio
+del primo (la regola della torta è la più semplice) e la verifichi con
+il calcolo esatto a 4 teste, che ora ha a disposizione e richiede dieci
+minuti. Subito dopo ricalcoli le tabelle d’apertura dei bot, spente
+dall’arrivo del Balzo, e tolga le due regole che non cambiano nulla.</p>
+<p>Il <strong>futuro del progetto</strong>: merita di essere sviluppato,
+ma togliendo, non aggiungendo. Il nucleo può sostenere un buon abstract
+digitale di nicchia; lo strato delle Magie va ripensato perché offra
+scelte e non un conteggio. Nessuno ha ancora misurato se il gioco piace
+alle persone: è la prossima prova, e va fatta su una versione ferma.</p>
+<hr />
+<h2 id="fonti-bibliografiche">24. Fonti bibliografiche</h2>
+<p><strong>Metodologia</strong></p>
+<ul>
+<li>J. von Neumann, O. Morgenstern, <em>Theory of Games and Economic
+Behavior</em>, Princeton University Press, 1944.</li>
+<li>E. Zermelo, «Über eine Anwendung der Mengenlehre auf die Theorie des
+Schachspiels», <em>Proc. 5th Int. Congress of Mathematicians</em>,
+1913.</li>
+<li>C. E. Shannon, «Programming a Computer for Playing Chess»,
+<em>Philosophical Magazine</em> 41(314), 1950.</li>
+<li>C. E. Shannon, «A Mathematical Theory of Communication», <em>Bell
+System Technical Journal</em> 27, 1948 (entropia).</li>
+<li>L. V. Allis, <em>Searching for Solutions in Games and Artificial
+Intelligence</em>, tesi di dottorato, Università di Maastricht,
+1994.</li>
+<li>J. Schaeffer et al., «Checkers Is Solved», <em>Science</em>
+317(5844), 2007.</li>
+<li>A. Jaffe, A. Miller, E. Andersen, Y.-E. Liu, A. Karlin, Z. Popović,
+«Evaluating Competitive Game Balance with Restricted Play»,
+<em>AIIDE</em>
+<ol start="2012" type="1">
+<li></li>
+</ol></li>
+<li>M. E. Glickman, A. C. Jones, «Models and Rating Systems for
+Head-to-Head Competition», <em>Annual Review of Statistics and Its
+Application</em> 12:259–282, 2025.</li>
+<li>D. R. Hunter, «MM algorithms for generalized Bradley–Terry models»,
+<em>Annals of Statistics</em> 32(1), 2004.</li>
+<li>R. A. Bradley, M. E. Terry, «Rank Analysis of Incomplete Block
+Designs», <em>Biometrika</em> 39, 1952.</li>
+<li>M. E. Glickman, «Example of the Glicko-2 system», 2012
+(documentazione).</li>
+<li>E. B. Wilson, «Probable Inference, the Law of Succession, and
+Statistical Inference», <em>JASA</em> 22, 1927.</li>
+<li>L. Kocsis, C. Szepesvári, «Bandit Based Monte-Carlo Planning»,
+<em>ECML</em> 2006 (UCT).</li>
+<li>M. H. Phan, J. R. Keebler, B. S. Chaparro, «The Development and
+Validation of the Game User Experience Satisfaction Scale (GUESS)»,
+<em>Human Factors</em> 58(8), 2016 (proposta come questionario per il
+playtest A4; non applicata: nessun dato umano).</li>
+<li>C. L. Bouton, «Nim, a Game with a Complete Mathematical Theory»,
+<em>Annals of Mathematics</em> 3, 1901–1902.</li>
+</ul>
+<p><strong>Giochi comparabili</strong> (dettaglio e URL in
+<code>sources/fonti.md</code> e
+<code>comparison/confronto.md</code>)</p>
+<ul>
+<li>Pentago: T. Flodén, 2005; G. Irving, «Pentago is a first player
+win», 2014 (arXiv:1404.0743).</li>
+<li>Quarto: B. Müller, 1991 (Gigamic); L. Goossens, analisi completa
+(1998).</li>
+<li>Onitama: S. Sato, 2014; Arcane Wonders, 2016.</li>
+<li>Santorini: G. Hamilton, 2004; Roxley Games, 2016.</li>
+<li>Tiki Topple: K. Meyers, Gamewright, 2008.</li>
+</ul>
+<p><strong>Fonti primarie del progetto</strong>: repository
+<code>mzungu76/totemic</code> (codice <code>src/</code>,
+<code>docs/versioni.md</code>,
+<code>docs/passaggio-di-consegne.md</code>,
+<code>public/regolamento/index.html</code> v1.1). La valutazione
+precedente dell’08/12
+(<code>game-analysis/valutazione-2026-12-08/</code>) è stata letta solo
+nella sintesi; nessun dato è stato ripreso.</p>
+<hr />
+<h2 id="appendice-riproduzione">Appendice — Riproduzione</h2>
+<p>Tutto in <code>game-analysis/valutazione-2026-12-11/</code>.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Passo</th>
+<th>Comando</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Compilare</td>
+<td><code>g++ -O2 -std=c++17 -o exact technical/engine/exact.cpp</code>
+(idem <code>tourney</code>, <code>errors</code>,
+<code>restricted</code>, <code>branching</code>,
+<code>validate</code>)</td>
+</tr>
+<tr class="even">
+<td>Validare il motore</td>
+<td><code>npx tsx technical/validation/dumpGames.ts 4 600 1 2 &gt; d4.txt</code>
+poi <code>validate d4.txt</code></td>
+</tr>
+<tr class="odd">
+<td>Solutore esatto</td>
+<td><code>ulimit -s unlimited; exact 4 ufficiale 28 &gt; ex4_ufficiale.csv</code>
+(varianti: <code>senzabalzo</code>, <code>magie0</code>, …)</td>
+</tr>
+<tr class="even">
+<td>Tornei</td>
+<td><code>tourney &lt;teste&gt; &lt;Lune&gt; &lt;agenteA&gt; &lt;agenteB&gt; &lt;partite&gt; &lt;seme&gt; &lt;csv&gt; [archivio]</code>;
+serie complete in <code>technical/engine/run_tornei*.sh</code></td>
+</tr>
+<tr class="odd">
+<td>Errori con oracolo</td>
+<td><code>errors 4 2 28 simulations/games/…txt</code></td>
+</tr>
+<tr class="even">
+<td>Restricted play</td>
+<td><code>restricted 4 1 28 3000 11</code></td>
+</tr>
+<tr class="odd">
+<td>Analisi e grafici</td>
+<td><code>python3 technical/analysis/analizza.py $PWD</code></td>
+</tr>
+<tr class="even">
+<td>PDF</td>
+<td><code>pandoc reports/rapporto.md -s -o reports/rapporto.html --css reports/stile.css &amp;&amp; weasyprint reports/rapporto.html reports/rapporto.pdf</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ambiente: g++ 13, Python 3 (numpy, scipy, matplotlib), Node 22 con
+<code>tsx</code> per i soli adattatori di validazione.</p>
+</body>
+</html>

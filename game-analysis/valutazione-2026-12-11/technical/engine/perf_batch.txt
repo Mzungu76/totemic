@@ -1,0 +1,15 @@
+4 2 perf perf 200 41 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_perf.csv /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/games/perf_n4_perf_vs_perf.txt
+4 2 eps0.05 eps0.05 1000 42 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.05_self.csv
+4 2 eps0.1 eps0.1 1000 43 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.1_self.csv
+4 2 eps0.2 eps0.2 1000 44 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.2_self.csv
+4 2 perf ab6 200 45 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_ab6.csv
+4 2 perf ab4 200 46 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_ab4.csv
+4 2 perf tact 200 47 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_tact.csv
+4 2 eps0.05 ab6 400 48 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.05_vs_ab6.csv
+4 2 eps0.1 ab6 400 49 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.1_vs_ab6.csv
+4 2 eps0.2 ab6 400 50 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.2_vs_ab6.csv
+4 2 perf eps0.05 400 51 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_eps0.05.csv
+4 2 perf mcts1000 100 52 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_perf_vs_mcts1000.csv
+4 2 eps0.02 eps0.02 1000 53 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.02_self.csv
+4 2 eps0.02 ab6 400 54 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.02_vs_ab6.csv
+4 2 eps0.05 tact 400 55 /home/user/totemic/game-analysis/valutazione-2026-12-11/simulations/raw/perfetto/n4_eps0.05_vs_tact.csv

@@ -1,0 +1,9 @@
+archivio,partite,vince_chi_era_avanti_alla_chiusura,partite_senza_cambi,cambi_medi,posizioni_vinte,mosse_legali_medie,mosse_vincenti_medie,quota_una_sola_vincente
+simulations/games/senzamagie/n5_perf_self.txt,200,1.0000,1.0000,0.00,1382,8.78,1.50,0.6671
+simulations/games/senzamagie/n5_eps0.02_self.txt,1000,0.9120,0.9060,0.10,6792,8.85,1.53,0.6555
+simulations/games/senzamagie/n5_eps0.05_self.txt,1000,0.8200,0.7980,0.24,6684,8.86,1.54,0.6550
+simulations/games/senzamagie/n5_eps0.1_self.txt,1000,0.7060,0.6340,0.46,6282,8.86,1.52,0.6504
+simulations/games/senzamagie/n5_eps0.2_self.txt,1000,0.6000,0.4200,0.96,6232,9.13,1.56,0.6303
+simulations/games/senzamagie/n5_ab6_self.txt,600,0.5400,0.0400,7.69,7532,9.87,1.64,0.5919
+simulations/games/senzamagie/n5_ab4_self.txt,2000,0.4950,0.0300,7.09,22842,9.40,1.59,0.6176
+simulations/games/senzamagie/n5_tact_self.txt,2000,0.4860,0.0430,6.66,20804,9.03,1.60,0.6176

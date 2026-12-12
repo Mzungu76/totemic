@@ -95,7 +95,7 @@ export function cleanConfig(c: Partial<MatchConfig> | null | undefined): MatchCo
 
 /** La partita Tre giri all'inizio (identità del giocatore = numero del posto). */
 export const startState = (game: Pick<NonNullable<MatchData['game']>, 'starter' | 'blocks' | 'target' | 'magie' | 'volo'>): IState =>
-  withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target, game.magie ?? TOKENS, game.volo ?? true);
+  withRounds(createGameFrom(new Array(game.blocks).fill(1), game.starter), game.target, game.magie ?? TOKENS, game.volo ?? true, game.volo ?? true, game.magie === 0); // senza Magie: apertura «dal Fuoco»
 
 /** Lo stato del motore per una partita, rigiocando le mosse. */
 export function replay(game: NonNullable<MatchData['game']>): IState {
