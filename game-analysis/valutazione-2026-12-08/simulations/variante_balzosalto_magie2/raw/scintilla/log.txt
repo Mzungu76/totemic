@@ -1,0 +1,5 @@
+6 teste, target 1: ab4 contro ab4, 800 partite: ab4 vince 400 (50.0%), chi inizia vince 358 (44.8%)
+6 teste, target 1: ab6 contro ab6, 400 partite: ab6 vince 200 (50.0%), chi inizia vince 216 (54.0%)
+4 teste, target 1: ab4 contro ab4, 800 partite: ab4 vince 400 (50.0%), chi inizia vince 462 (57.8%)
+4 teste, target 1: ab6 contro ab6, 400 partite: ab6 vince 200 (50.0%), chi inizia vince 210 (52.5%)
+4 teste, target 1: perf contro perf, 200 partite: perf vince 100 (50.0%), chi inizia vince 200 (100.0%)

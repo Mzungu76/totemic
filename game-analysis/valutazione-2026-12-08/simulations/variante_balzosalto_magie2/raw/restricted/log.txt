@@ -1,0 +1,6 @@
+6 teste, target 2: ab6-nofly contro ab6, 200 partite: ab6-nofly vince 95 (47.5%), chi inizia vince 99 (49.5%)
+6 teste, target 2: ab6-nohunt contro ab6, 200 partite: ab6-nohunt vince 107 (53.5%), chi inizia vince 87 (43.5%)
+6 teste, target 2: ab6-onlyrot contro ab6, 200 partite: ab6-onlyrot vince 50 (25.0%), chi inizia vince 102 (51.0%)
+4 teste, target 2: ab6-nofly contro ab6, 400 partite: ab6-nofly vince 214 (53.5%), chi inizia vince 198 (49.5%)
+4 teste, target 2: ab6-nohunt contro ab6, 400 partite: ab6-nohunt vince 229 (57.2%), chi inizia vince 213 (53.2%)
+4 teste, target 2: ab6-onlyrot contro ab6, 400 partite: ab6-onlyrot vince 108 (27.0%), chi inizia vince 198 (49.5%)
