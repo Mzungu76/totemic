@@ -37,6 +37,7 @@ struct Rules {
   int maxLink = 1;           // con D_OPEN_MAXLINK
   bool closerStarts = false; // variante 12/12: chi chiude l'apertura (gira l'ultima testa davanti al Fuoco) muove ancora
   bool noMagic2 = false;     // variante 12/12: niente Magia con 2 o meno collegamenti aperti
+  bool shiftAligned = false; // variante 12/12 «sciolta»: Volo e Balzo anche per un animale allineato (tutti gli altri limiti uguali)
   uint32_t deny[2] = {0, 0};
 };
 
@@ -215,7 +216,7 @@ inline int moves(const St& s, const Rules& R, Mv* out) {
   }
   if (R.volo && !(dn & D_VOLO)) {
     for (int i = 0; i < n; i++) {
-      if (i == s.sleeper || !isBird(s, i) || aligned(s.o, n, i)) continue;
+      if (i == s.sleeper || !isBird(s, i) || (!R.shiftAligned && aligned(s.o, n, i))) continue;
       for (int j = 0; j < i; j++) {
         if (isBird(s, j)) continue;
         int8_t ids[6], o2[6];
@@ -230,7 +231,7 @@ inline int moves(const St& s, const Rules& R, Mv* out) {
   }
   if (R.balzo && !(dn & D_BALZO)) {
     for (int i = 0; i < n; i++) {
-      if (i == s.sleeper || isBird(s, i) || (s.jumped >> s.perm[i] & 1) || aligned(s.o, n, i)) continue;
+      if (i == s.sleeper || isBird(s, i) || (s.jumped >> s.perm[i] & 1) || (!R.shiftAligned && aligned(s.o, n, i))) continue;
       for (int d = -1; d <= 1; d += 2) {
         int j = balzoTarget(s, i, d);
         if (j < 0) continue;

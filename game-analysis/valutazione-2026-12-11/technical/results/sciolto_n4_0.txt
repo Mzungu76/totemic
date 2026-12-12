@@ -1,0 +1,12 @@
+n4 sciolto=0 posizioni 204609, scelte medie 10.42, spostamenti 21.9%
+aperti,posizioni_vinte,mosse_vincenti_medie,vincono_solo_spostamenti,vince_anche_uno_spostamento
+1,3160,1.00,0.000,0.000
+2,18974,1.34,0.007,0.139
+3,67296,1.74,0.044,0.276
+4,85369,2.11,0.070,0.397
+errore,durata_media_mezze_mosse,vince_chi_era_in_vantaggio,spostamenti_per_partita
+0.00,8.9,1.000,1.89
+0.05,8.9,0.854,1.85
+0.10,9.0,0.734,1.90
+0.20,8.9,0.616,1.88
+1.00,9.5,0.497,1.93

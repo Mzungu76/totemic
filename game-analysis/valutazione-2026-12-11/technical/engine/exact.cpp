@@ -23,6 +23,7 @@ static Rules variant(std::string v) {
   if (no2) R.noMagic2 = true;
   if (fl) { R.deny[0] |= D_OPEN_REPEAT | D_OPEN_MAXLINK; R.deny[1] |= D_OPEN_REPEAT | D_OPEN_MAXLINK; R.maxLink = gN >= 6 ? 2 : 1; }
   if (nr) R.refill = 0;
+  if (getenv("SCIOLTO") && atoi(getenv("SCIOLTO"))) R.shiftAligned = true;  // Volo e Balzo anche da allineati
   // suffisso _chiude (12/12): chi chiude l'apertura muove ancora
   // suffisso _distinte (12/12): solo teste al Fuoco, ognuna in una posizione diversa; a 6 teste una resta al Fuoco
   if (v.size() > 9 && v.compare(v.size() - 9, 9, "_distinte") == 0) { R.deny[0] |= D_OPEN_REPEAT | D_OPEN_DISTINCT; R.deny[1] |= D_OPEN_REPEAT | D_OPEN_DISTINCT; v.resize(v.size() - 9); }
