@@ -1,0 +1,23 @@
+ROOT,4,magie1_norefill_fl,Scintilla,1,inizia,16,20,R0+1 R0+2 R0+3 R0+4 R0+5 R1+1 R1+2 R1+3 R1+4 R2+1 R2+3 R2+4 R2+5 R3+2 R3+3 R3+4 ,2693740,7.2
+CTX,4,magie1_norefill_fl,Scintilla,0,0,0,0,inizia
+CTX,4,magie1_norefill_fl,Scintilla,0,0,0,1,secondo
+CTX,4,magie1_norefill_fl,Scintilla,0,0,1,0,inizia
+CTX,4,magie1_norefill_fl,Scintilla,0,0,1,1,inizia
+CLOSE,4,magie1_norefill_fl,542,625,0.8672
+ROOT,4,magie1_norefill_fl,TreLune,1,inizia,20,20,R0+1 R0+2 R0+3 R0+4 R0+5 R1+1 R1+2 R1+3 R1+4 R1+5 R2+1 R2+2 R2+3 R2+4 R2+5 R3+1 R3+2 R3+3 R3+4 R3+5 ,9926565,34.9
+CTX,4,magie1_norefill_fl,TreLune,0,0,0,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,0,0,0,1,secondo
+CTX,4,magie1_norefill_fl,TreLune,0,0,1,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,0,0,1,1,inizia
+CTX,4,magie1_norefill_fl,TreLune,0,1,0,0,secondo
+CTX,4,magie1_norefill_fl,TreLune,0,1,0,1,secondo
+CTX,4,magie1_norefill_fl,TreLune,0,1,1,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,0,1,1,1,secondo
+CTX,4,magie1_norefill_fl,TreLune,1,0,0,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,0,0,1,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,0,1,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,0,1,1,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,1,0,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,1,0,1,secondo
+CTX,4,magie1_norefill_fl,TreLune,1,1,1,0,inizia
+CTX,4,magie1_norefill_fl,TreLune,1,1,1,1,inizia

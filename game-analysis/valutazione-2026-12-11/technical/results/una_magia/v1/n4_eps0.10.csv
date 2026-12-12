@@ -1,0 +1,6 @@
+INIZIA,4,una_magia,0.10,2000,senza_magie,0.6830,una_magia,0.6205
+USO,4,una_magia,0.10,lune,5242,lune_con_magia_di_uno,2344,vinte_da_chi_la_usa,0.5137,uso_luna1,1967,uso_luna2,682,uso_luna3,265,sonno,1686,rabbia,1228,mai_usata,0.2715,legami1,280,legami2,1171,legami3,926,legami4,537,legami5,0,legami6,0,legami7,0
+RICETTA,4,una_magia,0.10,2000,mai,vince,0.5530,iniziando,0.6770,rispondendo,0.4290
+RICETTA,4,una_magia,0.10,2000,solo_prima_luna,vince,0.5090,iniziando,0.6320,rispondendo,0.3860
+RICETTA,4,una_magia,0.10,2000,solo_ultima_luna,vince,0.5665,iniziando,0.6990,rispondendo,0.4340
+RICETTA,4,una_magia,0.10,2000,solo_per_non_perdere,vince,0.5200,iniziando,0.6730,rispondendo,0.3670

@@ -11,6 +11,7 @@ import { exactMove } from './voloExact';
 import { EXACT_MAX_HEADS, senzaMagieExact } from './senzaMagie';
 import { quietMove, quietValue } from './voloQuiet';
 import { exactOpeningMove, openingCtx, voloOpeningMove, type OpeningCtx } from './voloOpening';
+import { fireOpeningMoveFor } from './fireOpening';
 
 /** «Ufficiale + uccelli in giù · si vola nel Sonno» del laboratorio: Magie una alla volta, solo gli uccelli scendono, senza limiti, anche nel Sonno. */
 export const VOLO_RULES: LabRules = { id: 'volo', name: 'Volo', kind: 'lab', opening: true, shift: 'down', shiftWho: 'birds', shiftBreaks: true, shiftLimit: 0, magic: 3, magicStack: 'one', shiftAsleep: 'slide' };
@@ -155,6 +156,12 @@ export const setVoloLab = (o: Partial<typeof voloLab>): void => {
 let lastExactResult: 'win' | 'lost' | 'timeout' | 'none' = 'none';
 /** Esito del calcolo esatto nell'ultima mossa del bot ('none' = non provato). */
 export const lastExact = (): typeof lastExactResult => lastExactResult;
+/**
+ * Apertura dal Fuoco: probabilità di giocare la mossa esatta per livello (altrimenti il modello compatto, che in apertura sceglie quasi a
+ * caso). Misura del 12/12/2026 (`scripts/lab/fireOpeningStudy.ts`, 5 teste, 200 aperture): con [0, 0.25, 0.9, 1] chi ha una posizione
+ * vinta la tiene il 70%, 73%, 96%, 100% delle volte (Fiume quasi come Lepre); con 0.5 per Fiume la scala è 70%, 81%, 96%, 100%.
+ */
+export const FIRE_BOOK = [0, 0.5, 0.9, 1] as const;
 const bookTurn = (level: number, rand: () => number) => voloLab.book && rand() < OPENING_BOOK[Math.max(0, Math.min(3, level))];
 
 /**
@@ -167,9 +174,15 @@ export function voloBotMove(state: IState, level: number, rand: () => number, cl
   const { ctx, meLeads } = openingCtx(state);
   // le tabelle della Tre Lune valgono con il Volo e 3 Magie a testa (non con il Balzo, che le rende false: lì apertura e gioco li decide la ricerca, finché non si ricalcolano)
   const balzo = !!state.sleep?.balzo;
+  // apertura «dal Fuoco» (partite senza Magie, dal 12/12/2026): il motore del laboratorio non la conosce (girerebbe teste già girate e
+  // supererebbe il limite dei collegamenti: la mossa non è legale e la partita si blocca). Si gioca con le tabelle esatte di chiusura
+  // (con Volo e Balzo); quando il livello non le usa, col modello compatto, che conosce la regola.
+  if (inOpening(state) && state.sleep?.fireOpen) return (voloLab.book && rand() < FIRE_BOOK[Math.max(0, Math.min(3, level))] ? fireOpeningMoveFor(state, rand) : null) ?? botSleepMove(state, level, rand);
   if (isSenzaMagie(state)) return fromLab(senzaMagieMove(toLab(state), level, rand, clockMs));
   const standard = !!state.sleep?.volo && !balzo && !(state.sleep.tok ?? [0]).some((k) => k > 3);
-  if (inOpening(state)) return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
+  if (inOpening(state)) {
+    return (!balzo && bookTurn(level, rand) ? voloOpeningMove(state, rand) : null) ?? botSleepMove(state, level, rand);
+  }
   return fromLab(voloLabMove(toLab(state), level, rand, clockMs, withBase, standard ? { ctx: ctx.kind, lead: meLeads } : null, rulesOf(state)));
 }
 

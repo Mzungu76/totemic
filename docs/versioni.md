@@ -522,3 +522,20 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   messaggio «ha già girato» (`openingTurned`). Prove in `src/domain/test/fireOpen.test.ts`.
 - **Protocollo 13**: i client con il protocollo 12 si fermano («aggiorna la pagina»). Le partite senza Magie già archiviate dal playtest con
   l'apertura di prima possono non rigiocarsi nelle statistiche (Lune contate come mancanti).
+
+## Bot nell'apertura «dal Fuoco»: correzione del blocco e tabelle esatte (12/12/2026)
+
+- **Il problema.** Dopo l'unione di #144 (bot «Senza Magie» col motore del laboratorio) e #146 (apertura dal Fuoco) i bot delle partite
+  senza Magie giocavano l'apertura col motore del laboratorio, che non conosce la nuova regola: giravano teste già girate (spesso di 5
+  scatti) o superavano il limite dei collegamenti. L'app rifiutava la mossa e il bot restava fermo col suo orologio che scorreva. Con mosse a
+  caso del giocatore, 32 risposte su 112 non erano legali (`scripts/lab/fireBotFuzz.ts`).
+- **Correzione.** In apertura dal Fuoco il bot gioca con `fireOpening.ts`: valore esatto di ogni totem di chiusura senza Magie, con Volo e
+  Balzo (`fireOpeningTables.ts`, generate da `scripts/solver/makeFireTables.py` col motore della valutazione: chi muove dopo la chiusura
+  vince 548/625 a 4 teste, 2 781/3 125 a 5), e a ritroso l'apertura (al più 6^n stati). Quando il livello non usa la mossa esatta
+  (`FIRE_BOOK` = 0 / 0,5 / 0,9 / 1) gioca il modello compatto, che conosce la regola. Prima il modello compatto giudicava le chiusure col gioco
+  base, senza Volo e Balzo.
+- **Misura** (`scripts/lab/fireOpeningStudy.ts`, 5 teste, 200 aperture per livello): con una posizione vinta la tiene Lepre il 70%, Fiume
+  l'81%, Falco il 96%, Luna Grigia il 100%; scatti scelti distribuiti fra 1 e 5; pochi millisecondi a mossa. Nessuna mossa non legale su 1 132
+  posizioni d'apertura a 4, 5 e 6 teste, a ogni livello.
+- **Rete di sicurezza** (`sleepBotClient.ts`). Una mossa del bot non legale si sostituisce con una legale (con un avviso in console), e se il
+  worker non risponde entro 20 s (45 s per Luna Grigia) si riavvia e il bot gioca comunque: la partita non si blocca più per un errore del bot.
