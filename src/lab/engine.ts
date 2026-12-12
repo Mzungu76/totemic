@@ -111,6 +111,8 @@ export interface LabRules {
    * con la testa subito sopra o sotto (anche un uccello), una volta per Luna; poi resta bloccato e chi balza lo scavalca (anche più di uno).
    */
   balzo?: boolean;
+  /** Chi chiude l'apertura (muove l'ultima testa ancora ferma) muove anche per primo nel gioco (prova del 12/12/2026). */
+  closerStarts?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -467,6 +469,8 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   let tok = s.tok;
   let fx = s.fx ?? 0;
   let bz = s.bz;
+  /** Con `closerStarts`: la mossa che chiude l'apertura non passa il turno. */
+  let keep = false;
   // freno sulla testa appena spostata: chi muove ora dimentica la sua ultima (la rimette sotto se sposta)
   let moved: [number, number] | undefined = s.moved ? (me === 0 ? [-1, s.moved[1]] : [s.moved[0], -1]) : undefined;
   if (m.k === 'sleep' || m.k === 'rage') {
@@ -501,7 +505,10 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
     if (fx) fx = ids.reduce((acc, k, pos) => acc | (((fx >> k) & 1) << pos), 0);
   } else if (s.opening) {
     o = s.o.map((v, i) => (i === m.pos ? v + m.steps : v));
-    if (o.every((v) => v > 0)) opening = false;
+    if (o.every((v) => v > 0)) {
+      opening = false;
+      if (rules.closerStarts) keep = true;
+    }
   } else {
     const g = groupOf(s.o, m.pos, walls);
     o = s.o.map((v, i) => (i >= g.lo && i <= g.hi ? mod6(v + m.steps) : v));
@@ -513,7 +520,7 @@ export function labApply(rules: LabRules, s: LabState, m: LabMove): LabState {
   const winner: -1 | 0 | 1 = done ? (closerWins ? me : other) : -1;
   const ply = s.ply + 1;
   const mg = (rules.magic ?? 0) > 0;
-  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}), ...(bz !== undefined ? { bz } : {}) };
+  let next: LabState = { o, perm, opening, cur: done ? winner as 0 | 1 : keep ? me : other, ply, winner, draw: false, shifts, last: m, ...(sleeper >= 0 ? { sleeper } : {}), ...(mg ? { tok, fx, zz, aa } : {}), ...(moved ? { moved } : {}), ...(bz !== undefined ? { bz } : {}) };
   if (!done && ply >= MAX_PLY) next.draw = true;
   if (!isOver(next) && aa && labMoves(rules, next).length === 0) {
     // Rabbia: l'avversario non ha mosse che non chiudano un collegamento della testa arrabbiata, quindi perde
