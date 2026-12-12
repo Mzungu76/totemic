@@ -152,6 +152,11 @@ inline bool balzoLibero() { static const bool t = [] { const char* e = std::gete
 // il Volo sì): chi balza lo scavalca, insieme a tutti i bloccati di fila, e si scambia con il primo animale libero (uccello compreso).
 inline bool balzoSalto() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzosalto"; }(); return t; }
 inline bool balzoAllinea() { static const bool t = [] { const char* e = std::getenv("MAKOKA_VAR"); return e && std::string(e) == "balzoallinea"; }(); return t; }
+// Prova (12/12/2026): un animale di terra può balzare anche se è allineato (MAKOKA_BZ_ALIGNED=1), col resto della regola
+// invariato — a 4/5/6 teste resta al massimo uno per animale per Luna (o il blocco/scavalcamento con balzosalto). Il numero
+// totale di Balzi possibili in una Luna resta quindi limitato (non "balzolibero": nessun ciclo possibile per questa via).
+inline bool bzAligned() { static const bool t = [] { const char* e = std::getenv("MAKOKA_BZ_ALIGNED"); return e && std::string(e) == "1"; }(); return t; }
+
 inline bool ormaTok() { return orma() >= 1 && orma() <= 3; }  // Orma come risorsa a parte (bit 2 di tM/tO)
 // Correzione per l'apertura (MAKOKA_ATTESA=1 o 2, con le varianti Orma/Orme): l'Orma/le Orme non si possono giocare nelle prime
 // 1 (solo chi muove subito dopo l'apertura) o 2 (le prime mosse di entrambi) mosse dopo la fine dell'apertura.
@@ -341,7 +346,7 @@ inline void gen(const St& s, std::vector<Mv>& out, const Restrict* R = nullptr) 
   // Balzo: un animale di terra sveglio, non allineato, che non ha ancora balzato in questa Luna, si scambia con un vicino
   if (balzo() && !(R && R->noHunt)) {
     for (int i = 0; i < n; i++) {
-      if (((s.birds >> i) & 1) || (!balzoLibero() && ((s.bz >> i) & 1)) || i == s.sl || alignedAt(s.o, n, i)) continue;
+      if (((s.birds >> i) & 1) || (!balzoLibero() && ((s.bz >> i) & 1)) || i == s.sl || (!bzAligned() && alignedAt(s.o, n, i))) continue;
       for (int d = -1; d <= 1; d += 2) {
         int j = i + d;
         if (balzoSalto()) while (j >= 0 && j < n && !((s.birds >> j) & 1) && ((s.bz >> j) & 1)) j += d;  // scavalca i bloccati
