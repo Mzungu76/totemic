@@ -448,7 +448,7 @@ describe('laboratorio: testa appena spostata (freno sugli spostamenti)', () => {
           }
         }
       }
-    });
+    }, 180_000); // oltre 60 s sul runner della CI: stesso controllo, più margine di tempo
 });
 
 describe('posizioni contate a parte', () => {
