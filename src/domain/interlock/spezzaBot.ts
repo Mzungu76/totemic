@@ -47,7 +47,7 @@ function gen(c: C): Mv[] {
   if (c.op) {
     for (let p = 0; p < n; p++) {
       if (c.fire && o[p] !== 0) continue;
-      for (let s = 1; o[p] + s <= 5; s++) if (!c.fire || fireLinks(o, p, s) <= (n >= 6 ? 2 : 1)) out.push({ k: 0, pos: p, s });
+      for (let s = 1; o[p] + s <= 5; s++) if (!c.fire || fireLinks(o, p, s) === 0) out.push({ k: 0, pos: p, s });
     }
     return out;
   }

@@ -239,8 +239,11 @@ export const inOpening = (state: Pick<IState, 'sleep' | 'over'>): boolean => !st
 export const openingLeft = (state: Pick<IState, 'sleep'>): number => (state.sleep?.open ? state.sleep.open.filter((u) => u === 0).length : 0);
 /** Giro già compiuto (0..5 scatti dal Fuoco) dalla testa che sta in `pos`. */
 export const openTurns = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.open?.[animalAt(state, pos)] ?? 0;
-/** Apertura «dal Fuoco»: collegamenti permessi fra teste già girate (1, a 6 teste 2). */
-export const fireOpenLinks = (n: number): number => (n >= 6 ? 2 : 1);
+/**
+ * Apertura «dal Fuoco»: collegamenti permessi fra teste già girate. Nessuno a ogni altezza dal 12/12/2026 (prima 1, a 6 teste 2): stessa
+ * profondità (dopo l'apertura si raggiungono le stesse posizioni), nessuna trappola né ricetta facile, regola più semplice da dire.
+ */
+export const fireOpenLinks = (_n: number): number => 0;
 /**
  * Apertura «dal Fuoco»: la testa in `pos` può girare di `steps`? Solo se è ancora davanti al Fuoco e se, dopo, i collegamenti fra teste
  * già girate (vicine che guardano dalla stessa parte) non sono più di `fireOpenLinks`.

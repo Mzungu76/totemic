@@ -539,3 +539,17 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
   posizioni d'apertura a 4, 5 e 6 teste, a ogni livello.
 - **Rete di sicurezza** (`sleepBotClient.ts`). Una mossa del bot non legale si sostituisce con una legale (con un avviso in console), e se il
   worker non risponde entro 20 s (45 s per Luna Grigia) si riavvia e il bot gioca comunque: la partita non si blocca più per un errore del bot.
+
+## Apertura «dal Fuoco»: nessun collegamento (12/12/2026)
+
+- **Regola.** Nell'apertura dal Fuoco (partite senza Magie) fra le teste già girate **non si può creare nessun collegamento**, a ogni altezza
+  (prima: al più 1, 2 a 6 teste). In una frase: in apertura due teste vicine non possono guardare dalla stessa parte. Ogni partita parte con
+  tutti i collegamenti aperti. Chiusure possibili 320 / 1 280 / 5 120 (4 / 5 / 6 teste).
+- **Misure** (4 e 5 teste, calcolo esatto, `game-analysis/valutazione-2026-12-11/reports/senza_magie.md`): dopo l'apertura si raggiungono
+  le stesse posizioni di prima (204 610 / 8 645 800); nessuna ricetta d'apertura vale più del proprio ruolo; l'ultima mossa non ha
+  scorciatoie; nessuna classe di totem è una trappola (la peggiore lascia a chi riparte il 71% a 5 teste). Chi riparte vince l'87,5% / 90,6%
+  delle chiusure. Con gioco perfetto vince chi inizia a 4 teste, il secondo a 5. 6 teste non calcolate.
+- **Codice.** `fireOpenLinks` = 0 (`sleep.ts`), modello compatto (`spezzaBot.ts`) e apertura esatta del bot (`fireOpening.ts`). Le tabelle
+  delle chiusure non cambiano. Bot (5 teste, 1 000 decisioni per livello): con una posizione vinta la tiene Lepre il 75%, Fiume l'83%,
+  Falco il 96%, Luna Grigia il 100%; nessuna mossa non legale su 968 posizioni a 4, 5 e 6 teste.
+- **Protocollo 14**: i client con il protocollo 13 si fermano («aggiorna la pagina»).

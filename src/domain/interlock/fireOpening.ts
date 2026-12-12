@@ -1,6 +1,6 @@
 /**
  * Apertura «dal Fuoco» (partite senza Magie, dal 12/12/2026) giocata col calcolo esatto. Ogni testa lascia il Fuoco una volta sola (1–5
- * scatti), con al più `fireOpenLinks` collegamenti fra teste già girate; l'apertura finisce quando tutte le teste sono girate e poi muove
+ * scatti), senza collegamenti fra teste già girate (`fireOpenLinks`: due vicine girate non guardano dalla stessa parte); l'apertura finisce quando tutte le teste sono girate e poi muove
  * l'avversario di chi l'ha chiusa. Il valore di ogni totem di chiusura (senza Magie, con Volo e Balzo) è in `fireOpeningTables.ts`; da lì
  * il valore di ogni posizione dell'apertura si calcola a ritroso (al più 6^n stati, pochi millisecondi).
  *
@@ -26,8 +26,8 @@ function table(n: number): Uint8Array | null {
   return decoded.get(n)!;
 }
 
-/** Collegamenti permessi in apertura fra teste già girate (come `fireOpenLinks` in `sleep.ts`). */
-const maxLinks = (n: number): number => (n >= 6 ? 2 : 1);
+/** Collegamenti permessi in apertura fra teste già girate (come `fireOpenLinks` in `sleep.ts`: nessuno). */
+const maxLinks = (_n: number): number => 0;
 
 /** Chi muove dopo la chiusura (totem `o`, ogni testa su 1..5) vince la Luna? null se per quest'altezza non c'è tabella. */
 export function fireClosingWins(o: readonly number[]): boolean | null {

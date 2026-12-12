@@ -33,20 +33,20 @@ describe('Apertura «dal Fuoco» (partite senza Magie, dal 12/12/2026)', () => {
     }
   });
 
-  it('al più un collegamento fra teste girate (due a 6 teste)', () => {
-    expect([4, 5, 6].map(fireOpenLinks)).toEqual([1, 1, 2]);
-    // 5 teste: 3-3 crea il collegamento permesso; poi nessun altro
-    let s = play(noMagic(5), [{ pos: 0, steps: 3 }, { pos: 1, steps: 3 }]);
-    expect(openingSteps(s, 2)).toEqual([1, 2, 4, 5]);
-    s = play(s, [{ pos: 3, steps: 2 }]);
-    expect(openingSteps(s, 2)).toEqual([1, 4, 5]);
-    expect(openingSteps(s, 4)).toEqual([1, 3, 4, 5]);
-    expect(() => applySleepMove(s, { pos: 2, steps: 3 })).toThrow();
-    // 6 teste: due collegamenti sì, il terzo no (5-5-5-5… non si può fare)
-    let t = play(noMagic(6), [{ pos: 0, steps: 5 }, { pos: 1, steps: 5 }, { pos: 2, steps: 5 }]);
-    expect(openingSteps(t, 3)).toEqual([1, 2, 3, 4]);
-    t = play(t, [{ pos: 4, steps: 2 }]);
-    expect(openingSteps(t, 5)).toEqual([1, 3, 4, 5]);
+  it('nessun collegamento fra teste girate, a ogni altezza (dal 12/12/2026)', () => {
+    expect([4, 5, 6].map(fireOpenLinks)).toEqual([0, 0, 0]);
+    // 5 teste: dopo il 3 in basso, la testa accanto non può fermarsi su 3
+    let s = play(noMagic(5), [{ pos: 0, steps: 3 }]);
+    expect(openingSteps(s, 1)).toEqual([1, 2, 4, 5]);
+    expect(() => applySleepMove(s, { pos: 1, steps: 3 })).toThrow();
+    // tra due teste girate (3 e 2) restano i valori diversi da entrambe
+    s = play(s, [{ pos: 2, steps: 2 }]);
+    expect(openingSteps(s, 1)).toEqual([1, 4, 5]);
+    // le teste non vicine possono avere lo stesso valore
+    expect(openingSteps(s, 4)).toEqual([1, 2, 3, 4, 5]);
+    // 6 teste: niente 5-5
+    const t = play(noMagic(6), [{ pos: 0, steps: 5 }]);
+    expect(openingSteps(t, 1)).toEqual([1, 2, 3, 4]);
   });
 
   it('il bot gioca solo mosse legali e il suo modello compatto conosce la regola', () => {
