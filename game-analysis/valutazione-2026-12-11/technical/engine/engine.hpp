@@ -36,6 +36,7 @@ struct Rules {
   bool magicReply = false;   // permette di rispondere a una Magia con una Magia (variante)
   int maxLink = 1;           // con D_OPEN_MAXLINK
   bool closerStarts = false; // variante 12/12: chi chiude l'apertura (gira l'ultima testa davanti al Fuoco) muove ancora
+  bool noMagic2 = false;     // variante 12/12: niente Magia con 2 o meno collegamenti aperti
   uint32_t deny[2] = {0, 0};
 };
 
@@ -135,6 +136,7 @@ inline int groups(const St& s, Group* out) {
 inline bool magicAllowed(const St& s, const Rules& R) {
   if (s.over || s.opening || s.tok[s.cur] <= 0) return false;
   if (!R.magicReply && (s.sleeper >= 0 || s.angry >= 0)) return false;
+  if (R.noMagic2) { int op = 0; for (int i = 0; i < s.n; i++) op += s.o[i] != (i ? s.o[i - 1] : 0); if (op <= 2) return false; }
   return true;
 }
 inline bool detachAligns(const int8_t* o, int n, int i) {

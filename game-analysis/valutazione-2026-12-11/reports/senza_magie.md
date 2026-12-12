@@ -147,3 +147,19 @@ dama 5·10²⁰ / 10⁴⁰; Othello 10²⁸ / 10⁵⁸; Hex 11×11 10⁵⁷ / 10
   Le stesse ricette valgono quanto il ruolo (chi inizia 87–91%, il secondo 9–13% contro un avversario a caso; 0% contro uno perfetto);
   la chiusura vincente si trova con scelte semplici nel 21–26% dei casi, come il caso (23%). Nessuna classe di totem con almeno 100
   esemplari scende sotto l'81% per chi riparte.
+
+## Apertura dal Fuoco con «nessun collegamento» (12/12/2026)
+
+Regola: solo teste ancora al Fuoco, e nessuna testa girata può fermarsi nella stessa posizione di una vicina già girata
+(`LINK=0 trappole`, risultati `technical/results/trappole/*_link0.csv`, classi `technical/analysis/classi_trappole.py`).
+
+- Totem a fine apertura: 320 a 4 teste (625 senza limiti, 560 con al massimo 1 collegamento), 1 280 a 5 (3 125, 2 560). Le posizioni
+  raggiungibili nella partita sono le stesse in tutti i casi (204 610 a 4 teste, 8 645 800 a 5: `engine/raggiungibili.cpp`).
+- Gioco perfetto: vince chi inizia a 4 teste, il secondo a 5 (come con al massimo 1 collegamento). Chi riparte dopo la chiusura vince
+  l'87,5% dei totem a 4 teste, il 90,6% a 5 (88,9% e 89,5% con al massimo 1).
+- Ricette semplici (tutto a 5, tutto a 1, copia, scala, valori diversi, lontano dalle vicine): contro un avversario perfetto perdono
+  sempre; contro uno a caso valgono quanto il ruolo (6–12% chi chiude, 89–92% chi riparte), come con al massimo 1 collegamento.
+- Ultima mossa: le scelte semplici trovano la chiusura vincente nel 28–30% dei casi, quanto il caso (29%); solo «un valore mai usato»
+  a 5 teste arriva al 34% (5 punti sopra il caso, poco).
+- Classi riconoscibili: nessuna trappola. La classe peggiore per chi riparte (almeno 20 totem a 5 teste) lascia a chi riparte il 71%;
+  con al massimo 1 collegamento il 67%. A 4 teste, classi piccole (almeno 10 totem): 50% contro 61%.

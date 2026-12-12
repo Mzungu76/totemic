@@ -6,10 +6,23 @@
 #include <chrono>
 #include <map>
 #include <string>
+#include <cstring>
 using namespace mk;
 
+static bool cut(std::string& v, const char* suf) {
+  size_t k = strlen(suf);
+  if (v.size() > k && v.compare(v.size() - k, k, suf) == 0) { v.resize(v.size() - k); return true; }
+  return false;
+}
+static int gN = 5;
 static Rules variant(std::string v) {
   Rules R;
+  // suffissi 12/12 (variante «una Magia»): _no2 niente Magia con <=2 collegamenti aperti; _fl apertura dal Fuoco con
+  // limite dei collegamenti (1, 2 a 6 teste); _norefill nessun reintegro allo spareggio
+  bool no2 = cut(v, "_no2"), fl = cut(v, "_fl"), nr = cut(v, "_norefill");
+  if (no2) R.noMagic2 = true;
+  if (fl) { R.deny[0] |= D_OPEN_REPEAT | D_OPEN_MAXLINK; R.deny[1] |= D_OPEN_REPEAT | D_OPEN_MAXLINK; R.maxLink = gN >= 6 ? 2 : 1; }
+  if (nr) R.refill = 0;
   // suffisso _chiude (12/12): chi chiude l'apertura muove ancora
   // suffisso _distinte (12/12): solo teste al Fuoco, ognuna in una posizione diversa; a 6 teste una resta al Fuoco
   if (v.size() > 9 && v.compare(v.size() - 9, 9, "_distinte") == 0) { R.deny[0] |= D_OPEN_REPEAT | D_OPEN_DISTINCT; R.deny[1] |= D_OPEN_REPEAT | D_OPEN_DISTINCT; v.resize(v.size() - 9); }
@@ -37,6 +50,7 @@ static Rules variant(std::string v) {
 
 int main(int argc, char** argv) {
   int n = atoi(argv[1]);
+  gN = n;
   std::string v = argv[2];
   int bits = argc > 3 ? atoi(argv[3]) : 28;
   auto t0 = std::chrono::steady_clock::now();
