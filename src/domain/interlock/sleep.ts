@@ -40,9 +40,10 @@ export const TIEBREAK_REFILL = 1;
  */
 /**
  * Il gioco ufficiale: Tre Lune (`target` 2) o Scintilla (1), con le Magie (gettoni), dal 07/12/2026 il Volo e dal 12/12/2026 il Balzo
- * (`volo` e `balzo` = false solo per prove e misure; senza Volo non c'è Balzo, salvo che lo si chieda).
+ * (`volo` e `balzo` = false solo per prove e misure; senza Volo non c'è Balzo, salvo che lo si chieda). `fireOpen`: apertura «dal Fuoco»,
+ * la usano le partite senza Magie dell'app e dell'online (vedi `SleepState.fireOpen`).
  */
-export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, balzo = volo): IState => {
+export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, balzo = volo, fireOpen = false): IState => {
   const base = withSleep({ ...g, o: g.o.map(() => 0) }, false, tokens > 0, false, false);
   const tk: [number, number] = [tokens, tokens];
   return {
@@ -56,6 +57,7 @@ export const withRounds = (g: IState, target = 2, tokens = TOKENS, volo = true, 
       ...(volo || balzo ? { perm: g.o.map((_, i) => i) } : {}),
       ...(volo ? { volo: true } : {}),
       ...(balzo ? { balzo: true, jumped: [] } : {}),
+      ...(fireOpen ? { fireOpen: true } : {}),
     },
   };
 };
@@ -237,6 +239,20 @@ export const inOpening = (state: Pick<IState, 'sleep' | 'over'>): boolean => !st
 export const openingLeft = (state: Pick<IState, 'sleep'>): number => (state.sleep?.open ? state.sleep.open.filter((u) => u === 0).length : 0);
 /** Giro già compiuto (0..5 scatti dal Fuoco) dalla testa che sta in `pos`. */
 export const openTurns = (state: Pick<IState, 'sleep'>, pos: number): number => state.sleep?.open?.[animalAt(state, pos)] ?? 0;
+/** Apertura «dal Fuoco»: collegamenti permessi fra teste già girate (1, a 6 teste 2). */
+export const fireOpenLinks = (n: number): number => (n >= 6 ? 2 : 1);
+/**
+ * Apertura «dal Fuoco»: la testa in `pos` può girare di `steps`? Solo se è ancora davanti al Fuoco e se, dopo, i collegamenti fra teste
+ * già girate (vicine che guardano dalla stessa parte) non sono più di `fireOpenLinks`.
+ */
+function fireOpenAllows(state: Pick<IState, 'o' | 'sleep'>, pos: number, steps: number): boolean {
+  if (openTurns(state, pos) > 0) return false;
+  const o2 = rotated(state.o, [pos], steps);
+  const turned = (q: number) => q === pos || openTurns(state, q) > 0;
+  let links = 0;
+  for (let q = 0; q + 1 < o2.length; q++) if (turned(q) && turned(q + 1) && o2[q] === o2[q + 1]) links++;
+  return links <= fireOpenLinks(o2.length);
+}
 /**
  * Mosse di rotazione in apertura: una testa qualsiasi (non quella che dorme) ruota da sola di 1..5 scatti, senza oltrepassare il Fuoco;
  * nessun incollaggio e nessun limite sulla prima mossa. La Rabbia vale come sempre: l'arrabbiato non può chiudere collegamenti.
@@ -248,10 +264,13 @@ function openingMoves(state: MoveCtx): IMove[] {
     if (p === sl) continue;
     if (frightenedAt(state, p)) continue; // testa impaurita: bloccata per tutta la mossa dell'avversario
     const max = Math.min(5, OPEN_MAX - openTurns(state, p));
-    for (let s = 1; s <= max; s++) if (!closesAngry(state, state.o, rotated(state.o, [p], s))) out.push({ pos: p, steps: s });
+    const fire = !!state.sleep?.fireOpen;
+    for (let s = 1; s <= max; s++) if (!closesAngry(state, state.o, rotated(state.o, [p], s)) && (!fire || fireOpenAllows(state, p, s))) out.push({ pos: p, steps: s });
   }
   return out;
 }
+/** Scatti legali in apertura per la testa in `pos` (con l'apertura «dal Fuoco» possono non essere 1..max di seguito). */
+export const openingSteps = (state: MoveCtx, pos: number): number[] => openingMoves(state).filter((m) => m.pos === pos).map((m) => m.steps);
 
 /** La testa in `pos` è impaurita e quindi bloccata (versione torneo 2: dopo la Paura non gira per tutta la mossa dell'avversario)? */
 export const frightenedAt = (state: Pick<IState, 'sleep'>, pos: number): { pos: number; owner: 0 | 1 } | undefined => state.sleep?.frightened?.find((f) => f.pos === pos);
@@ -1436,7 +1455,7 @@ export const sleepMemoSize = (): number => memo0.size + [...memoV.values()].redu
 
 /** Perché il gruppo che contiene `pos` non ruota in questo momento. `rage`: ruotando si allineerebbe con la testa arrabbiata `angry` (`inGroup`: è nel gruppo stesso). */
 export type RotateWhy =
-  | { kind: 'sleeper' | 'anchored' | 'frightened' | 'openingDone' | 'fire' | 'hot' | 'other' }
+  | { kind: 'sleeper' | 'anchored' | 'frightened' | 'openingDone' | 'openingTurned' | 'fire' | 'hot' | 'other' }
   | { kind: 'rage'; angry: number; inGroup: boolean };
 
 /** Prima testa arrabbiata il cui collegamento si chiuderebbe con la rotazione `o → o2`. */
@@ -1451,6 +1470,7 @@ export function whyCannotRotate(state: MoveCtx, pos: number): RotateWhy {
   if (pos === sl) return { kind: 'sleeper' };
   if (inOpening(state)) {
     if (frightenedAt(state, pos)) return { kind: 'frightened' };
+    if (state.sleep?.fireOpen && openTurns(state, pos) > 0) return { kind: 'openingTurned' };
     const max = Math.min(5, OPEN_MAX - openTurns(state, pos));
     if (max <= 0) return { kind: 'openingDone' };
     for (let s = 1; s <= max; s++) {

@@ -66,7 +66,7 @@ const mmss = (ms: number) => {
 export function rulesText(r: Rules): string {
   const out = [r.mode === 'lune' ? 'Tre Lune' : 'Scintilla', `${r.height} teste`];
   const m = r.magie ?? 3;
-  out.push(m === 0 ? 'senza Magie' : `${m} ${m === 1 ? 'Magia' : 'Magie'}`);
+  out.push(m === 0 ? 'senza Magie, apertura dal Fuoco' : `${m} ${m === 1 ? 'Magia' : 'Magie'}`);
   out.push(r.volo === false ? 'senza Volo' : 'Volo');
   if (r.clockS === 0) out.push('senza orologio');
   else out.push(`${r.clockS === undefined ? 'orologio ufficiale' : `${mmss(r.clockS * 1000)} a testa`}${r.incS !== undefined ? ` +${r.incS}s` : ''}`);
@@ -214,7 +214,7 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
               <select value={draft.magie} onChange={(e) => set('magie', Number(e.target.value))} data-testid="s-magie">
                 {[0, 1, 2, 3].map((h) => (
                   <option key={h} value={h}>
-                    {h === 0 ? 'Nessuna' : h}
+                    {h === 0 ? 'Nessuna (apertura dal Fuoco)' : h}
                   </option>
                 ))}
               </select>

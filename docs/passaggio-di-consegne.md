@@ -27,6 +27,8 @@ Sintesi per chi riprende il lavoro in una nuova sessione. La storia completa del
 Riassunto delle regole nel `README.md`; testi per i giocatori in «Come si gioca»: quattro livelli, quattro partite vere con regole incrementali (`src/features/learn/levels.ts` per le regole e i testi, `LearnScreen.tsx` per il percorso; la partita è `Play` con `lesson`, Luna Grigia guida e a fine partita si passa al livello dopo o si rigioca; progresso in `settings.learnDone/learnOpen`), e nel regolamento ufficiale illustrato (`public/regolamento/index.html`, aperto dall'app e servito anche in `/gioca/regolamento/`).
 - **Tre Lune** (al meglio di tre, l'unica che dà bravura ufficiale) e **Scintilla** (una Luna). Totem di 4, 5 o 6 teste, aquila in cima.
 - **Apertura** a teste singole, poi gruppi allineati che girano insieme, stop al primo allineamento, base ferma sul Fuoco.
+  Nelle partite senza Magie (playtest, dal 12/12/2026) l'apertura è «dal Fuoco»: solo teste ancora al Fuoco, al più 1 collegamento (2 a 6
+  teste); vedi `docs/versioni.md`.
 - **Magie** (prima si chiamavano «effetti» o «gettoni»): 3 per la partita, ciascuna Sonno o Rabbia, dopo l'apertura, +1 allo spareggio
   (`docs/analisi-indipendente/07-gettoni-e-spareggio.md`). **La Paura non esiste più**, nemmeno negli enigmi.
 - **Makoka del giorno**: «vinci in N mosse» contro Luna Grigia; martedì Sonno, giovedì e venerdì Rabbia, sabato tutti e due, gli altri

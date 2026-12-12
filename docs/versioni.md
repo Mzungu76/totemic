@@ -505,3 +505,20 @@ Decisioni dell'autore (D. Mansetti) del 07/12/2026.
 - **Bot.** Il libro d'apertura e le tabelle esatte valgono solo senza Balzo: con il Balzo i bot giocano con la ricerca. Da ricalcolare.
 - **Playtest.** Le statistiche contano anche i Balzi (`balzi`). Le partite già archiviate si rigiocano come prima.
 - **Allenamento.** L'opzione «Balzo in prova» non c'è più. Le lezioni guidate non hanno il Balzo.
+
+## Apertura «dal Fuoco» nelle partite senza Magie (12/12/2026)
+
+- **Regola** (solo partite senza Magie: sessioni del playtest e stanze online con `magie: 0`). In apertura si gira solo una testa **ancora
+  davanti al Fuoco**, una volta, di 1–5 scatti; fra le teste già girate si può creare **al massimo un collegamento** (due teste vicine
+  nella stessa posizione), **due a 6 teste**. L'apertura dura una mossa per testa. Il gioco ufficiale con le Magie e le lezioni non cambiano.
+- **Perché.** Con l'apertura libera i giocatori (e i bot) rimandano la chiusura girando di poco le teste già mosse: la ricetta «1 scatto alla
+  volta sulla testa più bassa» batte un avversario che gioca a caso il 70–74% delle volte senza leggere il totem. E chi rigira fino a 5
+  scatti arriva a totem quasi tutti allineati (5-5-5-5-4 è una trappola), con pochi collegamenti aperti e la partita già decisa. Con la
+  nuova apertura nessuna delle ricette provate vale più del proprio ruolo, non ci sono classi di totem riconoscibili come trappole e le
+  chiusure restano 560 / 2 560 / 14 720 (4 / 5 / 6 teste). Con gioco perfetto vince chi inizia a 4 e 6 teste, il secondo a 5: si sa in
+  anticipo chi riparte dopo la chiusura (alternare chi inizia). Misure: `game-analysis/valutazione-2026-12-11/reports/senza_magie.md`.
+- **Codice.** `SleepState.fireOpen`, `withRounds(..., fireOpen)` e `openingSteps`/`fireOpenLinks` in `src/domain/interlock/sleep.ts`; il
+  modello compatto del bot (`spezzaBot.ts`) conosce la regola; l'anello degli scatti nasconde quelli vietati (`SpiritRing` `blocked`); il
+  messaggio «ha già girato» (`openingTurned`). Prove in `src/domain/test/fireOpen.test.ts`.
+- **Protocollo 13**: i client con il protocollo 12 si fermano («aggiorna la pagina»). Le partite senza Magie già archiviate dal playtest con
+  l'apertura di prima possono non rigiocarsi nelle statistiche (Lune contate come mancanti).

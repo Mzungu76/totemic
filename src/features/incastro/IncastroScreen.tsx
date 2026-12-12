@@ -34,7 +34,7 @@ import { dateKeyOf } from '../../domain/interlock/puzzle';
 import { awardSeries } from '../progress/progressStore';
 import { BOT_RATING } from '../../domain/progress/score';
 import { vibrate } from '../../services/haptics';
-import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, balzoMoves, canBalzo, canBalzoAnimal, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, withSleep } from '../../domain/interlock/sleep';
+import { BOT_DEPTH, TOKENS, animalAt, applySleepMove, groupAt, rotationFinishes, withRounds, inOpening, openingLeft, isSplitMove, sealedJoints, splitInfo, sleepMoves, canFear, canFearAnimal, fearMoves, canVolo, canVoloAnimal, voloMoves, balzoMoves, canBalzo, canBalzoAnimal, canRage, canRageAnimal, canSleep, canSleepAnimal, angrySet, isBirdAt, whyCannotFly, whyCannotRotate, whyNoMagicOn, fireBlocked, sleepLocked, sleepMaxSteps, openingSteps, withSleep } from '../../domain/interlock/sleep';
 import { requestSleepBotMove } from '../../services/sleepBotClient';
 import { Replay } from './Replay';
 import { LapPopup } from './RewardPopup';
@@ -96,6 +96,8 @@ function splitGrp(state: IState, pos: number): Grp | null {
   const sp = splitInfo(state, pos);
   return sp ? { lo: sp.lo, hi: sp.hi, members: sp.members, below: 0, above: sp.above, max: sp.max, anchored: false } : null;
 }
+/** Apertura «dal Fuoco» (partite senza Magie): gli scatti legali della testa, che possono saltare qualche valore; null altrimenti. */
+const legalOpenSteps = (state: IState, pos: number): number[] | null => (state.sleep?.fireOpen && inOpening(state) ? openingSteps(state, pos) : null);
 const maxFor = (state: IState, pos: number) => (state.sleep ? sleepMaxSteps(state, pos) : maxStepsFor(state, pos));
 const applyAny = (state: IState, m: IMove) => (state.sleep ? applySleepMove(state, m) : applyMove(state, m));
 
@@ -271,7 +273,7 @@ export function IncastroScreen() {
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
     const rc = rules.config;
-    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true);
+    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true, rc.volo ?? true, rc.magie === 0);
     const g = g0;
     setRecordable(!forced);
     if (TESTER_BUILD) setGameClient(newClientId());
@@ -1237,6 +1239,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
   const sealed = game.sleep?.spezza ? sealedJoints(view) : undefined;
   const active = info ?? intentInfo;
   const tapPos = ui.tap ?? sel;
+  const fireSteps = (pos: number) => legalOpenSteps(game, pos);
   /** Paura: i posti dove si può spostare l'animale toccato (e, scelto uno, solo quello). */
   // (nel Volo si illuminano l'uccello e il posto dove scenderà)
   const voloRules = !!game.sleep?.volo;
@@ -1279,6 +1282,8 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
         return `${cap(the(pos))} è impaurito: per tutta questa mossa non gira (e nemmeno il gruppo di cui fa parte).`;
       case 'openingDone':
         return `In apertura ogni testa ruota da sola e non può tornare al Fuoco: ${the(pos)} ha già fatto tutto il giro possibile. Muovi un’altra testa.`;
+      case 'openingTurned':
+        return `In apertura si gira solo una testa ancora davanti al Fuoco, una volta sola: ${the(pos)} ha già girato. Muovi una testa che guarda ancora il Fuoco.`;
       case 'fire':
         return 'Il Fuoco si raggiunge per ultimo: l’unico scatto possibile porterebbe questo gruppo sul Fuoco, e non si può (a meno che chiuda il totem). Muovi un’altra testa.';
       case 'hot':
@@ -1390,7 +1395,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
     const w = ui.want;
     const wantOk = w === 'sleep' ? sleepAvailable && canSleepAnimal(game, pos) : w === 'rage' ? rageAvailable && canRageAnimal(game, pos) : false;
     if (w && wantOk) patch({ sel: g.lo, steps: null, tap: pos, sleepPick: pos, spKind: w, split: false, want: undefined });
-    else if (sel !== g.lo || ui.tap !== pos || ui.split || w) patch({ sel: g.lo, steps: max > 0 ? Math.min(1, max) : null, tap: pos, sleepPick: null, split: false, want: undefined });
+    else if (sel !== g.lo || ui.tap !== pos || ui.split || w) patch({ sel: g.lo, steps: max > 0 ? (fireSteps(pos)?.[0] ?? 1) : null, tap: pos, sleepPick: null, split: false, want: undefined });
   };
   const pick = (st: number) => {
     if (gForced && lguide?.steps !== st) {
@@ -1871,6 +1876,7 @@ export function Play({ game0, initial, seed, opp, series, onGameOver, onNext, on
                 dockTop={infoInset + 8}
                 facing={game.o[info.lo] * 60 - api.yaw}
                 steps={ui.steps}
+                blocked={ui.split ? undefined : (() => { const ok = fireSteps(sel); return ok ? range(1, max).filter((k) => !ok.includes(k)) : undefined; })()}
                 below={info.below}
                 above={info.above !== Infinity ? info.above : 0}
                 winning={win}
