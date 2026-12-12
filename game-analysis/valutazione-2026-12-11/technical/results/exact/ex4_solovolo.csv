@@ -1,0 +1,8 @@
+ROOT,4,solovolo,Scintilla,0,inizia,3,20,R1+5 R2+2 R3+5 ,28892,1.0
+CTX,4,solovolo,Scintilla,0,0,0,0,inizia
+CLOSE,4,solovolo,542,625,0.8672
+ROOT,4,solovolo,TreLune,0,inizia,3,20,R1+5 R2+2 R3+5 ,89468,2.1
+CTX,4,solovolo,TreLune,0,0,0,0,inizia
+CTX,4,solovolo,TreLune,0,1,0,0,secondo
+CTX,4,solovolo,TreLune,1,0,0,0,inizia
+CTX,4,solovolo,TreLune,1,1,0,0,inizia

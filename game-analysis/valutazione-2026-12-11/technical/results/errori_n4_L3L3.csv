@@ -1,0 +1,4 @@
+archivio,agente,fase,mosse,in_vinta,errori,tasso_errore,critiche,scelte_medie,vincenti_medie
+simulations/games/repobots/n4_L3_L3.txt,L3,apertura,133,86,37,0.4302,60,14.19,3.99
+simulations/games/repobots/n4_L3_L3.txt,L3,dopo,509,275,33,0.1200,141,8.12,2.94
+simulations/games/repobots/n4_L3_L3.txt,L3,tutte,642,361,70,0.1939,201,9.38,3.16

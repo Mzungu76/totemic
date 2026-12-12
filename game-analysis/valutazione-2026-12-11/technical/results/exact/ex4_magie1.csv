@@ -1,0 +1,23 @@
+ROOT,4,magie1,Scintilla,1,inizia,2,20,R0+5 R3+4 ,2694423,8.3
+CTX,4,magie1,Scintilla,0,0,0,0,inizia
+CTX,4,magie1,Scintilla,0,0,0,1,secondo
+CTX,4,magie1,Scintilla,0,0,1,0,inizia
+CTX,4,magie1,Scintilla,0,0,1,1,inizia
+CLOSE,4,magie1,542,625,0.8672
+ROOT,4,magie1,TreLune,1,inizia,2,20,R0+5 R3+4 ,9927275,38.9
+CTX,4,magie1,TreLune,0,0,0,0,inizia
+CTX,4,magie1,TreLune,0,0,0,1,secondo
+CTX,4,magie1,TreLune,0,0,1,0,inizia
+CTX,4,magie1,TreLune,0,0,1,1,inizia
+CTX,4,magie1,TreLune,0,1,0,0,secondo
+CTX,4,magie1,TreLune,0,1,0,1,secondo
+CTX,4,magie1,TreLune,0,1,1,0,secondo
+CTX,4,magie1,TreLune,0,1,1,1,secondo
+CTX,4,magie1,TreLune,1,0,0,0,inizia
+CTX,4,magie1,TreLune,1,0,0,1,inizia
+CTX,4,magie1,TreLune,1,0,1,0,inizia
+CTX,4,magie1,TreLune,1,0,1,1,inizia
+CTX,4,magie1,TreLune,1,1,0,0,inizia
+CTX,4,magie1,TreLune,1,1,0,1,secondo
+CTX,4,magie1,TreLune,1,1,1,0,inizia
+CTX,4,magie1,TreLune,1,1,1,1,inizia

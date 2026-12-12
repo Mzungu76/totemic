@@ -1,0 +1,8 @@
+ROOT,5,base,Scintilla,0,inizia,5,25,R0+4 R1+1 R2+5 R3+2 R4+1 ,23647,2.0
+CTX,5,base,Scintilla,0,0,0,0,inizia
+CLOSE,5,base,2651,3125,0.8483
+ROOT,5,base,TreLune,0,inizia,5,25,R0+4 R1+1 R2+5 R3+2 R4+1 ,57081,4.0
+CTX,5,base,TreLune,0,0,0,0,inizia
+CTX,5,base,TreLune,0,1,0,0,secondo
+CTX,5,base,TreLune,1,0,0,0,inizia
+CTX,5,base,TreLune,1,1,0,0,inizia

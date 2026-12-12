@@ -1,0 +1,12 @@
+n4 posizioni_vinte 430: +5 unica vincente 49, +5 mai vincente 265
+  +1: vince 22.9% delle volte che si gioca
+  +2: vince 22.1% delle volte che si gioca
+  +3: vince 23.4% delle volte che si gioca
+  +4: vince 23.0% delle volte che si gioca
+  +5: vince 23.6% delle volte che si gioca
+n5 posizioni_vinte 2856: +5 unica vincente 289, +5 mai vincente 1591
+  +1: vince 25.2% delle volte che si gioca
+  +2: vince 26.3% delle volte che si gioca
+  +3: vince 26.0% delle volte che si gioca
+  +4: vince 26.0% delle volte che si gioca
+  +5: vince 26.3% delle volte che si gioca
