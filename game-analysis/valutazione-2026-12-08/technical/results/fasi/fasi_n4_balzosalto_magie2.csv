@@ -1,0 +1,7 @@
+file,n,lune,lune_con_finale,ap,prima,finale,prima_vinc_rot,prima_vinc_volo,prima_vinc_balzo,prima_vinc_sonno,prima_vinc_rabbia,prima_perd_rot,prima_perd_volo,prima_perd_balzo,prima_perd_sonno,prima_perd_rabbia,finale_vinc_rot,finale_vinc_volo,finale_vinc_balzo,finale_vinc_sonno,finale_vinc_rabbia,finale_perd_rot,finale_perd_volo,finale_perd_balzo,finale_perd_sonno,finale_perd_rabbia,ultima_rot,ultima_altro
+selfplay_n4_t2_ab4_vs_ab4.txt,4,1880,1880,9760,9512,38052,3496,714,586,0,0,3382,752,582,0,0,16560,946,724,704,524,15044,1114,776,978,682,1880,0
+selfplay_n4_t2_ab6_vs_ab6.txt,4,916,916,4744,5262,17626,1960,366,340,0,0,1842,440,310,4,0,7582,414,298,490,224,6944,518,360,434,362,916,0
+selfplay_n4_t2_greedy_vs_greedy.txt,4,1842,1842,9448,7324,34406,2540,656,438,0,0,2640,594,456,0,0,14798,982,778,732,370,13086,1166,856,1090,548,1842,0
+selfplay_n4_t2_mcts1000_vs_mcts1000.txt,4,984,984,5332,4142,10460,1226,362,236,158,98,1144,254,184,292,188,4588,244,150,332,136,3896,420,358,226,110,984,0
+selfplay_n4_t2_rand_vs_rand.txt,4,1974,1974,10232,9190,14696,2792,624,532,384,264,2892,644,478,346,234,6054,514,282,558,422,5112,486,358,494,416,1966,8
+selfplay_n4_t2_tact_vs_tact.txt,4,1940,1940,10212,6862,22114,2414,586,446,6,0,2490,512,408,0,0,9122,560,468,892,474,7860,692,580,1070,396,1940,0
