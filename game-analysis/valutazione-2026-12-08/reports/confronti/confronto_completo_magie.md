@@ -79,4 +79,4 @@ Con le regole attuali giocare solo con rotazioni è fatale (5%). Con 2 Magie men
 - **Gli AB giocano male senza Magie** (MCTS li batte nel 94–96%, il limitato batte il completo): per quella regola contano soprattutto calcolo esatto, durate e fasi. Con 2 Magie l'anomalia è molto attenuata ma il vantaggio degli AB sul MCTS cala (73–90% contro 93–99%).
 - **Errore statistico:** ±3,5 punti con 800 partite, ±5 con 400, ±7 con 200. Non ho calcolato intervalli di confidenza né test di significatività.
 - **Quello che non misura:** facilità di apprendimento, divertimento, durata in tempo reale, chiarezza delle regole per le persone. Va verificato con il playtest (proposta A2 del rapporto).
-- «Balzo+3M» a 5 teste non è stato calcolato esattamente; nessuna delle quattro regole ha il calcolo esatto a 5 o 6 teste per la Tre Lune.
+- Il calcolo esatto di questo confronto è solo a 4 teste. Per le regole attuali il rapporto ha anche 5 e 6 teste; per le altre tre a 5 e 6 teste ci sono solo le partite tra programmi.
