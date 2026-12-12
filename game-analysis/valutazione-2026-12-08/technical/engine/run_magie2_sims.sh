@@ -7,6 +7,7 @@ R=../../simulations/variante_balzosalto_magie2/raw; G=../../simulations/variante
 mkdir -p $R/selfplay $R/ladder $R/depth $R/restricted $R/scintilla $G
 run() { # gruppo teste target A B partite seme
   local grp=$1 n=$2 t=$3 a=$4 b=$5 k=$6 seed=$7 th=${8:-3}
+  [ -n "$GRP" ] && [[ " $GRP " != *" $grp "* ]] && return  # GRP="depth scintilla": solo questi gruppi (per far girare più processi insieme)
   local tag="n${n}_t${t}_${a}_vs_${b}"
   [ -s $R/$grp/$tag.csv ] && return
   local j=0; [ "$n" = 4 ] && j=1
