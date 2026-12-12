@@ -1,0 +1,10 @@
+file,partite,episodi,ribaltabili,rib_magia_giocata,rib_magia_vincente,rib_luna_vinta,rib_partita_vinta,non_rib,non_rib_magia_giocata,non_rib_luna_vinta,non_rib_partita_vinta,posizioni_svantaggiose,posizioni_ribaltabili
+selfplay_n4_t2_ab4_vs_ab4.txt,800,1256,142,140,90,72,70,1114,388,430,446,4170,204
+selfplay_n4_t2_ab6_vs_ab6.txt,400,634,118,116,106,90,84,516,242,168,174,1736,134
+selfplay_n4_t2_ab8_vs_ab8.txt,200,354,106,104,84,72,66,248,118,86,94,874,130
+selfplay_n4_t2_greedy_vs_greedy.txt,800,1412,444,282,158,242,244,968,346,382,374,4648,740
+selfplay_n4_t2_mcts1000_vs_mcts1000.txt,400,154,46,46,44,46,26,108,98,46,42,166,46
+selfplay_n4_t2_mcts5000_vs_mcts5000.txt,200,24,0,0,0,0,0,24,18,8,4,26,0
+selfplay_n4_t2_perf_vs_perf.txt,400,454,54,54,54,40,54,400,0,78,0,3134,54
+selfplay_n4_t2_rand_vs_rand.txt,800,406,38,22,6,22,18,368,202,194,180,456,38
+selfplay_n4_t2_tact_vs_tact.txt,800,1514,524,524,316,368,274,990,458,374,396,3360,622
