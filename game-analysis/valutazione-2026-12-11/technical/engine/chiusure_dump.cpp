@@ -7,6 +7,7 @@ using namespace mk;
 int main(int argc, char** argv) {
   int n = atoi(argv[1]), bits = atoi(argv[2]);
   Rules R; R.target = 1; R.tokens = 0;
+  if (getenv("SCIOLTO") && atoi(getenv("SCIOLTO"))) R.shiftAligned = true;  // variante libera: Volo e Balzo anche da allineati
   Solver S(R, bits);
   int lim = 1; for (int i = 0; i < n; i++) lim *= 5;
   std::vector<uint8_t> out((lim + 7) / 8, 0);

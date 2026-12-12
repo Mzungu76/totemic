@@ -27,7 +27,7 @@ export { contextOf };
 const int = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length >= 1 && v.length <= max;
 /** Le regole di gioco (l'orologio no: contro gli spiriti non c'è). */
-const gameRules = (c: MatchConfig): string => JSON.stringify([c.height, c.mode, c.magie ?? null, c.volo ?? null]);
+const gameRules = (c: MatchConfig): string => JSON.stringify([c.height, c.mode, c.magie ?? null, c.volo ?? null, ...(c.libera ? [true] : [])]);
 
 type Checked = { ok: true; g: LocalGame; by: (0 | 1)[]; winner: -1 | 0 | 1; over: boolean } | { ok: false; why: string };
 
@@ -53,7 +53,7 @@ export function checkLocalGame(b: Record<string, unknown> | null, now: number): 
   if (!raw || typeof raw !== 'object') return no('config');
   const config = cleanConfig(raw);
   // regole che la pulizia cambierebbe (teste fuori misura, opzioni non valide): la partita non è di queste regole
-  if (raw.height !== config.height || raw.mode !== config.mode || (raw.magie ?? config.magie) !== config.magie || (raw.volo ?? config.volo) !== config.volo) return no('config');
+  if (raw.height !== config.height || raw.mode !== config.mode || (raw.magie ?? config.magie) !== config.magie || (raw.volo ?? config.volo) !== config.volo || (raw.libera === true) !== (config.libera === true)) return no('config');
   if (b.starter !== 0 && b.starter !== 1) return no('starter');
   if (!Array.isArray(b.moves) || b.moves.length > MAX_MOVES) return no('moves');
   if (!Array.isArray(b.at) || b.at.length !== b.moves.length || !b.at.every((t) => typeof t === 'number' && Number.isFinite(t))) return no('at');
@@ -65,7 +65,7 @@ export function checkLocalGame(b: Record<string, unknown> | null, now: number): 
 
   const moves: MoveRec[] = [];
   const by: (0 | 1)[] = [];
-  let s = startState({ starter: b.starter, blocks: config.height, target: config.mode === 'scintilla' ? 1 : 2, magie: config.magie, volo: config.volo });
+  let s = startState({ starter: b.starter, blocks: config.height, target: config.mode === 'scintilla' ? 1 : 2, magie: config.magie, volo: config.volo, libera: config.libera });
   for (const m of b.moves as unknown[]) {
     const x = m as Partial<MoveRec> | null;
     if (!x || !int(x.pos, -100, 100) || !int(x.steps, -100, 100) || (x.to !== undefined && !int(x.to, -100, 100))) return no('mossa');

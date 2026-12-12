@@ -46,6 +46,7 @@ export function requestSleepBotMove(state: IState, level: number, seed: number, 
     const rng = createRng(seed >>> 0);
     if (state.sleep?.volo && state.sleep.rounds) {
       const { voloBotMove } = await import('../domain/interlock/voloBot');
+      await (await import('../domain/interlock/senzaTables')).ensureSenzaData(state);
       return voloBotMove(state, level, () => rng.next(), clockMs);
     }
     return new Promise<IMove>((resolve) => setTimeout(() => resolve(botSleepMove(state, level, () => rng.next())), 0));

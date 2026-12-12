@@ -160,6 +160,7 @@ type Mode = 'lune' | 'scintilla';
 const MODE_KEY = 'totem.incastro.mode.v2';
 /** Allenamento senza Magie (in prova dal 12/12/2026: Volo e Balzo, niente Sonno né Rabbia). */
 const SENZA_MAGIE_KEY = 'totem.incastro.senzaMagie.v1';
+const LIBERA_KEY = 'totem.incastro.libera.v1';
 const NO_SESSIONS: PtSession[] = [];
 /** Regole di una serie di allenamento: sessione del playtest (null = ufficiali) e regole di gioco. */
 interface SeriesRules {
@@ -259,6 +260,9 @@ export function IncastroScreen() {
   /** Senza Magie (in prova): scelto qui, fissato all'avvio della serie; non dà punti e non va nell'archivio del playtest. */
   const [senzaMagie, setSenzaMagie] = useState<boolean>(() => readJSON<boolean>(SENZA_MAGIE_KEY, false) === true);
   const seriesSenza = useRef(false);
+  /** «Variante libera» (solo senza Magie): Volo e Balzo anche da allineati. */
+  const [libera, setLibera] = useState<boolean>(() => readJSON<boolean>(LIBERA_KEY, false) === true);
+  const seriesLibera = useRef(false);
   /** Id della partita in corso per l'archivio del playtest (dall'inizio, così «Segnala» sa di quale partita si parla). */
   const [gameClient, setGameClient] = useState(() => (TESTER_BUILD ? newClientId() : ''));
   /** Il gioco classico (solo per i test automatici): a 3 teste senza effetti, da 4 teste con Sonno e Rabbia. */
@@ -278,7 +282,7 @@ export function IncastroScreen() {
     // Tre Lune (al meglio di tre Lune) o Scintilla (una Luna sola): dal totem allineato con l'apertura, 3 gettoni a testa (Sonno o Rabbia) per la partita
     // dal 07/12/2026 il Volo fa parte del gioco ufficiale (`withRounds`)
     const rc = rules.config;
-    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true, rc.volo ?? true, rc.magie === 0);
+    const g0 = withRounds(createGame(s, sr.loser ?? undefined, forced ? forced.length : rc.height, false), seriesMode.current === 'scintilla' ? 1 : 2, rc.magie ?? TOKENS, rc.volo ?? true, rc.volo ?? true, rc.magie === 0, rc.magie === 0 && rc.libera === true);
     const g = g0;
     setRecordable(!forced && !seriesSenza.current);
     if (TESTER_BUILD) setGameClient(newClientId());
@@ -290,9 +294,11 @@ export function IncastroScreen() {
     seriesMode.current = effMode;
     seriesSenza.current = !ptSession && senzaMagie;
     writeJSON(SENZA_MAGIE_KEY, senzaMagie);
+    seriesLibera.current = seriesSenza.current && libera;
+    writeJSON(LIBERA_KEY, libera);
     const rules: SeriesRules = ptSession
-      ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}) } }
-      : { session: null, config: { height: gameHeight, mode, ...(seriesSenza.current ? { magie: 0 } : {}) } };
+      ? { session: ptSession.id, config: { height: ptSession.rules.height, mode: ptSession.rules.mode, ...(ptSession.rules.magie !== undefined ? { magie: ptSession.rules.magie } : {}), ...(ptSession.rules.volo === false ? { volo: false } : {}), ...(ptSession.rules.libera === true ? { libera: true } : {}) } }
+      : { session: null, config: { height: gameHeight, mode, ...(seriesSenza.current ? { magie: 0 } : {}), ...(seriesLibera.current ? { libera: true } : {}) } };
     setSeriesRules(rules);
     // eslint-disable-next-line react-hooks/purity -- `start` gira nei gestori dei pulsanti, mai durante il render
     seriesStamp.current = Date.now();
@@ -432,14 +438,22 @@ export function IncastroScreen() {
                   <button type="button" role="radio" aria-checked={!senzaMagie} onClick={() => setSenzaMagie(false)} data-testid="senza-magie-off">
                     Ufficiali
                   </button>
-                  <button type="button" role="radio" aria-checked={senzaMagie} onClick={() => setSenzaMagie(true)} data-testid="senza-magie-on">
+                  <button type="button" role="radio" aria-checked={senzaMagie && !libera} onClick={() => { setSenzaMagie(true); setLibera(false); }} data-testid="senza-magie-on">
                     Senza Magie <small>in prova</small>
+                  </button>
+                  <button type="button" role="radio" aria-checked={senzaMagie && libera} onClick={() => { setSenzaMagie(true); setLibera(true); }} data-testid="libera-on">
+                    Libera <small>in prova</small>
                   </button>
                 </div>
               )}
-              {!ptSession && senzaMagie && (
+              {!ptSession && senzaMagie && !libera && (
                 <p className="n-set__hint" data-testid="senza-magie-hint">
                   <b>Senza Magie</b> (in prova): niente Sonno né Rabbia. Restano il Volo di aquila e gufo e il Balzo degli animali di terra. Le partite non danno punti.
+                </p>
+              )}
+              {!ptSession && senzaMagie && libera && (
+                <p className="n-set__hint" data-testid="libera-hint">
+                  <b>Variante libera</b> (in prova): come Senza Magie, ma aquila e gufo volano e gli animali di terra balzano anche quando sono allineati. Le partite non danno punti.
                 </p>
               )}
               <span className="n-lbl">Orologio</span>

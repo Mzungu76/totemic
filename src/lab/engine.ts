@@ -111,6 +111,8 @@ export interface LabRules {
    * con la testa subito sopra o sotto (anche un uccello), una volta per Luna; poi resta bloccato e chi balza lo scavalca (anche più di uno).
    */
   balzo?: boolean;
+  /** «Variante libera» (12/12/2026, come `SleepState.libera`): Volo e Balzo anche per un animale allineato. */
+  shiftAligned?: boolean;
   /** Regolamenti già pronti: non si cancellano (si possono duplicare). */
   builtin?: boolean;
 }
@@ -257,11 +259,11 @@ export function swapIds(n: number, a: number, b: number): number[] {
 }
 
 /** Lo spostamento `from` → `to` è permesso da queste regole (direzione, testa non allineata, allineamenti da non rompere)? */
-export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks' | 'shiftAlign'>, o: readonly number[], from: number, to: number): boolean {
+export function shiftAllowed(rules: Pick<LabRules, 'shift' | 'shiftBreaks' | 'shiftAlign' | 'shiftAligned'>, o: readonly number[], from: number, to: number): boolean {
   const n = o.length;
   if (from === to || to < 0 || to >= n) return false;
   if (rules.shift === 'none' || (rules.shift === 'up' && to < from) || (rules.shift === 'down' && to > from)) return false;
-  if (isAligned(o, from)) return false;
+  if (!rules.shiftAligned && isAligned(o, from)) return false;
   const ids = shiftIds(n, from, to);
   const o2 = ids.map((k) => o[k]);
   if (o2.every((v, k) => v === o[k])) return false; // niente mosse a vuoto
@@ -411,7 +413,7 @@ export function labMoves(rules: LabRules, s: LabState): LabMove[] {
     const bz = s.bz ?? 0;
     const blocked = (j: number) => !isBird(s.perm, j) && ((bz >> s.perm[j]) & 1) === 1;
     for (let i = 0; i < n; i++) {
-      if (isWall(walls, i) || isBird(s.perm, i) || blocked(i) || isAligned(s.o, i)) continue;
+      if (isWall(walls, i) || isBird(s.perm, i) || blocked(i) || (!rules.shiftAligned && isAligned(s.o, i))) continue;
       for (const d of [-1, 1]) {
         let j = i + d;
         while (j >= 0 && j < n && blocked(j)) j += d;

@@ -7,6 +7,8 @@ interface Rules {
   mode: 'lune' | 'scintilla';
   magie?: number;
   volo?: boolean;
+  /** «Variante libera» (solo senza Magie): Volo e Balzo anche da allineati. */
+  libera?: boolean;
   clockS?: number;
   incS?: number;
 }
@@ -66,7 +68,7 @@ const mmss = (ms: number) => {
 export function rulesText(r: Rules): string {
   const out = [r.mode === 'lune' ? 'Tre Lune' : 'Scintilla', `${r.height} teste`];
   const m = r.magie ?? 3;
-  out.push(m === 0 ? 'senza Magie, apertura dal Fuoco' : `${m} ${m === 1 ? 'Magia' : 'Magie'}`);
+  out.push(m === 0 ? (r.libera ? 'variante libera (senza Magie, Volo e Balzo anche da allineati)' : 'senza Magie, apertura dal Fuoco') : `${m} ${m === 1 ? 'Magia' : 'Magie'}`);
   out.push(r.volo === false ? 'senza Volo' : 'Volo');
   if (r.clockS === 0) out.push('senza orologio');
   else out.push(`${r.clockS === undefined ? 'orologio ufficiale' : `${mmss(r.clockS * 1000)} a testa`}${r.incS !== undefined ? ` +${r.incS}s` : ''}`);
@@ -111,6 +113,7 @@ interface Draft {
   mode: 'lune' | 'scintilla';
   magie: number;
   volo: boolean;
+  libera: boolean;
   clock: ClockChoice;
   minutes: number;
   inc: number;
@@ -120,7 +123,7 @@ interface Draft {
   quitPenalty: boolean;
   active: boolean;
 }
-const EMPTY: Draft = { id: null, name: '', note: '', height: 6, mode: 'lune', magie: 3, volo: true, clock: 'official', minutes: 5, inc: 3, starts: '', ends: '', surveyEvery: 3, quitPenalty: true, active: false };
+const EMPTY: Draft = { id: null, name: '', note: '', height: 6, mode: 'lune', magie: 3, volo: true, libera: false, clock: 'official', minutes: 5, inc: 3, starts: '', ends: '', surveyEvery: 3, quitPenalty: true, active: false };
 
 const draftOf = (s: PtSession): Draft => ({
   id: s.id,
@@ -130,6 +133,7 @@ const draftOf = (s: PtSession): Draft => ({
   mode: s.rules.mode,
   magie: s.rules.magie ?? 3,
   volo: s.rules.volo !== false,
+  libera: s.rules.libera === true,
   clock: s.rules.clockS === 0 ? 'none' : s.rules.clockS === undefined ? 'official' : 'custom',
   minutes: s.rules.clockS ? Math.round(s.rules.clockS / 60) : 5,
   inc: s.rules.incS ?? 3,
@@ -143,7 +147,7 @@ const draftOf = (s: PtSession): Draft => ({
 const bodyOf = (d: Draft) => ({
   name: d.name,
   note: d.note,
-  rules: { height: d.height, mode: d.mode, magie: d.magie, volo: d.volo, ...(d.clock === 'none' ? { clockS: 0 } : d.clock === 'custom' ? { clockS: d.minutes * 60, incS: d.inc } : {}) },
+  rules: { height: d.height, mode: d.mode, magie: d.magie, volo: d.volo, ...(d.magie === 0 && d.libera ? { libera: true } : {}), ...(d.clock === 'none' ? { clockS: 0 } : d.clock === 'custom' ? { clockS: d.minutes * 60, incS: d.inc } : {}) },
   startsAt: fromLocalInput(d.starts),
   endsAt: fromLocalInput(d.ends),
   surveyEvery: d.surveyEvery,
@@ -224,6 +228,12 @@ export function Sessions({ onGames }: { onGames: (id: number) => void }) {
             <input type="checkbox" checked={draft.volo} onChange={(e) => set('volo', e.target.checked)} data-testid="s-volo" />
             <span>Volo degli uccelli</span>
           </label>
+          {draft.magie === 0 && (
+            <label className="pt-check">
+              <input type="checkbox" checked={draft.libera} onChange={(e) => set('libera', e.target.checked)} data-testid="s-libera" />
+              <span>Variante libera (Volo e Balzo anche da animale allineato)</span>
+            </label>
+          )}
           <div className="pt-row">
             <label className="pt-field">
               <span>Orologio</span>
